@@ -28,6 +28,11 @@
   main { width:100%; max-width:480px; display:flex; flex-direction:column; align-items:center; }
   .hero { width:calc(100% + 36px); margin:-28px -18px 0; }
   .hero img { width:100%; height:auto; display:block; }
+  .hero { position:relative; }
+  .eyes { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .eyes polygon { fill:#d8ffc8; filter:drop-shadow(0 0 6px #39ff14) drop-shadow(0 0 16px #39ff14); animation:pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:.15; } 50% { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .eyes polygon { animation:none; opacity:1; } }
   nav { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:12px; }
   a.link {
     position:relative; display:flex; align-items:center; gap:14px;
@@ -60,7 +65,7 @@
 </head>
 <body>
 <main>
-  <h1 class="hero"><img src="hero.jpg" alt="#1 Indicators bull" width="1200" height="900"></h1>
+  <h1 class="hero"><img src="hero.jpg" alt="#1 Indicators bull" width="1200" height="900"><svg class="eyes" viewBox="0 0 1200 900" aria-hidden="true"><polygon points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></h1>
 
   <nav>
     <a class="link primary" href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">
