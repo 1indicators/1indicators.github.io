@@ -29,10 +29,15 @@
   .hero { width:calc(100% + 36px); margin:-28px -18px 0; }
   .hero img { width:100%; height:auto; display:block; }
   .hero { position:relative; }
-  .eyes { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-  .eyes polygon { fill:#d8ffc8; filter:drop-shadow(0 0 6px #39ff14) drop-shadow(0 0 16px #39ff14); animation:pulse 1.8s ease-in-out infinite; }
-  @keyframes pulse { 0%,100% { opacity:.15; } 50% { opacity:1; } }
-  @media (prefers-reduced-motion: reduce) { .eyes polygon { animation:none; opacity:1; } }
+  .eyes { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+  .eye { fill:#fff; filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #39ff14) drop-shadow(0 0 24px #39ff14); animation:eye 2s ease-in-out infinite; }
+  @keyframes eye { 0%,100% { opacity:.1; } 40%,60% { opacity:1; } }
+  .beam { transform-box:view-box; animation:beam 2s ease-in-out infinite; opacity:0; filter:drop-shadow(0 0 6px #39ff14) drop-shadow(0 0 16px #39ff14); }
+  .beam.l { transform-origin:527px 473px; } .beam.r { transform-origin:673px 473px; }
+  @keyframes beam { 0%,30% { opacity:0; transform:scale(.05); } 48% { opacity:1; transform:scale(1); } 58% { opacity:1; transform:scale(1); } 75%,100% { opacity:0; transform:scale(1); } }
+  .puff { fill:#b9c9bb; transform-box:fill-box; transform-origin:center; opacity:0; animation:puff 2.6s ease-out infinite; }
+  @keyframes puff { 0% { opacity:0; transform:translate(0,0) scale(.4); } 15% { opacity:.42; } 100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(4.2); } }
+  @media (prefers-reduced-motion: reduce) { .eye { animation:none; opacity:1; } .beam,.puff { animation:none; opacity:0; } }
   nav { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:12px; }
   a.link {
     position:relative; display:flex; align-items:center; gap:14px;
@@ -65,7 +70,7 @@
 </head>
 <body>
 <main>
-  <h1 class="hero"><img src="hero.jpg" alt="#1 Indicators bull" width="1200" height="900"><svg class="eyes" viewBox="0 0 1200 900" aria-hidden="true"><polygon points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></h1>
+  <h1 class="hero"><img src="hero.jpg" alt="#1 Indicators bull" width="1200" height="900"><svg class="eyes" viewBox="0 0 1200 900" aria-hidden="true"><defs><linearGradient id="bl" gradientUnits="userSpaceOnUse" x1="527" y1="473" x2="-60" y2="330"><stop offset="0" stop-color="#fff"/><stop offset=".15" stop-color="#b6ff9e"/><stop offset=".6" stop-color="#39ff14" stop-opacity=".8"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></linearGradient><linearGradient id="br" gradientUnits="userSpaceOnUse" x1="673" y1="473" x2="1260" y2="330"><stop offset="0" stop-color="#fff"/><stop offset=".15" stop-color="#b6ff9e"/><stop offset=".6" stop-color="#39ff14" stop-opacity=".8"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></linearGradient><filter id="smk" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13"/></filter></defs><g filter="url(#smk)"><circle class="puff" cx="575" cy="716" r="14" style="--dx:-30px;--dy:100px;animation-delay:0.00s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-52px;--dy:118px;animation-delay:0.29s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-74px;--dy:136px;animation-delay:0.58s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-30px;--dy:154px;animation-delay:0.87s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-52px;--dy:100px;animation-delay:1.16s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-74px;--dy:118px;animation-delay:1.45s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-30px;--dy:136px;animation-delay:1.74s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-52px;--dy:154px;animation-delay:2.03s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-74px;--dy:100px;animation-delay:2.32s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:30px;--dy:100px;animation-delay:0.00s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:52px;--dy:118px;animation-delay:0.29s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:74px;--dy:136px;animation-delay:0.58s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:30px;--dy:154px;animation-delay:0.87s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:52px;--dy:100px;animation-delay:1.16s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:74px;--dy:118px;animation-delay:1.45s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:30px;--dy:136px;animation-delay:1.74s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:52px;--dy:154px;animation-delay:2.03s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:74px;--dy:100px;animation-delay:2.32s"/></g><g class="beam l"><polygon points="527,467 -60,300 -60,360 527,479" fill="url(#bl)"/><line x1="527" y1="473" x2="-60" y2="330" stroke="#fff" stroke-width="3" stroke-opacity=".9"/></g><g class="beam r"><polygon points="673,467 1260,300 1260,360 673,479" fill="url(#br)"/><line x1="673" y1="473" x2="1260" y2="330" stroke="#fff" stroke-width="3" stroke-opacity=".9"/></g><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></h1>
 
   <nav>
     <a class="link primary" href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">
