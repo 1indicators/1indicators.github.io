@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>#1 Indicators | JPeezy</title>
+<title>#1 Indicators</title>
 <meta name="description" content="Futures trading with structure, not guesswork. Discord, YouTube and X for #1 Indicators.">
 <meta name="theme-color" content="#000000">
-<meta property="og:title" content="#1 Indicators | JPeezy">
+<meta property="og:title" content="#1 Indicators">
 <meta property="og:description" content="Futures trading with structure, not guesswork.">
-<meta property="og:image" content="wordmark.jpg">
+<meta property="og:image" content="hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,30 +20,15 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     min-height:100vh; min-height:100dvh;
     background:
-      radial-gradient(120% 60% at 50% 0%, rgba(57,255,20,.10), transparent 60%),
       radial-gradient(80% 50% at 50% 100%, rgba(57,255,20,.05), transparent 70%),
       #000;
     display:flex; justify-content:center;
     padding: max(28px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom));
   }
   main { width:100%; max-width:480px; display:flex; flex-direction:column; align-items:center; }
-  .avatar {
-    width:112px; height:112px; border-radius:50%; overflow:hidden;
-    border:2px solid var(--green);
-    box-shadow: 0 0 22px rgba(57,255,20,.45), inset 0 0 12px rgba(57,255,20,.25);
-  }
-  .avatar img { width:100%; height:100%; display:block; object-fit:cover; }
-  .handle { margin-top:14px; font-weight:800; font-size:20px; letter-spacing:.06em; }
-  .handle span { color:var(--green); }
-  .wordmark {
-    margin-top:18px; width:100%; border-radius:14px; overflow:hidden;
-    border:1px solid var(--line);
-    box-shadow: 0 10px 30px rgba(0,0,0,.6);
-  }
-  .wordmark img { width:100%; height:auto; display:block; }
-  .tag { margin-top:16px; color:var(--muted); font-size:14.5px; line-height:1.5; text-align:center; max-width:360px; }
-  .tag b { color:var(--text); font-weight:600; }
-  nav { width:100%; margin-top:24px; display:flex; flex-direction:column; gap:12px; }
+  .hero { width:calc(100% + 36px); margin:-28px -18px 0; }
+  .hero img { width:100%; height:auto; display:block; }
+  nav { width:100%; margin-top:8px; display:flex; flex-direction:column; gap:12px; }
   a.link {
     position:relative; display:flex; align-items:center; gap:14px;
     padding:15px 18px; border-radius:14px; text-decoration:none; color:var(--text);
@@ -71,12 +56,7 @@
 </head>
 <body>
 <main>
-  <div class="avatar"><img src="avatar.png" alt="JPeezy bull logo" width="112" height="112"></div>
-  <div class="handle">@<span>JPEEZY</span>_TRADES</div>
-
-  <div class="wordmark"><img src="wordmark.jpg" alt="#1NDICATORS: futures trading with structure, not guesswork" width="1200" height="460"></div>
-
-  <p class="tag">I trade <b>ES, NQ, GC, YM and CL</b> and build custom TradingView indicators to find the levels that matter.</p>
+  <h1 class="hero"><img src="hero.jpg" alt="#1NDICATORS: futures trading with structure, not guesswork" width="1200" height="677"></h1>
 
   <nav>
     <a class="link primary" href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">
