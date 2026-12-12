@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#000000">
+<title>Control</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="hero"><img src="../hero.jpg" alt="" width="1200" height="900"><svg class="eyes" viewBox="0 0 1200 900" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#hg)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#hg)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>
+    <h1>BOT <span>CONTROL</span></h1>
+  </header>
+
+  <!-- Locked: ask for the key. Nothing about the bots is shown until a working key is entered. -->
+  <section id="lock" class="panel" hidden>
+    <p class="lead">Locked. Paste your control key to open the panel.</p>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_..." aria-label="Control key">
+    <label class="remember"><input id="remember" type="checkbox" checked> Remember on this device</label>
+    <button id="unlock" class="btn primary">Unlock</button>
+    <p id="lockmsg" class="msg" role="status"></p>
+    <p class="fine">The key stays in this browser only. It is never sent anywhere except GitHub.</p>
+  </section>
+
+  <section id="panel" hidden>
+    <div id="summary" class="summary"><span class="dot"></span><span id="sumtext">Checking…</span></div>
+    <div class="bar">
+      <span id="updated" class="fine"></span>
+      <button id="refresh" class="btn small">Refresh</button>
+    </div>
+
+    <h2>GitHub bots <small>switch on / off here</small></h2>
+    <div id="bots" class="list"></div>
+
+    <h2>Other automations <small>status only, switched off where they live</small></h2>
+    <div id="others" class="list"></div>
+
+    <div class="footbtns">
+      <button id="allOff" class="btn danger">Turn ALL GitHub bots off</button>
+      <button id="lockBtn" class="btn small">Lock this device</button>
+    </div>
+    <p id="panelmsg" class="msg" role="status"></p>
+  </section>
+
+  <footer><div class="mark">#<span>1</span> INDICATORS</div></footer>
+</main>
+<script src="control.js"></script>
+</body>
+</html>
