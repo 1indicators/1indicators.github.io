@@ -76,6 +76,15 @@ function candles(bars, levels, opts = {}) {
   Object.entries(opts.emas || {}).forEach(([p, vals]) => { const pts = vals.map((v, i) => v == null ? '' : `${X(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ');
     g += `<polyline points="${pts}" fill="none" stroke="${EMA_C[p]}" stroke-width="1.3" stroke-opacity=".6"/>`; });
   if (opts.aplus) { const a = opts.aplus, ax = Math.max(padL, X(n) - cw); g += `<rect x="${ax}" y="${y(a.level)}" width="${Math.max(0, W - padR - ax)}" height="${Math.max(2, y(a.flush) - y(a.level))}" fill="#00e0ef" fill-opacity=".16"/>`; }
+  (opts.paths || []).forEach((pa, k) => { // scenario paths in the space ahead of price: zig-zag through the waypoints, arrow at the end
+    const pts = pa.pts || []; if (pts.length < 2 || !ahead) return;
+    const x0 = X(n - 1), x1 = X(n + ahead - 1.5), q = pts.map((p, i) => [x0 + (x1 - x0) * i / (pts.length - 1), y(p)]);
+    const d = q.map(([x, yy], i) => (i ? 'L' : 'M') + x.toFixed(1) + ',' + yy.toFixed(1)).join(' ');
+    const [ax, ay] = q[q.length - 1], [bx, by] = q[q.length - 2], an = Math.atan2(ay - by, ax - bx), h = 7;
+    g += `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.5" stroke-linejoin="round"/><path class="ppath" d="${d}" fill="none" stroke="${pa.color}" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    g += `<path d="M${ax},${ay} L${(ax - h * Math.cos(an - .45)).toFixed(1)},${(ay - h * Math.sin(an - .45)).toFixed(1)} L${(ax - h * Math.cos(an + .45)).toFixed(1)},${(ay - h * Math.sin(an + .45)).toFixed(1)} Z" fill="${pa.color}"/>`;
+    q.slice(1, -1).forEach(([x, yy]) => { g += `<circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="2.6" fill="#0a0d0a" stroke="${pa.color}" stroke-width="1.4"/>`; });
+  });
   g += '</g>';
   const used = [];
   levels.forEach(l => {
@@ -272,6 +281,20 @@ function lvcol(html, levels) {
       return c ? `<span class="lvc" style="--lc:${c}">${m}</span>` : m;
     })).join('');
 }
+// Possible paths for the game plan chart, read off the plan: the flush-and-recover long, the reclaim path on strength,
+// and the breakdown. The nightly export can send its own as w.paths = [{name, color, pts:[price…]}]; otherwise derived here.
+function planPaths(w) {
+  if (Array.isArray(w.paths) && w.paths.length) return w.paths.filter(p => p && Array.isArray(p.pts) && p.pts.length > 1);
+  const close = Number(w.longLine), L = (w.levels || []).map(l => ({ ...l, price: Number(l.price) })), a = w.aplus;
+  if (!close || !L.length) return [];
+  const up = [...new Set([...(w.targets || []).map(Number), ...L.filter(l => l.role === 'RECLAIM').map(l => l.price)])].filter(p => p > close).sort((x, y) => x - y);
+  const out = [], stairs = (from, steps) => { const pts = [from]; let cur = from; steps.forEach((t, i) => { pts.push(t); if (i < steps.length - 1) pts.push(t - (t - cur) * .35); cur = t; }); return pts; };
+  if (a && a.level < close && up.length) out.push({ name: 'Flush & recover', color: '#39ff14', pts: [close, a.flush ?? a.level - 4, a.level + (close - a.level) * .25, ...stairs(a.level + (close - a.level) * .25, up.slice(0, 3)).slice(1)] });
+  if (up.length) out.push({ name: 'On strength', color: '#e8eaf0', pts: [close, close - (up[0] - close) * .5, ...stairs(close, up).slice(1)] });
+  if (a) { const dn = L.filter(l => l.price < a.level).map(l => l.price).sort((x, y) => y - x).slice(0, 2);
+    if (dn.length) out.push({ name: 'Breakdown', color: '#ff4d4d', pts: [close, a.level, a.level + (close - a.level) * .3, a.flush ?? a.level - 4, ...dn.flatMap((p, i) => i < dn.length - 1 ? [p, p + (a.level - p) * .4] : [p])] }); }
+  return out;
+}
 function linked(text, links) {
   const hits = [];
   let t = String(text ?? '');
@@ -319,8 +342,9 @@ export function digestWidgets(w) {
     html: `<div class="opl"><div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${lvcol(rich(o.text), w.levels)}</p></div>`).join('')}</div>
       <div class="ol4 olplan">${(w.plan || []).map(p => `<div class="olp"><small>${esc(p.k)}</small><p>${lvcol(rich(p.text), w.levels)}</p></div>`).join('')}${w.targets ? `<div class="olp"><small>Targets</small><p>${w.targets.map(t => `<b>${lvcol(esc(t), w.levels)}</b>`).join(' → ')}</p></div>` : ''}</div></div>` });
   if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
-    html: zchart('gameplan', w.h1.bars, planLv, { ahead: 12, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels' })
-      + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>` });
+    html: (pp => zchart('gameplan', w.h1.bars, planLv, { ahead: pp.length ? 30 : 12, paths: pp, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels and possible paths' })
+      + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>`
+      + (pp.length ? `<div class="lgd lgp"><b>Possible paths</b>${pp.map(x => `<span><i style="--c:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('')}<small>Scenarios from the plan, not predictions.</small></div>` : ''))(planPaths(w)) });
   if (w.daily) out.push({ id: 'daily', title: 'Daily chart', sub: `${w.daily.bars.length} sessions · EMAs + gaps`,
     html: zchart('daily', w.daily.bars, [], { emas: w.daily.emas, gaps: w.daily.gaps, h: 250, w: 520, label: 'Daily chart' }) + tfNote(w.daily, 'Daily') });
   if (w.h4) out.push({ id: 'h4', title: '4-hour chart', sub: `${w.h4.sessions.length} sessions · EMAs + gaps`,

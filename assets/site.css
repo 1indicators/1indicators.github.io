@@ -975,3 +975,4 @@ h1,h2,.h2{text-wrap:balance}
 .pcd b{min-width:1.5em;font-variant-numeric:tabular-nums}
 .nwi .nup,.nwi b .nup{color:#39ff14;font-weight:800}.nwi .ndn,.nwi b .ndn{color:#ff4d4d;font-weight:800}
 .lvc{color:var(--lc);font-weight:800}b .lvc{color:var(--lc)}
+.lgp{margin-top:6px;align-items:center}.lgp b{color:#fff;font-size:12px;margin-right:4px}.lgp i{background:none!important;width:22px!important;height:0!important;border-top:2px dashed var(--c);border-radius:0!important}.lgp small{color:#7f8a82;font-size:11px;margin-left:auto}
