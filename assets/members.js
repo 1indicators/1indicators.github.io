@@ -31,14 +31,6 @@
     b.innerHTML = LV ? `<span class="mlv-n">LVL ${LV.exact || LV.level}</span><b>${esc(LV.name.toUpperCase())}</b>${LV.index === LVS.length - 1 ? '<i>👑</i>' : ''}` : '<span class="mlv-n">LVL 0</span><b>NO RANK YET</b>';
     h1.insertAdjacentElement('afterend', b);
   }
-  // Rank-colored page: name, bull eyes, active tab and badge wear the rank color; King gets a crown + moving border
-  if (u.discord && LV) {
-    const king = LV.index === LVS.length - 1;
-    document.body.classList.add('ranked'); if (king) document.body.classList.add('king');
-    document.body.style.setProperty('--lc', LV.color);
-    document.querySelectorAll('.dbull stop:nth-child(3),.dbull stop:nth-child(4)').forEach(st => st.setAttribute('stop-color', LV.color));
-    if (king) { const nm = document.querySelector('.mname'); if (nm) nm.insertAdjacentHTML('afterbegin', '<i class="mcrown" aria-hidden="true">👑</i>'); }
-  }
   // Level-up moment: the first visit after a new rank shows a RANK UP card (confetti + share image). ?rankup=1 previews it.
   if (u.discord && LV) {
     const KEY = 'oneind_rank_seen_' + (u.discord.id || u.id), lvn = LV.exact || LV.level;
