@@ -214,7 +214,7 @@
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
-    import('/assets/quickstart.js?v=1').then(Q => {
+    import('/assets/quickstart.js?v=2').then(Q => {
       const body = out.querySelector('#qbody'), tag = out.querySelector('.qshead .tag2');
       Q.mount(body);
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {

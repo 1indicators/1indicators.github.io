@@ -5,7 +5,7 @@ const BLANK = /^[\s⠀]*$/;
 function inline(s, ctx) {
   const links = [];
   const keep = h => `\u0000${links.push(h) - 1}\u0000`;
-  const chan = id => { const n = ctx.names[id]; return keep(`<a class="qch" href="https://discord.com/channels/${ctx.guild}/${id}" target="_blank" rel="noopener">#${esc(n || 'channel')}</a>`); };
+  const chan = id => { const n = ctx.names[id] || KNOWN[id]; return keep(`<a class="qch" href="https://discord.com/channels/${ctx.guild}/${id}" target="_blank" rel="noopener">${n ? '#' + esc(n) : 'Open in Discord'}</a>`); };
   s = s.replace(/<#(\d+)>/g, (_, id) => chan(id))
     .replace(/https:\/\/discord\.com\/channels\/\d+\/(\d+)(?:\/\d+)?/g, (_, id) => chan(id))
     .replace(/<a?:(\w+):(\d+)>/g, (_, n, id) => keep(`<img class="qemo" alt=":${esc(n)}:" src="https://cdn.discordapp.com/emojis/${id}.webp?size=48">`))

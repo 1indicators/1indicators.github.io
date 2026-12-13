@@ -27,6 +27,12 @@ async function wholeChannel(env, id) {
   }
   let names = {};
   try { for (const c of await api(env, `/guilds/${env.GUILD_ID}/channels`)) names[c.id] = c.name; } catch { /* names fall back to #channel */ }
+  // Mentioned ids that aren't top-level channels (forum posts, threads): look them up one by one.
+  const ids = new Set();
+  for (const m of all) for (const x of (m.content || '').matchAll(/<#(\d+)>|discord\.com\/channels\/\d+\/(\d+)/g)) ids.add(x[1] || x[2]);
+  for (const id of [...ids].filter(i => !names[i]).slice(0, 15)) {
+    try { names[id] = (await api(env, `/channels/${id}`)).name; } catch { /* left to the page's fallback */ }
+  }
   const out = {
     names,
     msgs: all.reverse().map(m => ({
