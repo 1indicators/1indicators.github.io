@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=120">
+<link rel="stylesheet" href="../assets/site.css?v=124">
 </head>
 <body>
 <header class="top">
@@ -47,6 +47,8 @@
     badlink: 'That login link has expired or was already used. Send yourself a new one.',
     google: 'Google sign-in didn\'t go through. Please try again.',
     name: 'Please enter your first and last name.',
+    username: 'Pick a username: 3 to 20 letters, numbers, _ or .',
+    usertaken: 'That username is taken. Try another.',
     nogoogle: 'Google sign-in isn\'t switched on yet. Use your email instead.',
     discord: 'Discord sign-in didn\'t finish. Try again.',
     discordemail: 'Your Discord has no verified email. Verify it in Discord, or log in with your email here and link Discord after.',
@@ -115,8 +117,10 @@
         <form class="aform" method="post" action="/auth/${mode}">
           <input type="hidden" name="next" value="${esc(up && !q.get('next') ? '/account/' : next)}">
           ${up ? `<div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(q.get('first'))}"></div>
-            <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(q.get('last'))}"></div></div>` : ''}
-          <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">
+            <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(q.get('last'))}"></div></div>
+            <label for="un">Username</label><input id="un" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" placeholder="3-20 letters, numbers, _ or ." value="${esc(q.get('username'))}">` : ''}
+          ${up ? `<label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">`
+            : `<label for="em">Email or username</label><input id="em" name="email" type="text" autocomplete="username" required value="${esc(q.get('email'))}">`}
           <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : ''}">
           ${up ? '' : `<label class="remember"><input type="checkbox" name="remember" value="1"${q.get('nr') ? '' : ' checked'}> Remember me</label>`}
           ${errFor(mode)}
@@ -148,7 +152,7 @@
   document.querySelector('#hello em').textContent = u.firstName || (d ? d.name : 'there');
   const p = me.plan, names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
   const full = [u.firstName, u.lastName].filter(Boolean).join(' ');
-  const who = `<div class="who"><div><b>${esc(full || 'Your account')}</b><small>${esc(u.email)}</small></div>${u.admin ? '<a class="btn sm" href="/admin/">Admin</a>' : ''}<a class="out" href="/auth/logout">Log out</a></div>`;
+  const who = `<div class="who"><div><b>${esc(full || 'Your account')}</b><small>${u.username ? '@' + esc(u.username) + ' · ' : ''}${esc(u.email)}</small></div>${u.admin ? '<a class="btn sm" href="/admin/">Admin</a>' : ''}<a class="out" href="/auth/logout">Log out</a></div>`;
   let body; const mg = me.access && me.access.manage;
   if (p && p.tier) {
     const dt = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
@@ -178,22 +182,25 @@
   }
   const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Members zone</b><br><small class="note" style="margin:0">Your dashboard, the courses and your account.</small></div>
     <a class="btn sm" style="margin-left:auto" href="/members/">Open</a></div>` : '';
-  const nameForm = u.firstName && u.lastName ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>What's your name?</h3>
+  const nameForm = u.firstName && u.lastName && u.username ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>${u.firstName && u.lastName ? 'Pick a username' : 'Finish your account'}</h3>
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
-    <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name"></div></div>
-    <button class="btn" type="submit">Save my name</button></form>`;
+    <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(u.lastName)}"></div></div>
+    <label for="un">Username</label><input id="un" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" placeholder="3-20 letters, numbers, _ or ." value="${esc(u.username)}">
+    <button class="btn" type="submit">Save</button></form>`;
   const fin = q.get('finish'), fnext = q.get('next') && q.get('next').startsWith('/') && !q.get('next').startsWith('//') ? q.get('next') : '/go';
-  if (fin && u.firstName && u.lastName) { location.replace(fnext); return; }
+  if (fin && u.firstName && u.lastName && u.username) { location.replace(fnext); return; }
   if (fin) {
     if (!q.get('error')) msg.hidden = true;
     out.innerHTML = `<form class="aform nameask finish" method="post" action="/api/profile"><h3>Finish your account</h3>
-    <p class="note" style="margin:0 0 14px">One quick step. This is the name we greet you with on the site.</p>
+    <p class="note" style="margin:0 0 14px">One quick step: your name and a username.</p>
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
     <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(u.lastName)}"></div></div>
+    <label for="un">Username</label><input id="un" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" placeholder="3-20 letters, numbers, _ or ." value="${esc(u.username)}">
+    <p class="note" style="margin:6px 0 12px">You can log in with it too.${u.discord ? ' In the chats, your Discord name shows instead.' : ''}</p>
     <input type="hidden" name="next" value="${esc(fnext)}">
     <button class="btn" type="submit">Continue</button>
     <p class="note" style="margin:12px 0 0">Signed in as ${esc(u.email)}</p></form>`;
-    const f1 = document.getElementById(u.firstName ? 'ln' : 'fn'); if (f1) f1.focus();
+    const f1 = document.getElementById(!u.firstName ? 'fn' : !u.lastName ? 'ln' : 'un'); if (f1) f1.focus();
     return;
   }
   out.innerHTML = who + nameForm + body + earn + disc;
@@ -210,6 +217,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=19" defer></script>
+<script src="/assets/nav.js?v=21" defer></script>
 </body>
 </html>

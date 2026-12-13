@@ -311,8 +311,37 @@
   if (A.tier >= 1) { pollAlerts(); setInterval(pollAlerts, 30000); }
   if (q.get('alerttest')) setTimeout(() => toast({ at: new Date().toISOString(), sym: 'ES', dir: 'down', label: 'FBO sweep', price: '7084.50' }), 1200);
 
+  // ---- Live: the YouTube Live stream inside the Members zone (J 4:33pm ET 13 Dec) ----
+  const liveTab = async el => {
+    let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
+    if (L.error === 'tier') { el.innerHTML = `<div class="lvx lvlock"><div class="lkd-ic">🔒</div><h2>Live streams are ALL-ACCESS</h2><p class="note">Watch The Morning Breakdown and every live session right here with ALL-ACCESS.</p><a class="btn" href="/pricing/">Upgrade</a></div>`; return; }
+    if (L.error) { el.innerHTML = '<p class="note">The live stream didn\'t load. Refresh to try again.</p>'; return; }
+    const host = location.hostname, v = L.video;
+    const admin = L.admin ? `<form class="lvadmin"><b>Admin</b><input name="v" placeholder="YouTube link (for an unlisted stream)" value="${L.source === 'admin' ? 'https://youtu.be/' + v : ''}"><button class="btn sm" type="submit">Show this</button>${L.source === 'admin' ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}<small class="note">Leave empty and the page finds your public YouTube Live on its own.</small></form>` : '';
+    if (v) {
+      el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span><a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
+        <div class="lvgrid"><div class="lvplayer"><iframe src="https://www.youtube.com/embed/${v}?autoplay=1&rel=0&modestbranding=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+        <div class="lvchat"><iframe src="https://www.youtube.com/live_chat?v=${v}&embed_domain=${host}" title="Live chat"></iframe></div></div>${admin}</div>`;
+    } else {
+      el.innerHTML = `<div class="lvx"><div class="lvoff"><span class="lvdot off"><i></i>OFFLINE</span><h2>No stream right now</h2>
+        <p class="note">The Morning Breakdown with MikeFizz &amp; company goes live weekdays at 8:30 AM ET. This page switches on by itself when a stream starts.</p>
+        <a class="btn ghost" href="https://www.youtube.com/channel/${L.channel}/streams" target="_blank" rel="noopener">Past streams on YouTube</a></div>${admin}</div>`;
+      clearTimeout(el._t); el._t = setTimeout(() => { if (document.body.dataset.page === 'live') liveTab(el); }, 60000);
+    }
+    const af = el.querySelector('.lvadmin');
+    if (af) {
+      const post = async video => { await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video }) }); liveTab(el); };
+      af.onsubmit = e => { e.preventDefault(); post(af.v.value.trim()); };
+      af.querySelector('[data-clear]')?.addEventListener('click', () => post(''));
+    }
+  };
   const renderPage = (PAGE, out) => {
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); }
+  if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
+  if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
+    out.innerHTML = '<div id="cxout"></div>';
+    import('/assets/chat.js?v=3').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
+  }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
@@ -358,7 +387,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/': ['dash', 'Dashboard'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
+  const TABS = { '/members/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Live'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {

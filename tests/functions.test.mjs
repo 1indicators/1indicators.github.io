@@ -73,12 +73,20 @@ r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: '
 assert(r.headers.get('Location').includes('error=weak'), 'short password rejected');
 r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', next: '/api/checkout?tier=2' }), env });
 assert(r.headers.get('Location').includes('error=name'), 'sign-up needs first and last name');
-r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', first_name: ' Jordan ', last_name: 'Paul', next: '/api/checkout?tier=2' }), env });
+r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', first_name: 'Jordan', last_name: 'Paul', username: 'a b', next: '/api/checkout?tier=2' }), env });
+assert(r.headers.get('Location').includes('error=username'), 'sign-up needs a valid username');
+r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', first_name: 'Jordan', last_name: 'Paul', username: 'Discord_Mod', next: '/api/checkout?tier=2' }), env });
+assert(r.headers.get('Location').includes('error=usertaken'), 'reserved usernames refused');
+r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', first_name: ' Jordan ', last_name: 'Paul', username: 'JordanP', next: '/api/checkout?tier=2' }), env });
 assert(r.headers.get('Location') === '/api/checkout?tier=2', 'signup continues to checkout');
 const cookie = sessCookie(r);
 assert((await L.getUserByEmail(env, 'a@x.com')).first_name === 'Jordan' && (await L.getUserByEmail(env, 'a@x.com')).last_name === 'Paul', 'name saved at sign-up');
-r = await signup({ request: form('/auth/signup', { email: 'a@x.com', password: 'longenough1', first_name: 'A', last_name: 'B' }), env });
+r = await signup({ request: form('/auth/signup', { email: 'a@x.com', password: 'longenough1', first_name: 'A', last_name: 'B', username: 'someoneelse' }), env });
 assert(r.headers.get('Location').includes('error=exists'), 'duplicate email rejected');
+r = await signup({ request: form('/auth/signup', { email: 'z@x.com', password: 'longenough1', first_name: 'A', last_name: 'B', username: 'jordanp' }), env });
+assert(r.headers.get('Location').includes('error=usertaken'), 'usernames are unique (any case)');
+r = await signin({ request: form('/auth/signin', { email: 'JordanP', password: 'longenough1' }), env });
+assert(r.status === 302 && r.headers.get('Location') === '/go', 'log in with username works');
 r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'wrongpass1' }), env });
 assert(r.headers.get('Location').includes('error=badlogin'), 'bad login rejected');
 r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'longenough1' }), env });
@@ -264,7 +272,7 @@ globalThis.fetch = async (u, o = {}) => {
   return realFetch(u, o);
 };
 r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=' + gs, { headers: { Cookie: gCookies } }), env });
-assert(r.headers.get('Location') === '/api/checkout?tier=2', 'Google sign-in (full name from Google) goes straight on to checkout');
+assert(r.headers.get('Location') === '/account/?finish=1&next=%2Fapi%2Fcheckout%3Ftier%3D2', 'Google sign-in (full name from Google) still asks for a username, then checkout');
 assert((await L.getUserByEmail(env, 'jordan@gmail.com'))?.first_name === 'Jordan', 'Google makes account with first name');
 r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=wrong', { headers: { Cookie: gCookies } }), env });
 assert(r.headers.get('Location').includes('error=google'), 'Google state checked');
@@ -427,8 +435,10 @@ globalThis.fetch = realFetch;
   let r2 = await profile({ request: form('/api/profile', { first_name: 'Sam', last_name: '' }, ck), env });
   assert(r2.headers.get('Location').includes('error=name'), 'profile needs both names');
   r2 = await profile({ request: form('/api/profile', { first_name: 'Sam', last_name: 'Member' }, ck), env });
+  assert(r2.headers.get('Location').includes('error=username'), 'profile needs a username too');
+  r2 = await profile({ request: form('/api/profile', { first_name: 'Sam', last_name: 'Member', username: 'sammy' }, ck), env });
   const m2 = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: ck } }), env })).json();
-  assert(r2.headers.get('Location') === '/account/?named=1' && m2.user.firstName === 'Sam' && m2.user.lastName === 'Member', 'name saved from account page');
+  assert(r2.headers.get('Location') === '/account/?named=1' && m2.user.firstName === 'Sam' && m2.user.lastName === 'Member' && m2.user.username === 'sammy', 'name and username saved from account page');
 }
 
 // 13. Access given by the admin, Discord-role access, top menu
@@ -604,7 +614,7 @@ globalThis.fetch = realFetch;
   dme = { id: 'D900', username: 'newbie', global_name: 'New Bie' }; // second visit: found by Discord id, no email needed
   s0 = await start(); rr = await cb(s0.st);
   assert(rr.headers.get('Location') === '/account/?finish=1&next=%2Fmembers%2F', 'returning Discord sign-in finds the linked account (still asked for a last name)');
-  await L.updateUser(env, nu.id, { last_name: 'Bie' });
+  await L.updateUser(env, nu.id, { last_name: 'Bie', web_name: 'newbie' });
   s0 = await start(); rr = await cb(s0.st);
   assert(rr.headers.get('Location') === '/members/', 'once the name is complete, sign-in goes straight through');
   dme = { id: 'D901', username: 'noemail', email: 'u@x.com', verified: false };
@@ -618,8 +628,26 @@ globalThis.fetch = realFetch;
   globalThis.fetch = realFetch;
 }
 {
-  assert(L.afterLogin({ first_name: 'A', last_name: 'B' }, '/go') === '/go', 'full name: no finish step');
+  assert(L.afterLogin({ first_name: 'A', last_name: 'B', web_name: 'ab' }, '/go') === '/go' && L.afterLogin({ first_name: 'A', last_name: 'B' }, '/go') !== '/go', 'full name: no finish step');
   assert(L.afterLogin({ first_name: 'A' }, '/members/') === '/account/?finish=1&next=%2Fmembers%2F', 'missing last name: finish step');
   assert(L.afterLogin({}, '/go') === '/account/?finish=1&next=%2Fgo', 'no name: finish step');
   assert(L.safeNext('/\\evil.com') === '/go' && L.safeNext('//evil.com') === '/go' && L.safeNext('/pricing/') === '/pricing/', 'safeNext refuses other sites');
+}
+{ // Channels tab: Discord permission maths + message shape (J 4:24pm ET 13 Dec)
+  const C = await import('../functions/_chat.js');
+  const G = '100', T1 = '201', T2 = '202', VIEW = 1n << 10n, SEND = 1n << 11n, HIST = 1n << 16n;
+  const roles = [{ id: G, permissions: String(VIEW | SEND | HIST) }, { id: T1, permissions: '0' }, { id: T2, permissions: '0' }];
+  const priv = { id: 'c1', permission_overwrites: [{ id: G, allow: '0', deny: String(VIEW) }, { id: T2, allow: String(VIEW), deny: '0' }] };
+  const ro = { id: 'c2', permission_overwrites: [{ id: G, allow: '0', deny: String(VIEW | SEND) }, { id: T2, allow: String(VIEW), deny: '0' }] };
+  const m1 = { roles: [T1], user: { id: 'u1' } }, m2 = { roles: [T2], user: { id: 'u2' } };
+  assert(!(C.permsFor(G, roles, m1, priv) & VIEW) && (C.permsFor(G, roles, m2, priv) & VIEW), 'private channel: only the tier with access sees it');
+  assert((C.permsFor(G, roles, m2, ro) & VIEW) && !(C.permsFor(G, roles, m2, ro) & SEND), 'read-only channel: can read, cannot post');
+  const pick = C.pickChannels({}, [{ id: '1577566715582353559', type: 4 }, { id: 'n1', type: 0, parent_id: '1577566715582353559', position: 5 }, { id: '1515952519602376735', type: 0, position: 1 }, { id: 'x', type: 0, parent_id: 'other' }]);
+  assert(pick.map(c => c.id).join() === '1515952519602376735,n1', 'fixed channels first, then every channel in TRADES, nothing else');
+  const sm = C.shapeMessage({ id: '9', timestamp: 't', content: 'hi <@5>', mentions: [{ id: '5', username: 'bob' }], author: { id: '7', username: 'al' }, webhook_id: 'w', attachments: [{ filename: 'a.png', url: 'u', content_type: 'image/png' }], reactions: [{ emoji: { name: '🔥' }, count: 3 }] });
+  assert(sm.text === 'hi @bob' && sm.author.app && sm.files[0].type === 'image' && sm.reactions[0].n === 3, 'messages keep mentions, pictures, reactions and the APP mark');
+  assert(C.hookName('My Discord Name') === 'My D1scord Name', 'webhook names avoid words Discord refuses');
+  const LV = await import('../functions/api/live.js');
+  assert(LV.videoId('https://www.youtube.com/live/abcdefghijk?si=x') === 'abcdefghijk' && LV.videoId('https://youtu.be/abcdefghijk') === 'abcdefghijk' && !LV.videoId('nope'), 'live: video id from any YouTube link');
+  assert(LV.parseLive('<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk">"isLiveNow":true').live && !LV.parseLive('<link rel="canonical" href="https://www.youtube.com/channel/x">').live, 'live: finds the live video on the channel page');
 }

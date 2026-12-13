@@ -1,0 +1,113 @@
+// Members zone > Channels (J 4:24pm ET 13 Dec).
+// GET  /api/chat              -> the chat channels this member can see in Discord (+ newest message id for unread dots)
+// GET  /api/chat?ch=ID        -> the newest 50 messages of that channel
+// POST /api/chat (form: ch, text, file?) -> posts in Discord under the member's Discord name and picture
+// POST /api/chat (form: action=name, name)  -> members without Discord pick a website username (shown as "name · web")
+import { currentUser, json, db, sameOrigin, updateUser } from '../_lib.js';
+import { accessFor } from '../_access.js';
+import { P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, timedOut, readMessages, shapeMessage, webhookFor, hookName, bust, avatarUrl } from '../_chat.js';
+
+const MAX_FILE = 8 * 1024 * 1024, PER_MIN = 6;
+const cleanName = n => String(n || '').replace(/^[^\p{L}\p{N}]+[｜|]\s*/u, '');
+const emojiOf = n => { const m = /^([^\p{L}\p{N}]+?)\s*[｜|]/u.exec(String(n || '')); return m ? m[1].trim() : '#'; };
+
+// Website members without Discord see the channels their TIER would open in Discord (J 4:34pm ET 13 Dec).
+const TIER_ROLE = { 1: '1581429307136417974', 2: '1524670145463582730' };
+export const webName = n => { const s = String(n || '').trim(); return /^[A-Za-z0-9_.]{3,20}$/.test(s) ? s : null; };
+async function who(context) {
+  const user = await currentUser(context);
+  if (!user) return { err: json({ error: 'signin' }, 401) };
+  const access = await accessFor(context.env, user);
+  if (!access.tier) return { err: json({ error: 'members' }, 403) };
+  if (!user.discord_id) {
+    const env = context.env, role = (access.tier >= 2 ? env.TIER2_ROLE_ID : env.TIER1_ROLE_ID) || TIER_ROLE[access.tier];
+    return { user, web: true, member: { roles: [role], user: { id: '0' } } };
+  }
+  const member = await guildMember(context.env, user.discord_id);
+  if (!member) return { err: json({ error: 'notinserver' }, 403) };
+  return { user, member };
+}
+async function visible(env, member) {
+  const [all, roles] = await Promise.all([guildChannels(env), guildRolesFull(env)]);
+  const names = Object.fromEntries(all.map(c => [c.id, cleanName(c.name)]));
+  return { names, chans: pickChannels(env, all).map(c => ({ c, p: permsFor(env.GUILD_ID, roles, member, c) })).filter(x => x.p & P.VIEW && x.p & P.HISTORY) };
+}
+
+export async function onRequestGet(context) {
+  const { env, request } = context;
+  const w = await who(context); if (w.err) return w.err;
+  try {
+    const { chans, names } = await visible(env, w.member);
+    const ch = new URL(request.url).searchParams.get('ch');
+    if (!ch) {
+      const cats = Object.fromEntries((await guildChannels(env)).filter(c => c.type === 4).map(c => [c.id, cleanName(c.name)]));
+      const muted = timedOut(w.member) || !!w.user.chat_muted;
+      return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: chans.map(({ c, p }) => ({ id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: cats[c.parent_id] || '', topic: c.topic || '', last: c.last_message_id || null,
+        canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted })) });
+    }
+    if (!chans.some(x => x.c.id === ch)) return json({ error: 'nochannel' }, 403);
+    const msgs = await readMessages(env, ch);
+    return json({ channel: ch, messages: msgs.filter(m => m.type === 0 || m.type === 19 || m.type === 20).map(m => shapeMessage(m, names)).reverse() });
+  } catch (e) { return json({ error: 'discord', detail: String(e.message || e) }, 502); }
+}
+
+export async function onRequestPost(context) {
+  const { env, request } = context;
+  if (!sameOrigin(request, env)) return json({ error: 'origin' }, 403);
+  const w = await who(context); if (w.err) return w.err;
+  const f = await request.formData();
+  if (f.get('action') === 'name') {
+    if (!w.web) return json({ error: 'hasdiscord' }, 400);
+    const n = webName(f.get('name'));
+    if (!n) return json({ error: 'badname' }, 400);
+    if (/discord|clyde|admin|mod|jpeezy|1ndicators|1indicators|support/i.test(n)) return json({ error: 'takenname' }, 400);
+    const d0 = await db(env);
+    const taken = await d0.prepare('SELECT id FROM users WHERE lower(web_name) = lower(?) AND id != ?').bind(n, w.user.id).first();
+    if (taken) return json({ error: 'takenname' }, 400);
+    await updateUser(env, w.user.id, { web_name: n });
+    return json({ ok: true, webName: n });
+  }
+  if (w.user.chat_muted) return json({ error: 'muted' }, 403);
+  if (w.web && !w.user.web_name) return json({ error: 'needname' }, 400);
+  const ch = String(f.get('ch') || ''), text = String(f.get('text') || '').trim(), file = f.get('file');
+  const hasFile = file && typeof file === 'object' && file.size > 0;
+  if (!text && !hasFile) return json({ error: 'empty' }, 400);
+  if (text.length > 2000) return json({ error: 'long' }, 400);
+  if (hasFile && (file.size > MAX_FILE || !/^image\/(png|jpe?g|gif|webp)$/.test(file.type))) return json({ error: 'file' }, 400);
+  if (/(discord\.gg|discord(app)?\.com\/invite)\//i.test(text)) return json({ error: 'invite' }, 400);
+  const block = String(env.CHAT_BLOCK || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (block.some(b => text.toLowerCase().includes(b))) return json({ error: 'blocked' }, 400);
+  if (timedOut(w.member)) return json({ error: 'muted' }, 403);
+
+  const { chans } = await visible(env, w.member);
+  const it = chans.find(x => x.c.id === ch);
+  if (!it || !(it.p & P.SEND)) return json({ error: 'nosend' }, 403);
+  if (hasFile && !(it.p & P.ATTACH)) return json({ error: 'noattach' }, 403);
+
+  const d = await db(env), now = Math.floor(Date.now() / 1000);
+  await d.prepare('CREATE TABLE IF NOT EXISTS chat_posts (id TEXT PRIMARY KEY, uid TEXT, discord_id TEXT, channel TEXT, msg_id TEXT, at INTEGER, text TEXT, file TEXT)').run();
+  const recent = await d.prepare('SELECT COUNT(*) AS n FROM chat_posts WHERE uid = ? AND at > ?').bind(w.user.id, now - 60).first();
+  if ((recent?.n || 0) >= PER_MIN) return json({ error: 'slow' }, 429);
+
+  const u = w.member.user || { id: w.user.discord_id, avatar: w.user.discord_avatar };
+  const name = w.web ? hookName(w.user.web_name + ' · web') : hookName(w.member.nick || u.global_name || w.user.discord_name || u.username);
+  const avatar = w.web ? (env.SITE_URL || 'https://1indicators.com') + '/assets/emblem-green.png' : avatarUrl({ id: u.id, avatar: u.avatar }, 128);
+  const payload = { content: text, username: name, avatar_url: avatar, allowed_mentions: { parse: [] } };
+  const send = async hook => {
+    const fd = new FormData();
+    fd.append('payload_json', JSON.stringify(payload));
+    if (hasFile) fd.append('files[0]', file, String(file.name || 'image').replace(/[^\w.-]/g, '_').slice(0, 60));
+    return fetch(`https://discord.com/api/v10/webhooks/${hook.id}/${hook.token}?wait=true`, { method: 'POST', body: fd });
+  };
+  let r;
+  try {
+    r = await send(await webhookFor(env, ch));
+    if (r.status === 404 || r.status === 401) r = await send(await webhookFor(env, ch, true)); // webhook was deleted in Discord
+  } catch (e) { return json({ error: 'discord', detail: String(e.message || e) }, 502); }
+  if (!r.ok) return json({ error: 'discord', detail: 'post ' + r.status }, 502);
+  const m = await r.json();
+  await d.prepare('INSERT INTO chat_posts (id, uid, discord_id, channel, msg_id, at, text, file) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), w.user.id, w.user.discord_id || null, ch, m.id, now, text.slice(0, 2000), hasFile ? String(file.name || 'image') : null).run();
+  await bust(`msgs/${ch}/50`);
+  return json({ ok: true, message: shapeMessage(m) });
+}

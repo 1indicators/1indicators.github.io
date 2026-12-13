@@ -91,6 +91,9 @@ export async function db(env) {
     // Access given by the admin without a payment (0 none, 1 Tier 1, 2 Tier 2).
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN comp_tier INTEGER NOT NULL DEFAULT 0').run(); } catch { /* already there */ }
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN comp_note TEXT').run(); } catch { /* already there */ }
+    // Website chat: a username for members without Discord, and a mute switch the admin controls (J 4:34pm ET 13 Dec).
+    try { await env.DB.prepare('ALTER TABLE users ADD COLUMN web_name TEXT').run(); } catch { /* already there */ }
+    try { await env.DB.prepare('ALTER TABLE users ADD COLUMN chat_muted INTEGER NOT NULL DEFAULT 0').run(); } catch { /* already there */ }
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS logins (
       token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, next TEXT, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS resets (
@@ -168,9 +171,18 @@ export async function findOrCreateUser(env, email, firstName, lastName) {
   }
   return user;
 }
+// Usernames (J 4:35pm ET 13 Dec): everyone picks one; it also logs in. 3-20 letters, numbers, _ or .
+export const cleanUsername = n => { const s = String(n || '').trim(); return /^[A-Za-z0-9_.]{3,20}$/.test(s) ? s : null; };
+export const RESERVED_USERNAME = /discord|clyde|admin|moderator|jpeezy|1ndicators|1indicators|support|official/i;
+export async function usernameTaken(env, name, exceptId = '') {
+  return !!(await (await db(env)).prepare('SELECT id FROM users WHERE lower(web_name) = lower(?) AND id != ?').bind(name, exceptId).first());
+}
+export async function getUserByUsername(env, name) {
+  return (await db(env)).prepare('SELECT * FROM users WHERE lower(web_name) = lower(?)').bind(String(name || '')).first();
+}
 // After a sign-in: an account still missing its first or last name goes to the one-time "finish your account" step first.
 export function afterLogin(user, next) {
-  return user && user.first_name && user.last_name ? next : '/account/?finish=1&next=' + encodeURIComponent(next);
+  return user && user.first_name && user.last_name && user.web_name ? next : '/account/?finish=1&next=' + encodeURIComponent(next);
 }
 export const normEmail = e => String(e || '').trim().toLowerCase();
 export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;

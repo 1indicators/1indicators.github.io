@@ -1,5 +1,5 @@
-// POST /api/profile  (form: first_name, last_name) -> sets the account's name.
-import { currentUser, sameOrigin, updateUser, cleanName, redirect, safeNext } from '../_lib.js';
+// POST /api/profile  (form: first_name, last_name, username) -> sets the account's name and username.
+import { currentUser, sameOrigin, updateUser, cleanName, cleanUsername, usernameTaken, RESERVED_USERNAME, redirect, safeNext } from '../_lib.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -9,7 +9,17 @@ export async function onRequestPost(context) {
   const f = await request.formData();
   const first = cleanName(f.get('first_name')), last = cleanName(f.get('last_name'));
   const next = f.get('next') ? safeNext(f.get('next')) : '';
-  if (!first || !last) return redirect('/account/?error=name' + (next ? '&finish=1&next=' + encodeURIComponent(next) : ''));
-  await updateUser(env, user.id, { first_name: first, last_name: last });
+  const fin = next ? '&finish=1&next=' + encodeURIComponent(next) : '';
+  if (!first || !last) return redirect('/account/?error=name' + fin);
+  const fields = { first_name: first, last_name: last };
+  if (f.has('username') || !user.web_name) {
+    const un = cleanUsername(f.get('username'));
+    if (!un) return redirect('/account/?error=username' + fin);
+    if (un.toLowerCase() !== String(user.web_name || '').toLowerCase()) {
+      if (RESERVED_USERNAME.test(un) || await usernameTaken(env, un, user.id)) return redirect('/account/?error=usertaken' + fin);
+    }
+    fields.web_name = un;
+  }
+  await updateUser(env, user.id, fields);
   return redirect(next || '/account/?named=1');
 }

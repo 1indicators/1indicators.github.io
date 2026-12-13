@@ -19,6 +19,7 @@ export async function onRequestGet(context) {
     email: user.email,
     firstName: user.first_name || null,
     lastName: user.last_name || null,
+    username: user.web_name || null,
     admin: isAdmin(context.env, user),
     discord: user.discord_id ? { id: user.discord_id, name: user.discord_name, username: user.discord_username, avatar: user.discord_avatar } : null,
   };

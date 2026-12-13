@@ -36,7 +36,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       if (r.signedIn && r.member) { // members: hover shows the tabs inside (J 3:02pm ET 13 Dec)
         const w = document.createElement('span'); w.className = 'mewrap mz'; a.replaceWith(w);
         const d = document.createElement('div'); d.className = 'medrop';
-        d.innerHTML = '<div><a href="/members/">Dashboard</a><a href="/members/resources/">Resources</a><a href="/members/bank/">Member bank <em class="md-soon">SOON</em></a></div>';
+        d.innerHTML = '<div><a href="/members/">Market Digest</a><a href="/members/live/">Live</a><a href="/members/channels/">Channels</a><a href="/members/resources/">Resources</a><a href="/members/bank/">Member bank <em class="md-soon">SOON</em></a></div>';
         w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }
       a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
@@ -55,7 +55,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       }
       login.style.color = r.level.color; login.style.setProperty('--mc', r.level.color); // name in the rank colour (J 3:18pm ET 13 Dec)
     }
-    login.append(dot, document.createTextNode(r.discordName || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
+    login.append(dot, document.createTextNode(r.discordName || r.username || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
     login.href = '/account/'; login.title = 'Your account';
     login.classList.add('me');
     // Hover the name: Account / Sign out

@@ -1,0 +1,157 @@
+// Members zone > Channels: the Discord chats on the website (J 4:24pm ET 13 Dec).
+// Reads /api/chat, posts through it (Discord shows the member's name + picture with an APP tag).
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SEEN = 'oneind_chat_seen', LAST = 'oneind_chat_ch';
+const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private */ } } };
+const big = (a, b) => (BigInt(a || 0) > BigInt(b || 0));
+
+// Discord-style text: **bold**, *italic*, __underline__, ~~strike~~, `code`, ```blocks```, > quotes, ||spoilers||, links, custom emoji.
+export function fmt(raw) {
+  const keep = [], hold = h => { keep.push(h); return `\u0000${keep.length - 1}\u0000`; };
+  let s = esc(raw).replace(/```(?:\w+\n)?([\s\S]*?)```/g, (m, c) => hold(`<pre>${c}</pre>`))
+    .replace(/`([^`\n]+)`/g, (m, c) => hold(`<code>${c}</code>`))
+    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, u => hold(`<a href="${u}" target="_blank" rel="noopener nofollow">${u}</a>`))
+    .replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (m, a, n, id) => hold(`<img class="cmoji" src="https://cdn.discordapp.com/emojis/${id}.${a ? 'gif' : 'webp'}?size=48" alt=":${n}:" title=":${n}:">`));
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/__([^_]+)__/g, '<u>$1</u>').replace(/~~([^~]+)~~/g, '<s>$1</s>')
+    .replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/\|\|([^|]+)\|\|/g, '<span class="cspoil" tabindex="0">$1</span>');
+  s = s.split('\n').map(l => l.startsWith('&gt; ') ? `<span class="cq">${l.slice(5)}</span>` : l).join('\n').replace(/\n/g, '<br>');
+  return s.replace(/\u0000(\d+)\u0000/g, (m, i) => keep[i]);
+}
+const when = t => {
+  const d = new Date(t), now = new Date(), tm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return 'Today ' + tm;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'Yesterday ' + tm;
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + tm;
+};
+
+export async function mount(root) {
+  root.innerHTML = '<div class="cx-wrap"><p class="note">Loading the channels…</p></div>';
+  let info;
+  try { const r = await fetch('/api/chat', { credentials: 'same-origin' }); info = await r.json(); }
+  catch { info = { error: 'net' }; }
+  if (info.error) {
+    const why = {
+      link: ['Link your Discord to use the channels', 'The channels show what your Discord roles let you see, so your Discord needs to be linked first.', '<a class="btn" href="/auth/discord">Link Discord</a>'],
+      notinserver: ['Join the Discord first', 'Your linked Discord account is not in the #1 Indicators server yet.', '<a class="btn" href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Join the Discord</a>'],
+    }[info.error] || ['The channels didn\'t load', 'Try again in a minute.', '<button class="btn" onclick="location.reload()">Try again</button>'];
+    root.innerHTML = `<div class="cx-empty"><h3>${why[0]}</h3><p class="note">${why[1]}</p>${why[2]}</div>`;
+    return;
+  }
+  const G = info.guild, chans = info.channels || [];
+  if (!chans.length) { root.innerHTML = '<div class="cx-empty"><h3>No channels yet</h3><p class="note">Your Discord roles don\'t open any of the chat channels.</p></div>'; return; }
+  const seen = ls.get(SEEN, {});
+  let cur = (location.hash.slice(1) && chans.find(c => c.id === location.hash.slice(1))) || chans.find(c => c.id === ls.get(LAST, '')) || chans[0];
+  // groups in order of first appearance
+  const groups = []; chans.forEach(c => { let g = groups.find(x => x.name === c.group); if (!g) groups.push(g = { name: c.group, list: [] }); g.list.push(c); });
+  root.innerHTML = `<div class="cx-wrap">
+    <aside class="cx-side">${groups.map(g => `<div class="cx-grp"><small>${esc(g.name)}</small>${g.list.map(c => `<button type="button" class="cx-ch" data-ch="${c.id}"><span class="cx-em">${esc(c.emoji)}</span><span class="cx-nm">${esc(c.name)}</span><i class="cx-dot"></i></button>`).join('')}</div>`).join('')}</aside>
+    <section class="cx-main">
+      <header class="cx-head"><div><b><span class="cx-em"></span><span class="cx-title"></span></b><small class="cx-topic"></small></div><span class="cx-live"><i></i>LIVE</span><a class="cx-open" target="_blank" rel="noopener">Open in Discord ↗</a></header>
+      <div class="cx-msgs" aria-live="polite"></div>
+      <form class="cx-form">
+        <div class="cx-prev" hidden><img alt=""><button type="button" class="cx-x" aria-label="Remove picture">✕</button></div>
+        <div class="cx-row"><label class="cx-att" title="Add a picture"><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>＋</label>
+        <textarea rows="1" maxlength="2000" placeholder="Message"></textarea><button class="cx-send" type="submit">Send</button></div>
+        <p class="cx-note"></p>
+      </form>
+      <form class="cx-nameform" hidden><p>No Discord? Pick a website username to post. It shows in Discord as <b>yourname · web</b>.</p>
+        <div class="cx-row"><input name="name" maxlength="20" placeholder="Username" autocomplete="off"><button class="cx-send" type="submit">Save</button></div>
+        <p class="cx-note"></p><a class="cx-linkd" href="/auth/discord">Or link your Discord to post as yourself</a></form>
+    </section></div>`;
+  const $ = s => root.querySelector(s), box = $('.cx-msgs'), form = $('.cx-form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]');
+  let file = null, msgs = [], timer = null, listTimer = null, busy = false;
+  const NOTE = () => info.web ? `Posts in Discord as ${info.webName || 'your username'} · web, with a small APP tag.` : 'Posts in Discord under your Discord name and picture, with a small APP tag.';
+  form.querySelector('.cx-note').textContent = NOTE();
+  // Members without Discord pick a website username first (J 4:34pm ET 13 Dec)
+  const nf = root.querySelector('.cx-nameform');
+  const nameGate = () => { const need = info.web && !info.webName && cur && cur.canSend; nf.hidden = !need; form.hidden = need; };
+  nf.onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(); fd.append('action', 'name'); fd.append('name', nf.name.value.trim());
+    let r; try { r = await (await fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); } catch { r = { error: 'net' }; }
+    if (r.ok) { info.webName = r.webName; form.querySelector('.cx-note').textContent = NOTE(); nameGate(); ta.focus(); }
+    else nf.querySelector('.cx-note').textContent = '⚠️ ' + ({ badname: 'Use 3 to 20 letters, numbers, _ or .', takenname: 'That username is taken. Try another.' }[r.error] || 'That didn\'t save. Try again.');
+  };
+
+  const dots = () => root.querySelectorAll('.cx-ch').forEach(b => { const c = chans.find(x => x.id === b.dataset.ch); b.classList.toggle('on', c === cur); b.classList.toggle('unread', c !== cur && c.last && (!seen[c.id] || big(c.last, seen[c.id]))); });
+  const msgHtml = (m, prev) => {
+    const join = prev && prev.author.id === m.author.id && prev.author.name === m.author.name && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60e3 && !m.ref;
+    const link = `https://discord.com/channels/${G}/${cur.id}/${m.id}`;
+    const files = m.files.map(f => f.type === 'image' ? `<a class="cx-img" href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy"${f.w ? ` width="${f.w}" height="${f.h}"` : ''}></a>`
+      : f.type === 'video' ? `<video class="cx-vid" src="${esc(f.url)}" controls preload="metadata"></video>` : `<a class="cx-file" href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name)}</a>`).join('');
+    const embeds = m.embeds.map(e => `<a class="cx-emb" href="${esc(e.url || link)}" target="_blank" rel="noopener" style="--ec:${esc(e.color || '#39ff14')}">${e.site ? `<small>${esc(e.site)}</small>` : ''}${e.title ? `<b>${esc(e.title)}</b>` : ''}${e.text ? `<span>${fmt(e.text)}</span>` : ''}${e.img ? `<span class="cx-thumb${e.video ? ' play' : ''}"><img src="${esc(e.img)}" alt="" loading="lazy"></span>` : ''}</a>`).join('');
+    const reacts = m.reactions.length ? `<div class="cx-reacts">${m.reactions.map(r => `<a href="${link}" target="_blank" rel="noopener" title="React in Discord">${r.id ? `<img src="https://cdn.discordapp.com/emojis/${r.id}.${r.anim ? 'gif' : 'webp'}?size=32" alt=":${esc(r.name)}:">` : esc(r.e)} ${r.n}</a>`).join('')}</div>` : '';
+    const tag = m.author.app ? '<span class="cx-tag app">APP</span>' : m.author.bot ? '<span class="cx-tag">BOT</span>' : '';
+    return `<article class="cx-msg${join ? ' join' : ''}" data-id="${m.id}">
+      ${join ? `<time class="cx-side-time">${new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>` : `<img class="cx-av" src="${esc(m.author.avatar)}" alt="" loading="lazy">`}
+      <div class="cx-body">${m.ref ? `<div class="cx-ref">↪ <b>${esc(m.ref.name)}</b> ${esc(m.ref.text)}</div>` : ''}
+      ${join ? '' : `<div class="cx-who"><b>${esc(m.author.name)}</b>${tag}<time>${when(m.at)}</time></div>`}
+      ${m.text ? `<div class="cx-text">${fmt(m.text)}${m.edited ? ' <small class="cx-ed">(edited)</small>' : ''}</div>` : ''}${m.stickers.length ? `<div class="cx-text note">[sticker: ${esc(m.stickers.join(', '))}]</div>` : ''}
+      ${files}${embeds}${reacts}</div>
+      <a class="cx-reply" href="${link}" target="_blank" rel="noopener">↩ Reply in Discord</a></article>`;
+  };
+  const draw = keep => {
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    let html = '', prev = null, day = '';
+    msgs.forEach(m => { const d = new Date(m.at).toDateString(); if (d !== day) { html += `<div class="cx-day">${new Date(m.at).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</div>`; day = d; prev = null; } html += msgHtml(m, prev); prev = m; });
+    box.innerHTML = html || '<p class="note cx-none">No messages yet. Say hi 👋</p>';
+    if (!keep || atBottom) box.scrollTop = box.scrollHeight;
+    box.querySelectorAll('img').forEach(i => i.addEventListener('load', () => { if (!keep || atBottom) box.scrollTop = box.scrollHeight; }, { once: true }));
+  };
+  const load = async (first) => {
+    if (busy) return; busy = true;
+    try {
+      const r = await (await fetch('/api/chat?ch=' + cur.id, { credentials: 'same-origin' })).json();
+      if (r.messages && r.channel === cur.id) {
+        const sig = m => m.id + m.reactions.map(x => x.n).join() + (m.edited ? 'e' : '');
+        if (first || r.messages.map(sig).join() !== msgs.map(sig).join()) { msgs = r.messages; draw(!first); }
+        const last = msgs.length ? msgs[msgs.length - 1].id : null;
+        if (last) { seen[cur.id] = last; cur.last = big(last, cur.last) ? last : cur.last; ls.set(SEEN, seen); dots(); }
+      } else if (first) box.innerHTML = '<p class="note cx-none">This channel didn\'t load. Try again in a minute.</p>';
+    } catch { if (first) box.innerHTML = '<p class="note cx-none">This channel didn\'t load. Try again in a minute.</p>'; }
+    busy = false;
+  };
+  const pick = c => {
+    cur = c; ls.set(LAST, c.id); history.replaceState(history.state, '', '#' + c.id);
+    $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = c.topic || '';
+    $('.cx-open').href = `https://discord.com/channels/${G}/${c.id}`;
+    ta.placeholder = c.canSend ? `Message #${c.name}` : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
+    form.classList.toggle('ro', !c.canSend); ta.disabled = !c.canSend; form.querySelector('.cx-send').disabled = !c.canSend;
+    form.querySelector('.cx-att').hidden = !c.canAttach;
+    msgs = []; box.innerHTML = '<p class="note cx-none">Loading…</p>'; dots(); nameGate(); load(true);
+    const b = root.querySelector(`.cx-ch[data-ch="${c.id}"]`), side = root.querySelector('.cx-side'); // keep the picked chip in view without moving the page
+    if (b && side.scrollWidth > side.clientWidth) side.scrollLeft = b.offsetLeft - side.clientWidth / 2 + b.offsetWidth / 2;
+  };
+  root.querySelector('.cx-side').addEventListener('click', e => { const b = e.target.closest('.cx-ch'); if (b) pick(chans.find(c => c.id === b.dataset.ch)); });
+  box.addEventListener('click', e => { const s = e.target.closest('.cspoil'); if (s) s.classList.add('show'); });
+
+  // composer
+  const setFile = f => { file = f; const p = form.querySelector('.cx-prev'); p.hidden = !f; if (f) p.querySelector('img').src = URL.createObjectURL(f); };
+  fileIn.onchange = () => setFile(fileIn.files[0] || null);
+  form.querySelector('.cx-x').onclick = () => { fileIn.value = ''; setFile(null); };
+  ta.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/')); if (it && cur.canAttach) { setFile(it.getAsFile()); e.preventDefault(); } });
+  ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  const ERR = { slow: 'Slow down a little: 6 messages a minute.', file: 'Pictures only (PNG, JPG, GIF or WEBP), up to 8 MB.', invite: 'Invite links can\'t be posted from the website.', blocked: 'That message has a word that isn\'t allowed.',
+    needname: 'Pick a website username first.', nosend: 'Posting is off for you in this channel.', noattach: 'Pictures are off for you in this channel.', muted: 'You are timed out in Discord right now.', long: 'Messages can be up to 2,000 characters.' };
+  form.onsubmit = async e => {
+    e.preventDefault(); const text = ta.value.trim(); if (!text && !file) return;
+    const btn = form.querySelector('.cx-send'); btn.disabled = true; btn.textContent = 'Sending…';
+    const fd = new FormData(); fd.append('ch', cur.id); fd.append('text', text); if (file) fd.append('file', file);
+    let r; try { r = await (await fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); } catch { r = { error: 'net' }; }
+    btn.disabled = false; btn.textContent = 'Send';
+    if (r.ok) { ta.value = ''; ta.style.height = ''; fileIn.value = ''; setFile(null); if (r.message && !msgs.some(m => m.id === r.message.id)) { msgs.push(r.message); draw(false); } setTimeout(() => load(false), 1500); }
+    else { const n = form.querySelector('.cx-note'); n.textContent = '⚠️ ' + (ERR[r.error] || 'That didn\'t send. Try again.'); n.classList.add('err'); setTimeout(() => { n.textContent = NOTE(); n.classList.remove('err'); }, 5000); }
+  };
+
+  // live: this channel every 8s, the others' unread dots every 30s (only while the tab is open and visible)
+  const tick = () => { if (!document.hidden && root.offsetParent) load(false); };
+  const listTick = async () => {
+    if (document.hidden || !root.offsetParent) return;
+    try { const r = await (await fetch('/api/chat', { credentials: 'same-origin' })).json(); (r.channels || []).forEach(n => { const c = chans.find(x => x.id === n.id); if (c) c.last = n.last; }); dots(); } catch { /* next time */ }
+  };
+  clearInterval(timer); clearInterval(listTimer);
+  timer = setInterval(tick, 8000); listTimer = setInterval(listTick, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  pick(cur);
+}

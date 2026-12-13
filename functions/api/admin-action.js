@@ -116,6 +116,14 @@ export async function onRequestPost(context) {
         const r = await fillSample(env, u);
         return json({ ok: true, message: `${u.email} now has sample code ${r.code}, 5 sample buyers and earnings. Log in as them to see their bank.` });
       }
+      case 'chat_mute':
+      case 'chat_unmute': { // website chat: stop / allow posting from the site (Discord bans don't reach website-only members)
+        const u = await getUserByEmail(env, normEmail(b.email));
+        if (!u) return json({ error: 'No site account with that email.' }, 400);
+        await updateUser(env, u.id, { chat_muted: b.action === 'chat_mute' ? 1 : 0 });
+        const who = u.web_name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email;
+        return json({ ok: true, message: b.action === 'chat_mute' ? `${who} can no longer post from the website.` : `${who} can post from the website again.` });
+      }
       case 'grant': {
         const u = await getUserByEmail(env, normEmail(b.email));
         if (!u) return json({ error: 'No site account with that email. They need to make one first (it takes a minute).' }, 400);
