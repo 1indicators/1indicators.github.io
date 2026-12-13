@@ -99,3 +99,4 @@
 .qtbar button.on{border-color:var(--g);box-shadow:0 0 0 1px var(--g)}
 .qt a.qa-li{color:#cfd8cf}.qt a.qa-li.done{color:var(--muted)}
 .qd-item{align-items:start}
+.qa-body .qimg{max-width:min(100%,720px)}

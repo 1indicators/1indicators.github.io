@@ -1,5 +1,5 @@
 // Four looks for the Discord quickstart (preview page /members/quickstart-themes/). Same live data as quickstart.js.
-import { inline, block, media, isDivider } from '/assets/quickstart.js?v=5';
+import { inline, block, media, isDivider } from '/assets/quickstart.js?v=6';
 
 const BL = /^[\s⠀]*$/;
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

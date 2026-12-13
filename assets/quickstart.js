@@ -1,8 +1,11 @@
 // Discord quickstart on the Resources tab: #get-started-here for the member's tier, read live through /api/quickstart.
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BLANK = /^[\s⠀]*$/;
-// Course posts in the member-resources forum, in case the bot can't read their names.
-const KNOWN = { '1572337071236980816': 'Futures 101', '1572355126096699440': '1STRAT Course', '1578139097225101503': 'Trading Toolkit', '1572336871395168457': 'Trading Psychology', '1572068832175063110': 'member-resources' };
+// Channel names the bot can't see (private channels, forum posts), so links still read right.
+const KNOWN = { '1572337071236980816': 'Futures 101', '1572355126096699440': '1STRAT Course', '1578139097225101503': 'Trading Toolkit', '1572336871395168457': 'Trading Psychology', '1572068832175063110': 'member-resources',
+  '1515938178660438116': '🃏｜jpeezy-trades', '1569366253439811635': '📈｜member-trades', '1569366443496054866': '〽️｜mikes-trades', '1570863868090253554': '📝｜quote-of-the-day',
+  '1570913283043496116': 'stream-schedule', '1574205190519652472': '🔥｜the-pit', '1577568163137069146': '🎬｜trading-vids', '1578239232860749904': '‼️｜live-newsfeed',
+  '1578251674844270653': '📆｜econ-calendar', '1515939701658357921': '🔊 LIVESTREAMS' };
 
 export function inline(s, ctx) {
   const links = [];
