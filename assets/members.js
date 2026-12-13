@@ -28,11 +28,52 @@
     const h1 = document.getElementById('mhello').closest('h1');
     const b = document.createElement('a'); b.className = 'mlevel'; b.href = '/members/account/#level';
     b.style.setProperty('--lc', LV ? LV.color : '#6b7a6b');
-    b.innerHTML = LV ? `<span class="mlv-n">LVL ${LV.level}</span><b>${esc(LV.name.toUpperCase())}</b>${LV.index === LVS.length - 1 ? '<i>👑</i>' : ''}` : '<span class="mlv-n">LVL 0</span><b>NO RANK YET</b>';
+    b.innerHTML = LV ? `<span class="mlv-n">LVL ${LV.exact || LV.level}</span><b>${esc(LV.name.toUpperCase())}</b>${LV.index === LVS.length - 1 ? '<i>👑</i>' : ''}` : '<span class="mlv-n">LVL 0</span><b>NO RANK YET</b>';
     h1.insertAdjacentElement('afterend', b);
   }
+  // Rank-colored page: name, bull eyes, active tab and badge wear the rank color; King gets a crown + moving border
+  if (u.discord && LV) {
+    const king = LV.index === LVS.length - 1;
+    document.body.classList.add('ranked'); if (king) document.body.classList.add('king');
+    document.body.style.setProperty('--lc', LV.color);
+    document.querySelectorAll('.dbull stop:nth-child(3),.dbull stop:nth-child(4)').forEach(st => st.setAttribute('stop-color', LV.color));
+    if (king) { const nm = document.querySelector('.mname'); if (nm) nm.insertAdjacentHTML('afterbegin', '<i class="mcrown" aria-hidden="true">👑</i>'); }
+  }
+  // Level-up moment: the first visit after a new rank shows a RANK UP card (confetti + share image). ?rankup=1 previews it.
+  if (u.discord && LV) {
+    const KEY = 'oneind_rank_seen_' + (u.discord.id || u.id), lvn = LV.exact || LV.level;
+    const was = localStorage.getItem(KEY);
+    if (q.get('rankup') || (was != null && LV.index > +was)) rankUp(LV, lvn);
+    localStorage.setItem(KEY, String(LV.index));
+  }
+  function rankUp(L, n) {
+    const ov = document.createElement('div'); ov.className = 'rkup'; ov.style.setProperty('--lc', L.color);
+    ov.innerHTML = `<canvas class="rk-conf"></canvas><div class="rk-card" role="dialog" aria-label="Rank up"><small>RANK UP</small><div class="rk-lv">LVL ${n}</div><h2>${esc(L.name)}</h2><p class="note">You just reached a new rank in the #1 Indicators Discord. Keep chatting and posting trades to climb.</p><div class="rk-btns"><button class="btn" data-a="share">Save share image</button><button class="btn ghost" data-a="close">Let's go</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (e.target === ov || (a && a.dataset.a === 'close')) { ov.remove(); } else if (a && a.dataset.a === 'share') shareImg(L, n); });
+    const cv = ov.querySelector('canvas'), cx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+    const cols = [L.color, '#ffffff', '#39ff14', '#ffd84a'];
+    const ps = Array.from({ length: 160 }, () => ({ x: innerWidth / 2, y: innerHeight / 2.4, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 3, r: Math.random() * 6.28, s: 4 + Math.random() * 6, c: cols[Math.random() * 4 | 0] }));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let t = 0; (function f() { if (!ov.isConnected || t++ > 260) { cx.clearRect(0, 0, cv.width, cv.height); return; } cx.clearRect(0, 0, cv.width, cv.height);
+      ps.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += .15; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.globalAlpha = Math.max(0, 1 - t / 260); cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore(); });
+      requestAnimationFrame(f); })();
+  }
+  async function shareImg(L, n) {
+    try { await document.fonts.load('120px Anton'); } catch {}
+    const c = document.createElement('canvas'); c.width = c.height = 1080; const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1080);
+    const g = x.createRadialGradient(540, 470, 40, 540, 470, 560); g.addColorStop(0, L.color + '88'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+    x.strokeStyle = L.color; x.lineWidth = 10; x.strokeRect(40, 40, 1000, 1000);
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '700 40px system-ui,sans-serif'; x.fillText('R A N K   U P', 540, 210);
+    x.fillStyle = L.color; x.font = '230px Anton,Impact,sans-serif'; x.shadowColor = L.color; x.shadowBlur = 40; x.fillText('LVL ' + n, 540, 520); x.shadowBlur = 0;
+    x.fillStyle = '#fff'; let fs = 110; do { x.font = fs + 'px Anton,Impact,sans-serif'; fs -= 4; } while (x.measureText(L.name.toUpperCase()).width > 900);
+    x.fillText(L.name.toUpperCase(), 540, 690);
+    x.fillStyle = '#39ff14'; x.font = '64px Anton,Impact,sans-serif'; x.fillText('#1NDICATORS', 540, 930);
+    const a = document.createElement('a'); a.download = 'rank-up-lvl-' + n + '.png'; a.href = c.toDataURL('image/png'); a.click();
+  }
   const levelCard = () => !u.discord ? '' : `<div class="mcard mlad" id="level"><small class="note">DISCORD LEVEL</small>
-      <span class="big" style="color:${LV ? LV.color : 'var(--muted)'}">${LV ? 'Level ' + LV.level + ' · ' + esc(LV.name) : 'No rank yet'}</span>
+      <span class="big" style="color:${LV ? LV.color : 'var(--muted)'}">${LV ? 'Level ' + (LV.exact || LV.level) + ' · ' + esc(LV.name) : 'No rank yet'}</span>
       <p class="note">${LV ? (LV.index < LVS.length - 1 ? 'Next up: <b>' + esc(LVS[LV.index + 1].name) + '</b> at level ' + LVS[LV.index + 1].level + '.' : 'Top rank. You are the King of the Break.') : 'Chat and post your trades in the Discord to earn XP. Your first rank is Paper Hands.'} Earn XP by chatting and posting trades; +50% XP in the PnL chat.</p>
       <ol class="lad">${LVS.slice().reverse().map((x, i) => { const idx = LVS.length - 1 - i, got = LV && idx <= LV.index; return `<li class="${got ? 'got' : ''}${LV && idx === LV.index ? ' cur' : ''}" style="--lc:${x.color}"><span>${x.level}</span><b>${esc(x.name)}</b>${LV && idx === LV.index ? '<em>YOU</em>' : got ? '<em>✓</em>' : ''}</li>`; }).join('')}</ol></div>`;
   if (!A.tier) {

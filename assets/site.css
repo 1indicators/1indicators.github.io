@@ -679,3 +679,22 @@ html{scrollbar-color:#39ff14 #000}
 .lad span{display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;border:2px solid var(--lc);color:var(--lc);font-weight:800;font-size:13px}
 .lad b{color:var(--lc);letter-spacing:1px;text-transform:uppercase;font-size:14px;flex:1}
 .lad em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--lc)}
+
+/* Rank-colored page + level-up moment (J 2:2xam ET 13 Dec) */
+body.ranked .mname{color:var(--lc);text-shadow:0 0 18px color-mix(in srgb,var(--lc) 45%,transparent)}
+body.ranked .subnav a.on{background:var(--lc);border-color:var(--lc)}
+body.ranked .dbull .eye{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px var(--lc)) drop-shadow(0 0 22px var(--lc))}
+.mcrown{font-style:normal;display:inline-block;font-size:.55em;vertical-align:.9em;margin-right:4px;animation:crown 2.4s ease-in-out infinite}
+@keyframes crown{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-4px) rotate(6deg)}}
+body.king .mlevel{position:relative;border-color:transparent;background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 22%,#000),#000 80%) padding-box,conic-gradient(from var(--ka,0deg),#39ff14,#ffd84a,#fff,#39ff14) border-box;animation:kspin 3s linear infinite}
+@property --ka{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes kspin{to{--ka:360deg}}
+.rkup{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);animation:rkf .3s ease}
+.rk-conf{position:absolute;inset:0;pointer-events:none}
+.rk-card{position:relative;text-align:center;padding:34px 40px 30px;max-width:min(440px,90vw);border-radius:22px;border:2px solid var(--lc);background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--lc) 30%,#000),#000 70%);box-shadow:0 0 60px color-mix(in srgb,var(--lc) 45%,transparent);animation:rkp .55s cubic-bezier(.2,1.6,.4,1)}
+.rk-card small{letter-spacing:6px;font-weight:800;color:#fff}
+.rk-lv{font-family:Anton,Impact,sans-serif;font-size:84px;line-height:1;color:var(--lc);text-shadow:0 0 30px var(--lc);margin:8px 0 2px}
+.rk-card h2{font-size:36px;margin:0 0 12px;color:#fff}
+.rk-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.rk-btns .btn{background:var(--lc);border:1.5px solid var(--lc);box-shadow:0 0 22px color-mix(in srgb,var(--lc) 40%,transparent);cursor:pointer;font-size:15px;padding:12px 20px}.rk-btns .btn.ghost{background:transparent;box-shadow:none;color:#fff!important;border-color:#ffffff66}
+@keyframes rkf{from{opacity:0}}@keyframes rkp{from{transform:scale(.6);opacity:0}}
