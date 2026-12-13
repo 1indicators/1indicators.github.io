@@ -900,3 +900,20 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 @media(max-width:700px){.bh-down{display:none}}
 mark.hmk{color:#fff;background:linear-gradient(transparent 55%,#39ff1455 55%);padding:0 2px}
 .faqg{font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.2em;color:var(--g);margin:34px 0 12px;font-weight:700}.faqg:first-child{margin-top:6px}.faq details p b{color:#fff}
+/* Home: wins strip */
+.wins{position:relative;padding:0 0 60px}
+.wins-head{position:relative;min-height:clamp(300px,42vw,560px);display:flex;align-items:flex-end;overflow:hidden;isolation:isolate}
+.wins-head>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;opacity:.9;-webkit-mask-image:linear-gradient(180deg,transparent,#000 18%,#000 62%,transparent 98%);mask-image:linear-gradient(180deg,transparent,#000 18%,#000 62%,transparent 98%)}
+.wins-head::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 45%,#000c 85%)}
+.wins-head .wrap{padding-bottom:26px}.wins-head h2,.wins-head .sub{text-shadow:0 2px 18px #000}
+.wins-row{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(18px,calc((100vw - 1180px)/2));padding:8px max(18px,calc((100vw - 1180px)/2)) 18px;scrollbar-width:thin}
+.wn{flex:0 0 260px;margin:0;scroll-snap-align:start;border:1px solid #39ff1433;border-radius:16px;overflow:hidden;background:#050806;box-shadow:0 10px 40px #0008;transition:transform .2s,border-color .2s}
+.wn:hover{transform:translateY(-4px);border-color:#39ff14aa}
+.wn img{display:block;width:100%;height:340px;object-fit:cover;object-position:center 70%}
+.wn figcaption{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid #39ff1422}
+.wn-s{font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#000;background:#39ff14;padding:4px 7px;border-radius:6px}
+.wn-d{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#39ff14}
+.wn b{width:100%;color:#fff;font-size:16px}
+.wins-note{color:#6f7a6f;font-size:12px;margin-top:6px}
+@media(max-width:700px){.wins-head{min-height:330px}.wins-head>img{object-position:30% 40%}.wn{flex-basis:76vw}.wn img{height:300px}}
+@media(max-width:700px){.wins-head{display:block;min-height:0}.wins-head>img{position:relative;height:auto;aspect-ratio:1320/850;object-position:center;opacity:1;-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 70%,transparent);mask-image:linear-gradient(180deg,transparent,#000 12%,#000 70%,transparent)}.wins-head .wrap{margin-top:-30px;position:relative}}
