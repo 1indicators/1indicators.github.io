@@ -94,11 +94,10 @@
       }
     },
     july4: {
-      name: '4th of July', note: 'A · Starbursts all around (on now)', when: 'Jul 4',
+      name: '4th of July', note: 'Real fireworks: rockets shoot up from the bottom and explode at the top', when: 'Jul 4', fx: 'fireworks',
       svg: function () {
-        return eyes() +
-          burst(190, 190, '#ff3b47', 95, 0) + burst(1010, 170, '#ffffff', 80, .7) + burst(980, 620, '#4d8dff', 100, 1.3) + burst(200, 650, '#ffffff', 75, 1.9) +
-          burst(600, 110, '#ff3b47', 85, 1.1, 14) + burst(380, 110, '#4d8dff', 60, .4, 10) + burst(830, 100, '#ffd84a', 60, 1.6, 10) + burst(110, 420, '#4d8dff', 60, 2.1, 10) + burst(1090, 400, '#ff3b47', 60, .2, 10) + burst(600, 830, '#ffd84a', 55, 1.5, 10);
+        var still = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+        return eyes() + (still ? burst(190, 190, '#ff3b47', 95, 0) + burst(1010, 170, '#ffffff', 80, .7) + burst(600, 110, '#4d8dff', 85, 1.1, 14) : '');
       }
     },
     halloween: {
@@ -131,16 +130,51 @@
     }
   };
 
-  // 4th of July firework styles for J to pick from (preview with ?holiday=july4b etc.)
-  var R = '#ff3b47', W = '#ffffff', B = '#4d8dff', G = '#ffd84a';
-  L.july4b = { name: 'B · Rockets', note: 'Rockets shoot up, then burst into dots', when: 'Jul 4', variant: 1, svg: function () {
-    return eyes() + rocket(190, 210, R, 110, 0, W) + rocket(1010, 190, B, 105, .8, W) + rocket(600, 120, W, 95, 1.5, R) + rocket(330, 110, B, 70, 2.0, W) + rocket(880, 110, R, 70, .4, W) + rocket(130, 520, W, 75, 1.2, B) + rocket(1075, 520, W, 75, 2.2, R); } };
-  L.july4c = { name: 'C · Big neon', note: 'A few big glowing bursts behind him', when: 'Jul 4', variant: 1, svg: function () {
-    return neon(215, 235, R, 150, 0) + neon(985, 235, B, 150, 1.2) + neon(600, 130, W, 105, .6) + neon(170, 640, B, 90, 1.8) + neon(1030, 640, R, 90, 2.1) + eyes(); } };
-  L.july4d = { name: 'D · Gold willows', note: 'Gold willow fireworks that droop down, with red and blue', when: 'Jul 4', variant: 1, svg: function () {
-    return willow(210, 190, G, 150, 0) + willow(990, 190, G, 150, 1.1) + willow(600, 90, W, 110, .5) + willow(150, 520, R, 95, 1.7) + willow(1050, 520, B, 95, 2.2) + eyes('#ffe27a', '#ffd000'); } };
-  L.july4e = { name: 'E · Grand finale', note: 'Everything at once: rockets, neon and willows', when: 'Jul 4', variant: 1, svg: function () {
-    return neon(210, 230, R, 130, 0) + neon(990, 230, B, 130, 1.3) + willow(600, 95, G, 115, .7) + rocket(360, 120, W, 65, 1.9, B) + rocket(850, 120, W, 65, .3, R) + rocket(130, 540, B, 80, 1.0, W) + rocket(1075, 540, R, 80, 2.2, W) + burst(250, 760, W, 55, 1.6, 10) + burst(950, 760, G, 55, .9, 10) + eyes(); } };
+
+  // Real fireworks on a canvas over the bull: rockets rise from the bottom, burst near the top, sparks fall and fade.
+  function fireworks(wrap) {
+    if (!wrap || wrap.querySelector('canvas.hbc') || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
+    var c = document.createElement('canvas'); c.className = 'hbc'; wrap.appendChild(c);
+    var g = c.getContext('2d'), W = 1200, H = 900, rockets = [], sparks = [], last = 0, next = 0, COL = ['#ff3b47', '#ffffff', '#4d8dff', '#ffd84a', '#ff3b47', '#4d8dff'];
+    function size() { var r = wrap.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.width * .75 * d)); }
+    size(); window.addEventListener('resize', size);
+    function launch() {
+      var x = Math.random() < .5 ? 70 + Math.random() * 340 : 790 + Math.random() * 340, ty = 80 + Math.random() * 240; // sides only, never across his face
+      rockets.push({ x: x, y: H + 10, vx: (Math.random() - .5) * 90, vy: -(620 + Math.random() * 160), ty: ty, col: COL[(Math.random() * COL.length) | 0] });
+    }
+    function boom(r) {
+      var n = 56 + ((Math.random() * 30) | 0), sp = 320 + Math.random() * 220, two = Math.random() < .45 ? COL[(Math.random() * COL.length) | 0] : r.col, ring = Math.random() < .3;
+      for (var i = 0; i < n; i++) {
+        var a = (i / n) * 6.2832 + Math.random() * .1, v = ring ? sp : sp * (.35 + Math.random() * .65);
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 1.1 + Math.random() * .7, col: i % 2 ? r.col : two, w: 3.2 + Math.random() * 2.4 });
+      }
+      for (var k = 0; k < 14; k++) sparks.push({ x: r.x, y: r.y, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 90, life: 0, max: .5, col: '#ffffff', w: 3.5 });
+    }
+    function frame(t) {
+      if (!c.isConnected) { window.removeEventListener('resize', size); return; }
+      requestAnimationFrame(frame);
+      var dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+      var k = c.width / W; g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'lighter'; g.setTransform(k, 0, 0, k, 0, 0); g.lineCap = 'round';
+      if (t > next) { launch(); if (Math.random() < .3) launch(); next = t + 420 + Math.random() * 700; }
+      for (var i = rockets.length - 1; i >= 0; i--) {
+        var r = rockets[i], ox = r.x, oy = r.y; r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 150 * dt;
+        g.strokeStyle = '#ffe9b0'; g.lineWidth = 4; g.beginPath(); g.moveTo(ox, oy); g.lineTo(r.x, r.y); g.stroke();
+        if (Math.random() < .6) sparks.push({ x: r.x, y: r.y, vx: (Math.random() - .5) * 40, vy: 60 + Math.random() * 60, life: 0, max: .35, col: '#ffb84a', w: 2 });
+        if (r.y <= r.ty || r.vy > -60) { boom(r); rockets.splice(i, 1); }
+      }
+      for (var j = sparks.length - 1; j >= 0; j--) {
+        var s = sparks[j]; s.life += dt; if (s.life >= s.max) { sparks.splice(j, 1); continue; }
+        var px = s.x, py = s.y, drag = Math.pow(.2, dt); s.vx *= drag; s.vy = s.vy * drag + 190 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        var al = 1 - s.life / s.max; g.globalAlpha = al < .25 && Math.random() < .35 ? 0 : al; g.strokeStyle = s.col; g.lineWidth = s.w;
+        g.beginPath(); g.moveTo(px, py); g.lineTo(s.x, s.y); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    requestAnimationFrame(frame);
+  }
+  function mount(wrap, key) { if (L[key] && L[key].fx === 'fireworks') fireworks(wrap); }
 
   function easter(y) { // Gregorian computus
     var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
@@ -165,7 +199,7 @@
     'svg.hbv .eye.heart{fill:#ff8fc0;animation-name:hbheart}svg.hbv .halo{transform-box:fill-box;transform-origin:center;animation:bhalo 1.6s ease-in-out infinite;mix-blend-mode:screen}' +
     'svg.hbv .fl{animation:hbfall 6s linear infinite}svg.hbv .fw{animation:hbfw 2.4s ease-out infinite}svg.hbv .fw2{animation:hbfw2 2.4s ease-out infinite}svg.hbv .tr{animation:hbtr 2.4s ease-out infinite}svg.hbv .gl{filter:drop-shadow(0 0 10px var(--ec,#fff))}svg.hbv .sp{animation:hbsp .5s steps(2) infinite}svg.hbv .sp.b{animation-duration:.37s;animation-direction:reverse}svg.hbv .spk{filter:drop-shadow(0 0 14px #ffd84a) drop-shadow(0 0 30px #ffb400);animation:hbspk .3s ease-in-out infinite alternate}svg.hbv .tk{animation:hbtk 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}' +
     '@keyframes hbheart{0%,100%{opacity:.55;transform:scale(.8)}45%,55%{opacity:1;transform:scale(1.15)}}@keyframes hbfall{0%{translate:0 -40px;opacity:0}15%{opacity:1}85%{opacity:1}100%{translate:0 60px;opacity:0}}@keyframes hbfw{0%{scale:.15;opacity:0}25%{opacity:1}100%{scale:1.2;opacity:0}}@keyframes hbfw2{0%,34%{scale:.08;opacity:0}44%{opacity:1}100%{scale:1.15;opacity:0}}@keyframes hbtr{0%{translate:0 260px;opacity:0}8%{opacity:1}34%{translate:0 0;opacity:1}42%,100%{translate:0 0;opacity:0}}@keyframes hbsp{0%{rotate:0deg;opacity:1}100%{rotate:18deg;opacity:.55}}@keyframes hbspk{to{scale:1.35}}@keyframes hbtk{0%,100%{rotate:-3deg}50%{rotate:3deg}}' +
-    '.dbull.hol{-webkit-mask-image:none;mask-image:none}.dbull.hol img{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 48%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 48%,#000 55%,transparent 100%)}' +
+    'canvas.hbc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.dbull.hol{-webkit-mask-image:none;mask-image:none}.dbull.hol img{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 48%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 48%,#000 55%,transparent 100%)}' +
     '@media(prefers-reduced-motion:reduce){svg.hbv .fl,svg.hbv .fw,svg.hbv .fw2,svg.hbv .tr,svg.hbv .sp,svg.hbv .spk,svg.hbv .tk,svg.hbv .eye,svg.hbv .halo{animation:none}svg.hbv .halo{opacity:0}svg.hbv .fw,svg.hbv .fw2{opacity:.9}svg.hbv .tr{opacity:0}}';
   function css() { if (document.getElementById('hbcss')) return; var s = document.createElement('style'); s.id = 'hbcss'; s.textContent = CSS; document.head.appendChild(s); }
   function svg(key) { return L[key] ? L[key].svg() : ''; }
@@ -175,7 +209,7 @@
     var key = q ? (L[q] ? q : null) : pick();
     if (!key) return;
     var s = el.querySelector('svg'); if (!s) return;
-    css(); el.classList.add('hol', 'hol-' + key); s.classList.add('hbv'); s.innerHTML = svg(key);
+    css(); el.classList.add('hol', 'hol-' + key); s.classList.add('hbv'); s.innerHTML = svg(key); mount(el, key);
   }
-  window.holidayBull = { looks: L, pick: pick, svg: svg, apply: apply, css: css };
+  window.holidayBull = { looks: L, pick: pick, svg: svg, apply: apply, css: css, mount: mount };
 })();
