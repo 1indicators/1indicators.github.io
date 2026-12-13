@@ -48,6 +48,40 @@
     const drop = document.createElement('div'); drop.className = 'medrop';
     drop.innerHTML = '<div><a href="/account/">Account</a><a href="/auth/logout">Sign out</a></div>';
     wrap.append(login, drop);
+    // Full menu (plan, rank, shortcuts) loads the first time it is opened.
+    let filled = false;
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fill = async () => {
+      if (filled) return; filled = true;
+      let me; try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { filled = false; return; }
+      if (!me || !me.signedIn) return;
+      const tier = (me.access && me.access.tier) || 0, plan = me.plan, u = me.user || {};
+      const tn = tier === 2 ? 'ALL-ACCESS' : tier === 1 ? 'INDICATORS' : 'No membership';
+      let sub = tier ? 'Active' : 'Join to unlock the Members zone';
+      if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); sub = (plan.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + d; }
+      else if (tier && me.access.source === 'discord') sub = 'Through Discord';
+      let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${plan ? '<a class="md-mini" href="/api/portal">Manage plan</a>' : tier ? '' : '<a class="md-mini" href="/pricing/">See plans</a>'}</div>`;
+      const lv = me.level, lvs = me.levels || [];
+      if (lv) {
+        const cur = lv.exact || lv.level, nx = lvs.find(x => x.level > cur), base = (lvs.filter(x => x.level <= cur).pop() || { level: 0 }).level;
+        const pct = nx ? Math.max(4, Math.min(100, Math.round((cur - base) / (nx.level - base) * 100))) : 100;
+        h += `<a class="md-rank" href="/members/account/" style="--lc:${esc(lv.color)}"><small>YOUR RANK</small><b>LV ${cur} · ${esc(lv.name)}</b><i><em style="width:${pct}%"></em></i><span>${nx ? 'Next: ' + esc(nx.name) + ' at level ' + nx.level : 'Top rank'}</span></a>`;
+      }
+      const L = (href, label, extra = '') => `<a href="${href}"${extra}>${label}</a>`;
+      h += '<nav>';
+      if (tier) h += L('/members/', 'Dashboard') + L('/members/resources/', 'Resources');
+      h += L('/account/', 'Account');
+      if (plan) h += L('/api/portal', 'Manage billing');
+      if (tier === 1) h += L(plan ? '/api/portal' : '/pricing/', 'Upgrade to ALL-ACCESS', ' class="md-up"');
+      h += u.discord ? L('/account/', 'Discord: ' + esc(u.discord.name || u.discord.username || 'linked'), ' class="md-ok"') : L('/account/', 'Link your Discord', ' class="md-up"');
+      if (tier) h += L('/members/bank/', 'Member bank <em class="md-soon">SOON</em>');
+      h += L('https://discord.gg/Gunycfzjbr', 'Help', ' target="_blank" rel="noopener"');
+      if (u.admin) h += L('/admin/', 'Admin');
+      h += L('/auth/logout', 'Sign out', ' class="md-out"') + '</nav>';
+      drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
+    };
+    wrap.addEventListener('mouseenter', fill); wrap.addEventListener('focusin', fill); wrap.addEventListener('touchstart', fill, { passive: true });
+    if (matchMedia('(max-width:860px)').matches) { const m = document.getElementById('m'); if (m) m.addEventListener('change', fill); }
     if (r.member) { document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); }); document.querySelectorAll('.jbar').forEach(j => j.remove()); }
   } catch { /* stays "Log in" */ }
 })();
