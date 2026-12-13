@@ -580,3 +580,4 @@ body:not([data-page=dash]) #mout{max-width:1100px}
   .wgbar{display:none}
   .wgrid{column-gap:0}
 }
+@media(max-width:700px){.wg[data-id=alerts]{display:none!important}}
