@@ -17,7 +17,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 export function mount(out, opts = {}) {
   const tier = opts.qsTier || opts.tier || 2;
   // Tier 1 sees its own quickstart plus a locked ALL-ACCESS one; Tier 2 sees only the ALL-ACCESS quickstart.
-  const ITEMS = [{ id: 'quickstart', icon: QIC, name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
+  const ITEMS = [{ id: 'quickstart', icon: QIC, color: '#ff8a1f', name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
     ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: LIC, name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...CRS];
   const ns = +new URLSearchParams(location.search).get('notes') || 19; // lesson-note style: 19 icon tiles (J's pick 13 Dec); ?notes=N previews others
   out.innerHTML = `<div class="rx skin-${opts.skin || 1} tier${tier}${ns ? ' nst-' + ns : ''}">
@@ -107,7 +107,7 @@ function locked(view) {
 // The Discord quickstart in the same layout as the courses: header, sections down the side, one section open, its steps as numbered cards.
 const vid = v => `<div class="qvid"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${v}" title="Video" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
 function quick(view, q, tier, n, go) {
-  const C = q.chapters, cc = tier >= 2 ? '#39ff14' : '#ffc400';
+  const C = q.chapters, cc = '#ff8a1f';  // quickstart theme is orange for every tier (J 4:03am ET 13 Dec)
   n = Math.max(1, Math.min(C.length, n));
   const ch = C[n - 1], steps = ch.steps;
   view.innerHTML = `<div class="cx qt qx" style="--cc:${cc}">
