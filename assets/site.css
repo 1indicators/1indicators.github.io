@@ -1131,3 +1131,13 @@ input,textarea{caret-color:var(--g)}
 /* King of the Break: gold crown slanted on the top-right of the level circle (J 4:06pm ET 13 Dec) */
 .me-dot.king{position:relative;overflow:visible}
 .me-dot .kcrown{position:absolute;top:-10px;right:-9px;transform:rotate(24deg);filter:drop-shadow(0 0 3px #ffd84a);pointer-events:none}
+/* Level comments on the charts: hover (desktop) or tap (phone) a level line/label (J 4:15pm ET 13 Dec) */
+.zc{position:relative}
+.zc .lvh{cursor:help}
+.lvtip{position:absolute;z-index:6;background:rgba(4,7,4,.96);border:1px solid rgba(57,255,20,.35);border-radius:10px;padding:9px 12px 10px;box-shadow:0 8px 28px rgba(0,0,0,.6),0 0 14px rgba(57,255,20,.12);pointer-events:none;font-size:13px;line-height:1.45;color:#dfe6df}
+.lvtip.pin{pointer-events:auto}
+.lvtip .lvtt{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+.lvtip .lvtt b{font-size:15px;font-weight:800}
+.lvtip .lvtt span{color:#8a948c;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.lvtip p{margin:0}
+.lvtip .lvx{margin-left:auto;background:none;border:0;color:#8a948c;font-size:14px;cursor:pointer;padding:0 0 0 8px;line-height:1}

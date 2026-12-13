@@ -94,6 +94,8 @@ function candles(bars, levels, opts = {}) {
     g += `<line x1="${x0}" x2="${W - padR + 6}" y1="${yy}" y2="${yy}" stroke="${l.color || col}" stroke-width="${l.role === 'APLUS' ? 2 : 1.2}" ${l.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
     let ty = yy + 4; while (used.some(u => Math.abs(u - ty) < 11)) ty += 11; used.push(ty);
     g += `<text x="${W - padR + 10}" y="${ty}" fill="${l.color || col}" font-size="11.5" font-weight="700">${esc(num(l.price, l.price % 1 ? 2 : 0))}</text><text x="${W - padR + 62}" y="${ty}" fill="#8a948c" font-size="10.5">${esc(l.label || name)}</text>`;
+    // Hover / tap a level (its line or its label) to read the plan's comment on it (J 4:15pm ET 13 Dec)
+    if (l.note) g += `<g class="lvh" data-p="${esc(num(l.price, l.price % 1 ? 2 : 0))}" data-n="${esc(l.tag || name)}" data-r="${esc(name)}" data-c="${esc(l.color || col)}" data-note="${esc(l.note)}"><line x1="${x0}" x2="${W - padR + 6}" y1="${yy}" y2="${yy}" stroke="transparent" stroke-width="12"/><rect x="${W - padR + 6}" y="${ty - 11}" width="${padR - 8}" height="14" fill="transparent"/></g>`;
   });
   return `<svg class="cchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'chart')}"><defs><clipPath id="${cid}"><rect x="${padL}" y="0" width="${W - padL - padR}" height="${H}"/></clipPath></defs>${g}</svg>`;
 }
@@ -158,12 +160,39 @@ function zwire(root) {
         box.querySelectorAll('.ztf button').forEach(b => b.classList.toggle('on', +b.dataset.tf === tf)); try { localStorage.setItem('oneind_tf_' + box.dataset.zc, tf); } catch { /* private mode */ } return; }
       const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
       if (z === 'reset') { v = [0, c.full]; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
-    let drag = null;
-    box.addEventListener('pointerdown', ev => { if (ev.target.closest('.zbtns')) return; drag = { x: ev.clientX, v: v.slice() }; box.setPointerCapture(ev.pointerId); box.classList.add('dragging'); });
+    let drag = null, tipFor = null;
+    const tip = document.createElement('div'); tip.className = 'lvtip'; tip.hidden = true; box.appendChild(tip);
+    const showTip = (h, ev, pinned) => {
+      if (!h) { if (!pinned) { tip.hidden = true; tipFor = null; } return; }
+      const d = h.dataset;
+      tip.innerHTML = `<div class="lvtt"><b style="color:${d.c}">${d.p}</b><span>${d.n}</span>${pinned ? '<button type="button" class="lvx" aria-label="Close">✕</button>' : ''}</div><p>${d.note}</p>`;
+      tip.hidden = false; tipFor = h.dataset.p;
+      const br = box.getBoundingClientRect(), tw = Math.min(300, br.width - 16);
+      tip.style.width = tw + 'px';
+      let x = ev.clientX - br.left - tw - 14; if (x < 8) x = Math.min(br.width - tw - 8, ev.clientX - br.left + 14);
+      tip.style.left = Math.max(8, x) + 'px';
+      const th = tip.offsetHeight; let y = ev.clientY - br.top - th - 12; if (y < 8) y = ev.clientY - br.top + 16;
+      tip.style.top = Math.max(8, Math.min(br.height - th - 8, y)) + 'px';
+      tip.classList.toggle('pin', !!pinned);
+    };
+    // the note text is already escaped in the data attribute; reading .dataset un-escapes it, so escape again before innerHTML
+    const _esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const lvAt = ev => { const h = ev.target.closest && ev.target.closest('.lvh'); return h ? { dataset: Object.fromEntries(Object.entries(h.dataset).map(([k, x]) => [k, _esc(x)])) } : null; };
+    box.addEventListener('pointermove', ev => { if (drag || ev.pointerType !== 'mouse' || tip.classList.contains('pin')) return; showTip(lvAt(ev), ev, false); });
+    box.addEventListener('pointerleave', () => { if (!tip.classList.contains('pin')) tip.hidden = true; });
+    tip.addEventListener('pointerdown', ev => ev.stopPropagation());
+    tip.addEventListener('click', ev => { if (ev.target.closest('.lvx')) { tip.hidden = true; tip.classList.remove('pin'); tipFor = null; } });
+    box.addEventListener('pointerdown', ev => { if (ev.target.closest('.zbtns') || ev.target.closest('.lvtip')) return; drag = { x: ev.clientX, y: ev.clientY, v: v.slice(), lv: lvAt(ev) }; box.setPointerCapture(ev.pointerId); box.classList.add('dragging'); });
     box.addEventListener('pointermove', ev => { if (!drag) return; const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46;
       const len = drag.v[1] - drag.v[0], d = -(ev.clientX - drag.x) / (r.width * (W - 8 - padR) / W) * len;
       let a = drag.v[0] + d; a = Math.max(-len * .2, Math.min(c.full + len * .3 - len, a)); v = [a, a + len]; draw(); });
-    const end = () => { drag = null; box.classList.remove('dragging'); };
+    const end = ev => {
+      // a tap (no real drag) on a level pins its comment; a tap elsewhere closes it
+      if (drag && ev && ev.type === 'pointerup' && Math.abs(ev.clientX - drag.x) < 6 && Math.abs(ev.clientY - drag.y) < 6) {
+        if (drag.lv && !(tip.classList.contains('pin') && tipFor === drag.lv.dataset.p)) showTip(drag.lv, ev, true);
+        else { tip.hidden = true; tip.classList.remove('pin'); tipFor = null; }
+      }
+      drag = null; box.classList.remove('dragging'); };
     box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   });
 }
@@ -222,7 +251,7 @@ export function digestSections(w) {
   const vix = w.vix || {}, prev = w.prev || {};
   const prevLv = (prev.levels || []).map(l => ({ ...l })).concat(prev.longLine ? [{ price: prev.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close', dash: true }] : []);
   const lv = w.levels || [];
-  const planLv = lv.map(l => ({ price: l.price, role: l.role, label: l.tag || (ROLE[l.role] || [])[0] }))
+  const planLv = lv.map(l => ({ price: l.price, role: l.role, label: l.tag || (ROLE[l.role] || [])[0], note: l.note, tag: l.tag }))
     .concat([{ price: w.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close · long line', dash: true }]);
   const outlook = (w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${rich(o.text)}</p></div>`).join('');
   const plan = (w.plan || []).map(p => `<p class="plp"><b>${esc(p.k)}.</b> ${rich(p.text)}</p>`).join('') + (w.targets ? `<p class="plp"><b>Targets.</b> ${w.targets.join(' → ')}</p>` : '');
@@ -341,7 +370,7 @@ export function digestWidgets(w) {
   }).join('');
   const vix = w.vix || {}, prev = w.prev || {}, fg = w.fearGreed || {}, lv = w.levels || [];
   const prevLv = (prev.levels || []).map(l => ({ ...l })).concat(prev.longLine ? [{ price: prev.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close', dash: true }] : []);
-  const planLv = lv.map(l => ({ price: l.price, role: l.role, label: l.tag || (ROLE[l.role] || [])[0] }))
+  const planLv = lv.map(l => ({ price: l.price, role: l.role, label: l.tag || (ROLE[l.role] || [])[0], note: l.note, tag: l.tag }))
     .concat([{ price: w.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close · long line', dash: true }]);
   const pday = (w.planDay || '').split(' ')[0];
   const out = [
