@@ -1,6 +1,8 @@
 // Discord quickstart on the Resources tab: #get-started-here for the member's tier, read live through /api/quickstart.
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BLANK = /^[\s⠀]*$/;
+// Course posts in the member-resources forum, in case the bot can't read their names.
+const KNOWN = { '1572337071236980816': 'Futures 101', '1572355126096699440': '#1STRAT Course', '1578139097225101503': 'Trading Toolkit', '1572336871395168457': 'Trading Psychology', '1572068832175063110': 'member-resources' };
 
 function inline(s, ctx) {
   const links = [];
