@@ -43,13 +43,17 @@ export const heatKey = () => `<svg width="70" height="6" style="vertical-align:m
 
 function candles(bars, levels, opts = {}) {
   const W = opts.w || 760, H = opts.h || 360, padR = levels.length ? 150 : 46, padL = 8, padT = 10, padB = 20;
-  const n = bars.length, ahead = opts.ahead || 0, slots = n + ahead;
-  let prices = bars.flatMap(b => [b[1], b[2]]).concat(levels.map(l => l.price));
+  const n = bars.length, ahead = opts.ahead || 0, full = n + ahead;
+  const [va, vb] = opts.view || [0, full], slots = vb - va;   // visible window in bar slots (zoom / pan)
+  const vis = bars.slice(Math.max(0, Math.floor(va)), Math.max(0, Math.ceil(vb)));
+  let prices = (opts.view && vis.length ? vis : bars).flatMap(b => [b[1], b[2]]).concat(opts.view ? [] : levels.map(l => l.price));
   let lo = Math.min(...prices), hi = Math.max(...prices);
+  if (opts.view) { const r = (hi - lo) || 1; levels.forEach(l => { if (l.price > lo - r * .08 && l.price < hi + r * .08) { lo = Math.min(lo, l.price); hi = Math.max(hi, l.price); } }); }
   (opts.gaps || []).forEach(g => { if (g.hi > lo - (hi - lo) * .15 && g.lo < hi + (hi - lo) * .15) { lo = Math.min(lo, g.lo); hi = Math.max(hi, g.hi); } });
   const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
   const y = p => padT + (hi - p) / (hi - lo) * (H - padT - padB);
-  const cw = (W - padL - padR) / slots, bw = Math.max(1.2, cw * 0.62), X = i => padL + i * cw + cw / 2;
+  const cw = (W - padL - padR) / slots, bw = Math.max(1.2, cw * 0.62), X = i => padL + (i - va) * cw + cw / 2;
+  const cid = 'cc' + (++CLIPN);
   let g = '';
   for (let i = 0; i <= 4; i++) { const p = lo + (hi - lo) * i / 4; g += `<line x1="${padL}" x2="${W - padR}" y1="${y(p)}" y2="${y(p)}" stroke="#16201a"/>`;
     if (!levels.length) g += `<text x="${W - padR + 4}" y="${y(p) + 4}" fill="#5f6b63" font-size="10">${num(p, 0)}</text>`; }
@@ -59,26 +63,60 @@ function candles(bars, levels, opts = {}) {
       g += `<rect x="${padL}" y="${y(p + 1)}" width="${W - padL - padR}" height="${Math.max(0.6, y(p) - y(p + 1) + 0.6)}" fill="${heat(t, 0.18 + 0.22 * t)}" shape-rendering="crispEdges"/>`; });
     opts.vp.forEach(([p, v]) => { const t = v / mx;
       g += `<rect x="${padL}" y="${y(p + 1)}" width="${Math.max(1.5, t * (W - padL - padR) * 0.31)}" height="${Math.max(0.6, y(p) - y(p + 1) + 0.4)}" fill="${heat(Math.pow(t, 0.6))}" shape-rendering="crispEdges"/>`; }); }
-  (opts.gaps || []).forEach(gp => { const x0 = gp.i < 0 ? padL : X(gp.i) - cw / 2;
+  (opts.gaps || []).forEach(gp => { const x0 = Math.max(padL, gp.i < 0 ? padL : X(gp.i) - cw / 2); if (x0 > W - padR) return;
     g += `<rect x="${x0}" y="${y(gp.hi)}" width="${W - padR - x0}" height="${Math.max(1, y(gp.lo) - y(gp.hi))}" fill="${gp.kind === 'bull' ? '#c9d1cb' : '#5b6560'}" fill-opacity="${gp.kind === 'bull' ? .14 : .22}"/>`; });
-  (opts.sessions || []).forEach(s => { const x = padL + s.i * cw; g += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#1d2a20" stroke-dasharray="3 4"/><text x="${x + 4}" y="${H - 6}" fill="#6f7a74" font-size="10">${esc(s.label)}</text>`; });
+  (opts.sessions || []).forEach(s => { const x = padL + (s.i - va) * cw; if (x < padL - 1 || x > W - padR) return; g += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#1d2a20" stroke-dasharray="3 4"/><text x="${x + 4}" y="${H - 6}" fill="#6f7a74" font-size="10">${esc(s.label)}</text>`; });
+  g += `<g clip-path="url(#${cid})">`;
   bars.forEach((b, i) => {
+    if (i < va - 1 || i > vb) return;
     const [o, h, l, c] = b, x = X(i), up = c >= o, col = up ? '#39ff14' : '#ff4d4d';
     g += `<line x1="${x}" x2="${x}" y1="${y(h)}" y2="${y(l)}" stroke="${col}" stroke-opacity=".8"/>`;
     g += `<rect x="${x - bw / 2}" y="${Math.min(y(o), y(c))}" width="${bw}" height="${Math.max(1, Math.abs(y(o) - y(c)))}" fill="${col}" fill-opacity=".85"/>`;
   });
   Object.entries(opts.emas || {}).forEach(([p, vals]) => { const pts = vals.map((v, i) => v == null ? '' : `${X(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ');
     g += `<polyline points="${pts}" fill="none" stroke="${EMA_C[p]}" stroke-width="1.3" stroke-opacity=".6"/>`; });
-  if (opts.aplus) { const a = opts.aplus; g += `<rect x="${padL + (n - 0.5) * cw}" y="${y(a.level)}" width="${W - padR - padL - (n - 0.5) * cw}" height="${Math.max(2, y(a.flush) - y(a.level))}" fill="#00e0ef" fill-opacity=".16"/>`; }
+  if (opts.aplus) { const a = opts.aplus, ax = Math.max(padL, X(n) - cw); g += `<rect x="${ax}" y="${y(a.level)}" width="${Math.max(0, W - padR - ax)}" height="${Math.max(2, y(a.flush) - y(a.level))}" fill="#00e0ef" fill-opacity=".16"/>`; }
+  g += '</g>';
   const used = [];
   levels.forEach(l => {
+    if (y(l.price) < padT - 2 || y(l.price) > H - padB + 2) return;
     const [name, col] = ROLE[l.role] || [l.role, l.color || '#fff'];
-    const yy = y(l.price), x0 = opts.ahead ? padL + (n - 0.5) * cw : padL;
+    const yy = y(l.price), x0 = opts.ahead ? Math.min(W - padR, Math.max(padL, X(n) - cw)) : padL;
     g += `<line x1="${x0}" x2="${W - padR + 6}" y1="${yy}" y2="${yy}" stroke="${l.color || col}" stroke-width="${l.role === 'APLUS' ? 2 : 1.2}" ${l.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
     let ty = yy + 4; while (used.some(u => Math.abs(u - ty) < 11)) ty += 11; used.push(ty);
     g += `<text x="${W - padR + 10}" y="${ty}" fill="${l.color || col}" font-size="11.5" font-weight="700">${esc(num(l.price, l.price % 1 ? 2 : 0))}</text><text x="${W - padR + 62}" y="${ty}" fill="#8a948c" font-size="10.5">${esc(l.label || name)}</text>`;
   });
-  return `<svg class="cchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'chart')}">${g}</svg>`;
+  return `<svg class="cchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'chart')}"><defs><clipPath id="${cid}"><rect x="${padL}" y="0" width="${W - padL - padR}" height="${H}"/></clipPath></defs>${g}</svg>`;
+}
+let CLIPN = 0;
+// Zoomable chart: scroll to zoom, drag to pan, double-click (or ⟲) to reset. J 11:59pm ET 12-12.
+const ZC = {};
+function zchart(key, bars, levels, opts) {
+  ZC[key] = { bars, levels, opts, full: bars.length + (opts.ahead || 0) };
+  return `<div class="zc" data-zc="${key}"><div class="zbtns"><button type="button" data-z="in" title="Zoom in">+</button><button type="button" data-z="out" title="Zoom out">−</button><button type="button" data-z="reset" title="Reset">⟲</button></div>${candles(bars, levels, opts)}</div>`;
+}
+function zwire(root) {
+  root.querySelectorAll('.zc').forEach(box => {
+    const c = ZC[box.dataset.zc]; if (!c || box.dataset.wired) return; box.dataset.wired = 1;
+    let v = [0, c.full];
+    const draw = () => { const svg = box.querySelector('svg'); svg.outerHTML = candles(c.bars, c.levels, v[0] === 0 && v[1] === c.full ? c.opts : { ...c.opts, view: v }); };
+    const plotFrac = ev => { const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46;
+      return Math.max(0, Math.min(1, ((ev.clientX - r.left) / r.width * W - 8) / (W - 8 - padR))); };
+    const zoom = (f, at) => { const len = v[1] - v[0], nl = Math.max(8, Math.min(c.full * 1.2, len * f)), mid = v[0] + len * at;
+      let a = mid - nl * at, b = a + nl; const lo = -nl * .2, hi = c.full + nl * .3;
+      if (a < lo) { b += lo - a; a = lo; } if (b > hi) { a -= b - hi; b = hi; } v = [a, b]; draw(); };
+    box.addEventListener('wheel', ev => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, plotFrac(ev)); }, { passive: false });
+    box.addEventListener('dblclick', () => { v = [0, c.full]; draw(); });
+    box.querySelector('.zbtns').addEventListener('click', ev => { const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
+      if (z === 'reset') { v = [0, c.full]; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
+    let drag = null;
+    box.addEventListener('pointerdown', ev => { if (ev.target.closest('.zbtns')) return; drag = { x: ev.clientX, v: v.slice() }; box.setPointerCapture(ev.pointerId); box.classList.add('dragging'); });
+    box.addEventListener('pointermove', ev => { if (!drag) return; const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46;
+      const len = drag.v[1] - drag.v[0], d = -(ev.clientX - drag.x) / (r.width * (W - 8 - padR) / W) * len;
+      let a = drag.v[0] + d; a = Math.max(-len * .2, Math.min(c.full + len * .3 - len, a)); v = [a, a + len]; draw(); });
+    const end = () => { drag = null; box.classList.remove('dragging'); };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  });
 }
 
 function areaSpark(vals, color, prev) {
@@ -223,18 +261,18 @@ export function digestWidgets(w) {
       html: `<div class="scs">${(w.schedule || []).map(s => `<div class="sci" style="--c:${TONE[s.tone] || '#8a948c'}"><small><i></i>${esc(s.when)}</small><b>${esc(s.what)}</b><span>${esc(s.note)}</span></div>`).join('')}</div>` },
   ];
   if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15-minute candles · volume profile + heat map', key: (() => { const poc = (prev.vp || []).reduce((a, b) => b[1] > a[1] ? b : a, [0, 0])[0]; return `${heatKey()} most traded ${poc}–${poc + 1}`; })(),
-    html: candles(prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
+    html: zchart('prevday', prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
   out.push({ id: 'outlook', title: 'ES outlook for tomorrow', sub: 'what we are looking for',
     html: `<div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${rich(o.text)}</p></div>`).join('')}</div>` });
   if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
-    html: candles(w.h1.bars, planLv, { ahead: 12, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels' })
+    html: zchart('gameplan', w.h1.bars, planLv, { ahead: 12, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels' })
       + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>` });
   out.push({ id: 'plan', title: 'The plan', sub: pday,
     html: (w.plan || []).map(p => `<p class="plp"><b>${esc(p.k)}.</b> ${rich(p.text)}</p>`).join('') + (w.targets ? `<p class="plp"><b>Targets.</b> ${w.targets.join(' → ')}</p>` : '') });
   if (w.daily) out.push({ id: 'daily', title: 'Daily chart', sub: `${w.daily.bars.length} sessions · EMAs + gaps`,
-    html: candles(w.daily.bars, [], { emas: w.daily.emas, gaps: w.daily.gaps, h: 250, w: 520, label: 'Daily chart' }) + tfNote(w.daily, 'Daily') });
+    html: zchart('daily', w.daily.bars, [], { emas: w.daily.emas, gaps: w.daily.gaps, h: 250, w: 520, label: 'Daily chart' }) + tfNote(w.daily, 'Daily') });
   if (w.h4) out.push({ id: 'h4', title: '4-hour chart', sub: `${w.h4.sessions.length} sessions · EMAs + gaps`,
-    html: candles(w.h4.bars, [], { emas: w.h4.emas, gaps: w.h4.gaps, h: 250, w: 520, label: '4-hour chart' }) + tfNote(w.h4, '4-hour') });
+    html: zchart('h4', w.h4.bars, [], { emas: w.h4.emas, gaps: w.h4.gaps, h: 250, w: 520, label: '4-hour chart' }) + tfNote(w.h4, '4-hour') });
   out.push({ id: 'expect', title: 'What to expect', sub: pday,
     html: `<div class="exs">${(w.expect || []).map(e => `<div class="exi"><small>${esc(e.k)}</small><span>${rich(e.text)}</span></div>`).join('')}</div>` });
   return out;
@@ -242,6 +280,7 @@ export function digestWidgets(w) {
 
 // Tabs for the plan (call after the HTML is on the page)
 export function wire(root) {
+  zwire(root);
   root.querySelectorAll('.lm[data-mini]').forEach(el => {
     el.innerHTML = `<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>`;
     const sc = document.createElement('script');

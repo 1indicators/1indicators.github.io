@@ -559,3 +559,6 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 .dtop2{justify-content:flex-start!important;align-items:flex-end;gap:28px;flex-wrap:wrap}
 .dtop2 .dctl{align-items:flex-start}
 body:not([data-page=dash]) #mout{max-width:1100px}
+.zc{position:relative;touch-action:pan-y;cursor:grab;user-select:none}.zc.dragging{cursor:grabbing}
+.zbtns{position:absolute;top:8px;left:10px;display:flex;gap:4px;z-index:2;opacity:.55;transition:opacity .15s}.zc:hover .zbtns{opacity:1}
+.zbtns button{width:26px;height:26px;border-radius:6px;border:1px solid #2a3a2e;background:#0c140e;color:#cfe;font-size:15px;line-height:1;cursor:pointer}.zbtns button:hover{border-color:var(--g);color:var(--g)}
