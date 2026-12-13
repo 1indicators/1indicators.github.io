@@ -533,3 +533,6 @@ a.cx-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 1
 .nst-20 .cx-pts li.cx-key .cx-num{font-size:28px!important;text-shadow:none!important;color:#ffe680!important}
 @media(max-width:800px){.nst-17 .cx-pts,.nst-18 .cx-pts,.nst-19 .cx-pts{grid-template-columns:1fr!important}.nst-17 .cx-pts li,.nst-17 .cx-pts li.cx-key{grid-column:auto;grid-row:auto;position:static}.nst-18 .cx-pts li{aspect-ratio:auto;grid-column:auto!important;grid-row:auto!important}}
 .nst-19 .cx-num{color:#fff!important}.nst-19 .cx-num::before{color:#fff}.nst-17 .cx-pts li.cx-key .cx-num{display:block!important;white-space:nowrap}
+
+.cx-video.has{display:block;background:#000}.cx-video.has iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cx-thumb.has{background-size:cover!important;background-position:center!important}.cx-thumb.has span{background:#000a;color:#fff;border-color:#fff}.cx-thumb.has small{color:#fff;text-shadow:0 1px 4px #000}

@@ -36,7 +36,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'psych', layout: 'grid', icon: '🔵', color: '#3fa9ff', name: 'Trading Psychology', tag: 'A new lesson the first Sunday of every month',
+    id: 'psych', layout: 'grid', videos: { 1: 'AKldc-qkowo', 2: '815Z81goiU8' }, icon: '🔵', color: '#3fa9ff', name: 'Trading Psychology', tag: 'A new lesson the first Sunday of every month',
     about: "Most traders don't lose because of their strategy. They lose because of what they do when a trade goes against them. Each lesson takes one book on trading psychology, pulls out what matters, and shows how it fits the way we trade #1STRAT and the Failed Breakdown.",
     parts: [
       ['Best Loser Wins', ['The study: traders who were right 62% of the time and still lost', "Why more tools and being right more often don't fix it", 'Why we hold losers and cut winners, and how to flip it', "Hougaard's four rules, and controlling the only thing you can", 'How the Failed Breakdown is built on trapped traders, and the mindset it takes to trade it', 'His tools: the Book of Truths, twenty trades and rehearsing the loss', 'Trust, patience, process and getting through a slump', 'Three things to do this week']],
