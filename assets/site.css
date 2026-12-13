@@ -723,3 +723,19 @@ html{scrollbar-color:#39ff14 #000}
 .hal-x{position:absolute;top:8px;right:8px;background:none;border:0;color:#9aa89a;font-size:14px;cursor:pointer;padding:4px 6px}.hal-x:hover{color:#fff}
 .hal-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--sc);transform-origin:left;animation:atbar 15s linear forwards}
 @media(max-width:700px){.hal{top:10px;right:10px;width:calc(100vw - 20px)}}
+/* Phone: compact pop-ups (J 2:42am ET 13 Dec) */
+@media(max-width:700px){
+  .hal{top:8px;right:8px;width:min(250px,calc(100vw - 16px));gap:6px}
+  .halc{gap:2px 10px;padding:9px 30px 10px 10px;border-radius:13px}
+  .hal-b{width:36px;height:36px;border-radius:9px;font-size:15px}
+  .halc small{font-size:9px;letter-spacing:1px}
+  .hal-px{font-size:20px}
+  .hal-lock{margin-top:6px;padding:5px 7px;font-size:11px;border-radius:8px}
+  .hal-lock b{font-size:10px;padding:3px 8px}
+  .hal-x{top:4px;right:4px;font-size:12px}
+  .atoasts{top:8px;right:8px;width:min(260px,calc(100vw - 16px));gap:6px}
+  .atoast{padding:8px 28px 9px 10px;border-radius:11px}
+  .atoast small{font-size:9px;letter-spacing:1px;margin-bottom:3px}
+  .at-row{font-size:13px;gap:6px}
+  .at-x{top:3px;right:3px;font-size:12px}
+}
