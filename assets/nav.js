@@ -73,8 +73,10 @@
         const pct = nx ? Math.max(4, Math.min(100, Math.round((cur - base) / (nx.level - base) * 100))) : 100;
         h += `<a class="md-rank" href="/members/account/" style="--lc:${esc(lv.color)}"><small>YOUR RANK</small><b>LV ${cur} · ${esc(lv.name)}</b><i><em style="width:${pct}%"></em></i><span>${nx ? 'Next: ' + esc(nx.name) + ' at level ' + nx.level : 'Top rank'}</span></a>`;
       }
-      // J 3:01pm ET 13 Dec: only the plan (change / cancel), the rank and Help. Account + Sign out kept as a small last row.
-      h += '<nav><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a></nav><p class="md-foot"><a href="/account/">Account</a><a href="/auth/logout">Sign out</a></p>';
+      // J 3:03pm ET 13 Dec: everything from the old Account tab lives here now.
+      h += '<nav>' + (u.discord ? `<a href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Discord <em class="md-val">@${esc(u.discord.username || u.discord.name || 'linked')}</em></a>` : '<a class="md-up" href="/auth/discord">Link your Discord</a>')
+        + '<a href="/account/">Account settings</a>' + (u.admin ? '<a href="/admin/">Admin</a>' : '')
+        + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
     };
     wrap.addEventListener('mouseenter', fill); wrap.addEventListener('focusin', fill); wrap.addEventListener('touchstart', fill, { passive: true });
