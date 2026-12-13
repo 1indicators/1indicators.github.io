@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v10';
+const KEY = 'oneind_dash_v11';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -13,8 +13,8 @@ export const DEFAULTS = [
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
   ['pdf1', 'L'], ['news', '4'], ['schedule', '2'], ['gauges', '3'], ['markets', '3'],
-  ['prevday', '9'], ['alerts', '3'], ['outlook', '9'], ['expect', '3'],
-  ['gameplan', '9'], ['plan', '3'], ['daily', '6'], ['h4', '6'], ['pdf2', 'L'],
+  ['prevday', '9'], ['alerts', '3'], ['outlook', '12'],
+  ['gameplan', '8'], ['daily', '4'], ['h4', '4'], ['pdf2', 'L'],
 ]
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -51,7 +51,7 @@ export function mount(root, widgets, onShow) {
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
   // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
   // under it (no dead space, and a short card never stretches to match a tall neighbour).
-  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], ALIGN = [['alerts', 'prevday'], ['expect', 'outlook'], ['outlook', 'expect']];  // only these grow (J 11:32pm ET 12-12)
+  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], FIT = ['h4', 'gameplan'], ALIGN = [['alerts', 'prevday'], ['h4', 'gameplan'], ['gameplan', 'h4']];  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
     if (busy) return; busy = true;
@@ -72,7 +72,13 @@ export function mount(root, widgets, onShow) {
         const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
         if (ra.top > rb.bottom || rb.top > ra.bottom) return;   // not side by side
         const add = Math.ceil((rb.bottom - ra.bottom - 1) / ROW);
-        if (add > 0) { A.style.gridRow = `span ${spanOf(A) + add}`; moved = true; }
+        if (add <= 0) return;
+        const zc = A.querySelector('.zc');
+        if (zc && FIT.includes(a)) {   // grow the chart itself (no empty space); the redraw re-runs the layout
+          const px = rb.bottom - ra.bottom;
+          if (px > 6 && (A._fits = (A._fits || 0) + 1) < 6) zc.dispatchEvent(new CustomEvent('zfit', { detail: px }));
+        }
+        A.style.gridRow = `span ${spanOf(A) + add}`; moved = true;
       });
       if (!moved) break;
     }

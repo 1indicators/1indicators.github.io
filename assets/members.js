@@ -1,4 +1,4 @@
-// Members area: Dashboard, Course, Member bank. Needs an account with Tier 1 or Tier 2
+// Members zone: Dashboard, Course, Member bank. Needs an account with Tier 1 or Tier 2
 // (website plan, access given by the admin, or a tier role in Discord).
 (async () => {
   const hh = document.querySelector('.pagehead');
@@ -127,7 +127,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=12'), import('/assets/dash-layout.js?v=15')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=13'), import('/assets/dash-layout.js?v=16')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
@@ -142,7 +142,7 @@
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
         { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=15');
+        const L = await import('/assets/dash-layout.js?v=16');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }

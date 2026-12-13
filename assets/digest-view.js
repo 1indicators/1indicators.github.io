@@ -107,6 +107,9 @@ function zwire(root) {
       if (a < lo) { b += lo - a; a = lo; } if (b > hi) { a -= b - hi; b = hi; } v = [a, b]; draw(); };
     box.addEventListener('wheel', ev => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, plotFrac(ev)); }, { passive: false });
     box.addEventListener('dblclick', () => { v = [0, c.full]; draw(); });
+    // Layout asks a chart to grow/shrink by px so its card lines up with the card beside it
+    box.addEventListener('zfit', ev => { const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760;
+      if (!r.width) return; c.opts.h = Math.max(c.base || (c.base = c.opts.h), Math.round(c.opts.h + ev.detail * W / r.width)); draw(); });
     box.querySelector('.zbtns').addEventListener('click', ev => { const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
       if (z === 'reset') { v = [0, c.full]; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
     let drag = null;
@@ -262,19 +265,17 @@ export function digestWidgets(w) {
   ];
   if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15-minute candles · volume profile + heat map', key: (() => { const poc = (prev.vp || []).reduce((a, b) => b[1] > a[1] ? b : a, [0, 0])[0]; return `${heatKey()} most traded ${poc}–${poc + 1}`; })(),
     html: zchart('prevday', prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
-  out.push({ id: 'outlook', title: 'ES outlook for tomorrow', sub: 'what we are looking for',
-    html: `<div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${rich(o.text)}</p></div>`).join('')}</div>` });
+  // One box: the outlook and the plan side by side across the page (J 12:01am ET 13 Dec)
+  out.push({ id: 'outlook', title: `ES outlook & the plan for ${pday}`, sub: 'what we are looking for, and how to trade it',
+    html: `<div class="opl"><div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${rich(o.text)}</p></div>`).join('')}</div>
+      <div class="ol4 olplan">${(w.plan || []).map(p => `<div class="olp"><small>${esc(p.k)}</small><p>${rich(p.text)}</p></div>`).join('')}${w.targets ? `<div class="olp"><small>Targets</small><p>${w.targets.map(t => `<b>${esc(t)}</b>`).join(' → ')}</p></div>` : ''}</div></div>` });
   if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
     html: zchart('gameplan', w.h1.bars, planLv, { ahead: 12, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels' })
       + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>` });
-  out.push({ id: 'plan', title: 'The plan', sub: pday,
-    html: (w.plan || []).map(p => `<p class="plp"><b>${esc(p.k)}.</b> ${rich(p.text)}</p>`).join('') + (w.targets ? `<p class="plp"><b>Targets.</b> ${w.targets.join(' → ')}</p>` : '') });
   if (w.daily) out.push({ id: 'daily', title: 'Daily chart', sub: `${w.daily.bars.length} sessions · EMAs + gaps`,
     html: zchart('daily', w.daily.bars, [], { emas: w.daily.emas, gaps: w.daily.gaps, h: 250, w: 520, label: 'Daily chart' }) + tfNote(w.daily, 'Daily') });
   if (w.h4) out.push({ id: 'h4', title: '4-hour chart', sub: `${w.h4.sessions.length} sessions · EMAs + gaps`,
     html: zchart('h4', w.h4.bars, [], { emas: w.h4.emas, gaps: w.h4.gaps, h: 250, w: 520, label: '4-hour chart' }) + tfNote(w.h4, '4-hour') });
-  out.push({ id: 'expect', title: 'What to expect', sub: pday,
-    html: `<div class="exs">${(w.expect || []).map(e => `<div class="exi"><small>${esc(e.k)}</small><span>${rich(e.text)}</span></div>`).join('')}</div>` });
   return out;
 }
 
