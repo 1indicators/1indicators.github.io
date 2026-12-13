@@ -49,6 +49,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       dot.textContent = r.level.n; dot.classList.add('lv');
       dot.style.background = r.level.color; dot.style.boxShadow = '0 0 10px ' + r.level.color;
       dot.title = 'Level ' + r.level.n + ' · ' + r.level.name;
+      login.style.color = r.level.color; login.style.setProperty('--mc', r.level.color); // name in the rank colour (J 3:18pm ET 13 Dec)
     }
     login.append(dot, document.createTextNode(r.discordName || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
     login.href = '/account/'; login.title = 'Your account';
