@@ -31,6 +31,16 @@ function gauge(value, label, asof) {
 // Candles. opts: ahead (empty slots right, plan levels ahead of price), sessions, aplus band,
 // emas {period: values}, gaps [{kind,lo,hi,i}], vp [[price, volume]] (profile bars from the left).
 const EMA_C = { 9: '#b78cff', 20: '#39ff14', 50: '#ff9a3c', 200: '#ff4d4d' };
+// Heat colours from the PDF builder (brief_es.py HEAT); alpha blends into the chart background
+const HEAT = [[0, [150, 215, 255]], [0.30, [40, 120, 235]], [0.55, [70, 200, 120]], [0.75, [255, 214, 0]], [0.90, [255, 130, 20]], [1, [255, 30, 30]]];
+export function heat(t, alpha = 1, bg = [15, 20, 17]) {
+  t = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < HEAT.length; i++) { const [a0, c0] = HEAT[i - 1], [a1, c1] = HEAT[i];
+    if (t <= a1) { const f = (t - a0) / (a1 - a0); return '#' + c0.map((c, k) => Math.round(bg[k] + (c + (c1[k] - c) * f - bg[k]) * alpha).toString(16).padStart(2, '0')).join(''); } }
+  return '#ff1e1e';
+}
+export const heatKey = () => `<svg width="70" height="6" style="vertical-align:middle">${Array.from({ length: 70 }, (_, i) => `<rect x="${i}" y="0" width="1.2" height="6" fill="${heat(i / 69)}"/>`).join('')}</svg>`;
+
 function candles(bars, levels, opts = {}) {
   const W = opts.w || 760, H = opts.h || 360, padR = levels.length ? 150 : 46, padL = 8, padT = 10, padB = 20;
   const n = bars.length, ahead = opts.ahead || 0, slots = n + ahead;
@@ -43,10 +53,12 @@ function candles(bars, levels, opts = {}) {
   let g = '';
   for (let i = 0; i <= 4; i++) { const p = lo + (hi - lo) * i / 4; g += `<line x1="${padL}" x2="${W - padR}" y1="${y(p)}" y2="${y(p)}" stroke="#16201a"/>`;
     if (!levels.length) g += `<text x="${W - padR + 4}" y="${y(p) + 4}" fill="#5f6b63" font-size="10">${num(p, 0)}</text>`; }
-  if (opts.vp) { const mx = Math.max(...opts.vp.map(v => v[1])), top = [...opts.vp].sort((a, b) => b[1] - a[1]).slice(0, 5).map(v => v[0]);
-    opts.vp.forEach(([p, v]) => { const hh = Math.max(1, (y(p) - y(p + 1)) - 1);
-      g += `<rect x="${padL}" y="${y(p + 1)}" width="${(W - padL - padR) * 0.9}" height="${hh}" fill="${top.includes(p) ? '#ff4d4d' : '#4a9dff'}" fill-opacity=".06"/>`;
-      g += `<rect x="${padL}" y="${y(p + 1)}" width="${(v / mx) * (W - padL - padR) * 0.28}" height="${hh}" fill="${top.includes(p) ? '#ff4d4d' : '#7cc4ff'}" fill-opacity="${top.includes(p) ? .75 : .45}"/>`; }); }
+  if (opts.vp) { // the PDF's heat map: full-width bands light blue (cool) to red (hot), volume profile on top
+    const mx = Math.max(...opts.vp.map(v => v[1]));
+    opts.vp.forEach(([p, v]) => { const t = Math.pow(v / mx, 0.6);
+      g += `<rect x="${padL}" y="${y(p + 1)}" width="${W - padL - padR}" height="${Math.max(0.6, y(p) - y(p + 1) + 0.6)}" fill="${heat(t, 0.18 + 0.22 * t)}" shape-rendering="crispEdges"/>`; });
+    opts.vp.forEach(([p, v]) => { const t = v / mx;
+      g += `<rect x="${padL}" y="${y(p + 1)}" width="${Math.max(1.5, t * (W - padL - padR) * 0.31)}" height="${Math.max(0.6, y(p) - y(p + 1) + 0.4)}" fill="${heat(Math.pow(t, 0.6))}" shape-rendering="crispEdges"/>`; }); }
   (opts.gaps || []).forEach(gp => { const x0 = gp.i < 0 ? padL : X(gp.i) - cw / 2;
     g += `<rect x="${x0}" y="${y(gp.hi)}" width="${W - padR - x0}" height="${Math.max(1, y(gp.lo) - y(gp.hi))}" fill="${gp.kind === 'bull' ? '#c9d1cb' : '#5b6560'}" fill-opacity="${gp.kind === 'bull' ? .14 : .22}"/>`; });
   (opts.sessions || []).forEach(s => { const x = padL + s.i * cw; g += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#1d2a20" stroke-dasharray="3 4"/><text x="${x + 4}" y="${H - 6}" fill="#6f7a74" font-size="10">${esc(s.label)}</text>`; });
@@ -190,7 +202,7 @@ export function digestWidgets(w) {
     { id: 'schedule', title: "Tomorrow's schedule", sub: w.scheduleDay || '',
       html: `<div class="scs">${(w.schedule || []).map(s => `<div class="sci" style="--c:${TONE[s.tone] || '#8a948c'}"><small><i></i>${esc(s.when)}</small><b>${esc(s.what)}</b><span>${esc(s.note)}</span></div>`).join('')}</div>` },
   ];
-  if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15-minute candles · volume profile · plan levels',
+  if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15-minute candles · volume profile + heat map', key: (() => { const poc = (prev.vp || []).reduce((a, b) => b[1] > a[1] ? b : a, [0, 0])[0]; return `${heatKey()} most traded ${poc}–${poc + 1}`; })(),
     html: candles(prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
   out.push({ id: 'outlook', title: 'ES outlook for tomorrow', sub: 'what we are looking for',
     html: `<div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${rich(o.text)}</p></div>`).join('')}</div>` });

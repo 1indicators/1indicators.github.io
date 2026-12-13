@@ -1,10 +1,11 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v1';
+const KEY = 'oneind_dash_v2';
 export const SIZES = { S: 4, M: 6, L: 8, F: 12 };
 const SIZE_NAMES = { S: 'Small', M: 'Half', L: 'Large', F: 'Full width' };
 export const DEFAULTS = [
-  ['pdf1', 'L'], ['markets', 'F'], ['news', 'L'], ['gauges', 'S'], ['prevday', 'L'], ['alerts', 'S'],
-  ['schedule', 'F'], ['outlook', 'F'], ['gameplan', 'L'], ['plan', 'S'], ['daily', 'M'], ['h4', 'M'], ['expect', 'F'], ['pdf2', 'L'],
+  // Like the PDF: the market tiles run down the right side next to news, the day's chart and the schedule
+  ['pdf1', 'L'], ['news', 'L'], ['markets', 'S'], ['prevday', 'L'], ['schedule', 'L'], ['gauges', 'L'], ['outlook', 'L'], ['alerts', 'S'],
+  ['gameplan', 'L'], ['plan', 'S'], ['daily', 'M'], ['h4', 'M'], ['expect', 'F'], ['pdf2', 'L'],
 ];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -28,7 +29,7 @@ export function mount(root, widgets, onShow) {
       <div class="wgtools" hidden><span class="note">Drag a card by its top bar. Pick a size, or ✕ to hide it.</span>
         <div class="wgadd" id="wgadd"></div><button class="wgbtn ghost" id="wgreset" type="button">Reset layout</button></div></div>
     <div class="wgrid" id="wgrid">${widgets.map(w => `<section class="wg" data-id="${w.id}">
-      <header class="wgh"><span class="wgrip" aria-hidden="true">⠿</span><div class="wgt"><b>${esc(w.title)}</b><small>${esc(w.sub || '')}</small></div>
+      <header class="wgh"><span class="wgrip" aria-hidden="true">⠿</span><div class="wgt"><b>${esc(w.title)}</b><small>${esc(w.sub || '')}${w.key ? ' ' + w.key : ''}</small></div>
         <div class="wgctl">${Object.keys(SIZES).map(k => `<button type="button" data-sz="${k}" title="${SIZE_NAMES[k]}">${k}</button>`).join('')}<button type="button" class="wgx" title="Hide this card" aria-label="Hide ${esc(w.title)}">✕</button></div></header>
       <div class="wgb">${w.html}</div></section>`).join('')}</div>`;
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
