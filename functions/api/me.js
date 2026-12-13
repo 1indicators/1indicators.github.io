@@ -1,13 +1,16 @@
-// GET /api/me -> who is signed in and their website plan
-import { currentUser, findCustomer, customerSubs, tierOfPrice, json } from '../_lib.js';
+// GET /api/me -> the signed-in account, its linked Discord and its website plan
+import { currentUser, customerSubs, tierOfPrice, json } from '../_lib.js';
 
 export async function onRequestGet(context) {
   const user = await currentUser(context);
   if (!user) return json({ signedIn: false });
+  const pub = {
+    email: user.email,
+    discord: user.discord_id ? { id: user.discord_id, name: user.discord_name, username: user.discord_username, avatar: user.discord_avatar } : null,
+  };
   let plan = null;
   try {
-    const cust = await findCustomer(context.env, user.id);
-    const sub = cust && (await customerSubs(context.env, cust.id))[0];
+    const sub = user.stripe_customer && (await customerSubs(context.env, user.stripe_customer))[0];
     if (sub) {
       const item = sub.items.data[0];
       plan = {
@@ -18,8 +21,7 @@ export async function onRequestGet(context) {
       };
     }
   } catch (e) {
-    return json({ signedIn: true, user: pub(user), plan: null, error: 'billing' });
+    return json({ signedIn: true, user: pub, plan: null, error: 'billing' });
   }
-  return json({ signedIn: true, user: pub(user), plan });
+  return json({ signedIn: true, user: pub, plan });
 }
-const pub = u => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar });

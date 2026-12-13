@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your account | #1 Indicators</title>
-<meta name="description" content="Sign in with Discord to see and manage your #1 Indicators plan.">
+<meta name="description" content="Create your #1 Indicators account, manage your plan and link Discord.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="Your account | #1 Indicators">
-<meta property="og:description" content="Sign in with Discord to see and manage your #1 Indicators plan.">
+<meta property="og:description" content="Create your #1 Indicators account, manage your plan and link Discord.">
 <meta property="og:image" content="https://1indicators.com/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
@@ -33,34 +33,72 @@
 (async () => {
   const q = new URLSearchParams(location.search), out = document.getElementById('out'), msg = document.getElementById('msg');
   const say = t => { msg.textContent = t; msg.hidden = false; };
-  if (q.get('welcome')) say('🎉 Payment received. Your Discord role is on its way, and your indicators are switched on within 24 hours.');
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const errors = {
+    email: 'Please enter a valid email address.',
+    weak: 'Use a password with at least 8 characters.',
+    exists: 'There is already an account with that email. Log in instead.',
+    badlogin: 'Wrong email or password.',
+    discord: 'Discord linking didn\'t go through. Please try again.',
+    discordtaken: 'That Discord account is already linked to another #1 Indicators account.',
+  };
+  if (q.get('welcome')) say('🎉 Payment received. Last step: link your Discord below to get your role.');
+  if (q.get('linked')) say('✅ Discord linked. Your role is on its way.');
   if (q.get('already')) say('You already have a plan. Use Manage plan below to upgrade or change it.');
-  if (q.get('error')) say('Sign-in didn\'t go through. Please try again.');
   let me;
   try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { me = { signedIn: false }; }
+
   if (!me.signedIn) {
-    out.innerHTML = '<h3>Sign in to see your plan</h3><p class="note">Use the Discord account you want the role on.</p><a class="btn" href="/auth/login?next=/account/">Log in with Discord</a>';
+    const next = q.get('next') || '/account/', tier = q.get('tier');
+    let mode = q.get('mode') === 'signin' ? 'signin' : 'signup';
+    const draw = () => {
+      const up = mode === 'signup';
+      out.innerHTML = `
+        <div class="tabs"><button type="button" data-m="signup" class="${up ? 'on' : ''}">Create account</button><button type="button" data-m="signin" class="${up ? '' : 'on'}">Log in</button></div>
+        <h3>${up ? (tier ? 'Create your account to join ' + (tier === '1' ? 'TIER 1 · INDICATORS' : 'TIER 2 · ALL-ACCESS') : 'Create your account') : 'Welcome back'}</h3>
+        <p class="note" style="margin-top:6px">${up ? 'Step 1 of 3: account, then payment, then link your Discord.' : 'Log in to manage your plan and Discord.'}</p>
+        <form class="aform" method="post" action="/auth/${mode}">
+          <input type="hidden" name="next" value="${esc(next)}">
+          <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">
+          <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : ''}">
+          ${q.get('error') && errors[q.get('error')] && (q.get('mode') || 'signup') === mode ? `<p class="err">${errors[q.get('error')]}</p>` : ''}
+          <button class="btn" type="submit">${up ? (tier ? 'Create account & continue to payment' : 'Create account') : 'Log in'}</button>
+        </form>
+        ${up ? '' : '<p class="note">Forgot your password? Open a ticket in Discord and we\'ll reset it.</p>'}`;
+      out.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+    };
+    draw();
     return;
   }
-  const u = me.user, av = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=96` : '../assets/emblem-green.png';
+
+  const u = me.user, d = u.discord;
+  if (q.get('error') && errors[q.get('error')]) say(errors[q.get('error')]);
   document.getElementById('hello').innerHTML = 'Hey, <em></em>';
-  document.querySelector('#hello em').textContent = u.name;
+  document.querySelector('#hello em').textContent = d ? d.name : u.email.split('@')[0];
   const p = me.plan, names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
-  const who = `<div class="who"><img src="${av}" alt="" width="56" height="56"><div><b></b><small>Discord @<span></span></small></div><a class="out" href="/auth/logout">Log out</a></div>`;
+  const who = `<div class="who"><div><b>${esc(u.email)}</b><small>Your #1 Indicators account</small></div><a class="out" href="/auth/logout">Log out</a></div>`;
   let body;
   if (p && p.tier) {
-    const d = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+    const dt = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
     body = `<span class="tname t${p.tier}c">${names[p.tier]}</span>
-      <p class="status">${p.status === 'past_due' ? '⚠️ Payment failed. Update your card to keep access.' : p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' + d + '.' : 'Active. Renews ' + d + '.'}</p>
-      <div class="ctas"><a class="btn" href="/api/portal">Manage plan</a><a class="btn ghost" href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Open Discord</a></div>
+      <p class="status">${p.status === 'past_due' ? '⚠️ Payment failed. Update your card to keep access.' : p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' + dt + '.' : 'Active. Renews ' + dt + '.'}</p>
+      <div class="ctas"><a class="btn" href="/api/portal">Manage plan</a></div>
       <p class="note">Manage plan lets you upgrade, update your card or cancel.</p>`;
   } else {
     body = `<p class="status">No website plan yet. Bought through Whop or the Discord Server Shop? Manage it there; your access is the same.</p>
       <div class="ctas"><a class="btn" href="../pricing/">See the tiers</a></div>`;
   }
-  out.innerHTML = who + body;
-  out.querySelector('.who b').textContent = u.name;
-  out.querySelector('.who span').textContent = u.username;
+  let disc;
+  if (d) {
+    const av = d.avatar ? `https://cdn.discordapp.com/avatars/${esc(d.id)}/${esc(d.avatar)}.png?size=64` : '../assets/emblem-green.png';
+    disc = `<div class="dlink done"><img src="${av}" alt="" width="40" height="40"><div><b>${esc(d.name)}</b><br><small class="note" style="margin:0">Discord @${esc(d.username)} is linked</small></div>
+      <a class="btn ghost sm" style="margin-left:auto" href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Open Discord</a></div>`;
+  } else {
+    disc = `<div class="dlink"><h3>${p && p.tier ? 'Last step: link your Discord' : 'Link your Discord'}</h3>
+      <p class="note" style="margin:0 0 14px">${p && p.tier ? 'Your role and channels unlock as soon as your Discord is linked.' : 'Link it now so your role arrives the moment you join.'}</p>
+      <a class="btn discord" href="/auth/discord">Link Discord</a></div>`;
+  }
+  out.innerHTML = who + body + disc;
 })();
 </script>
 

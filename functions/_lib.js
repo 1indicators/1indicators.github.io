@@ -53,8 +53,67 @@ export function getCookie(request, name) {
 export function cookie(name, value, maxAge) {
   return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 }
+// Signed-in site account (row from the users table), or null.
 export async function currentUser(context) {
-  return verifySession(context.env.SESSION_SECRET, getCookie(context.request, SESSION_COOKIE));
+  const sess = await verifySession(context.env.SESSION_SECRET, getCookie(context.request, SESSION_COOKIE));
+  if (!sess || !sess.uid) return null;
+  return getUser(context.env, sess.uid);
+}
+export async function startSession(env, uid, location) {
+  const token = await signSession(env.SESSION_SECRET, { uid, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 });
+  const h = new Headers({ Location: location });
+  h.append('Set-Cookie', cookie(SESSION_COOKIE, token, 60 * 60 * 24 * 30));
+  return h;
+}
+export function safeNext(n) {
+  return n && n.startsWith('/') && !n.startsWith('//') ? n : '/account/';
+}
+// Form posts must come from our own pages.
+export function sameOrigin(request, env) {
+  const o = request.headers.get('Origin');
+  if (!o) return true;
+  try { return new URL(o).host === new URL(env.SITE_URL).host || new URL(o).host === new URL(request.url).host; } catch { return false; }
+}
+
+// ---- accounts (Cloudflare D1, binding DB) ----
+let schemaReady = false;
+export async function db(env) {
+  if (!schemaReady) {
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL,
+      created INTEGER NOT NULL, stripe_customer TEXT, discord_id TEXT UNIQUE, discord_name TEXT,
+      discord_username TEXT, discord_avatar TEXT)`).run();
+    schemaReady = true;
+  }
+  return env.DB;
+}
+export async function getUser(env, id) {
+  return (await db(env)).prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+}
+export async function getUserByEmail(env, email) {
+  return (await db(env)).prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+}
+export async function getUserByDiscord(env, discordId) {
+  return (await db(env)).prepare('SELECT * FROM users WHERE discord_id = ?').bind(discordId).first();
+}
+export async function updateUser(env, id, fields) {
+  const keys = Object.keys(fields);
+  await (await db(env)).prepare(`UPDATE users SET ${keys.map(k => k + ' = ?').join(', ')} WHERE id = ?`)
+    .bind(...keys.map(k => fields[k]), id).run();
+}
+export const normEmail = e => String(e || '').trim().toLowerCase();
+export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
+
+// PBKDF2-SHA256, 100k rounds (the Workers maximum).
+export async function hashPassword(password, saltHex) {
+  const salt = saltHex ? Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16))) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256);
+  return { hash: hex(new Uint8Array(bits)), salt: hex(salt) };
+}
+export async function checkPassword(user, password) {
+  const { hash } = await hashPassword(password, user.pw_salt);
+  return safeEqual(hash, user.pw_hash);
 }
 
 // ---- Stripe REST (form-encoded) ----

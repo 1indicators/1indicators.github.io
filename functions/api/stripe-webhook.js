@@ -1,5 +1,5 @@
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
-import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, json } from '../_lib.js';
+import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json } from '../_lib.js';
 
 const KEEP = ['active', 'trialing', 'past_due']; // past_due keeps access while Stripe retries the card
 
@@ -20,20 +20,25 @@ async function handle({ request, env }) {
   const obj = event.data.object;
 
   if (event.type === 'checkout.session.completed' && obj.mode === 'subscription') {
-    const discordId = obj.client_reference_id || (obj.metadata || {}).discord_id;
+    const userId = obj.client_reference_id || (obj.metadata || {}).user_id;
+    const user = userId ? await getUser(env, userId) : null;
+    const discordId = user && user.discord_id;
     const tier = Number((obj.metadata || {}).tier) || 2;
     const tv = ((obj.custom_fields || []).find(f => f.key === 'tradingview') || {}).text;
     if (discordId) await setTierRole(env, discordId, tier);
     await notifyPurchases(env,
       `🛒 **NEW WEBSITE PURCHASE** · ${tier === 2 ? 'Tier 2 ALL-ACCESS' : 'Tier 1 INDICATORS'}\n` +
-      `Discord: <@${discordId}>\nTradingView: **${(tv && tv.value) || '(not given)'}**\nPaid on 1indicators.com (Stripe)`);
+      `Discord: ${discordId ? `<@${discordId}>` : '(not linked yet)'}\nEmail: ${(user && user.email) || (obj.customer_details || {}).email || '?'}\n` +
+      `TradingView: **${(tv && tv.value) || '(not given)'}**\nPaid on 1indicators.com (Stripe)`);
   }
 
   if (['customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'].includes(event.type)) {
-    let discordId = (obj.metadata || {}).discord_id;
-    if (!discordId) {
-      const cust = await stripe(env, 'GET', 'customers/' + obj.customer);
-      discordId = (cust.metadata || {}).discord_id;
+    // Discord id lives on the Stripe customer once they link it; fall back to the account.
+    const cust = await stripe(env, 'GET', 'customers/' + obj.customer);
+    let discordId = (cust.metadata || {}).discord_id;
+    if (!discordId && (obj.metadata || {}).user_id) {
+      const user = await getUser(env, obj.metadata.user_id);
+      discordId = user && user.discord_id;
     }
     if (discordId) {
       const tier = KEEP.includes(obj.status) && event.type !== 'customer.subscription.deleted'

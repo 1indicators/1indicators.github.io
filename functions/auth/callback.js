@@ -1,14 +1,19 @@
-// GET /auth/callback  <- Discord redirects here after sign-in
-import { getCookie, signSession, cookie, redirect, SESSION_COOKIE } from '../_lib.js';
-import { safeNext } from './login.js';
+// GET /auth/callback  <- Discord sends people back here after they approve linking
+import { getCookie, cookie, currentUser, getUserByDiscord, updateUser, stripe, customerSubs, tierOfPrice, setTierRole } from '../_lib.js';
 
-export async function onRequestGet({ request, env }) {
+const back = (q, clear = true) => new Response(null, {
+  status: 302,
+  headers: { Location: '/account/' + q, ...(clear ? { 'Set-Cookie': cookie('oneind_oauth', '', 0) } : {}) },
+});
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const user = await currentUser(context);
+  if (!user) return back('?mode=signin');
   const url = new URL(request.url);
-  const saved = getCookie(request, 'oneind_oauth') || '';
-  const [state, next] = saved.split('|');
-  if (!url.searchParams.get('code') || !state || url.searchParams.get('state') !== state) {
-    return redirect('/account/?error=login');
-  }
+  const state = getCookie(request, 'oneind_oauth');
+  if (!url.searchParams.get('code') || !state || url.searchParams.get('state') !== state) return back('?error=discord');
+
   const tokenRes = await fetch('https://discord.com/api/v10/oauth2/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -20,10 +25,20 @@ export async function onRequestGet({ request, env }) {
       redirect_uri: env.SITE_URL + '/auth/callback',
     }),
   });
-  if (!tokenRes.ok) return redirect('/account/?error=login');
+  if (!tokenRes.ok) return back('?error=discord');
   const tok = await tokenRes.json();
   const me = await (await fetch('https://discord.com/api/v10/users/@me', { headers: { Authorization: 'Bearer ' + tok.access_token } })).json();
-  if (!me.id) return redirect('/account/?error=login');
+  if (!me.id) return back('?error=discord');
+
+  const other = await getUserByDiscord(env, me.id);
+  if (other && other.id !== user.id) return back('?error=discordtaken');
+
+  await updateUser(env, user.id, {
+    discord_id: me.id,
+    discord_name: me.global_name || me.username,
+    discord_username: me.username,
+    discord_avatar: me.avatar || null,
+  });
 
   // Put them in the server if they aren't in it yet (no-op when they already are).
   await fetch(`https://discord.com/api/v10/guilds/${env.GUILD_ID}/members/${me.id}`, {
@@ -32,15 +47,11 @@ export async function onRequestGet({ request, env }) {
     body: JSON.stringify({ access_token: tok.access_token }),
   }).catch(() => {});
 
-  const session = await signSession(env.SESSION_SECRET, {
-    id: me.id,
-    name: me.global_name || me.username,
-    username: me.username,
-    avatar: me.avatar,
-    exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
-  });
-  const h = new Headers({ Location: safeNext(next) });
-  h.append('Set-Cookie', cookie(SESSION_COOKIE, session, 60 * 60 * 24 * 30));
-  h.append('Set-Cookie', cookie('oneind_oauth', '', 0));
-  return new Response(null, { status: 302, headers: h });
+  // Already paid? Tell Stripe who they are on Discord and give the role now.
+  if (user.stripe_customer) {
+    await stripe(env, 'POST', 'customers/' + user.stripe_customer, { metadata: { discord_id: me.id, discord_username: me.username } });
+    const sub = (await customerSubs(env, user.stripe_customer))[0];
+    if (sub) await setTierRole(env, me.id, tierOfPrice(env, sub.items.data[0].price.id));
+  }
+  return back('?linked=1');
 }

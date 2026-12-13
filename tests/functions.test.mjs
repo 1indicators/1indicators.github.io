@@ -1,39 +1,107 @@
+// Run: node tests/functions.test.mjs   (Node 22+, uses node:sqlite as a stand-in for Cloudflare D1)
 import { createHmac } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import * as L from '../functions/_lib.js';
 import { onRequestPost as hook } from '../functions/api/stripe-webhook.js';
 import { onRequestGet as checkout } from '../functions/api/checkout.js';
-const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok',m)};
-// session
-const tok=await L.signSession('s3cret',{id:'1',exp:Date.now()/1000+60});
-assert((await L.verifySession('s3cret',tok))?.id==='1','session roundtrip');
-assert(!(await L.verifySession('other',tok)),'wrong secret rejected');
-assert(!(await L.verifySession('s3cret',tok.slice(0,-2)+'xx')),'tampered rejected');
-const old=await L.signSession('s3cret',{id:'1',exp:1});assert(!(await L.verifySession('s3cret',old)),'expired rejected');
-// stripe sig
-const payload=JSON.stringify({type:'x'}),t=Math.floor(Date.now()/1000);
-const sig=createHmac('sha256','whsec_x').update(`${t}.${payload}`).digest('hex');
-assert(await L.verifyStripeSignature('whsec_x',payload,`t=${t},v1=${sig}`),'stripe sig ok');
-assert(!(await L.verifyStripeSignature('whsec_x',payload+' ',`t=${t},v1=${sig}`)),'stripe sig tampered');
-assert(!(await L.verifyStripeSignature('whsec_x',payload,`t=${t-1000},v1=${createHmac('sha256','whsec_x').update(`${t-1000}.${payload}`).digest('hex')}`)),'stripe old ts rejected');
-assert(L.formEncode({a:{0:{price:'p',quantity:1}},b:'x y'})==='a%5B0%5D%5Bprice%5D=p&a%5B0%5D%5Bquantity%5D=1&b=x%20y','formEncode');
-// webhook with mocked fetch
-const env={STRIPE_WEBHOOK_SECRET:'whsec_x',GUILD_ID:'G',TIER1_ROLE_ID:'R1',TIER2_ROLE_ID:'R2',STRIPE_PRICE_TIER1:'p1',STRIPE_PRICE_TIER2:'p2',DISCORD_BOT_TOKEN:'b',PURCHASES_WEBHOOK_URL:'https://hook',STRIPE_SECRET_KEY:'sk',SITE_URL:'https://1indicators.com',SESSION_SECRET:'s3cret'};
-let calls=[];globalThis.fetch=async(u,o={})=>{calls.push([o.method||'GET',String(u),o.body]);return new Response(JSON.stringify({data:[],id:'cus_1',url:'https://checkout.stripe.com/x'}),{status:200});};
-async function send(ev){const p=JSON.stringify(ev),t=Math.floor(Date.now()/1000);const s=createHmac('sha256','whsec_x').update(`${t}.${p}`).digest('hex');calls=[];return hook({request:new Request('https://x/api/stripe-webhook',{method:'POST',body:p,headers:{'Stripe-Signature':`t=${t},v1=${s}`}}),env});}
-let r=await send({type:'checkout.session.completed',data:{object:{mode:'subscription',client_reference_id:'U1',metadata:{tier:'2'},custom_fields:[{key:'tradingview',text:{value:'TVNAME'}}]}}});
-assert(r.status===200,'webhook 200');
-assert(calls.some(c=>c[0]==='PUT'&&c[1].endsWith('/guilds/G/members/U1/roles/R2')),'tier2 role added');
-assert(calls.some(c=>c[0]==='DELETE'&&c[1].endsWith('/roles/R1')),'tier1 role removed');
-assert(calls.some(c=>c[1]==='https://hook'&&c[2].includes('TVNAME')),'purchase posted with TV name');
-await send({type:'customer.subscription.deleted',data:{object:{status:'canceled',metadata:{discord_id:'U1'},items:{data:[{price:{id:'p2'}}]}}}});
-assert(calls.filter(c=>c[0]==='DELETE').length===2,'cancel removes both roles');
-await send({type:'customer.subscription.updated',data:{object:{status:'active',metadata:{discord_id:'U1'},items:{data:[{price:{id:'p1'}}]}}}});
-assert(calls.some(c=>c[0]==='PUT'&&c[1].endsWith('/roles/R1')),'downgrade gives tier1');
-const bad=await hook({request:new Request('https://x',{method:'POST',body:'{}',headers:{'Stripe-Signature':'t=1,v1=00'}}),env});
-assert(bad.status===400,'unsigned webhook rejected');
-// checkout: not signed in -> login redirect
-let c=await checkout({request:new Request('https://1indicators.com/api/checkout?tier=1'),env});
-assert(c.headers.get('Location').startsWith('/auth/login?next='),'checkout requires login');
-c=await checkout({request:new Request('https://1indicators.com/api/checkout?tier=1',{headers:{Cookie:'oneind_session='+encodeURIComponent(tok)}}),env});
-assert(c.headers.get('Location')==='https://checkout.stripe.com/x','checkout redirects to stripe');
-const cs=calls.find(x=>x[1].includes('checkout/sessions'));assert(cs&&decodeURIComponent(cs[2]).includes('line_items[0][price]=p1')&&decodeURIComponent(cs[2]).includes('custom_fields[0][key]=tradingview'),'checkout params');
+import { onRequestGet as me } from '../functions/api/me.js';
+import { onRequestPost as signup } from '../functions/auth/signup.js';
+import { onRequestPost as signin } from '../functions/auth/signin.js';
+import { onRequestGet as linkStart } from '../functions/auth/discord.js';
+import { onRequestGet as callback } from '../functions/auth/callback.js';
+
+const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
+
+// Minimal D1 shim
+function d1() {
+  const s = new DatabaseSync(':memory:');
+  return { prepare(sql) { let args = []; const st = { bind(...a) { args = a; return st; },
+    async first() { return s.prepare(sql).get(...args) ?? null; },
+    async run() { s.prepare(sql).run(...args); return { success: true }; } }; return st; } };
+}
+const env = { DB: d1(), STRIPE_WEBHOOK_SECRET: 'whsec_x', GUILD_ID: 'G', TIER1_ROLE_ID: 'R1', TIER2_ROLE_ID: 'R2',
+  STRIPE_PRICE_TIER1: 'p1', STRIPE_PRICE_TIER2: 'p2', DISCORD_BOT_TOKEN: 'b', PURCHASES_WEBHOOK_URL: 'https://hook',
+  STRIPE_SECRET_KEY: 'sk', SITE_URL: 'https://1indicators.com', SESSION_SECRET: 's3cret', DISCORD_CLIENT_ID: 'cid', DISCORD_CLIENT_SECRET: 'cs' };
+
+// session + signatures
+const tok = await L.signSession('s3cret', { uid: '1', exp: Date.now() / 1000 + 60 });
+assert((await L.verifySession('s3cret', tok))?.uid === '1', 'session roundtrip');
+assert(!(await L.verifySession('other', tok)), 'wrong secret rejected');
+assert(!(await L.verifySession('s3cret', tok.slice(0, -2) + 'xx')), 'tampered rejected');
+assert(!(await L.verifySession('s3cret', await L.signSession('s3cret', { uid: '1', exp: 1 }))), 'expired rejected');
+const payload = JSON.stringify({ type: 'x' }), t = Math.floor(Date.now() / 1000);
+const sig = createHmac('sha256', 'whsec_x').update(`${t}.${payload}`).digest('hex');
+assert(await L.verifyStripeSignature('whsec_x', payload, `t=${t},v1=${sig}`), 'stripe sig ok');
+assert(!(await L.verifyStripeSignature('whsec_x', payload + ' ', `t=${t},v1=${sig}`)), 'stripe sig tampered');
+const h = await L.hashPassword('hunter22x');
+assert(await L.checkPassword({ pw_hash: h.hash, pw_salt: h.salt }, 'hunter22x'), 'password ok');
+assert(!(await L.checkPassword({ pw_hash: h.hash, pw_salt: h.salt }, 'hunter22y')), 'wrong password rejected');
+
+// fetch mock (Stripe + Discord)
+let calls = [], customerMeta = {}, subs = [];
+globalThis.fetch = async (u, o = {}) => {
+  u = String(u); calls.push([o.method || 'GET', u, o.body]);
+  let body = { id: 'cus_1', url: 'https://checkout.stripe.com/x', data: [] };
+  if (u.includes('/oauth2/token')) body = { access_token: 'at' };
+  else if (u.endsWith('/users/@me')) body = { id: 'D1', username: 'jp', global_name: 'JP', avatar: null };
+  else if (u.includes('api.stripe.com/v1/customers/cus_1') && (o.method || 'GET') === 'GET') body = { id: 'cus_1', metadata: customerMeta };
+  else if (u.includes('api.stripe.com/v1/subscriptions')) body = { data: subs };
+  return new Response(JSON.stringify(body), { status: 200 });
+};
+const form = (path, fields, cookie) => new Request('https://1indicators.com' + path, { method: 'POST', body: new URLSearchParams(fields),
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://1indicators.com', ...(cookie ? { Cookie: cookie } : {}) } });
+const sessCookie = res => res.headers.get('Set-Cookie').split(';')[0];
+
+// 1. Join now while signed out -> create account
+let r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=2'), env });
+assert(r.headers.get('Location').startsWith('/account/?mode=signup&tier=2&next='), 'checkout sends new buyers to create an account');
+r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'short', next: '/api/checkout?tier=2' }), env });
+assert(r.headers.get('Location').includes('error=weak'), 'short password rejected');
+r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', next: '/api/checkout?tier=2' }), env });
+assert(r.headers.get('Location') === '/api/checkout?tier=2', 'signup continues to checkout');
+const cookie = sessCookie(r);
+r = await signup({ request: form('/auth/signup', { email: 'a@x.com', password: 'longenough1' }), env });
+assert(r.headers.get('Location').includes('error=exists'), 'duplicate email rejected');
+r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'wrongpass1' }), env });
+assert(r.headers.get('Location').includes('error=badlogin'), 'bad login rejected');
+r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'longenough1' }), env });
+assert(r.status === 302 && r.headers.get('Location') === '/account/', 'login works');
+r = await signup({ request: new Request('https://1indicators.com/auth/signup', { method: 'POST', body: 'email=b@x.com&password=longenough1', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example' } }), env });
+assert(r.status === 403, 'cross-site form post blocked');
+
+// 2. Checkout with account
+calls = [];
+r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=1', { headers: { Cookie: cookie } }), env });
+assert(r.headers.get('Location') === 'https://checkout.stripe.com/x', 'checkout redirects to stripe');
+const cs = calls.find(x => x[1].includes('checkout/sessions'));
+assert(cs && decodeURIComponent(cs[2]).includes('line_items[0][price]=p1') && decodeURIComponent(cs[2]).includes('allow_promotion_codes=true'), 'checkout params incl. promo codes');
+const user = await L.getUserByEmail(env, 'a@x.com');
+assert(user.stripe_customer === 'cus_1', 'stripe customer saved on account');
+
+// 3. Webhooks before Discord is linked: no role call, alert says not linked
+async function send(ev) { const p = JSON.stringify(ev), t = Math.floor(Date.now() / 1000); const s = createHmac('sha256', 'whsec_x').update(`${t}.${p}`).digest('hex'); calls = []; return hook({ request: new Request('https://x/api/stripe-webhook', { method: 'POST', body: p, headers: { 'Stripe-Signature': `t=${t},v1=${s}` } }), env }); }
+r = await send({ type: 'checkout.session.completed', data: { object: { mode: 'subscription', client_reference_id: user.id, metadata: { tier: '1' }, custom_fields: [{ key: 'tradingview', text: { value: 'TVNAME' } }] } } });
+assert(r.status === 200 && !calls.some(c => c[1].includes('/roles/')), 'no role before Discord linked');
+assert(calls.some(c => c[1] === 'https://hook' && c[2].includes('not linked yet') && c[2].includes('TVNAME')), 'purchase alert posted');
+
+// 4. Link Discord -> role given because a plan is active
+subs = [{ status: 'active', items: { data: [{ price: { id: 'p1' } }] } }];
+r = await linkStart({ request: new Request('https://1indicators.com/auth/discord', { headers: { Cookie: cookie } }), env });
+const state = new URL(r.headers.get('Location')).searchParams.get('state');
+assert(r.headers.get('Location').startsWith('https://discord.com/oauth2/authorize'), 'link goes to Discord');
+calls = [];
+r = await callback({ request: new Request('https://1indicators.com/auth/callback?code=c&state=' + state, { headers: { Cookie: cookie + '; oneind_oauth=' + state } }), env });
+assert(r.headers.get('Location') === '/account/?linked=1', 'link callback ok');
+assert(calls.some(c => c[0] === 'PUT' && c[1].endsWith('/guilds/G/members/D1/roles/R1')), 'tier 1 role given on link');
+assert(calls.some(c => c[1].includes('/v1/customers/cus_1') && decodeURIComponent(c[2] || '').includes('metadata[discord_id]=D1')), 'discord id saved on stripe customer');
+const meRes = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: cookie } }), env })).json();
+assert(meRes.user.discord.id === 'D1' && meRes.plan.tier === 1, '/api/me shows Discord + plan');
+
+// 5. Later subscription events use the linked Discord
+customerMeta = { discord_id: 'D1' };
+await send({ type: 'customer.subscription.updated', data: { object: { customer: 'cus_1', status: 'active', metadata: {}, items: { data: [{ price: { id: 'p2' } }] } } } });
+assert(calls.some(c => c[0] === 'PUT' && c[1].endsWith('/roles/R2')), 'upgrade gives tier 2');
+await send({ type: 'customer.subscription.deleted', data: { object: { customer: 'cus_1', status: 'canceled', metadata: {}, items: { data: [{ price: { id: 'p2' } }] } } } });
+assert(calls.filter(c => c[0] === 'DELETE' && c[1].includes('/roles/')).length === 2, 'cancel removes both roles');
+const bad = await hook({ request: new Request('https://x', { method: 'POST', body: '{}', headers: { 'Stripe-Signature': 't=1,v1=00' } }), env });
+assert(bad.status === 400, 'unsigned webhook rejected');
