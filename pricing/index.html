@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=87">
+<link rel="stylesheet" href="../assets/site.css?v=89">
 </head>
 <body>
 <header class="top">
@@ -27,27 +27,30 @@
   <h1>Two tiers. <em>One click to join.</em></h1>
   <p class="lead">Create your account, pay by card, then link your Discord and your role is added automatically. Cancel anytime from your account page.</p>
   <p class="lock">🔒 Lock in today&#39;s price before the official launch on Jan 1, 2027. Members who join now keep their price.</p>
+  <div class="pcd" id="pcd" hidden><span>PRICE LOCK ENDS IN</span><b data-u="d">0</b><i>days</i><b data-u="h">0</b><i>hrs</i><b data-u="m">0</b><i>min</i><b data-u="s">0</b><i>sec</i></div>
   <p class="lock" id="refon" hidden></p>
 </section>
 </div>
 <section class="wrap ps">
-  <div class="ps-cards">
+  <div id="tiers-top" class="ps-cards">
     <div class="ps-k t1">
       <img src="../assets/emblem-gold.png" alt="" width="64" height="64">
       <div class="ps-tn">TIER 1</div><div class="ps-name">INDICATORS</div>
-      <div class="ps-pr">$49.99<small>/month</small></div>
+      <div class="ps-pr">$49.99<small>/month</small></div><div class="ps-day">About $1.67 a day</div>
       <p class="ps-tl">The tools on your chart.</p>
       <ul class="ps-ck"><li>#1STRAT &amp; Companion</li><li>The full indicator library</li><li>RADAR alerts on 5 markets</li><li>Every course</li><li>Setup help</li></ul>
-      <a class="ps-b gh" href="/api/checkout?tier=1">Join Tier 1</a>
+      <a class="ps-b gh" href="/api/checkout?tier=1">Join now</a>
+      <p class="ps-can">Cancel anytime. No contract.</p>
       <p class="ps-alt">Prefer another way? <a href="https://whop.com/1indicators/indicators-only-30/" target="_blank" rel="noopener">Whop</a> · <a href="https://discord.com/channels/1503855753465696336/shop/1570899538204434462" target="_blank" rel="noopener">Discord Server Shop</a></p>
     </div>
     <div class="ps-k t2"><span class="ps-pop">MOST POPULAR</span>
       <img src="../assets/emblem-green.png" alt="" width="76" height="76">
       <div class="ps-tn">TIER 2</div><div class="ps-name">ALL-ACCESS</div>
-      <div class="ps-pr">$89.99<small>/month</small></div>
+      <div class="ps-pr">$89.99<small>/month</small></div><div class="ps-day">About $3 a day</div>
       <p class="ps-tl">The indicators and the community behind them.</p>
       <ul class="ps-ck"><li>Everything in Tier 1</li><li>Daily digest with tomorrow&#39;s ES levels, one-tap copy</li><li>Daily audio rundown</li><li>Livestreams, trade recaps and exclusive chat</li><li>Member ranks and challenges</li></ul>
-      <a class="ps-b" href="/api/checkout?tier=2">Get ALL-ACCESS</a>
+      <a class="ps-b" href="/api/checkout?tier=2">Join now</a>
+      <p class="ps-can">Cancel anytime. No contract.</p>
       <p class="ps-alt">Prefer another way? <a href="https://whop.com/1indicators/all-access-9c-1412/" target="_blank" rel="noopener">Whop</a> · <a href="https://discord.com/channels/1503855753465696336/shop/1570901719779647629" target="_blank" rel="noopener">Discord Server Shop</a></p>
     </div>
   </div>
@@ -79,7 +82,7 @@
     <li><b>Tap Join now and create your account.</b> Just an email and a password.</li>
     <li><b>Pay by card and enter your TradingView username.</b> Promo code? Add it at checkout.</li>
     <li><b>Link your Discord.</b> One tap on your account page. Your tier role is added right away, and if you&#39;re not in the server yet you&#39;re added automatically.</li>
-    <li><b>Your indicators are switched on within 24 hours.</b> Manage or cancel anytime from <a href="../account/">your account</a>.</li>
+    <li><b>Your indicators are switched on, usually within 24 hours.</b> Manage or cancel anytime from <a href="../account/">your account</a>.</li>
   </ol>
   <p class="note">Stuck? Open a ticket in the Discord support channel and the team will sort it out.</p>
 </section>
@@ -94,6 +97,8 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=5" defer></script>
+<a class="jbar" href="#tiers-top">Join now</a>
+<script>(function(){var e=document.getElementById('pcd');if(!e)return;var end=Date.parse('2027-01-01T00:00:00-05:00');function t(){var s=Math.floor((end-Date.now())/1000);if(s<=0){e.hidden=true;return}e.hidden=false;var v={d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60};e.querySelectorAll('b').forEach(function(b){b.textContent=v[b.dataset.u]})}t();setInterval(t,1000)})();</script>
+<script src="/assets/nav.js?v=6" defer></script>
 </body>
 </html>

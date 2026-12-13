@@ -36,6 +36,8 @@
     login.append(dot, document.createTextNode(r.discordName || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
     login.href = '/account/'; login.title = 'Your account';
     login.classList.add('me');
-    if (r.member) document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); });
+    if (r.member) { document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); }); document.querySelectorAll('.jbar').forEach(j => j.remove()); }
   } catch { /* stays "Log in" */ }
 })();
+// phones: the Join now bar slides in once the first screen is scrolled away
+(() => { const j = document.querySelector('.jbar'); if (!j) return; const f = () => j.classList.toggle('on', scrollY > 520); addEventListener('scroll', f, { passive: true }); f(); })();

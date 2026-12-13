@@ -131,3 +131,9 @@
 @media(max-width:860px){.cio-ra{min-width:0;width:100%}.cio-dtop .cio-copy{margin-left:auto}}
 .cio-c{min-width:0}
 @media(max-width:860px){.cio-dgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.mqs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.mq{margin:0;border:1px dashed #39ff1455;border-radius:16px;padding:22px;background:#050906}
+.mq-st{color:#ffd84a;letter-spacing:3px;margin-bottom:10px}.mq blockquote{margin:0 0 16px;color:#8f9b8f;font-style:italic;line-height:1.55}
+.mq figcaption{display:flex;align-items:center;gap:10px}.mq figcaption i{width:38px;height:38px;border-radius:50%;background:#17211a;border:1px solid #39ff1433}
+.mq figcaption b{display:block;color:#cfd8cf;font-size:14px}.mq figcaption small{color:#39ff14;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em}
+@media(max-width:860px){.mqs{grid-template-columns:1fr}}
