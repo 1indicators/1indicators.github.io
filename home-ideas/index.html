@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Home screen ideas | #1 Indicators</title><link rel="stylesheet" href="../assets/site.css?v=74">
+<style>
+.hp{max-width:1200px;margin:0 auto;padding:30px 18px 80px}.hp>h1{font-family:Anton,Impact,sans-serif;font-size:44px;margin:0}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 30px}.jump a{padding:8px 14px;border:1px solid #39ff1488;border-radius:999px;color:#fff;text-decoration:none;font-weight:800}
+.idea{position:relative;border:1px dashed #ffffff26;border-radius:22px;margin:0 0 44px;overflow:hidden;min-height:520px;background:#030503}
+.lab{position:absolute;top:14px;left:14px;z-index:20;background:#39ff14;color:#000;font-weight:900;padding:4px 12px;border-radius:999px;letter-spacing:1px;font-size:12px}
+.H{font-family:Anton,Impact,sans-serif;text-transform:uppercase;line-height:.95;margin:0}.H em{font-style:normal;color:#39ff14;text-shadow:0 0 24px #39ff1466}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+/* A live chart wall */
+.A{display:grid;place-items:center;text-align:center;padding:90px 20px}
+.A svg.bg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.A .px{fill:none;stroke:#39ff14;stroke-width:3;stroke-dasharray:2600;stroke-dashoffset:2600;animation:d 5s ease-out forwards;filter:drop-shadow(0 0 8px #39ff14)}
+.A .lv{stroke:#ffd60a;stroke-dasharray:8 8;stroke-width:1.5}
+@keyframes d{to{stroke-dashoffset:0}}
+.A .in{position:relative;z-index:2;max-width:760px}.A .H{font-size:clamp(48px,7vw,96px)}
+.A .strip{position:absolute;bottom:0;left:0;right:0;z-index:3;display:flex;gap:40px;white-space:nowrap;border-top:1px solid #39ff1433;background:#000c;padding:10px 0;font-weight:800;font-size:13px;animation:mq 22s linear infinite}
+.A .strip span b{color:#39ff14;margin-right:6px}@keyframes mq{to{transform:translateX(-50%)}}
+/* B bull spotlight */
+.B{display:grid;place-items:center;text-align:center;padding:50px 20px 40px;background:radial-gradient(45% 55% at 50% 38%,#39ff1430,transparent 70%)}
+.B img{width:min(380px,70%);mask-image:radial-gradient(closest-side,#000 60%,transparent);filter:drop-shadow(0 0 40px #39ff14)}
+.B .H{font-size:clamp(40px,6vw,80px);margin-top:-30px}
+.B .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;width:min(820px,100%)}
+.B .cards div{border:1px solid #39ff1444;border-radius:14px;padding:14px;background:#050806;text-align:left;font-size:13px;color:var(--muted)}.B .cards b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+/* C split + phone */
+.C{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:70px 50px}
+.C .H{font-size:clamp(44px,5.6vw,80px)}
+.C .phone{justify-self:center;width:250px;height:500px;border-radius:38px;border:2px solid #39ff1488;background:#020302;padding:14px;box-shadow:0 0 60px #39ff1433,0 30px 60px #000;display:grid;gap:10px;align-content:start;transform:rotate(-4deg)}
+.C .phone .nt{width:80px;height:18px;border-radius:10px;background:#111;justify-self:center}
+.C .phone .c{border:1px solid #ffffff14;border-radius:12px;padding:10px;background:#070a07;font-size:10px;color:#cfd8cf;font-weight:800;letter-spacing:1px}
+.C .phone .c i{display:block;height:6px;border-radius:4px;background:#ffffff1c;margin-top:7px;filter:blur(1.5px)}
+.C .phone .mm{display:flex;align-items:center;gap:8px;border-radius:999px;padding:5px;min-width:0;background:#0b120b;border:1px solid #39ff1466}.C .phone .mm b{width:26px;height:26px;border-radius:50%;background:#39ff14;color:#000;display:grid;place-items:center}
+.C .phone .al{display:flex;gap:6px;align-items:center;margin-top:6px}.C .phone .al b{font-family:Anton;color:var(--c)}
+/* D tonight countdown */
+.D{padding:70px 50px;display:grid;gap:30px}
+.D .H{font-size:clamp(40px,5vw,72px);max-width:860px}
+.D .board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.D .tile{border:1px solid #39ff1455;border-radius:18px;padding:20px;background:linear-gradient(170deg,#0b160b,#020302);box-shadow:inset 0 0 30px #39ff1410}
+.D .tile small{color:#39ff14;font-weight:900;letter-spacing:2px;font-size:11px}.D .tile b{display:block;font-family:Anton,Impact,sans-serif;font-size:44px;margin:6px 0 2px;font-variant-numeric:tabular-nums}.D .tile span{color:var(--muted);font-size:13px}
+.D .tile.r b{color:#fff}.D .tile.r .bl{filter:blur(4px);color:#fff;font-weight:800}
+/* E marquee words */
+.E{padding:60px 0 40px;display:grid;gap:6px;align-content:center}
+.E .row{white-space:nowrap;font-family:Anton,Impact,sans-serif;font-size:clamp(60px,9vw,130px);line-height:1;text-transform:uppercase;animation:mq 26s linear infinite}
+.E .row.r2{animation-direction:reverse;-webkit-text-stroke:2px #39ff14;color:transparent}
+.E .row.r3{color:#39ff14;text-shadow:0 0 30px #39ff1477;animation-duration:32s}
+.E .foot2{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:24px 50px 0}.E .foot2 p{max-width:520px;color:var(--muted);margin:0}
+/* F trader's desk */
+.F{display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:520px}
+.F .l{padding:60px 50px;display:grid;align-content:center}.F .H{font-size:clamp(42px,5vw,74px)}
+.F .r{position:relative;background:linear-gradient(135deg,#0a1a0a,#000);border-left:1px solid #39ff1433;display:grid;place-items:center;overflow:hidden}
+.F .r .scope{width:300px;aspect-ratio:1;border-radius:50%;border:1px solid #39ff1466;position:relative;background:radial-gradient(circle,#0c1d0c,#020302 70%);box-shadow:0 0 50px #39ff1433}
+.F .r .scope::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#39ff1466,transparent 25%);animation:sp 4s linear infinite}
+.F .r .scope::after{content:'';position:absolute;inset:33%;border:1px solid #39ff1440;border-radius:50%}
+@keyframes sp{to{transform:rotate(360deg)}}
+.F .pop{position:absolute;top:30px;right:30px;display:flex;gap:12px;align-items:center;border:1px solid #39ff14;border-radius:16px;padding:12px 16px;background:#000;box-shadow:0 0 24px #39ff1455;animation:fl 3s ease-in-out infinite}
+.F .pop b{font-family:Anton;font-size:22px;color:#ff4d4d;border:1.5px solid #ff4d4d;border-radius:10px;padding:6px 10px}.F .pop span{font-family:Anton;font-size:26px}.F .pop small{display:block;color:#39ff14;font-size:10px;letter-spacing:2px;font-weight:900}
+@keyframes fl{50%{transform:translateY(-8px)}}
+@media(max-width:820px){.C,.F{grid-template-columns:1fr;padding:50px 20px}.F .l{padding:50px 20px}.F .r{min-height:380px}.D{padding:50px 20px}.D .board,.B .cards{grid-template-columns:1fr}.E .foot2{padding:20px}}
+</style></head><body>
+<div class="hp"><p class="kicker">HOME · IDEAS</p><h1>Home screen ideas</h1><p class="note">Six directions for the top of the home page (the part people see first). Tell me a letter or mix them.</p>
+<div class="jump"><a href="#A">A · Live chart wall</a><a href="#B">B · Bull spotlight</a><a href="#C">C · Phone demo</a><a href="#D">D · Tonight board</a><a href="#E">E · Word wall</a><a href="#F">F · Radar desk</a></div>
+
+<section class="idea A" id="A"><span class="lab">A · LIVE CHART WALL</span>
+<svg class="bg" viewBox="0 0 1200 520" preserveAspectRatio="none"><line class="lv" x1="0" x2="1200" y1="330" y2="330"/><line class="lv" x1="0" x2="1200" y1="150" y2="150"/><polyline class="px" points="0,120 80,170 140,150 220,230 280,210 360,290 420,270 480,370 520,345 560,320 620,250 680,220 740,160 800,175 860,130 900,155 940,190 990,160 1040,120 1100,90 1200,60"/></svg>
+<div class="in"><p class="kicker">TRADINGVIEW INDICATORS · DAILY LEVELS · COMMUNITY</p><h2 class="H">Know the level <em>before price gets there.</em></h2><p class="lead" style="margin:16px auto 0">The chart draws itself behind the headline: a sweep under the level and the reclaim, on loop.</p><div class="btns" style="justify-content:center"><a class="btn" href="#">See the tiers</a><a class="btn ghost" href="#">Join the Discord free</a></div></div>
+<div class="strip"><span><b>RADAR</b>ES 7,084.50</span><span><b>RADAR</b>NQ 26,187.75</span><span><b>RADAR</b>YM 49,065</span><span><b>RADAR</b>GC 3,753.4</span><span><b>LIVE</b>Morning Breakdown 8:30 AM ET</span><span><b>FREE</b>Q&amp;A Wed 6 PM ET</span><span><b>RADAR</b>ES 7,084.50</span><span><b>RADAR</b>NQ 26,187.75</span><span><b>RADAR</b>YM 49,065</span><span><b>RADAR</b>GC 3,753.4</span><span><b>LIVE</b>Morning Breakdown 8:30 AM ET</span><span><b>FREE</b>Q&amp;A Wed 6 PM ET</span></div></section>
+
+<section class="idea B" id="B"><span class="lab">B · BULL SPOTLIGHT</span>
+<img src="../hero.jpg" alt=""><h2 class="H">The edge you've been <em>searching for.</em></h2>
+<div class="btns" style="justify-content:center"><a class="btn" href="#">See the tiers</a><a class="btn ghost" href="#">Check it out</a></div>
+<div class="cards"><div><b>⚙️ #1STRAT</b>The levels, drawn live on your chart.</div><div><b>📍 Tomorrow's plan</b>ES levels every night, one-tap copy.</div><div><b>🚨 RADAR</b>Alerts on 5 markets the second they fire.</div></div></section>
+
+<section class="idea C" id="C"><span class="lab">C · PHONE DEMO</span>
+<div><p class="kicker">YOUR EDGE, IN YOUR POCKET</p><h2 class="H">Tomorrow's plan. <em>Tonight.</em></h2><p class="lead">Levels, the game plan, the audio rundown and live alerts, on the website and in the Discord. One tap copies the levels into #1STRAT.</p><div class="btns"><a class="btn" href="#">See the tiers</a><a class="btn ghost" href="#">Look inside</a></div></div>
+<div class="phone"><span class="nt"></span><div class="c">PLAN FOR MONDAY</div><div class="mm"><b>▶</b><span style="font-size:11px;font-weight:800">Market Maker</span></div><div class="c">NEWS OF THE DAY<i></i><i></i><i></i></div><div class="c">LIVE ALERTS<div class="al" style="--c:#ff4d4d"><b>ES</b><i style="flex:1;height:6px;background:#ffffff1c;border-radius:4px;filter:blur(1.5px)"></i></div><div class="al" style="--c:#3fa9ff"><b>NQ</b><i style="flex:1;height:6px;background:#ffffff1c;border-radius:4px;filter:blur(1.5px)"></i></div></div><div class="c">LEVELS<i style="background:#39ff1455"></i><i style="background:#ff3b3b55"></i><i style="background:#39ff1455"></i></div></div></section>
+
+<section class="idea D" id="D"><span class="lab">D · TONIGHT BOARD</span>
+<div><p class="kicker">LIVE FROM #1 INDICATORS</p><h2 class="H">Every session, <em>the plan is ready.</em></h2></div>
+<div class="board"><div class="tile"><small>NEXT DIGEST DROPS IN</small><b id="cd1">--:--:--</b><span>Tomorrow's ES plan + levels, every weekday evening</span></div>
+<div class="tile r"><small>LATEST RADAR ALERT</small><b>ES 7,084.50</b><span class="bl">FBO sweep short</span></div>
+<div class="tile"><small>FREE Q&amp;A STREAM IN</small><b id="cd2">--d --h</b><span>Wednesdays 6 PM ET, open to everyone</span></div></div>
+<div class="btns"><a class="btn" href="#">See the tiers</a><a class="btn ghost" href="#">Join the Discord free</a></div></section>
+
+<section class="idea E" id="E"><span class="lab">E · WORD WALL</span>
+<div class="row">Spot the trap · Trade the reclaim · Spot the trap · Trade the reclaim ·</div>
+<div class="row r2">Level to level · Level to level · Level to level · Level to level ·</div>
+<div class="row r3">The edge is real · The edge is real · The edge is real ·</div>
+<div class="foot2"><p>#1STRAT draws the levels, RADAR calls the setups, and every night the plan for the next session is waiting.</p><div class="btns" style="margin:0"><a class="btn" href="#">See the tiers</a><a class="btn ghost" href="#">Check it out</a></div></div></section>
+
+<section class="idea F" id="F"><span class="lab">F · RADAR DESK</span>
+<div class="l"><p class="kicker">ALWAYS WATCHING</p><h2 class="H">RADAR never <em>blinks.</em></h2><p class="lead">Five markets, every session. When the trap springs, you know, with the levels already on your chart.</p><div class="btns"><a class="btn" href="#">See the tiers</a><a class="btn ghost" href="#">Join the Discord free</a></div></div>
+<div class="r"><div class="scope"></div><div class="pop"><b>ES</b><div><small>RADAR ALERT</small><span>7,084.50</span></div></div></div></section>
+</div>
+<script>
+const et=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));
+const p=n=>String(n).padStart(2,'0');
+setInterval(()=>{const n=et();let t=new Date(n);t.setHours(19,0,0,0);while(t<=n||t.getDay()==0||t.getDay()==6)t.setDate(t.getDate()+1),t.setHours(19,0,0,0);let s=Math.floor((t-n)/1000);document.getElementById('cd1').textContent=p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60);
+let w=new Date(n);w.setHours(18,0,0,0);while(w<=n||w.getDay()!=3)w.setDate(w.getDate()+1),w.setHours(18,0,0,0);let m=Math.floor((w-n)/60000);document.getElementById('cd2').textContent=Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h';},1000);
+</script>
+</body></html>
