@@ -1,7 +1,7 @@
 // POST /api/admin-action  JSON {action, ...} -> changes a membership. Admin accounts only.
 import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sameOrigin, json } from '../_lib.js';
 import { isAdmin } from './admin.js';
-import { assignCode, setCodeActive } from '../_referrals.js';
+import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample } from '../_referrals.js';
 import { getUserByEmail, normEmail } from '../_lib.js';
 
 async function paymentIntentOf(env, invoiceId) {
@@ -82,6 +82,21 @@ export async function onRequestPost(context) {
         const r = await assignCode(env, u, b.code);
         if (r.error) return json({ error: r.error }, 400);
         return json({ ok: true, message: `${r.code} now belongs to ${u.email}. They earn on it from the next payment that uses it.` });
+      }
+      case 'withdraw_paid':
+      case 'withdraw_reject': {
+        const r = await settleWithdraw(env, String(b.id || ''), b.action === 'withdraw_paid', b.note);
+        if (r.error) return json({ error: r.error }, 400);
+        return json({ ok: true, message: b.action === 'withdraw_paid' ? 'Marked as paid. It shows as withdrawn in their bank.' : 'Request turned down. The money is back in their bank.' });
+      }
+      case 'sample_fill':
+      case 'sample_clear': {
+        if (String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live')) return json({ error: 'Sample data is only for test mode.' }, 400);
+        const u = await getUserByEmail(env, normEmail(b.email));
+        if (!u) return json({ error: 'No site account with that email. Make the account first.' }, 400);
+        if (b.action === 'sample_clear') { await clearSample(env, u); return json({ ok: true, message: `Sample data removed from ${u.email}.` }); }
+        const r = await fillSample(env, u);
+        return json({ ok: true, message: `${u.email} now has sample code ${r.code}, 5 sample buyers and earnings. Log in as them to see their bank.` });
       }
       case 'code_on':
       case 'code_off': {

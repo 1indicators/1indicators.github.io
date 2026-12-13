@@ -44,12 +44,15 @@ Stripe customer portal: turn on cancel, card update and switching between the tw
 
 Paying members make their own code on /account/ (3-15 letters/numbers). Buyers who use it get 20% off their
 first month (first-time buyers only). The member earns 20% of that first payment, then 10% of every later payment
-while the buyer stays. Earnings are held 30 days, then added as credit on the member's Stripe customer balance,
-which comes off their next bill automatically. Refunds shrink or take back the earning. A member's code switches
+while the buyer stays. Earnings are held 30 days, then clear into the member's BANK on /account/. From there the
+member picks "Use on my membership" (Stripe customer-balance credit, comes off their next bill) or "Withdraw"
+($10 minimum, they say where: PayPal, Cash App...). Withdrawals show on /admin/ under "Withdrawals to send":
+send the money yourself, then press Mark paid. Refunds shrink the earning (the bank can go below zero).
+Test mode only: /admin/ has "Fill sample data" to preview the bank on any account. A member's code switches
 off when their membership ends and back on when they rejoin. Share link: `/pricing/?code=CODE` fills it in at checkout.
 
 Optional text variables (defaults shown): `REF_FIRST_PCT=20`, `REF_LATER_PCT=10`, `REF_DISCOUNT_PCT=20`,
 `REF_HOLD_DAYS=30`, `REFERRAL_COUPON_ID` (otherwise the site makes one coupon and remembers it).
 At go-live in live mode the coupon is made again automatically; hand-made codes like MIKE20 can be given to a
 member from the admin page ("Give an existing Stripe code to a member").
-Cash withdrawals are not built yet (would use Stripe Connect).
+Automatic cash payouts (Stripe Connect) are not built; withdrawals are sent by hand for now.

@@ -99,6 +99,10 @@ export async function db(env) {
       paid_cents INTEGER NOT NULL, rate INTEGER NOT NULL, amount_cents INTEGER NOT NULL, reversed_cents INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL, available_at INTEGER NOT NULL, credited_cents INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`).run();
+    // Member bank: money taken out of earnings (used on their bill, or a cash withdrawal request).
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS bank_moves (
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, kind TEXT NOT NULL, amount_cents INTEGER NOT NULL, status TEXT NOT NULL,
+      method TEXT, note TEXT, created INTEGER NOT NULL, done_at INTEGER)`).run();
     schemaReady = true;
   }
   return env.DB;

@@ -203,3 +203,14 @@ h3{font-size:19px;margin-bottom:6px}
 .earn form{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .earn input{flex:1;min-width:160px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;padding:12px 14px;text-transform:uppercase}
 .earn button{border:0;font:inherit;font-weight:800;cursor:pointer}
+.earn h4{margin:18px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.earn .bank .ready{border-color:rgba(57,255,20,.6);background:rgba(57,255,20,.06)}
+.earn .bank .ready b{color:var(--g)}
+.bacts{display:flex;gap:10px;flex-wrap:wrap}
+.bacts .btn[disabled]{opacity:.4;cursor:not-allowed}
+.wd{margin-top:12px}
+.wd label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.blist{list-style:none;margin:0;padding:0}
+.blist li{display:flex;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
+.blist li span{font-weight:800;min-width:80px}
+.blist li small{color:var(--muted)}

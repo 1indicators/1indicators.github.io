@@ -18,6 +18,7 @@ import { onRequestPost as magicVerify } from '../functions/auth/magic-verify.js'
 import { onRequestGet as gStart } from '../functions/auth/google.js';
 import { onRequestGet as gBack } from '../functions/auth/google-callback.js';
 import { onRequestPost as makeCode } from '../functions/api/referral.js';
+import { onRequestPost as bankAct } from '../functions/api/bank.js';
 import * as REF from '../functions/_referrals.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -333,25 +334,46 @@ globalThis.fetch = realFetch;
   assert(!(await (await L.db(env)).prepare('SELECT 1 AS x FROM commissions WHERE invoice_id = ?').bind('in_self').first()), 'using your own code earns nothing');
   assert(S.txns.length === 0, 'nothing credited during the hold');
 
-  // After the hold: credit on the member's bill (idempotent)
-  await (await L.db(env)).prepare('UPDATE commissions SET available_at = 0 WHERE invoice_id = ?').bind('in_a').run();
-  await REF.creditDue(env);
-  assert(S.txns.length === 1 && S.txns[0][0].includes('/customers/cus_1/') && S.txns[0][1] === '-1440' && S.txns[0][2] === 'ref-credit-in_a-1440', 'credit added to the member\'s Stripe balance');
-  await REF.creditDue(env);
-  assert(S.txns.length === 1, 'credit not added twice');
-
-  // Refunds take earnings back
-  await send({ type: 'charge.refunded', data: { object: { invoice: 'in_a', amount: 7199, amount_refunded: 7199 } } });
-  const ra = await (await L.db(env)).prepare('SELECT * FROM commissions WHERE invoice_id = ?').bind('in_a').first();
-  assert(ra.status === 'reversed' && S.txns.length === 2 && S.txns[1][1] === '1440', 'full refund after credit takes the credit back');
+  // Refunds shrink earnings
   await send({ type: 'charge.refunded', data: { object: { invoice: 'in_b', amount: 8999, amount_refunded: 4500 } } });
   const rb = await (await L.db(env)).prepare('SELECT * FROM commissions WHERE invoice_id = ?').bind('in_b').first();
-  assert(rb.reversed_cents === 450 && rb.status === 'pending' && S.txns.length === 2, 'half refund during hold halves the earning');
+  assert(rb.reversed_cents === 450 && rb.status === 'pending', 'half refund halves the earning');
+
+  // Member bank: held 30 days, then ready to use on the bill or withdraw
+  let B = await REF.bank(env, owner.id);
+  assert(B.available === 0 && B.onHold === 1890 && B.earned === 1890 && B.upcoming.length === 2, 'bank: everything on hold for 30 days');
+  const bk = (body, ck = ownerCookie) => bankAct({ request: new Request('https://1indicators.com/api/bank', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', Origin: 'https://1indicators.com', Cookie: ck } }), env });
+  r = await bk({ action: 'withdraw', method: 'PayPal: me@x.com' });
+  assert(r.status === 400, 'cannot withdraw money still on hold');
+  await (await L.db(env)).prepare('UPDATE commissions SET available_at = 0 WHERE invoice_id = ?').bind('in_a').run();
+  B = await REF.bank(env, owner.id);
+  assert(B.available === 1440 && B.onHold === 450, 'cleared after the hold');
+  r = await bk({ action: 'withdraw', method: 'x' });
+  assert(r.status === 400, 'withdraw needs where to send it');
+  r = await bk({ action: 'withdraw', cents: 500, method: 'PayPal: me@x.com' });
+  assert(r.status === 400, '$10 minimum withdrawal');
+  r = await bk({ action: 'withdraw', cents: 1000, method: 'PayPal: me@x.com' });
+  assert((await r.json()).ok && (await REF.bank(env, owner.id)).available === 440 && (await REF.bank(env, owner.id)).requested === 1000, 'withdrawal requested, held out of the bank');
+  r = await bk({ action: 'credit', cents: 9999 });
+  assert(r.status === 400, 'cannot use more than is ready');
+  r = await bk({ action: 'credit' });
+  assert((await r.json()).ok && S.txns.length === 1 && S.txns[0][1] === '-440' && S.txns[0][0].includes('/customers/cus_1/'), 'use on membership: Stripe credit for the rest');
+  assert((await REF.bank(env, owner.id)).available === 0, 'bank empty after using it');
+  r = await bankAct({ request: new Request('https://1indicators.com/api/bank', { method: 'POST', body: '{"action":"credit"}', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Cookie: ownerCookie } }), env });
+  assert(r.status === 403, 'bank blocked cross-site');
+  const wr = await REF.withdrawRequests(env);
+  assert(wr.length === 1 && wr[0].method === 'PayPal: me@x.com', 'admin sees the withdrawal request');
+  r = await act({ action: 'withdraw_paid', id: wr[0].id });
+  assert((await r.json()).ok && (await REF.bank(env, owner.id)).withdrawn === 1000 && !(await REF.withdrawRequests(env)).length, 'admin marks it paid');
+  r = await act({ action: 'withdraw_paid', id: wr[0].id });
+  assert(r.status === 400, 'cannot mark paid twice');
+  await send({ type: 'charge.refunded', data: { object: { invoice: 'in_a', amount: 7199, amount_refunded: 7199 } } });
+  assert((await REF.bank(env, owner.id)).available === -1440, 'refund after spending leaves the bank below zero');
 
   // Account page numbers
   S.subs = [{ status: 'active', items: { data: [{ price: { id: 'p2' }, current_period_end: 1 }] } }];
   const mr = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: ownerCookie } }), env })).json();
-  assert(mr.referral.code.code === 'JP20' && mr.referral.code.referred === 1 && mr.referral.code.earned === 450 && mr.referral.code.held === 450 && mr.referral.balance === 1440 && mr.referral.rates.later === 10, '/api/me shows the code and earnings');
+  assert(mr.referral.code.code === 'JP20' && mr.referral.code.referred === 1 && mr.referral.bank.earned === 450 && mr.referral.bank.history.length >= 4 && mr.referral.rates.later === 10, '/api/me shows the code and bank');
 
   // Membership ends -> code off; admin can give MIKE20 to an account
   S.subs = [];
@@ -362,6 +384,19 @@ globalThis.fetch = realFetch;
   r = await act({ action: 'assign_code', code: 'mike20', email: 'new@yahoo.com' });
   assert((await r.json()).ok && (await REF.codeOf(env, buyer.id)).promo_id === 'promo_M', 'admin gives existing MIKE20 to a member');
   const L2 = await REF.adminList(env);
-  assert(L2.length === 2 && L2.find(x => x.code === 'JP20').earned === 450, 'admin list of codes');
+  assert(L2.length === 2 && L2.find(x => x.code === 'JP20').earned === 450 && L2.find(x => x.code === 'JP20').paidOut === 1440, 'admin list of codes');
+  // Sample data (test mode)
+  r = await act({ action: 'sample_fill', email: 'jordan@gmail.com' });
+  const jg = await L.getUserByEmail(env, 'jordan@gmail.com');
+  const sb = await REF.bank(env, jg.id);
+  assert((await r.json()).ok && sb.available > 0 && sb.onHold > 0 && (await REF.summary(env, jg)).code.demo, 'sample fill gives ready + on-hold money');
+  await act({ action: 'sample_fill', email: 'jordan@gmail.com' });
+  assert((await REF.bank(env, jg.id)).earned === sb.earned, 'sample fill twice does not double');
+  await act({ action: 'sample_clear', email: 'jordan@gmail.com' });
+  assert((await REF.bank(env, jg.id)).earned === 0 && !(await REF.codeOf(env, jg.id)), 'sample clear');
+  env.STRIPE_SECRET_KEY = 'sk_live_x';
+  r = await act({ action: 'sample_fill', email: 'jordan@gmail.com' });
+  assert(r.status === 400, 'no sample data in live mode');
+  env.STRIPE_SECRET_KEY = 'sk';
   globalThis.fetch = realFetch;
 }

@@ -1,6 +1,6 @@
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
 import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser, db, customerSubs } from '../_lib.js';
-import { onInvoicePaid, reverseForInvoice, creditDue, setCodeActive } from '../_referrals.js';
+import { onInvoicePaid, reverseForInvoice, setCodeActive } from '../_referrals.js';
 
 const KEEP = ['active', 'trialing', 'past_due']; // past_due keeps access while Stripe retries the card
 
@@ -70,7 +70,6 @@ async function handle({ request, env }) {
     }
     if (invoiceId) await reverseForInvoice(env, invoiceId, obj.amount_refunded / obj.amount);
   }
-  try { await creditDue(env); } catch { /* tried again on the next event or page visit */ } // past-hold earnings become bill credit
 
   return json({ received: true });
 }
