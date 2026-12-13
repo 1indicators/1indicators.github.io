@@ -766,3 +766,4 @@ html{scrollbar-color:#39ff14 #000}
 .bksoon{min-height:420px}.bksoon .lkd-lock h2{margin:6px 0 8px}
 .bk-pill{display:inline-block;margin:8px 0 0;padding:4px 12px;border-radius:999px;border:1px solid #ffd60a;color:#ffd60a;font-weight:800;letter-spacing:2px;font-size:12px;box-shadow:0 0 12px #ffd60a55}
 @media (max-width:700px){.subnav a .soon{display:none}}
+.wgbar{justify-content:flex-end}.wgbar #wgedit{order:2;margin-left:auto}.wgbar .wgtools{order:1}
