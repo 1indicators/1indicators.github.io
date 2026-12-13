@@ -9,7 +9,8 @@ export function mount(out, opts = {}) {
   // Tier 1 sees its own quickstart plus a locked ALL-ACCESS one; Tier 2 sees only the ALL-ACCESS quickstart.
   const ITEMS = [{ id: 'quickstart', icon: '🚀', name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
     ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: '🔒', name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...COURSES];
-  out.innerHTML = `<div class="rx skin-${opts.skin || 1} tier${tier}">
+  const ns = +new URLSearchParams(location.search).get('notes') || 0; // note-style preview (?notes=1..5)
+  out.innerHTML = `<div class="rx skin-${opts.skin || 1} tier${tier}${ns ? ' nst-' + ns : ''}">
     <div class="rx-pick">
       <button type="button" class="rx-drop" aria-expanded="false"><span class="rx-drop-ic"></span><span class="rx-drop-tx"><small>Resources</small><b></b></span><span class="rx-chev">▾</span></button>
       <nav class="rx-menu">${ITEMS.map(it => `<button type="button" data-r="${it.id}"${it.locked ? ' class="lk"' : ''}${it.color ? ` style="--cc:${it.color}"` : ''}><span class="rx-ic">${it.icon}</span><span><b>${esc(it.name)}</b><small>${esc(it.tag)}</small></span></button>`).join('')}</nav>
