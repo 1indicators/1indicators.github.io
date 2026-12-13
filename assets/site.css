@@ -758,3 +758,7 @@ html{scrollbar-color:#39ff14 #000}
 .pc-perks{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:5px;font-size:13px;color:#dfe7df}
 .pc-perks li{display:flex;gap:8px;align-items:baseline}.pc-perks li::before{content:'✓';color:var(--pc);font-weight:900}
 .pc-src{font-size:12px;margin:0 0 10px}
+/* neon borders on member tabs */
+.subnav a{border-color:color-mix(in srgb,var(--g) 70%,transparent);box-shadow:0 0 6px color-mix(in srgb,var(--g) 45%,transparent),inset 0 0 6px color-mix(in srgb,var(--g) 20%,transparent);transition:box-shadow .2s,border-color .2s}
+.subnav a:hover{border-color:var(--g);box-shadow:0 0 12px color-mix(in srgb,var(--g) 70%,transparent),inset 0 0 8px color-mix(in srgb,var(--g) 30%,transparent)}
+.subnav a.on{box-shadow:0 0 14px color-mix(in srgb,var(--g) 75%,transparent),0 0 28px color-mix(in srgb,var(--g) 35%,transparent)}
