@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v9';
+const KEY = 'oneind_dash_v10';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -12,7 +12,7 @@ export const DEFAULTS = [
   // J's layout (12 Dec): page 1 = news, schedule, fear & greed, alerts across the top; the day's chart with the
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
-  ['pdf1', 'L'], ['news', '4'], ['schedule', '2.5'], ['gauges', '2.5'], ['markets', '3'],
+  ['pdf1', 'L'], ['news', '4'], ['schedule', '2'], ['gauges', '3'], ['markets', '3'],
   ['prevday', '9'], ['alerts', '3'], ['outlook', '9'], ['expect', '3'],
   ['gameplan', '9'], ['plan', '3'], ['daily', '6'], ['h4', '6'], ['pdf2', 'L'],
 ]
@@ -51,7 +51,7 @@ export function mount(root, widgets, onShow) {
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
   // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
   // under it (no dead space, and a short card never stretches to match a tall neighbour).
-  const ROW = 4, GAP = 16, STRETCH = ['news', 'gauges'], ALIGN = [['alerts', 'prevday'], ['expect', 'outlook'], ['outlook', 'expect']];  // only these grow (J 11:32pm ET 12-12)
+  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], ALIGN = [['alerts', 'prevday'], ['expect', 'outlook'], ['outlook', 'expect']];  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
     if (busy) return; busy = true;
