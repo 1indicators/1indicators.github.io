@@ -97,15 +97,21 @@
       <div class="dcard"><div class="dh"><b>📋 Current inputs</b><small>${I ? 'for ' + day(I.date) + ' · paste into the indicator' : 'not out yet'}</small></div>
         ${I ? `<button class="btn" id="cpy">Copy inputs</button><span id="cpys" class="note"></span>
         <details class="peek"><summary>Show what gets copied</summary><pre>${esc(I.block)}</pre></details>` : '<p class="note" style="margin:0">The inputs come out with the digest each evening.</p>'}</div>
-      ${D ? `<div class="dcard"><div class="dh"><b>📰 The day at the close</b><small>news, markets, Fear &amp; Greed, and the day against its levels</small></div><p class="note">Loading…</p><canvas data-p="1"></canvas></div>
-      <div class="dcard"><div class="dh"><b>🎯 Tomorrow's game plan</b><small>ES outlook, levels and what to expect</small></div><p class="note">Loading…</p><canvas data-p="2"></canvas></div>
-      <p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>` : ''}`;
+      <div id="dweb" class="dweb"></div>`;
     const b = document.getElementById('cpy');
     if (b) b.onclick = async () => {
       try { await navigator.clipboard.writeText(I.block); b.textContent = 'Copied ✓'; document.getElementById('cpys').textContent = ' Now paste it into the indicator.'; setTimeout(() => b.textContent = 'Copy inputs', 2500); }
       catch { box.querySelector('.peek').open = true; document.getElementById('cpys').textContent = ' Copy was blocked: select the text below and copy it.'; }
     };
-    if (D) renderPdf([...box.querySelectorAll('canvas[data-p]')].map(c => [+c.dataset.p, c]));
+    const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
+    if (r.web) {
+      try { const m = await import('/assets/digest-view.js?v=1'); web.innerHTML = m.digestSections(r.web) + pdfLink; return; } catch (e) { console.error(e); }
+    }
+    if (D) {
+      web.innerHTML = `<div class="dcard"><div class="dh"><b>📰 The day at the close</b><small>news, markets, Fear &amp; Greed, and the day against its levels</small></div><p class="note">Loading…</p><canvas data-p="1"></canvas></div>
+      <div class="dcard"><div class="dh"><b>🎯 Tomorrow's game plan</b><small>ES outlook, levels and what to expect</small></div><p class="note">Loading…</p><canvas data-p="2"></canvas></div>` + pdfLink;
+      renderPdf([...web.querySelectorAll('canvas[data-p]')].map(c => [+c.dataset.p, c]));
+    }
   };
 
   const FORUM = GUILD + '/1572068832175063110';

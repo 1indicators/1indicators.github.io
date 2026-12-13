@@ -25,5 +25,5 @@ export async function onRequestGet(context) {
     return new Response(up.body, { status: up.status, headers: h });
   }
   const strip = x => x && { name: x.name, date: x.date, posted: x.posted };
-  return json({ tier, digest: strip(d.digest), audio: strip(d.audio), inputs: d.inputs });
+  return json({ tier, digest: strip(d.digest), audio: strip(d.audio), inputs: d.inputs, web: d.web || null });
 }

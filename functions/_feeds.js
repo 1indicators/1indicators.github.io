@@ -41,6 +41,14 @@ export async function daily(env, withInputs) {
     const a = pdfMsg.attachments.find(x => /\.pdf$/i.test(x.filename));
     out.digest = { name: a.filename, date: dateFromDigest(a.filename), posted: pdfMsg.timestamp, url: a.url };
   }
+  // The same digest as data (export_web.py), posted as a .json next to the PDF: the dashboard lays it out itself.
+  if (withInputs) {
+    const jm = dm.find(m => (m.attachments || []).some(a => /DIGEST.*\.json$/i.test(a.filename)));
+    const ja = jm && jm.attachments.find(x => /DIGEST.*\.json$/i.test(x.filename));
+    if (ja && (!out.digest || dateFromDigest(ja.filename) === out.digest.date)) {
+      try { const w = await (await fetch(ja.url)).json(); if (w && w.v === 1) out.web = w; } catch { /* PDF view stays */ }
+    }
+  }
   if (withInputs) {
     const linkMsg = dm.find(m => /copy-inputs\/#k=([A-Za-z0-9_-]+)/.test(m.content || ''));
     if (linkMsg) { try { out.inputs = await openInputs(/#k=([A-Za-z0-9_-]+)/.exec(linkMsg.content)[1]); } catch { out.inputs = null; } }
