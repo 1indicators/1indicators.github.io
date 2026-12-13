@@ -1,3 +1,4 @@
+import { db as getDb } from './_lib.js';
 // Daily content for the members dashboard, read from the Discord channels the bots already post in:
 //   #market-digest  -> Prof. Digest PDF + the one-tap inputs link (its key opens the encrypted inputs)
 //   #exclusive-chat -> Market Maker audio (market-overview-YYYY-MM-DD.mp3)
@@ -47,6 +48,14 @@ export async function daily(env, withInputs) {
     const ja = jm && jm.attachments.find(x => /DIGEST.*\.json$/i.test(x.filename));
     if (ja && (!out.digest || dateFromDigest(ja.filename) === out.digest.date)) {
       try { const w = await (await fetch(ja.url)).json(); if (w && w.v === 1) out.web = w; } catch { /* PDF view stays */ }
+    }
+    // Or one an admin loaded on the site (admin action digest_web), kept in D1 settings as digest_web:<date>
+    if (!out.web && out.digest?.date && env.DB) {
+      try {
+        const db = await getDb(env);
+        const v = (await db.prepare('SELECT v FROM settings WHERE k = ?').bind('digest_web:' + out.digest.date).first())?.v;
+        if (v) { const w = JSON.parse(v); if (w && w.v === 1) out.web = w; }
+      } catch { /* PDF view stays */ }
     }
   }
   if (withInputs) {
