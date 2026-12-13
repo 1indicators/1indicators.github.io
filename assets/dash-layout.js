@@ -1,10 +1,12 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v3';
+const KEY = 'oneind_dash_v4';
+// Cards that stay where the default puts them (no drag, size or hide)
+export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
 const SIZE_NAMES = { XS: 'Narrow', S: 'Small', M: 'Half', L: 'Large', F: 'Full width' };
 export const DEFAULTS = [
   // Like the PDF: the market tiles run down the right side next to news, the day's chart and the schedule
-  ['pdf1', 'L'], ['news', 'M'], ['gauges', 'XS'], ['markets', 'S'], ['prevday', 'L'], ['schedule', 'L'], ['outlook', 'L'], ['alerts', 'S'],
+  ['pdf1', 'L'], ['news', 'L'], ['gauges', 'XS'], ['markets', 'XS'], ['prevday', 'L'], ['schedule', 'L'], ['outlook', 'L'], ['alerts', 'S'],
   ['gameplan', 'L'], ['plan', 'S'], ['daily', 'M'], ['h4', 'M'], ['expect', 'F'], ['pdf2', 'L'],
 ];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -19,7 +21,14 @@ export function resolve(ids, saved) {
   const order = saved.order.filter(id => ids.includes(id));
   def.forEach(([id], i) => { if (!order.includes(id)) { const after = def.slice(0, i).map(d => d[0]).filter(x => order.includes(x)).pop(); order.splice(after ? order.indexOf(after) + 1 : 0, 0, id); } });
   const size = Object.fromEntries(def.map(([id, s]) => [id, SIZES[saved.size?.[id]] ? saved.size[id] : s]));
-  return { order, size, hidden: (saved.hidden || []).filter(id => ids.includes(id)) };
+  // Locked cards: default size, never hidden, at their default spot
+  LOCKED.filter(id => ids.includes(id)).forEach(id => {
+    size[id] = def.find(d => d[0] === id)[1];
+    order.splice(order.indexOf(id), 1);
+    const before = def.slice(0, def.findIndex(d => d[0] === id)).map(d => d[0]).filter(x => order.includes(x)).pop();
+    order.splice(before ? order.indexOf(before) + 1 : 0, 0, id);
+  });
+  return { order, size, hidden: (saved.hidden || []).filter(id => ids.includes(id) && !LOCKED.includes(id)) };
 }
 
 export function mount(root, widgets, onShow) {
@@ -28,7 +37,7 @@ export function mount(root, widgets, onShow) {
   root.innerHTML = `<div class="wgbar"><button class="wgbtn" id="wgedit" type="button">✥ <span>Customize layout</span></button>
       <div class="wgtools" hidden><span class="note">Drag a card by its top bar. Pick a size, or ✕ to hide it.</span>
         <div class="wgadd" id="wgadd"></div><button class="wgbtn ghost" id="wgreset" type="button">Reset layout</button></div></div>
-    <div class="wgrid" id="wgrid">${widgets.map(w => `<section class="wg" data-id="${w.id}">
+    <div class="wgrid" id="wgrid">${widgets.map(w => `<section class="wg${LOCKED.includes(w.id) ? ' locked' : ''}" data-id="${w.id}">
       <header class="wgh"><span class="wgrip" aria-hidden="true">⠿</span><div class="wgt"><b>${esc(w.title)}</b><small>${esc(w.sub || '')}${w.key ? ' ' + w.key : ''}</small></div>
         <div class="wgctl">${Object.keys(SIZES).map(k => `<button type="button" data-sz="${k}" title="${SIZE_NAMES[k]}">${k}</button>`).join('')}<button type="button" class="wgx" title="Hide this card" aria-label="Hide ${esc(w.title)}">✕</button></div></header>
       <div class="wgb">${w.html}</div></section>`).join('')}</div>`;
@@ -75,6 +84,7 @@ export function mount(root, widgets, onShow) {
     const h = e.target.closest('.wgh');
     if (!h || !root.classList.contains('editing') || e.target.closest('button')) return;
     const w = h.closest('.wg');
+    if (w.classList.contains('locked')) return;
     e.preventDefault();
     const ghost = document.createElement('div');
     ghost.className = 'wgghost'; ghost.textContent = w.querySelector('.wgt b').textContent;
@@ -88,7 +98,7 @@ export function mount(root, widgets, onShow) {
     if (!drag) return;
     drag.ghost.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 12}px)`;
     const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.wg');
-    if (t && t !== drag.w && grid.contains(t)) {
+    if (t && t !== drag.w && grid.contains(t) && !t.classList.contains('locked')) {
       const r = t.getBoundingClientRect();
       const before = e.clientY < r.top + r.height / 2 && (e.clientX < r.left + r.width / 2 || e.clientY < r.top + r.height / 4);
       const ref = before ? t : t.nextElementSibling;
@@ -102,6 +112,7 @@ export function mount(root, widgets, onShow) {
     if (!drag) return;
     drag.w.classList.remove('dragging'); drag.ghost.remove(); document.body.classList.remove('wgdragging');
     st.order = [...grid.querySelectorAll('.wg')].map(w => w.dataset.id);
+    st = resolve(widgets.map(w => w.id), st);
     drag = null; commit();
   };
   grid.addEventListener('pointerup', end); grid.addEventListener('pointercancel', end);

@@ -504,3 +504,7 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 .wg[data-id=markets] .rtv{margin:1px 0 0}.wg[data-id=markets] .rtv span:first-child{font-size:17px}.wg[data-id=markets] .rtv span:last-child{font-size:11.5px}
 .wg[data-id=markets] .aspk{height:28px}
 .wg[data-id=markets] .rt p{margin:2px 0 0;font-size:11px;line-height:1.3}
+.editing .wg.locked{outline-color:transparent}.editing .wg.locked .wgh{cursor:default}.editing .wg.locked .wgctl,.editing .wg.locked .wgrip{display:none}
+.editing .wg.locked .wgt::after{content:'🔒';font-size:12px;margin-left:4px}
+.wg[data-id=markets][data-size=XS] .wgt small{display:none}
+.wg[data-id=markets][data-size=XS] .rtv{flex-wrap:wrap}
