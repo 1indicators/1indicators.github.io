@@ -77,7 +77,7 @@
     const grad = LVS.slice(0, Math.max(1, i + 1)).map(x => x.color).join(',');
     return `<div class="road" style="--rp:${pos.toFixed(1)}%"><div class="road-fill" style="background:linear-gradient(90deg,${grad}${i < 1 ? ',' + (LVS[0] || {}).color : ''})"></div>
       ${LV ? `<span class="road-you" style="--lc:${LV.color}">YOU · ${ex}</span>` : ''}
-      ${LVS.map((x, k) => `<div class="road-st${LV && k <= i ? ' on' : ''}${LV && k === i ? ' cur' : ''}" style="--c:${x.color};left:${(k * 100 / n).toFixed(2)}%"><i></i><b>${x.level}</b><small>${esc(x.name)}</small></div>`).join('')}</div>`;
+      ${LVS.map((x, k) => `<div class="road-st${LV && k <= i ? ' on' : ''}${LV && k === i ? ' cur' : ''}" style="--c:${x.color};left:${(k * 100 / n).toFixed(2)}%"><i>${LV && k <= i ? '' : '<svg viewBox="0 0 24 24" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'}</i><b>${x.level}</b><small>${esc(x.name)}</small></div>`).join('')}</div>`;
   }
   if (!A.tier) {
     out.innerHTML = `<div class="mcard" style="max-width:640px"><h3>🔒 The members area is for members</h3>
