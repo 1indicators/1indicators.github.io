@@ -1014,7 +1014,5 @@ h1,h2,.h2{text-wrap:balance}
  .menu a:not(.me):not(.btn):hover::before{opacity:1;background:#b6ffa8;box-shadow:0 0 14px 2px #39ff14,0 0 4px #eaffea}
  .menu a:not(.me):not(.btn):hover::after{opacity:.95;transform:scale(1.2,1.6)}
  .menu a.login.me{position:relative}
- .menu a.login.me::after{content:"";position:absolute;inset:-6px -14px;border-radius:999px;background:radial-gradient(ellipse at center,rgba(57,255,20,.75),rgba(57,255,20,.35) 55%,transparent 80%);filter:blur(9px);z-index:-1;pointer-events:none;animation:meglow 3.6s ease-in-out infinite}
- @keyframes meglow{0%,100%{opacity:.25;transform:scale(.82)}50%{opacity:.9;transform:scale(1.12)}}
- @media (prefers-reduced-motion:reduce){.menu a.login.me::after{animation:none;opacity:.5}}
+ .menu a.login.me::after{content:"";position:absolute;inset:-6px -14px;border-radius:999px;background:radial-gradient(ellipse at center,rgba(57,255,20,.75),rgba(57,255,20,.35) 55%,transparent 80%);filter:blur(9px);z-index:-1;pointer-events:none;opacity:.6}
 }
