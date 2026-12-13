@@ -18,6 +18,12 @@
   document.body.prepend(box);
 })();
 
+const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the options (J 3:05pm ET 13 Dec)
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'mechev'; b.setAttribute('aria-label', label); b.setAttribute('aria-expanded', 'false');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>';
+  b.addEventListener('click', e => { e.preventDefault(); const on = w.classList.toggle('open'); b.setAttribute('aria-expanded', on); if (on && onOpen) onOpen(); });
+  w.insertBefore(b, d);
+};
 // Top menu: when logged in, show the person's name instead of "Log in".
 (async () => {
   const login = document.querySelector('.menu a.login');
@@ -31,7 +37,7 @@
         const w = document.createElement('span'); w.className = 'mewrap mz'; a.replaceWith(w);
         const d = document.createElement('div'); d.className = 'medrop';
         d.innerHTML = '<div><a href="/members/">Dashboard</a><a href="/members/resources/">Resources</a><a href="/members/bank/">Member bank <em class="md-soon">SOON</em></a></div>';
-        w.append(a, d); return;
+        w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }
       a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
       a.insertAdjacentHTML('afterbegin', '<svg class="lk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>');
@@ -79,8 +85,8 @@
         + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
     };
+    chev(wrap, drop, 'Your account options', fill);
     wrap.addEventListener('mouseenter', fill); wrap.addEventListener('focusin', fill); wrap.addEventListener('touchstart', fill, { passive: true });
-    if (matchMedia('(max-width:860px)').matches) { const m = document.getElementById('m'); if (m) m.addEventListener('change', fill); }
     if (r.member) { document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); }); document.querySelectorAll('.jbar').forEach(j => j.remove()); }
   } catch { /* stays "Log in" */ }
 })();

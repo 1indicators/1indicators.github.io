@@ -1058,3 +1058,13 @@ h1,h2,.h2{text-wrap:balance}
 .mewrap.mz .medrop{right:auto;left:-14px}
 @media (max-width:860px){.mewrap.mz .medrop>div{padding:0 0 6px 20px}}
 .medrop .md-val{font-style:normal;text-transform:none;letter-spacing:0;color:#7d877d;font-weight:600;margin-left:6px}
+/* Phones: options stay closed until the little arrow is tapped */
+.mechev{display:none}
+@media (max-width:860px){
+ .mewrap{display:flex!important;flex-wrap:wrap;align-items:center}
+ .mewrap>a{flex:1;width:auto!important}
+ .mechev{display:grid;place-items:center;width:40px;height:40px;margin-right:20px;border-radius:50%;border:1px solid rgba(57,255,20,.45);background:rgba(57,255,20,.08);color:var(--g);cursor:pointer;transition:transform .2s}
+ .mewrap.open .mechev{transform:rotate(180deg);background:rgba(57,255,20,.2)}
+ .mewrap .medrop{display:none!important;flex-basis:100%}
+ .mewrap.open .medrop{display:block!important}
+}
