@@ -51,7 +51,7 @@ export function mount(root, widgets, onShow) {
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
   // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
   // under it (no dead space, and a short card never stretches to match a tall neighbour).
-  const ROW = 4, GAP = 16;
+  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'];  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
     if (busy) return; busy = true;
@@ -62,6 +62,7 @@ export function mount(root, widgets, onShow) {
     cards.forEach((w, i) => { w.style.gridRow = `span ${Math.ceil((nat[i] + GAP) / ROW)}`; });
     const r = cards.map(w => w.getBoundingClientRect());
     cards.forEach((w, i) => {
+      if (!STRETCH.includes(w.dataset.id)) return;
       let below = Infinity;
       r.forEach((o, j) => { if (j !== i && o.left < r[i].right - 2 && o.right > r[i].left + 2 && o.top >= r[i].bottom - 2) below = Math.min(below, o.top); });
       if (below === Infinity) return;
