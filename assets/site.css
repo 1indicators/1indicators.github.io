@@ -834,3 +834,16 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 @media(min-width:701px){.mlevel{margin-bottom:18px}}
 /* Tabs line up with the bull's nose (J 3:56am ET 13 Dec); bull width = clamp(320px,36vw,620px) */
 @media(min-width:701px){.pagehead+.sec>.subnav{margin-top:max(0px,calc(.58 * clamp(320px,36vw,620px) - 318px))}}
+/* Discord level: the road (J's pick 4) */
+.road{position:relative;height:118px;margin:34px 46px 6px}
+.road::before{content:'';position:absolute;left:0;right:0;top:20px;height:6px;border-radius:6px;background:#ffffff14}
+.road-fill{position:absolute;left:0;top:20px;height:6px;border-radius:6px;width:var(--rp);box-shadow:0 0 12px #ffffff33;animation:roadgr 1.6s ease-out}
+@keyframes roadgr{from{width:0}}
+.road-st{position:absolute;top:0;transform:translateX(-50%);text-align:center;width:96px}
+.road-st i{display:block;width:26px;height:26px;margin:10px auto 8px;border-radius:50%;background:#050806;border:2px solid #ffffff33}
+.road-st.on i{background:var(--c);border-color:var(--c);box-shadow:0 0 12px var(--c)}
+.road-st.cur i{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 30%,transparent),0 0 18px var(--c)}
+.road-st b{color:var(--c);font-size:14px}.road-st:not(.on) b{opacity:.55}
+.road-st small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;line-height:1.3}
+.road-you{position:absolute;top:-20px;left:var(--rp);transform:translateX(-50%);background:#fff;color:#000;font-weight:900;font-size:11px;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 0 12px var(--lc)}
+@media(max-width:700px){.road{margin:34px 14px 6px}.road-st{width:40px}.road-st small{display:none}}

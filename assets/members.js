@@ -67,7 +67,18 @@
   const levelCard = () => !u.discord ? '' : `<div class="mcard mlad" id="level"><small class="note">DISCORD LEVEL</small>
       <span class="big" style="color:${LV ? LV.color : 'var(--muted)'}">${LV ? 'Level ' + (LV.exact || LV.level) + ' · ' + esc(LV.name) : 'No rank yet'}</span>
       <p class="note">${LV ? (LV.index < LVS.length - 1 ? 'Next up: <b>' + esc(LVS[LV.index + 1].name) + '</b> at level ' + LVS[LV.index + 1].level + '.' : 'Top rank. You are the King of the Break.') : 'Chat and post your trades in the Discord to earn XP. Your first rank is Paper Hands.'} Earn XP by chatting and posting trades; +50% XP in the PnL chat.</p>
-      <ol class="lad">${LVS.slice().reverse().map((x, i) => { const idx = LVS.length - 1 - i, got = LV && idx <= LV.index; return `<li class="${got ? 'got' : ''}${LV && idx === LV.index ? ' cur' : ''}" style="--lc:${x.color}"><span>${x.level}</span><b>${esc(x.name)}</b>${LV && idx === LV.index ? '<em>YOU</em>' : got ? '<em>✓</em>' : ''}</li>`; }).join('')}</ol></div>`;
+      ${road()}</div>`;
+  // "The road" (J's pick 4, 4:04am ET 13 Dec): one track, filled up to the member's exact level.
+  function road() {
+    if (!LVS.length) return '';
+    const n = LVS.length - 1, ex = LV ? (LV.exact || LV.level) : 0, i = LV ? LV.index : -1;
+    const nx = i >= 0 && i < n ? LVS[i + 1] : null;
+    const pos = i < 0 ? 0 : (i + (nx ? Math.min(1, Math.max(0, (ex - LVS[i].level) / (nx.level - LVS[i].level))) : 0)) * 100 / n;
+    const grad = LVS.slice(0, Math.max(1, i + 1)).map(x => x.color).join(',');
+    return `<div class="road" style="--rp:${pos.toFixed(1)}%"><div class="road-fill" style="background:linear-gradient(90deg,${grad}${i < 1 ? ',' + (LVS[0] || {}).color : ''})"></div>
+      ${LV ? `<span class="road-you" style="--lc:${LV.color}">YOU · ${ex}</span>` : ''}
+      ${LVS.map((x, k) => `<div class="road-st${LV && k <= i ? ' on' : ''}${LV && k === i ? ' cur' : ''}" style="--c:${x.color};left:${(k * 100 / n).toFixed(2)}%"><i></i><b>${x.level}</b><small>${esc(x.name)}</small></div>`).join('')}</div>`;
+  }
   if (!A.tier) {
     out.innerHTML = `<div class="mcard" style="max-width:640px"><h3>🔒 The members area is for members</h3>
       <p class="note">Join Tier 1 or Tier 2 to unlock the courses, your dashboard and the member bank.</p>
