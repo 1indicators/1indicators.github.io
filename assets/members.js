@@ -186,7 +186,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=16'), import('/assets/dash-layout.js?v=26')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=16'), import('/assets/dash-layout.js?v=27')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
@@ -206,7 +206,7 @@
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
         { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=26');
+        const L = await import('/assets/dash-layout.js?v=27');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }

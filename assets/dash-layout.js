@@ -103,6 +103,9 @@ export function mount(root, widgets, onShow) {
   let lastW = innerWidth;   // only re-lay out when the width changes (not when a phone's address bar moves)
   addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; relayout(); } });
   addEventListener('wgrelayout', relayout);
+  // Alerts ends with the day chart: re-run when the chart's height settles (J 3:53am ET 13 Dec)
+  if (window.ResizeObserver) { let ph = 0; const ro = new ResizeObserver(es => { const h = Math.round(es[0].contentRect.height); if (Math.abs(h - ph) > 2) { ph = h; relayout(); } }); const pd = el('prevday'); if (pd) ro.observe(pd.querySelector('.wgb') || pd.lastElementChild || pd); }
+  [600, 1800].forEach(t => setTimeout(relayout, t));
   addEventListener('load', relayout);
   new MutationObserver(relayout).observe(grid, { childList: true, subtree: true, characterData: true });
   document.fonts?.ready.then(relayout);
