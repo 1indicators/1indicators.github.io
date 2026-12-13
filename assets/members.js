@@ -87,9 +87,17 @@
     const box = document.getElementById('dmain');
     let r; try { r = await (await fetch('/api/daily', { credentials: 'same-origin' })).json(); } catch { r = { error: 'net' }; }
     if (r.locked) {
-      box.innerHTML = `<div class="dcard"><div class="dh"><b>📊 The daily digest is in ALL-ACCESS</b></div>
-        <p class="note">Tier 2 members get the Market Maker audio every evening, the full Futures Daily Digest with tomorrow's ES game plan and levels, and one-tap copy of the current inputs.</p>
-        <a class="btn" href="/pricing/">Upgrade to ALL-ACCESS</a></div>`;
+      // Tier 1: a blurred stand-in of the digest (made-up shapes, no real data) under a lock card.
+      const rnd = (a => () => (a = (a * 9301 + 49297) % 233280) / 233280)(7);
+      let y = 60; const cs = Array.from({ length: 48 }, (_, i) => { const o = y, c = y + (rnd() - .48) * 10; y = c; const h = Math.max(o, c) + rnd() * 4, l = Math.min(o, c) - rnd() * 4; return `<line x1="${i * 12 + 6}" x2="${i * 12 + 6}" y1="${120 - h}" y2="${120 - l}" stroke="${c >= o ? '#39ff14' : '#ff3b3b'}"/><rect x="${i * 12 + 2}" y="${120 - Math.max(o, c)}" width="8" height="${Math.max(1.5, Math.abs(c - o))}" fill="${c >= o ? '#39ff14' : '#ff3b3b'}"/>`; }).join('');
+      const tile = () => `<div class="lkd-tile"><b></b><i></i><svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="M0 ${20 + rnd() * 8} ${Array.from({ length: 10 }, (_, i) => `L${(i + 1) * 10} ${6 + rnd() * 20}`).join(' ')}" fill="none" stroke="${rnd() > .4 ? '#39ff14' : '#ff3b3b'}" stroke-width="2"/></svg></div>`;
+      box.innerHTML = `<div class="lkd"><div class="lkd-ghost" aria-hidden="true">
+          <div class="lkd-row"><div class="lkd-card w4"><b></b>${'<span></span>'.repeat(6)}</div><div class="lkd-card w3"><b></b>${'<span></span>'.repeat(5)}</div><div class="lkd-card w2"><b></b><div class="lkd-gauge"></div></div><div class="lkd-card w3 lkd-tiles">${Array.from({ length: 6 }, tile).join('')}</div></div>
+          <div class="lkd-row"><div class="lkd-card w12"><b></b><svg viewBox="0 0 576 120" preserveAspectRatio="none" class="lkd-chart">${cs}</svg></div></div>
+          <div class="lkd-row"><div class="lkd-card w3"><b></b>${'<span></span>'.repeat(3)}</div><div class="lkd-card w3"><b></b>${'<span></span>'.repeat(3)}</div><div class="lkd-card w3"><b></b>${'<span></span>'.repeat(3)}</div><div class="lkd-card w3"><b></b>${'<span></span>'.repeat(3)}</div></div></div>
+        <div class="lkd-lock"><div class="lkd-ic">🔒</div><small>ALL-ACCESS ONLY</small><h2>The Futures Daily Digest</h2>
+          <p class="note">Every evening ALL-ACCESS members get tomorrow's ES game plan and key levels, the market recap, news, the economic calendar, the Market Maker audio and one-tap copy of the level inputs, all right here.</p>
+          <a class="btn" href="/pricing/">Upgrade to ALL-ACCESS →</a></div></div>`;
       return;
     }
     if (r.error) { box.innerHTML = '<div class="dcard"><p class="note" style="margin:0">Today\'s digest couldn\'t load. Refresh in a minute, or find it in the Discord #market-digest channel.</p></div>'; return; }

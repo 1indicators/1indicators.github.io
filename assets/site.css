@@ -640,3 +640,22 @@ html{scrollbar-color:#39ff14 #000}
 ::-webkit-scrollbar-thumb{background:#39ff14;border-radius:10px;border:2px solid #000;box-shadow:0 0 8px #39ff14}
 ::-webkit-scrollbar-thumb:hover{background:#7dff5e}
 ::-webkit-scrollbar-corner{background:#000}
+
+/* Tier 1: locked, blurred digest */
+.lkd{position:relative;min-height:620px;border-radius:18px;overflow:hidden}
+.lkd-ghost{display:grid;gap:14px;filter:blur(7px) saturate(1.1);opacity:.55;pointer-events:none;user-select:none}
+.lkd-row{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.lkd-card{background:var(--card,#0b0f0b);border:1px solid #1c251d;border-radius:16px;padding:16px;display:grid;gap:10px;align-content:start}
+.w2{grid-column:span 2}.w3{grid-column:span 3}.w4{grid-column:span 4}.w12{grid-column:span 12}
+.lkd-card>b{height:14px;width:45%;background:#39ff1460;border-radius:6px}.lkd-card>span{height:9px;background:#ffffff22;border-radius:6px}.lkd-card>span:nth-child(odd){width:82%}
+.lkd-gauge{aspect-ratio:2/1;border-radius:200px 200px 0 0;background:conic-gradient(from 270deg at 50% 100%,#ff3b3b 0 60deg,#ffc400 60deg 120deg,#39ff14 120deg 180deg,transparent 180deg)}
+.lkd-tiles{grid-template-columns:1fr 1fr}.lkd-tile{display:grid;gap:5px;border:1px solid #ffffff12;border-radius:10px;padding:8px}.lkd-tile b{height:9px;width:50%;background:#ffffff40;border-radius:4px}.lkd-tile i{height:12px;width:70%;background:#ffffff26;border-radius:4px}.lkd-tile svg{width:100%;height:26px}
+.lkd-chart{width:100%;height:230px}
+.lkd-lock{position:absolute;inset:0;margin:auto;width:min(560px,92%);height:max-content;text-align:center;background:linear-gradient(160deg,#0b140b,#020302 70%);border:1px solid #39ff1455;border-radius:20px;padding:30px 28px;box-shadow:0 0 60px #39ff1422,0 20px 60px #000c}
+.lkd-ic{font-size:34px;filter:drop-shadow(0 0 14px #39ff1488)}
+.lkd-lock small{display:block;margin-top:6px;font-size:11px;letter-spacing:2.5px;font-weight:800;color:#39ff14}
+.lkd-lock h2{margin:6px 0 10px;font-size:clamp(28px,3.4vw,42px)}.lkd-lock .note{margin:0 auto 18px;max-width:440px}
+.lkd-lock .btn{background:#39ff14;color:#000;border-color:#39ff14;box-shadow:0 0 24px #39ff1455}
+@media(max-width:800px){.lkd-row{grid-template-columns:1fr 1fr}.lkd-row>*{grid-column:span 2}.lkd-row>.w2,.lkd-row>.w3{grid-column:span 1}.lkd{min-height:700px}.lkd-lock{padding:22px 18px}}
+@media(max-width:960px){.dgrid{grid-template-columns:1fr}}@media(max-width:700px){.dgrid .dside{display:none}}
+@media(max-width:800px){.lkd-lock{top:30px;bottom:auto;margin:0 auto}.lkd{min-height:640px}}
