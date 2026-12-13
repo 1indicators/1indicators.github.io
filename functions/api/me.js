@@ -1,11 +1,20 @@
 // GET /api/me -> the signed-in account, its linked Discord and its website plan
-import { currentUser, customerSubs, tierOfPrice, json } from '../_lib.js';
+import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, json } from '../_lib.js';
 
 export async function onRequestGet(context) {
   const user = await currentUser(context);
   if (!user) return json({ signedIn: false });
+  // First name comes from checkout (the name they paid with). Older buyers: fetch it once.
+  if (!user.first_name && user.stripe_customer) {
+    try {
+      const list = await stripe(context.env, 'GET', 'checkout/sessions?limit=1&customer=' + user.stripe_customer);
+      const fn = firstName(((list.data || [])[0] || {}).customer_details?.name);
+      if (fn) { user.first_name = fn; await updateUser(context.env, user.id, { first_name: fn }); }
+    } catch { /* not important */ }
+  }
   const pub = {
     email: user.email,
+    firstName: user.first_name || null,
     discord: user.discord_id ? { id: user.discord_id, name: user.discord_name, username: user.discord_username, avatar: user.discord_avatar } : null,
   };
   let plan = null;

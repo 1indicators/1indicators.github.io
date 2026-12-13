@@ -9,6 +9,8 @@ import { onRequestPost as signup } from '../functions/auth/signup.js';
 import { onRequestPost as signin } from '../functions/auth/signin.js';
 import { onRequestGet as linkStart } from '../functions/auth/discord.js';
 import { onRequestGet as callback } from '../functions/auth/callback.js';
+import { onRequestPost as forgot } from '../functions/auth/forgot.js';
+import { onRequestPost as reset } from '../functions/auth/reset.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -80,9 +82,10 @@ assert(user.stripe_customer === 'cus_1', 'stripe customer saved on account');
 
 // 3. Webhooks before Discord is linked: no role call, alert says not linked
 async function send(ev) { const p = JSON.stringify(ev), t = Math.floor(Date.now() / 1000); const s = createHmac('sha256', 'whsec_x').update(`${t}.${p}`).digest('hex'); calls = []; return hook({ request: new Request('https://x/api/stripe-webhook', { method: 'POST', body: p, headers: { 'Stripe-Signature': `t=${t},v1=${s}` } }), env }); }
-r = await send({ type: 'checkout.session.completed', data: { object: { mode: 'subscription', client_reference_id: user.id, metadata: { tier: '1' }, custom_fields: [{ key: 'tradingview', text: { value: 'TVNAME' } }] } } });
+r = await send({ type: 'checkout.session.completed', data: { object: { mode: 'subscription', client_reference_id: user.id, metadata: { tier: '1' }, customer_details: { name: 'Jordan Paul', email: 'a@x.com' }, custom_fields: [{ key: 'tradingview', text: { value: 'TVNAME' } }] } } });
 assert(r.status === 200 && !calls.some(c => c[1].includes('/roles/')), 'no role before Discord linked');
-assert(calls.some(c => c[1] === 'https://hook' && c[2].includes('not linked yet') && c[2].includes('TVNAME')), 'purchase alert posted');
+assert(calls.some(c => c[1] === 'https://hook' && c[2].includes('not linked yet') && c[2].includes('TVNAME') && c[2].includes('Jordan Paul')), 'purchase alert posted');
+assert((await L.getUser(env, user.id)).first_name === 'Jordan', 'first name saved from checkout');
 
 // 4. Link Discord -> role given because a plan is active
 subs = [{ status: 'active', items: { data: [{ price: { id: 'p1' } }] } }];
@@ -95,7 +98,7 @@ assert(r.headers.get('Location') === '/account/?linked=1', 'link callback ok');
 assert(calls.some(c => c[0] === 'PUT' && c[1].endsWith('/guilds/G/members/D1/roles/R1')), 'tier 1 role given on link');
 assert(calls.some(c => c[1].includes('/v1/customers/cus_1') && decodeURIComponent(c[2] || '').includes('metadata[discord_id]=D1')), 'discord id saved on stripe customer');
 const meRes = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: cookie } }), env })).json();
-assert(meRes.user.discord.id === 'D1' && meRes.plan.tier === 1, '/api/me shows Discord + plan');
+assert(meRes.user.discord.id === 'D1' && meRes.plan.tier === 1 && meRes.user.firstName === 'Jordan', '/api/me shows Discord + plan + first name');
 
 // 5. Later subscription events use the linked Discord
 customerMeta = { discord_id: 'D1' };
@@ -105,3 +108,31 @@ await send({ type: 'customer.subscription.deleted', data: { object: { customer: 
 assert(calls.filter(c => c[0] === 'DELETE' && c[1].includes('/roles/')).length === 2, 'cancel removes both roles');
 const bad = await hook({ request: new Request('https://x', { method: 'POST', body: '{}', headers: { 'Stripe-Signature': 't=1,v1=00' } }), env });
 assert(bad.status === 400, 'unsigned webhook rejected');
+
+// 6. Forgot password
+r = await forgot({ request: form('/auth/forgot', { email: 'a@x.com' }), env });
+assert(r.headers.get('Location').includes('error=nomail'), 'forgot says email not set up when no Resend key');
+env.RESEND_API_KEY = 're_test';
+calls = [];
+r = await forgot({ request: form('/auth/forgot', { email: 'nobody@x.com' }), env });
+assert(r.headers.get('Location').startsWith('/account/?mode=signin&sent=1') && !calls.some(c => c[1].includes('resend')), 'unknown email: same answer, no email sent');
+calls = [];
+r = await forgot({ request: form('/auth/forgot', { email: 'A@x.com ' }), env });
+const mail = calls.find(c => c[1] === 'https://api.resend.com/emails');
+assert(r.headers.get('Location').includes('sent=1') && mail && JSON.parse(mail[2]).to[0] === 'a@x.com' && JSON.parse(mail[2]).html.includes('Hey Jordan'), 'reset email sent');
+const token = JSON.parse(mail[2]).text.match(/token=([\w-]+)/)[1];
+calls = [];
+await forgot({ request: form('/auth/forgot', { email: 'a@x.com' }), env });
+assert(!calls.some(c => c[1].includes('resend')), 'second request within a minute sends nothing');
+r = await reset({ request: form('/auth/reset', { token, password: 'short' }), env });
+assert(r.headers.get('Location').includes('error=weak'), 'reset rejects short password');
+r = await reset({ request: form('/auth/reset', { token: 'wrong', password: 'brandnew99' }), env });
+assert(r.headers.get('Location').includes('error=badtoken'), 'reset rejects a bad link');
+r = await reset({ request: form('/auth/reset', { token, password: 'brandnew99' }), env });
+assert(r.headers.get('Location') === '/account/?reset=1' && r.headers.get('Set-Cookie'), 'reset sets password and logs in');
+r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'brandnew99' }), env });
+assert(r.headers.get('Location') === '/account/', 'new password works');
+r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'longenough1' }), env });
+assert(r.headers.get('Location').includes('badlogin'), 'old password no longer works');
+r = await reset({ request: form('/auth/reset', { token, password: 'another999' }), env });
+assert(r.headers.get('Location').includes('error=badtoken'), 'reset link only works once');

@@ -82,7 +82,11 @@ export async function db(env) {
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL,
       created INTEGER NOT NULL, stripe_customer TEXT, discord_id TEXT UNIQUE, discord_name TEXT,
-      discord_username TEXT, discord_avatar TEXT)`).run();
+      discord_username TEXT, discord_avatar TEXT, first_name TEXT)`).run();
+    // Older tables were made before first_name existed.
+    try { await env.DB.prepare('ALTER TABLE users ADD COLUMN first_name TEXT').run(); } catch { /* already there */ }
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS resets (
+      token_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     schemaReady = true;
   }
   return env.DB;
@@ -100,6 +104,19 @@ export async function updateUser(env, id, fields) {
   const keys = Object.keys(fields);
   await (await db(env)).prepare(`UPDATE users SET ${keys.map(k => k + ' = ?').join(', ')} WHERE id = ?`)
     .bind(...keys.map(k => fields[k]), id).run();
+}
+export const firstName = n => String(n || '').trim().split(/\s+/)[0].slice(0, 40) || null;
+export const sha256hex = async t => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t))));
+
+// ---- email (Resend) ----
+export async function sendEmail(env, to, subject, html, text) {
+  if (!env.RESEND_API_KEY) throw new Error('email not set up');
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: env.MAIL_FROM || '#1 Indicators <noreply@1indicators.com>', to: [to], subject, html, text }),
+  });
+  if (!r.ok) throw new Error('Resend ' + r.status + ': ' + (await r.text()).slice(0, 200));
 }
 export const normEmail = e => String(e || '').trim().toLowerCase();
 export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;

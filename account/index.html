@@ -41,17 +41,41 @@
     badlogin: 'Wrong email or password.',
     discord: 'Discord linking didn\'t go through. Please try again.',
     discordtaken: 'That Discord account is already linked to another #1 Indicators account.',
+    badtoken: 'That reset link has expired or was already used. Send yourself a new one.',
+    nomail: 'Password reset by email isn\'t switched on yet. Open a ticket in Discord and we\'ll reset it.',
+    mailfail: 'We couldn\'t send the email just now. Try again in a minute.',
   };
   if (q.get('welcome')) say('🎉 Payment received. Last step: link your Discord below to get your role.');
   if (q.get('linked')) say('✅ Discord linked. Your role is on its way.');
+  if (q.get('reset')) say('✅ Password changed. You\'re logged in.');
+  if (q.get('sent')) say('📧 If that email has an account, a reset link is on its way. Check your inbox (and spam). The link works for 1 hour.');
   if (q.get('already')) say('You already have a plan. Use Manage plan below to upgrade or change it.');
   let me;
   try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { me = { signedIn: false }; }
 
-  if (!me.signedIn) {
+  if (!me.signedIn || q.get('mode') === 'reset') {
+    if (q.get('token')) history.replaceState(null, '', location.pathname + '?mode=reset' + (q.get('error') ? '&error=' + encodeURIComponent(q.get('error')) : ''));
     const next = q.get('next') || '/account/', tier = q.get('tier');
-    let mode = q.get('mode') === 'signin' ? 'signin' : 'signup';
+    let mode = ['signin', 'forgot', 'reset'].includes(q.get('mode')) ? q.get('mode') : 'signup';
+    const errFor = m => q.get('error') && errors[q.get('error')] && (q.get('mode') || 'signup') === m ? `<p class="err">${errors[q.get('error')]}</p>` : '';
     const draw = () => {
+      if (mode === 'forgot' || mode === 'reset') {
+        const reset = mode === 'reset';
+        out.innerHTML = `
+          <h3>${reset ? 'Pick a new password' : 'Forgot your password?'}</h3>
+          <p class="note" style="margin-top:6px">${reset ? 'Choose a new password for your account.' : 'Enter your account email and we\'ll send you a link to reset it.'}</p>
+          <form class="aform" method="post" action="/auth/${mode}">
+            ${reset
+              ? `<input type="hidden" name="token" value="${esc(q.get('token'))}">
+                 <label for="pw">New password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters">`
+              : `<label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">`}
+            ${errFor(mode)}
+            <button class="btn" type="submit">${reset ? 'Save new password' : 'Send reset link'}</button>
+          </form>
+          <p class="note"><a href="#" id="back">Back to log in</a></p>`;
+        out.querySelector('#back').onclick = e => { e.preventDefault(); mode = 'signin'; draw(); };
+        return;
+      }
       const up = mode === 'signup';
       out.innerHTML = `
         <div class="tabs"><button type="button" data-m="signup" class="${up ? 'on' : ''}">Create account</button><button type="button" data-m="signin" class="${up ? '' : 'on'}">Log in</button></div>
@@ -61,11 +85,13 @@
           <input type="hidden" name="next" value="${esc(next)}">
           <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">
           <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : ''}">
-          ${q.get('error') && errors[q.get('error')] && (q.get('mode') || 'signup') === mode ? `<p class="err">${errors[q.get('error')]}</p>` : ''}
+          ${errFor(mode)}
           <button class="btn" type="submit">${up ? (tier ? 'Create account & continue to payment' : 'Create account') : 'Log in'}</button>
         </form>
-        ${up ? '' : '<p class="note">Forgot your password? Open a ticket in Discord and we\'ll reset it.</p>'}`;
+        ${up ? '' : '<p class="note"><a href="#" id="forgot">Forgot your password?</a></p>'}`;
       out.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+      const fl = out.querySelector('#forgot');
+      if (fl) fl.onclick = e => { e.preventDefault(); mode = 'forgot'; draw(); };
     };
     draw();
     return;
@@ -74,9 +100,9 @@
   const u = me.user, d = u.discord;
   if (q.get('error') && errors[q.get('error')]) say(errors[q.get('error')]);
   document.getElementById('hello').innerHTML = 'Hey, <em></em>';
-  document.querySelector('#hello em').textContent = d ? d.name : u.email.split('@')[0];
+  document.querySelector('#hello em').textContent = u.firstName || (d ? d.name : 'there');
   const p = me.plan, names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
-  const who = `<div class="who"><div><b>${esc(u.email)}</b><small>Your #1 Indicators account</small></div><a class="out" href="/auth/logout">Log out</a></div>`;
+  const who = `<div class="who"><div><b>${esc(u.firstName || 'Your account')}</b><small>${esc(u.email)}</small></div><a class="out" href="/auth/logout">Log out</a></div>`;
   let body;
   if (p && p.tier) {
     const dt = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });

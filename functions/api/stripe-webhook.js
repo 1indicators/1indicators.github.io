@@ -1,5 +1,5 @@
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
-import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json } from '../_lib.js';
+import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser } from '../_lib.js';
 
 const KEEP = ['active', 'trialing', 'past_due']; // past_due keeps access while Stripe retries the card
 
@@ -25,10 +25,12 @@ async function handle({ request, env }) {
     const discordId = user && user.discord_id;
     const tier = Number((obj.metadata || {}).tier) || 2;
     const tv = ((obj.custom_fields || []).find(f => f.key === 'tradingview') || {}).text;
+    const fname = firstName((obj.customer_details || {}).name);
+    if (user && fname) await updateUser(env, user.id, { first_name: fname });
     if (discordId) await setTierRole(env, discordId, tier);
     await notifyPurchases(env,
       `🛒 **NEW WEBSITE PURCHASE** · ${tier === 2 ? 'Tier 2 ALL-ACCESS' : 'Tier 1 INDICATORS'}\n` +
-      `Discord: ${discordId ? `<@${discordId}>` : '(not linked yet)'}\nEmail: ${(user && user.email) || (obj.customer_details || {}).email || '?'}\n` +
+      `Name: ${(obj.customer_details || {}).name || '?'}\nDiscord: ${discordId ? `<@${discordId}>` : '(not linked yet)'}\nEmail: ${(user && user.email) || (obj.customer_details || {}).email || '?'}\n` +
       `TradingView: **${(tv && tv.value) || '(not given)'}**\nPaid on 1indicators.com (Stripe)`);
   }
 
