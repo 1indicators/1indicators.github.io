@@ -128,7 +128,7 @@ export function digestSections(w) {
       <div class="rtv"><span>${last}</span><span class="${up ? 'up' : 'dn'}">${up ? '+' : ''}${x.pct.toFixed(2)}% <small>${up ? '+' : ''}${x.k === 'ZB' ? (x.pts * 32).toFixed(0) + '/32' : num(x.pts, d)}</small></span></div>
       ${areaSpark(x.spark, x.color, prev)}<p>${rich(x.note)}</p>
       </div>
-      ${liveOf[x.k] ? `<div class="rlive" style="--c:${x.color}"><small><i class="livedot"></i>LIVE${x.k === 'ZB' ? ' · TLT' : ' · cash'}</small><div class="lm" data-mini="${liveOf[x.k]}"></div></div>` : ''}</div>`;
+</div>`;
   }).join('');
   const news = (w.news || []).map(n => `<div class="nwi"><b>${rich(n.title)}</b> ${rich(n.body)}</div>`).join('');
   const sched = (w.schedule || []).map(s => `<div class="sci" style="--c:${TONE[s.tone] || '#8a948c'}"><small><i></i>${esc(s.when)}</small><b>${esc(s.what)}</b><span>${esc(s.note)}</span></div>`).join('');
@@ -186,11 +186,9 @@ export function digestWidgets(w) {
   // The PDF's ticker tile (close price, change, area spark, note). data-k lets a live feed update price/change/spark in place.
   const tiles = t.map(x => {
     const up = x.pts >= 0, d = dec(x.k), last = x.k === 'ZB' ? zb(x.last) : num(x.last, d), prev = x.last - x.pts;
-    return `<div class="rtpair"><div class="rt" style="--c:${x.color}" data-k="${esc(x.k)}"><div class="rth"><b>${esc(x.k)}</b><small>${esc(x.title)}</small><em>${esc(x.bias)}</em></div>
+    return `<div class="rt" style="--c:${x.color}" data-k="${esc(x.k)}"><div class="rth"><b>${esc(x.k)}</b><small>${esc(x.title)}</small><em>${esc(x.bias)}</em></div>
       <div class="rtv"><span class="rtp">${last}</span><span class="rtc ${up ? 'up' : 'dn'}">${up ? '+' : ''}${x.pct.toFixed(2)}% <small>${up ? '+' : ''}${x.k === 'ZB' ? (x.pts * 32).toFixed(0) + '/32' : num(x.pts, d)}</small></span></div>
-      <div class="rts">${areaSpark(x.spark, x.color, prev)}</div><p>${rich(x.note)}</p>
-      </div>
-      ${liveOf[x.k] ? `<div class="rlive" style="--c:${x.color}"><small><i class="livedot"></i>LIVE${x.k === 'ZB' ? ' · TLT' : ' · cash'}</small><div class="lm" data-mini="${liveOf[x.k]}"></div></div>` : ''}</div>`;
+      <div class="rts">${areaSpark(x.spark, x.color, prev)}</div><p>${rich(x.note)}</p></div>`;
   }).join('');
   const vix = w.vix || {}, prev = w.prev || {}, fg = w.fearGreed || {}, lv = w.levels || [];
   const prevLv = (prev.levels || []).map(l => ({ ...l })).concat(prev.longLine ? [{ price: prev.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close', dash: true }] : []);
@@ -198,7 +196,7 @@ export function digestWidgets(w) {
     .concat([{ price: w.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close · long line', dash: true }]);
   const pday = (w.planDay || '').split(' ')[0];
   const out = [
-    { id: 'markets', title: 'Markets at the close', sub: (w.head || '') + ' · live quotes while the market is open',
+    { id: 'markets', title: 'Markets at the close', sub: w.head || '',
       html: `<div class="rail wrail">${tiles}</div>` },
     { id: 'news', title: 'News of the day', sub: 'why it moved',
       html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${rich(n.title)}</b> ${rich(n.body)}</div>`).join('')}</div>` },
