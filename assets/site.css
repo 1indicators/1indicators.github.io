@@ -141,3 +141,4 @@ h3{font-size:19px;margin-bottom:6px}
 .who .out{margin-left:auto;color:var(--muted);font-size:14px}
 .t1c{color:var(--gold)} .t2c{color:var(--g)}
 .status{margin-top:8px;font-size:17px}
+[hidden]{display:none!important}
