@@ -33,7 +33,7 @@
       dot.style.background = r.level.color; dot.style.boxShadow = '0 0 10px ' + r.level.color;
       dot.title = 'Level ' + r.level.n + ' · ' + r.level.name;
     }
-    login.append(dot, document.createTextNode(r.firstName || 'My account'));
+    login.append(dot, document.createTextNode(r.discordName || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
     login.href = '/account/'; login.title = 'Your account';
     login.classList.add('me');
     if (r.member) document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); });
