@@ -1,10 +1,10 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v2';
-export const SIZES = { S: 4, M: 6, L: 8, F: 12 };
-const SIZE_NAMES = { S: 'Small', M: 'Half', L: 'Large', F: 'Full width' };
+const KEY = 'oneind_dash_v3';
+export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
+const SIZE_NAMES = { XS: 'Narrow', S: 'Small', M: 'Half', L: 'Large', F: 'Full width' };
 export const DEFAULTS = [
   // Like the PDF: the market tiles run down the right side next to news, the day's chart and the schedule
-  ['pdf1', 'L'], ['news', 'L'], ['markets', 'S'], ['prevday', 'L'], ['schedule', 'L'], ['gauges', 'L'], ['outlook', 'L'], ['alerts', 'S'],
+  ['pdf1', 'L'], ['news', 'M'], ['gauges', 'XS'], ['markets', 'S'], ['prevday', 'L'], ['schedule', 'L'], ['outlook', 'L'], ['alerts', 'S'],
   ['gameplan', 'L'], ['plan', 'S'], ['daily', 'M'], ['h4', 'M'], ['expect', 'F'], ['pdf2', 'L'],
 ];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
