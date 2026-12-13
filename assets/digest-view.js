@@ -115,7 +115,7 @@ function schedTimeline(items, startDay) {
     <div class="stkey"><span style="--c:${TONE.r}">High impact</span><span style="--c:${TONE.a}">Watch</span><span style="--c:${TONE.g}">Quiet</span></div></div>`;
 }
 // Timeframe buttons (J 13 Dec): bigger timeframes are built by merging the saved bars, so nothing finer than the saved bars exists.
-const TFS = { prevday: [['15m', 1], ['30m', 2], ['1H', 4]], gameplan: [['1H', 1], ['2H', 2], ['4H', 4]], h4: [['4H', 1], ['8H', 2], ['12H', 3]], daily: [['D', 1], ['W', 5]] };
+const TFS = { gameplan: [['1H', 1], ['2H', 2], ['4H', 4]] }; // J 4:12pm ET 13 Dec: timeframe buttons on the game plan chart only
 // Merge every k bars into one, counted back from the newest bar so the last candle is always complete.
 function tfMerge(bars, opts, k) {
   if (k <= 1) return { bars, opts };
