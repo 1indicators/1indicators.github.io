@@ -9,14 +9,16 @@ const NI = {
   toolkit: '<rect x="2" y="8" width="20" height="12" rx="2"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8M2 13h20M10 12v2h4v-2"/>',
   psych: '<path d="M12 4.5a3 3 0 0 0-5.5-.8A3 3 0 0 0 4 8a3 3 0 0 0 .5 5 3 3 0 0 0 2 4.5 3 3 0 0 0 5.5.5z"/><path d="M12 4.5a3 3 0 0 1 5.5-.8A3 3 0 0 1 20 8a3 3 0 0 1-.5 5 3 3 0 0 1-2 4.5 3 3 0 0 1-5.5.5z"/><path d="M12 1.5v21"/><rect class="f" x="10.6" y="9" width="2.8" height="6" rx=".5"/>',
 };
+const QIC = '<svg class="nic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.5 2.5 5 6 5 10l-2 4H9l-2-4c0-4 1.5-7.5 5-10z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M7 12l-3 3v3l3-2M17 12l3 3v3l-3-2M10 19l2 3 2-3"/></svg>';
+const LIC = '<svg class="nic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><circle class="f" cx="12" cy="16" r="1.5"/></svg>';
 const CRS = COURSES.map(c => NI[c.id] ? { ...c, icon: `<svg class="nic" viewBox="0 0 24 24" aria-hidden="true">${NI[c.id]}</svg>` } : c);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mount(out, opts = {}) {
   const tier = opts.qsTier || opts.tier || 2;
   // Tier 1 sees its own quickstart plus a locked ALL-ACCESS one; Tier 2 sees only the ALL-ACCESS quickstart.
-  const ITEMS = [{ id: 'quickstart', icon: '🚀', name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
-    ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: '🔒', name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...CRS];
+  const ITEMS = [{ id: 'quickstart', icon: QIC, name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
+    ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: LIC, name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...CRS];
   const ns = +new URLSearchParams(location.search).get('notes') || 19; // lesson-note style: 19 icon tiles (J's pick 13 Dec); ?notes=N previews others
   out.innerHTML = `<div class="rx skin-${opts.skin || 1} tier${tier}${ns ? ' nst-' + ns : ''}">
     <div class="rx-pick">
@@ -96,7 +98,7 @@ function grid(view, c, go) {
 function locked(view) {
   const U = [['📰', 'Daily market digest + levels', 'The nightly plan, key levels and one-tap level inputs'], ['🎧', 'Market Maker audio', 'The daily market overview to listen to'], ['🗞️', 'Live newsfeed + econ calendar', 'Headlines and events as they hit'], ['📺', 'Livestreams', 'The Morning Breakdown, every weekday'], ['💎', 'Trade channels + recaps', 'Live trades, member trades and recaps'], ['💬', 'ALL-ACCESS chat + challenges', 'Trade with the rest of the room']];
   view.innerHTML = `<div class="lk-wrap"><div class="lk-ghost" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<div><i></i><b></b><span></span><span></span></div>`).join('')}</div>
-    <div class="lk-card"><div class="lk-ic">🔒</div><p class="cx-kick">ALL-ACCESS ONLY</p><h2>ALL-ACCESS quickstart</h2>
+    <div class="lk-card"><div class="lk-ic">${LIC}</div><p class="cx-kick">ALL-ACCESS ONLY</p><h2>ALL-ACCESS quickstart</h2>
       <p class="note">This is the setup guide for everything ALL-ACCESS adds. Upgrade and it opens right here, step by step.</p>
       <div class="lk-list">${U.map(([i, t, d]) => `<div><span>${i}</span><p><b>${t}</b><small>${d}</small></p></div>`).join('')}</div>
       <a class="btn lk-btn" href="/pricing/">Upgrade to ALL-ACCESS →</a></div></div>`;
@@ -109,7 +111,7 @@ function quick(view, q, tier, n, go) {
   n = Math.max(1, Math.min(C.length, n));
   const ch = C[n - 1], steps = ch.steps;
   view.innerHTML = `<div class="cx qt qx" style="--cc:${cc}">
-    <header class="cx-head"><span class="cx-ic">🚀</span><div><p class="cx-kick">${tier >= 2 ? 'ALL-ACCESS' : 'INDICATORS'} · ${C.length} SECTIONS</p><h2>Discord quickstart</h2><p class="note">Everything to get set up in the Discord, in order. It is the same guide that is pinned in #get-started-here, kept in sync.</p></div></header>
+    <header class="cx-head"><span class="cx-ic">${QIC}</span><div><p class="cx-kick">${tier >= 2 ? 'ALL-ACCESS' : 'INDICATORS'} · ${C.length} SECTIONS</p><h2>Discord quickstart</h2><p class="note">Everything to get set up in the Discord, in order. It is the same guide that is pinned in #get-started-here, kept in sync.</p></div></header>
     <div class="qa cx-grid">
       <aside class="qa-side cx-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false"><span class="qa-now"></span><span class="qa-chev">▾</span></button><span class="cx-count">Quickstart · ${C.length} sections</span></div>
         <div class="qa-list">${C.map((c, i) => `<a class="qa-li${i + 1 < n ? ' past' : ''}${i + 1 === n ? ' cur' : ''}" href="#quickstart/${i + 1}" data-p="${i + 1}"><span class="qa-dot"></span><em>${i + 1}</em>${esc(c.text)}</a>`).join('')}</div></aside>

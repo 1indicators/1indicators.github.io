@@ -288,7 +288,7 @@
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
-    Promise.all([import('/assets/resources.js?v=10'), css('/assets/qs-themes.css?v=27')]).then(([R]) => {
+    Promise.all([import('/assets/resources.js?v=11'), css('/assets/qs-themes.css?v=28')]).then(([R]) => {
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin });
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {

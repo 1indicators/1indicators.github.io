@@ -545,3 +545,4 @@ a.cx-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 1
 .nic *{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nic .f{fill:currentColor;stroke:none}
 .cx-ic .nic{width:44px;height:44px}.rx-drop-ic .nic{width:26px;height:26px}
 @media(max-width:800px){.cx-ic .nic{width:34px;height:34px}}
+.lk-ic .nic{width:44px;height:44px;margin:0 auto;color:var(--cc,#39ff14)}
