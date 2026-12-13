@@ -218,3 +218,20 @@ h3{font-size:19px;margin-bottom:6px}
 @media(max-width:480px){.names{grid-template-columns:1fr}}
 .nameask{margin:0 0 22px;padding:18px;border:1px solid var(--line);border-radius:14px}
 .nameask h3{margin:0}
+.assign select{background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;padding:10px 12px}
+.menu a.login.me{display:inline-flex;align-items:center;gap:8px}
+.me-dot{width:26px;height:26px;border-radius:50%;background:var(--g);color:#000;display:inline-grid;place-items:center;font-weight:800;font-size:13px}
+/* members area */
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
+.subnav a{padding:10px 16px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-weight:700;font-size:15px}
+.subnav a.on{background:var(--g);border-color:var(--g);color:#000}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.mcard h3{margin:0 0 6px}
+.mcard .note{margin:0 0 14px}
+.mcard .big{font-size:26px;font-weight:800;display:block;margin:4px 0 10px}
+.course{display:flex;flex-direction:column}
+.course .tag2{align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-bottom:12px}
+.course .btn{margin-top:auto;align-self:flex-start}
+.members .earn{max-width:760px;margin-top:0}
+.mcard .big.tname{font-size:19px;line-height:1.3}

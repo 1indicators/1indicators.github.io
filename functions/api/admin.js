@@ -91,11 +91,12 @@ export async function onRequestGet(context) {
     revenue.months.push({ month: key, amount: byMonth[key] || 0 });
   }
 
+  const comps = ((await d.prepare('SELECT id, email, first_name, last_name, comp_tier, comp_note, discord_username FROM users WHERE comp_tier > 0 ORDER BY email').bind().all()).results) || [];
   let referrals = [], withdrawals = [];
   try { referrals = await adminList(env); withdrawals = await withdrawRequests(env); } catch { /* shown empty */ }
   const rr = rates(env);
   return json({
-    referrals, withdrawals, refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays },
+    comps, referrals, withdrawals, refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays },
     mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test',
     accounts, members: { ...members, cancelled30 }, list, revenue, sales: sales.slice(0, 50),
     capped: inv.length === 100,

@@ -4,6 +4,7 @@
 // Earnings are held REF_HOLD_DAYS (default 30) in case of a refund, then clear into the member's bank,
 // where they can use them on their own bill or ask to withdraw them.
 import { db, stripe, getUser, customerSubs } from './_lib.js';
+import { accessFor } from './_access.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 export const rates = env => ({
@@ -45,7 +46,7 @@ export async function createCode(env, user, raw) {
   if (!CODE_RE.test(code)) return { error: 'format' };
   if (RESERVED.includes(code)) return { error: 'taken' };
   if (await codeOf(env, user.id)) return { error: 'have' };
-  if (!user.stripe_customer || !(await customerSubs(env, user.stripe_customer)).length) return { error: 'members' };
+  if (!(await accessFor(env, user)).tier) return { error: 'members' };
   const d = await db(env);
   if (await d.prepare('SELECT 1 AS x FROM ref_codes WHERE code = ?').bind(code).first()) return { error: 'taken' };
   // Stripe codes must be unique too (MIKE20 made by hand in Stripe, for example).

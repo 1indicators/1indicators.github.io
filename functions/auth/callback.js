@@ -48,10 +48,12 @@ export async function onRequestGet(context) {
   }).catch(() => {});
 
   // Already paid? Tell Stripe who they are on Discord and give the role now.
+  let tier = Number(user.comp_tier) || 0; // access the admin gave by hand
   if (user.stripe_customer) {
     await stripe(env, 'POST', 'customers/' + user.stripe_customer, { metadata: { discord_id: me.id, discord_username: me.username } });
     const sub = (await customerSubs(env, user.stripe_customer))[0];
-    if (sub) await setTierRole(env, me.id, tierOfPrice(env, sub.items.data[0].price.id));
+    if (sub) tier = Math.max(tier, tierOfPrice(env, sub.items.data[0].price.id));
   }
+  if (tier) await setTierRole(env, me.id, tier);
   return back('?linked=1');
 }

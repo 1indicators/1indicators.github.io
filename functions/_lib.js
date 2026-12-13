@@ -86,6 +86,9 @@ export async function db(env) {
     // Older tables were made before first_name existed.
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN first_name TEXT').run(); } catch { /* already there */ }
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN last_name TEXT').run(); } catch { /* already there */ }
+    // Access given by the admin without a payment (0 none, 1 Tier 1, 2 Tier 2).
+    try { await env.DB.prepare('ALTER TABLE users ADD COLUMN comp_tier INTEGER NOT NULL DEFAULT 0').run(); } catch { /* already there */ }
+    try { await env.DB.prepare('ALTER TABLE users ADD COLUMN comp_note TEXT').run(); } catch { /* already there */ }
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS logins (
       token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, next TEXT, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS resets (

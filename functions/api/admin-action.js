@@ -98,6 +98,25 @@ export async function onRequestPost(context) {
         const r = await fillSample(env, u);
         return json({ ok: true, message: `${u.email} now has sample code ${r.code}, 5 sample buyers and earnings. Log in as them to see their bank.` });
       }
+      case 'grant': {
+        const u = await getUserByEmail(env, normEmail(b.email));
+        if (!u) return json({ error: 'No site account with that email. They need to make one first (it takes a minute).' }, 400);
+        const tier = Number(b.tier);
+        if (![0, 1, 2].includes(tier)) return json({ error: 'Pick Tier 1, Tier 2 or Remove.' }, 400);
+        await updateUser(env, u.id, { comp_tier: tier, comp_note: tier ? String(b.note || '').slice(0, 120) || 'given by admin' : null });
+        // Discord role follows: given tier, or their paid plan if that's higher (or none).
+        let paid = 0;
+        if (u.stripe_customer) {
+          const s = (await stripe(env, 'GET', 'subscriptions', { customer: u.stripe_customer, status: 'all', limit: 10 })).data
+            .find(x => ['active', 'trialing', 'past_due'].includes(x.status));
+          if (s) paid = tierOfPrice(env, s.items.data[0].price.id);
+        }
+        if (u.discord_id) await setTierRole(env, u.discord_id, Math.max(tier, paid));
+        const who = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email;
+        return json({ ok: true, message: tier
+          ? `${who} now has Tier ${tier}${u.discord_id ? ' and their Discord role is set' : '. Their Discord role arrives when they link Discord on their account page'}.`
+          : `Given access removed from ${who}.${paid ? ` They keep Tier ${paid} from their paid plan.` : ''}` });
+      }
       case 'code_on':
       case 'code_off': {
         const u = b.userId && await getUser(env, b.userId);

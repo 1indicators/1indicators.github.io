@@ -1,6 +1,7 @@
 // GET /api/me -> the signed-in account, its linked Discord and its website plan
 import { isAdmin } from './admin.js';
 import { summary } from '../_referrals.js';
+import { accessFor } from '../_access.js';
 import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, json } from '../_lib.js';
 
 export async function onRequestGet(context) {
@@ -21,9 +22,9 @@ export async function onRequestGet(context) {
     admin: isAdmin(context.env, user),
     discord: user.discord_id ? { id: user.discord_id, name: user.discord_name, username: user.discord_username, avatar: user.discord_avatar } : null,
   };
-  let plan = null;
+  let plan = null, sub = null;
   try {
-    const sub = user.stripe_customer && (await customerSubs(context.env, user.stripe_customer))[0];
+    sub = user.stripe_customer && (await customerSubs(context.env, user.stripe_customer))[0];
     if (sub) {
       const item = sub.items.data[0];
       plan = {
@@ -37,11 +38,12 @@ export async function onRequestGet(context) {
     return json({ signedIn: true, user: pub, plan: null, error: 'billing' });
   }
   // Member code + earnings (only for paying members, or anyone who already has a code)
+  const access = await accessFor(context.env, user, { tier: plan ? plan.tier : 0, sub });
   let referral = null;
   try {
     referral = await summary(context.env, user);
-    if (!referral.code && !(plan && plan.tier)) referral = null;
+    if (!referral.code && !access.tier) referral = null;
 
   } catch { referral = null; }
-  return json({ signedIn: true, user: pub, plan, referral });
+  return json({ signedIn: true, user: pub, plan, access, referral });
 }

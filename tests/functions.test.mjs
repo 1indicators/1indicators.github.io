@@ -415,3 +415,41 @@ globalThis.fetch = realFetch;
   const m2 = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: ck } }), env })).json();
   assert(r2.headers.get('Location') === '/account/?named=1' && m2.user.firstName === 'Sam' && m2.user.lastName === 'Member', 'name saved from account page');
 }
+
+// 13. Access given by the admin, Discord-role access, top menu
+{
+  const { onRequestGet: whoami } = await import('../functions/api/whoami.js');
+  const AX = await import('../functions/_access.js');
+  let roleCalls = [], memberRoles = [];
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u); roleCalls.push([o.method || 'GET', u]);
+    if (u.includes('/guilds/G/members/') && (o.method || 'GET') === 'GET') return new Response(JSON.stringify({ roles: memberRoles }));
+    if (u.includes('/v1/subscriptions')) return new Response(JSON.stringify({ data: [] }));
+    return new Response(JSON.stringify({ data: [] }));
+  };
+  const sam = await L.getUserByEmail(env, 'new@yahoo.com');
+  const ck = 'oneind_session=' + encodeURIComponent(await L.signSession('s3cret', { uid: sam.id, exp: Date.now() / 1000 + 600 }));
+  assert((await AX.accessFor(env, sam)).tier === 0, 'no access without a plan, grant or role');
+  let r3 = await act({ action: 'grant', email: 'nobody@x.com', tier: 2 });
+  assert(r3.status === 400, 'grant needs a site account');
+  await L.updateUser(env, sam.id, { discord_id: 'D77' });
+  roleCalls = [];
+  r3 = await act({ action: 'grant', email: 'new@yahoo.com', tier: 2, note: 'giveaway' });
+  assert((await r3.json()).ok && roleCalls.some(c => c[0] === 'PUT' && c[1].endsWith('/members/D77/roles/R2')), 'admin gives Tier 2 and the Discord role');
+  const sam2 = await L.getUserByEmail(env, 'new@yahoo.com');
+  assert((await AX.accessFor(env, sam2)).tier === 2 && (await AX.accessFor(env, sam2)).source === 'admin', 'given access counts for the members area');
+  const m3 = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: ck } }), env })).json();
+  assert(m3.access.tier === 2 && m3.referral && m3.referral.rates, '/api/me: access + bank for a given member');
+  roleCalls = [];
+  r3 = await act({ action: 'grant', email: 'new@yahoo.com', tier: 0 });
+  assert((await r3.json()).ok && roleCalls.filter(c => c[0] === 'DELETE' && c[1].includes('/members/D77/roles/')).length === 2, 'removing given access removes the role');
+  memberRoles = ['1581429307136417974'];
+  assert((await AX.accessFor(env, await L.getUserByEmail(env, 'new@yahoo.com'))).tier === 1, 'Whop/Server Shop buyers get in by their Discord role');
+  memberRoles = ['1524670145463582730'];
+  assert((await AX.accessFor(env, await L.getUserByEmail(env, 'new@yahoo.com'))).source === 'discord', 'Tier 2 Discord role counts');
+  const w = await (await whoami({ request: new Request('https://1indicators.com/api/whoami', { headers: { Cookie: ck } }), env })).json();
+  assert(w.signedIn && w.firstName === 'Sam', 'top menu shows the name');
+  const w2 = await (await whoami({ request: new Request('https://1indicators.com/api/whoami'), env })).json();
+  assert(!w2.signedIn, 'top menu signed out');
+  globalThis.fetch = realFetch;
+}

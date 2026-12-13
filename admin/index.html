@@ -19,7 +19,7 @@
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="/members/">Members</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
 </header>
 
 <section class="wrap sec pagehead">
@@ -65,6 +65,9 @@
     <td><b>${esc(x.first_name || '—')}</b><br><small>${esc(x.email || '')}${x.discord_username ? ' · @' + esc(x.discord_username) : ''}</small></td>
     <td class="num">${x.referred}</td><td class="num">${money(x.sales)}</td><td class="num">${money(x.earned)}</td><td class="num">${money(x.available)}</td><td class="num">${money(x.held)}</td><td class="num">${money(x.paidOut)}</td>
     <td>${x.active ? `<button class="act" data-a="code_off" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch off</button>` : `<button class="act" data-a="code_on" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch on</button>`}</td></tr>`).join('');
+  const compRows = (d.comps || []).map(c => `<tr><td><b>${esc([c.first_name, c.last_name].filter(Boolean).join(' ') || '—')}</b><br><small>${esc(c.email)}</small></td><td>${tn(c.comp_tier)}</td><td>${esc(c.comp_note || '')}</td>
+    <td>${c.discord_username ? '@' + esc(c.discord_username) : '<span class="warnc">not linked</span>'}</td>
+    <td class="acts"><button class="act" data-a="grant" data-email="${esc(c.email)}" data-tier="${c.comp_tier === 2 ? 1 : 2}" data-who="${esc(c.email)}">Change to Tier ${c.comp_tier === 2 ? 1 : 2}</button><button class="act" data-a="grant" data-email="${esc(c.email)}" data-tier="0" data-who="${esc(c.email)}">Remove</button></td></tr>`).join('');
   const wdRows = (d.withdrawals || []).map(w => `<tr><td>${new Date(w.created * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
     <td><b>${esc(w.first_name || '—')}</b><br><small>${esc(w.email || '')}${w.discord_username ? ' · @' + esc(w.discord_username) : ''}</small></td><td class="num">${money(w.amount_cents)}</td><td>${esc(w.method)}</td>
     <td class="acts"><button class="act" data-a="withdraw_paid" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Mark paid</button><button class="act" data-a="withdraw_reject" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Turn down</button></td></tr>`).join('');
@@ -94,6 +97,12 @@
     <h3>Memberships</h3>
     ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
     <div id="toast" class="lock" hidden></div>
+    <h3>Give access</h3>
+    <p class="note">Give someone Tier 1 or Tier 2 without paying (staff, giveaways, partners). They need a site account. Their Discord role is set too once their Discord is linked.</p>
+    <form id="grant" class="assign"><input name="email" type="email" placeholder="Their site account email" required>
+      <select name="tier"><option value="2">Tier 2 · ALL-ACCESS</option><option value="1">Tier 1 · INDICATORS</option></select>
+      <input name="note" maxlength="120" placeholder="Note (optional), like giveaway winner"><button class="btn sm" type="submit">Give access</button></form>
+    ${compRows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Given</th><th>Note</th><th>Discord</th><th></th></tr></thead><tbody>${compRows}</tbody></table></div>` : ''}
     <h3>Member codes</h3>
     <p class="note">Buyers get ${d.refRates.off}% off their first month. The member earns ${d.refRates.first}% of that payment, then ${d.refRates.later}% of every later payment while the buyer stays. Earnings are held ${d.refRates.holdDays} days, then go into the member's bank, where they use it on their bill or ask to withdraw it.</p>
     ${wdRows ? `<h3>💸 Withdrawals to send</h3><p class="note">Send the money the way they asked, then mark it paid.</p><div class="tblwrap"><table class="tbl"><thead><tr><th>Asked</th><th>Member</th><th class="num">Amount</th><th>Send to</th><th></th></tr></thead><tbody>${wdRows}</tbody></table></div>` : ''}
@@ -116,6 +125,7 @@
     unlink: b => `Unlink ${b.dataset.who}'s Discord and remove their tier roles?`,
     code_off: b => `Switch off the code ${b.dataset.who}? New buyers can't use it. People who already joined with it keep earning the member credit.`,
     code_on: b => `Switch the code ${b.dataset.who} back on?`,
+    grant: b => +b.dataset.tier ? `Give ${b.dataset.who} Tier ${b.dataset.tier}?` : `Remove the access you gave ${b.dataset.who}? Their Discord tier role goes too, unless they also pay for a plan.`,
     withdraw_paid: b => `Did you already send ${money(+b.dataset.amt)} to ${b.dataset.who}? This marks it paid in their bank.`,
     withdraw_reject: b => `Turn down ${b.dataset.who}'s ${money(+b.dataset.amt)} withdrawal? The money goes back into their bank.`,
   };
@@ -125,6 +135,15 @@
     t.hidden = false; t.scrollIntoView({ block: 'center' });
     if (res.ok) setTimeout(() => location.reload(), 2200);
   };
+  document.getElementById('grant').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, body = { action: 'grant', email: f.email.value, tier: +f.tier.value, note: f.note.value };
+    if (!confirm(`Give ${body.email} Tier ${body.tier} for free? Their Discord role is set too.`)) return;
+    let res;
+    try { res = await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
+    catch { res = { error: 'network error' }; }
+    toast(res);
+  });
   const sf = document.getElementById('sample');
   if (sf) sf.addEventListener('submit', async e => {
     e.preventDefault();
@@ -146,7 +165,7 @@
   el.addEventListener('click', async e => {
     const b = e.target.closest('button.act'); if (!b) return;
     if (!confirm(ask[b.dataset.a](b))) return;
-    const body = { action: b.dataset.a, id: b.dataset.id, sub: b.dataset.sub, invoice: b.dataset.invoice, tier: +b.dataset.tier || undefined, discordId: b.dataset.discord, userId: b.dataset.user };
+    const body = { action: b.dataset.a, id: b.dataset.id, email: b.dataset.email, sub: b.dataset.sub, invoice: b.dataset.invoice, tier: b.dataset.tier === undefined ? undefined : +b.dataset.tier, discordId: b.dataset.discord, userId: b.dataset.user };
     b.disabled = true; b.textContent = 'Working…';
     let res;
     try { res = await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
@@ -170,5 +189,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>

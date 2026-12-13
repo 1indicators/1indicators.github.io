@@ -18,7 +18,7 @@
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="/members/">Members</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
 </header>
 
 <section class="wrap sec pagehead">
@@ -47,11 +47,6 @@
     badlink: 'That login link has expired or was already used. Send yourself a new one.',
     google: 'Google sign-in didn\'t go through. Please try again.',
     name: 'Please enter your first and last name.',
-    format: 'Codes are 3 to 15 letters or numbers, no spaces.',
-    taken: 'That code is taken. Try another one.',
-    have: 'You already have a code.',
-    members: 'Only paying members can make a code.',
-    fail: 'We couldn\'t make your code just now. Try again in a minute.',
     nogoogle: 'Google sign-in isn\'t switched on yet. Use your email instead.',
   };
   if (q.get('welcome')) say('🎉 Payment received. Last step: link your Discord below to get your role.');
@@ -60,7 +55,6 @@
   if (q.get('linksent')) say('📧 Check your email (and spam) for your login link. It works once, for 15 minutes.');
   if (q.get('sent')) say('📧 If that email has an account, a reset link is on its way. Check your inbox (and spam). The link works for 1 hour.');
   if (q.get('named')) say('✅ Name saved.');
-  if (q.get('refmade')) say('🎟️ Your code is live. Share it and you earn on every payment it brings in.');
   if (q.get('already')) say('You already have a plan. Use Manage plan below to upgrade or change it.');
   let me;
   try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { me = { signedIn: false }; }
@@ -164,63 +158,13 @@
       <p class="note" style="margin:0 0 14px">${p && p.tier ? 'Your role and channels unlock as soon as your Discord is linked.' : 'Link it now so your role arrives the moment you join.'}</p>
       <a class="btn discord" href="/auth/discord">Link Discord</a></div>`;
   }
-  let earn = '';
-  const rf = me.referral;
-  if (rf) {
-    const money = c => '$' + (c / 100).toFixed(2);
-    const R = rf.rates, rerr = q.get('referror') && errors[q.get('referror')] ? `<p class="err">${errors[q.get('referror')]}</p>` : '';
-    const how = `Friends who use your code get ${R.off}% off their first month. You earn ${R.first}% of their first payment, then ${R.later}% of every month they stay. Use it on your membership or withdraw it.`;
-    if (!rf.code) {
-      earn = `<div class="earn" id="earn"><h3>🎟️ Earn with your own code</h3><p class="note" style="margin:0">${how}</p>
-        <form method="post" action="/api/referral"><input name="code" required minlength="3" maxlength="15" pattern="[A-Za-z0-9]{3,15}" placeholder="YOURNAME20" aria-label="Your code"><button class="btn" type="submit">Make my code</button></form>
-        ${rerr}<p class="note">3 to 15 letters or numbers. It can't be changed later.</p></div>`;
-    } else {
-      const c = rf.code, B = rf.bank, link = location.origin + '/pricing/?code=' + encodeURIComponent(c.code);
-      const day = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      const up = B.upcoming.length ? `<ul class="blist">${B.upcoming.map(x => `<li><span>${money(x.amount)}</span><small>ready ${day(x.at)}</small></li>`).join('')}</ul>` : '<p class="note" style="margin:0">Nothing on hold right now.</p>';
-      const hist = B.history.map(x => `<li><span>${x.kind === 'earned' ? '+' : '−'}${money(x.amount)}</span><small>${day(x.at)} · ${x.kind === 'earned' ? `${x.rate}% of a ${esc(x.code)} payment (${x.status === 'cleared' ? 'cleared' : 'on hold until ' + day(x.available_at)})` : x.kind === 'credit' ? 'used on your membership' : x.status === 'paid' ? 'withdrawn' : 'withdrawal requested'}</small></li>`).join('');
-      earn = `<div class="earn" id="earn"><h3>🏦 Member bank</h3>
-        <div class="code"><b>${esc(c.code)}</b><button type="button" class="btn ghost sm" data-copy="${esc(link)}">Copy share link</button><small class="note" style="margin:0">${c.referred} ${c.referred === 1 ? 'person' : 'people'} joined with your code</small></div>
-        ${c.active ? '' : '<p class="err" style="margin:0 0 8px">Your code is switched off. It works again when your membership is active.</p>'}
-        ${c.demo ? '<p class="note" style="margin:0 0 8px">Sample data for preview. These numbers are not real.</p>' : ''}
-        <div class="nums bank"><div class="ready"><small>Ready to use</small><b>${money(Math.max(0, B.available))}</b></div><div><small>On hold (${R.holdDays} days)</small><b>${money(B.onHold)}</b></div>
-          <div><small>Earned all time</small><b>${money(B.earned)}</b></div><div><small>Used or withdrawn</small><b>${money(B.usedOnBill + B.withdrawn)}</b></div></div>
-        ${B.requested ? `<p class="note" style="margin:0 0 8px">⏳ ${money(B.requested)} withdrawal on its way.</p>` : ''}
-        ${B.available < 0 ? `<p class="note" style="margin:0 0 8px">A refunded payment took back ${money(-B.available)}. Your next earnings cover it first.</p>` : ''}
-        <div class="bacts">
-          <button type="button" class="btn" id="bcredit" ${B.available > 0 && p && p.tier ? '' : 'disabled'}>Use on my membership</button>
-          <button type="button" class="btn ghost" id="bwd" ${B.available >= B.minWithdraw ? '' : 'disabled'}>Withdraw</button>
-        </div>
-        <form id="wdform" class="wd" hidden><label for="wm">Where should we send it?</label><input id="wm" maxlength="120" placeholder="PayPal: you@email.com  or  Cash App: $you" required><button class="btn" type="submit">Request ${money(Math.max(0, B.available))}</button></form>
-        <p id="bmsg" class="note" hidden></p>
-        <h4>Clearing soon</h4>${up}
-        ${hist ? `<h4>History</h4><ul class="blist">${hist}</ul>` : ''}
-        <p class="note" style="margin-top:12px">${how} Money stays on hold for ${R.holdDays} days after each payment in case of a refund, then it's ready to use on your membership or withdraw ($10 minimum).</p>
-        <p class="note">When you post your code, say that you earn from it (for example "#ad" or "I get a cut if you join").</p></div>`;
-    }
-  }
+  const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Members area</b><br><small class="note" style="margin:0">Your dashboard, the courses, your code and your member bank.</small></div>
+    <a class="btn sm" style="margin-left:auto" href="/members/">Open</a></div>` : '';
   const nameForm = u.firstName && u.lastName ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>What's your name?</h3>
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
     <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name"></div></div>
     <button class="btn" type="submit">Save my name</button></form>`;
   out.innerHTML = who + nameForm + body + earn + disc;
-  out.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied ✓'; } catch { prompt('Copy your link:', b.dataset.copy); }
-  });
-  const bmsg = document.getElementById('bmsg');
-  const bank = async (body, btn) => {
-    btn.disabled = true;
-    let res;
-    try { res = await (await fetch('/api/bank', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
-    catch { res = { error: 'Network error. Try again.' }; }
-    bmsg.textContent = res.ok ? '✅ ' + res.message : '⚠️ ' + res.error; bmsg.hidden = false;
-    if (res.ok) setTimeout(() => location.reload(), 2000); else btn.disabled = false;
-  };
-  const bc = document.getElementById('bcredit'), bw = document.getElementById('bwd'), wf = document.getElementById('wdform');
-  if (bc) bc.onclick = () => bank({ action: 'credit' }, bc);
-  if (bw) bw.onclick = () => { wf.hidden = false; wf.querySelector('input').focus(); };
-  if (wf) wf.onsubmit = e => { e.preventDefault(); bank({ action: 'withdraw', method: wf.querySelector('input').value }, wf.querySelector('button')); };
-  if (location.hash === '#earn') document.getElementById('earn')?.scrollIntoView({ block: 'center' });
 })();
 </script>
 
@@ -235,5 +179,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>

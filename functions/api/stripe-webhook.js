@@ -50,7 +50,9 @@ async function handle({ request, env }) {
     if (discordId) {
       const tier = KEEP.includes(obj.status) && event.type !== 'customer.subscription.deleted'
         ? tierOfPrice(env, obj.items.data[0].price.id) : 0;
-      await setTierRole(env, discordId, tier);
+      // Access the admin gave by hand stays even when a paid plan ends.
+      const owner = await (await db(env)).prepare('SELECT comp_tier FROM users WHERE discord_id = ?').bind(discordId).first();
+      await setTierRole(env, discordId, Math.max(tier, Number(owner && owner.comp_tier) || 0));
     }
     // A member who stops paying can't hand out their code; it turns back on when they rejoin.
     if (event.type === 'customer.subscription.deleted') {
