@@ -214,8 +214,16 @@
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
-    import('/assets/quickstart.js?v=6').then(Q => {
+    Promise.all([import('/assets/qs-themes.js?v=5'), new Promise(r => { if (document.querySelector('link[href*="qs-themes.css"]')) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/qs-themes.css?v=4'; l.onload = r; l.onerror = r; document.head.appendChild(l); })]).then(([T]) => {
       const body = out.querySelector('#qbody'), tag = out.querySelector('.qshead .tag2');
+      const Q = { mount: async (el, o = {}) => {
+        el.innerHTML = '<p class="note">Loading the quickstart…</p>';
+        try {
+          const r = await fetch('/api/quickstart' + (o.tier ? '?tier=' + o.tier : ''));
+          const d = await r.json(); if (!r.ok || d.error) throw new Error(d.detail || d.error);
+          T.show(el, d, 'A', { noBanner: true });
+        } catch (e) { console.error(e); el.innerHTML = '<p class="note">The quickstart could not load right now. It is also pinned at the top of #get-started-here in the Discord.</p>'; }
+      } };
       Q.mount(body);
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
         out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));

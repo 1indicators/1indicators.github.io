@@ -168,8 +168,9 @@ export const THEMES = {
   D: ['Neon timeline', 'Glowing line, steps zig-zag down', themeD],
 };
 
-export function show(el, d, theme) {
+export function show(el, d, theme, opts = {}) {
   const P = parse(d);
+  if (opts.noBanner) P.banner = null;
   const { html, wire } = THEMES[theme][2](P, d.tier);
   el.className = 'qt qt-' + theme + ' tier' + d.tier;
   el.innerHTML = html;
