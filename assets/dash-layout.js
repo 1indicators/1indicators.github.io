@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v17';
+const KEY = 'oneind_dash_v18'; // v18: news far left (J 4:07pm ET 13 Dec)
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets', 'audio'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -13,7 +13,7 @@ export const DEFAULTS = [
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
   // J 3:48am ET 13 Dec: a little Market Maker box on top of the markets column (markets pushed down a bit); alerts shorter.
-  ['pdf1', 'L'], ['schedule', '3.5'], ['news', '4'], ['gauges', '1.5'], ['audio', '3'], ['markets', '3'],
+  ['pdf1', 'L'], ['news', '4'], ['schedule', '3.5'], ['gauges', '1.5'], ['audio', '3'], ['markets', '3'],
   ['prevday', '9'], ['alerts', '3'], ['outlook', '12'],
   ['gameplan', '8'], ['daily', '4'], ['h4', '4'], ['pdf2', 'L'],
 ]
