@@ -1,5 +1,5 @@
 // Four looks for the Discord quickstart (preview page /members/quickstart-themes/). Same live data as quickstart.js.
-import { block, media, isDivider } from '/assets/quickstart.js?v=5';
+import { inline, block, media, isDivider } from '/assets/quickstart.js?v=5';
 
 const BL = /^[\s⠀]*$/;
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,11 +11,11 @@ export function parse(d) {
   let banner = null;
   const chapters = [];
   let ch = null, st = null;
-  const newCh = title => { ch = { title, intro: '', steps: [] }; chapters.push(ch); st = null; };
+  const newCh = title => { ch = { title: title ? inline(title, ctx) : '', intro: '', steps: [] }; chapters.push(ch); st = null; };
   const newStep = (title, lvl) => {
     if (!ch) newCh('');
     const m = KEYCAP.exec(title);
-    st = { n: m ? +m[1] : null, title: title.replace(KEYCAP, ''), lvl, body: '', media: '', imgs: [], videos: [] };
+    st = { n: m ? +m[1] : null, title: inline(title.replace(KEYCAP, ''), ctx), lvl, body: '', media: '', imgs: [], videos: [] };
     ch.steps.push(st);
   };
   d.msgs.forEach((msg, i) => {
