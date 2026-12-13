@@ -90,10 +90,14 @@ function themeA(P, tier) {
       if (!vis) return;
       const a = links[vis.target.dataset.id]; if (!a || a === cur) return;
       cur?.classList.remove('cur'); a.classList.add('cur'); cur = a;
-      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
-      if (r.top < sr.top + 60 || r.bottom > sr.bottom - 20) side.scrollTo({ top: a.offsetTop - side.clientHeight / 3, behavior: 'smooth' });
+      root.querySelectorAll('.qa-step.cur').forEach(x => x.classList.remove('cur')); vis.target.classList.add('cur');
+      let past = true; for (const l of Object.values(links)) { if (l === a) past = false; l.classList.toggle('past', past); }
+      const list = side.querySelector('.qa-list') || side;
+      list.scrollTo({ top: a.offsetTop - list.clientHeight / 2.6, behavior: 'smooth' });
     }, { rootMargin: '-15% 0px -70% 0px' });
     root.querySelectorAll('.qa-step').forEach(s => io.observe(s));
+    const fade = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); fade.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
+    root.querySelectorAll('.qa-step').forEach(s => fade.observe(s));
     root.querySelectorAll('.qa-li,.qa-ch').forEach(a => a.onclick = e => { const t = root.querySelector(a.getAttribute('href')); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   };
   return { html, wire };
