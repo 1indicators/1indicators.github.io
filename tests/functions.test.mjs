@@ -11,6 +11,7 @@ import { onRequestGet as linkStart } from '../functions/auth/discord.js';
 import { onRequestGet as callback } from '../functions/auth/callback.js';
 import { onRequestPost as forgot } from '../functions/auth/forgot.js';
 import { onRequestPost as reset } from '../functions/auth/reset.js';
+import { onRequestGet as admin } from '../functions/api/admin.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -19,7 +20,8 @@ function d1() {
   const s = new DatabaseSync(':memory:');
   return { prepare(sql) { let args = []; const st = { bind(...a) { args = a; return st; },
     async first() { return s.prepare(sql).get(...args) ?? null; },
-    async run() { s.prepare(sql).run(...args); return { success: true }; } }; return st; } };
+    async run() { s.prepare(sql).run(...args); return { success: true }; },
+    async all() { return { results: s.prepare(sql).all(...args) }; } }; return st; } };
 }
 const env = { DB: d1(), STRIPE_WEBHOOK_SECRET: 'whsec_x', GUILD_ID: 'G', TIER1_ROLE_ID: 'R1', TIER2_ROLE_ID: 'R2',
   STRIPE_PRICE_TIER1: 'p1', STRIPE_PRICE_TIER2: 'p2', DISCORD_BOT_TOKEN: 'b', PURCHASES_WEBHOOK_URL: 'https://hook',
@@ -136,3 +138,33 @@ r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: '
 assert(r.headers.get('Location').includes('badlogin'), 'old password no longer works');
 r = await reset({ request: form('/auth/reset', { token, password: 'another999' }), env });
 assert(r.headers.get('Location').includes('error=badtoken'), 'reset link only works once');
+
+// 7. Admin dashboard
+const now = Math.floor(Date.now() / 1000);
+const adminReq = () => admin({ request: new Request('https://1indicators.com/api/admin', { headers: { Cookie: cookie } }), env });
+r = await admin({ request: new Request('https://1indicators.com/api/admin'), env });
+assert(r.status === 401, 'admin needs login');
+r = await adminReq();
+assert(r.status === 403, 'admin blocked for non-admin accounts');
+env.ADMIN_EMAILS = 'boss@x.com, A@X.com';
+subs = [
+  { status: 'active', cancel_at_period_end: false, items: { data: [{ price: { id: 'p2', unit_amount: 8999 }, quantity: 1 }] } },
+  { status: 'active', cancel_at_period_end: true, items: { data: [{ price: { id: 'p1', unit_amount: 4999 }, quantity: 1 }] } },
+  { status: 'canceled', ended_at: now - 86400, items: { data: [{ price: { id: 'p1', unit_amount: 4999 } }] } },
+];
+const invoices = [
+  { amount_paid: 4499, currency: 'usd', customer: 'cus_1', customer_name: 'Jordan Paul', customer_email: 'a@x.com', billing_reason: 'subscription_create', status_transitions: { paid_at: now - 3600 }, lines: { data: [{ pricing: { price_details: { price: 'p2' } } }] }, discounts: [{ promotion_code: { code: 'MIKE20' } }] },
+  { amount_paid: 4999, currency: 'usd', customer: 'cus_9', customer_name: 'Old Buyer', billing_reason: 'subscription_cycle', status_transitions: { paid_at: now - 200 * 86400 }, lines: { data: [{ price: { id: 'p1' } }] }, discounts: [] },
+];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, o) => String(u).includes('/v1/invoices') ? new Response(JSON.stringify({ data: invoices })) : realFetch(u, o);
+r = await adminReq();
+const A = await r.json();
+globalThis.fetch = realFetch;
+assert(r.status === 200 && A.mode === 'test', 'admin allowed for listed email');
+assert(A.members.tier2 === 1 && A.members.tier1 === 1 && A.members.cancelling === 1 && A.members.cancelled30 === 1 && A.members.mrr === 8999, 'member counts and MRR');
+assert(A.revenue.last30 === 4499 && A.revenue.allTime === 9498 && A.revenue.months.length === 6, 'revenue totals');
+assert(A.sales[0].name === 'Jordan Paul' && A.sales[0].tier === 2 && A.sales[0].promo === 'MIKE20' && A.sales[0].discord === 'jp' && A.sales[0].kind === 'new', 'sale row details');
+assert(A.accounts.total === 1 && A.accounts.paid === 1 && A.accounts.discordLinked === 1, 'account counts');
+const me2 = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: cookie } }), env })).json();
+assert(me2.user.admin === true, '/api/me flags the admin');

@@ -1,4 +1,5 @@
 // GET /api/me -> the signed-in account, its linked Discord and its website plan
+import { isAdmin } from './admin.js';
 import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, json } from '../_lib.js';
 
 export async function onRequestGet(context) {
@@ -15,6 +16,7 @@ export async function onRequestGet(context) {
   const pub = {
     email: user.email,
     firstName: user.first_name || null,
+    admin: isAdmin(context.env, user),
     discord: user.discord_id ? { id: user.discord_id, name: user.discord_name, username: user.discord_username, avatar: user.discord_avatar } : null,
   };
   let plan = null;

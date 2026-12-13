@@ -102,7 +102,7 @@
   document.getElementById('hello').innerHTML = 'Hey, <em></em>';
   document.querySelector('#hello em').textContent = u.firstName || (d ? d.name : 'there');
   const p = me.plan, names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
-  const who = `<div class="who"><div><b>${esc(u.firstName || 'Your account')}</b><small>${esc(u.email)}</small></div><a class="out" href="/auth/logout">Log out</a></div>`;
+  const who = `<div class="who"><div><b>${esc(u.firstName || 'Your account')}</b><small>${esc(u.email)}</small></div>${u.admin ? '<a class="btn sm" href="/admin/">Admin</a>' : ''}<a class="out" href="/auth/logout">Log out</a></div>`;
   let body;
   if (p && p.tier) {
     const dt = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });

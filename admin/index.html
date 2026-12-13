@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin | #1 Indicators</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Create your #1 Indicators account, manage your plan and link Discord.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Your account | #1 Indicators">
+<meta property="og:description" content="Create your #1 Indicators account, manage your plan and link Discord.">
+<meta property="og:image" content="https://1indicators.com/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
+  <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
+</header>
+
+<section class="wrap sec pagehead">
+  <p class="kicker">ADMIN</p>
+  <h1>Sales <em>dashboard</em></h1>
+  <p id="mode" class="note"></p>
+</section>
+<section class="wrap sec adm" id="adm"><p class="note">Loading…</p></section>
+<script>
+(async () => {
+  const el = document.getElementById('adm');
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = c => '$' + (c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let r, d;
+  try { r = await fetch('/api/admin', { credentials: 'same-origin' }); d = await r.json(); } catch { el.innerHTML = '<p class="note">Couldn\'t load the numbers. Refresh to try again.</p>'; return; }
+  if (r.status === 401) { location.href = '/account/?mode=signin&next=/admin/'; return; }
+  if (r.status === 403) { el.innerHTML = '<p class="note">This page is only for the #1 Indicators admin.</p>'; return; }
+  if (!r.ok) { el.innerHTML = '<p class="note">Couldn\'t load the numbers: ' + esc(d.error) + '</p>'; return; }
+  document.getElementById('mode').innerHTML = d.mode === 'live' ? 'Live payments' : '<span class="pill warn">TEST MODE</span> These are test payments, not real money.';
+  const m = d.members, a = d.accounts, rv = d.revenue;
+  const tile = (label, value, sub) => `<div class="tile"><small>${label}</small><b>${value}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+  const max = Math.max(1, ...rv.months.map(x => x.amount));
+  const mname = k => new Date(k + '-15').toLocaleDateString(undefined, { month: 'short' });
+  const bars = rv.months.map(x => `<div class="bar" tabindex="0" title="${mname(x.month)}: ${money(x.amount)}"><i style="height:${Math.max(x.amount ? 4 : 0, x.amount / max * 100)}%"></i><em>${money(x.amount)}</em><small>${mname(x.month)}</small></div>`).join('');
+  const tn = t => t === 1 ? '<span class="t1c">Tier 1</span>' : t === 2 ? '<span class="t2c">Tier 2</span>' : '?';
+  const rows = d.sales.map(s => `<tr><td>${new Date(s.at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
+    <td><b>${esc(s.name || '—')}</b><br><small>${esc(s.email)}</small></td><td>${tn(s.tier)}</td><td>${esc(s.kind)}</td>
+    <td class="num">${money(s.amount)}</td><td>${esc(s.promo || '')}</td><td>${s.discord ? '@' + esc(s.discord) : '<span class="warnc">not linked</span>'}</td></tr>`).join('');
+  el.innerHTML = `
+    <h3>Money</h3>
+    <div class="tiles">
+      ${tile('Monthly recurring', money(m.mrr), 'what active plans bill each month')}
+      ${tile('This month', money(rv.thisMonth))}
+      ${tile('Last 30 days', money(rv.last30))}
+      ${tile('All time', money(rv.allTime), d.capped ? 'last 100 payments' : '')}
+    </div>
+    <h3>Members (website)</h3>
+    <div class="tiles">
+      ${tile('Tier 2 · ALL-ACCESS', m.tier2)}
+      ${tile('Tier 1 · INDICATORS', m.tier1)}
+      ${tile('Cancelling', m.cancelling, 'access ends at period end')}
+      ${tile('Cancelled (30 days)', m.cancelled30)}
+      ${m.pastDue ? tile('Payment failed', m.pastDue, 'card needs updating') : ''}
+    </div>
+    <h3>Accounts</h3>
+    <div class="tiles">
+      ${tile('Sign-ups', a.total, a.last7 + ' in the last 7 days')}
+      ${tile('Bought', a.paid)}
+      ${tile('Discord linked', a.discordLinked)}
+      ${tile('Made an account, never paid', Math.max(0, a.total - a.paid))}
+    </div>
+    <h3>Revenue by month</h3>
+    <div class="bars">${bars}</div>
+    <h3>Recent payments</h3>
+    ${rows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Date</th><th>Buyer</th><th>Plan</th><th>Type</th><th class="num">Paid</th><th>Promo</th><th>Discord</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">No payments yet.</p>'}
+    <p class="note">Whop and Discord Server Shop sales aren't included. Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
+})();
+</script>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="fbrand"><img src="../assets/emblem-green.png" alt="" width="44" height="44"><div><b>#1 INDICATORS</b><span>The edge is real. The rest is up to you.</span></div></div>
+    <div class="fcols">
+      <div><h4>Site</h4><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="../links/">All links</a></div>
+      <div><h4>Follow</h4><a href="https://www.youtube.com/@1indicators" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@1indicators" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/1indicators/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/JPEEZY_TRADES" target="_blank" rel="noopener">X @JPEEZY_TRADES</a><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a></div>
+      <div><h4>Legal</h4><a href="../disclaimer/">Disclaimer &amp; terms</a></div>
+    </div>
+    <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
+  </div>
+</footer>
+</body>
+</html>
