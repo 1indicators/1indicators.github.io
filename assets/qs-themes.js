@@ -67,7 +67,7 @@ function themeA(P, tier) {
   const steps = P.chapters.map(c => ({ c, items: c.steps.map(s => ({ s, id: 's' + (k++) })) }));
   const total = k;
   const html = `<div class="qa">
-    <aside class="qa-side"><div class="qa-prog"><b><span id="qadone">0</span>/${total}</b> steps done<div class="qa-bar"><i id="qabar"></i></div></div><div class="qa-list">
+    <aside class="qa-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false" aria-label="All steps"><span class="qa-now"></span><span class="qa-chev">▾</span></button><b><span id="qadone">0</span>/${total}</b> steps done<div class="qa-bar"><i id="qabar"></i></div></div><div class="qa-list">
       ${steps.map(({ c, items }) => `<a class="qa-ch" href="#${c.id}">${esc(c.text)}</a>${items.map(({ s, id }) => `<a class="qa-li" href="#${id}" data-id="${id}"><span class="qa-dot"></span>${s.n ? `<em>${s.n}</em>` : ''}${esc(titleOf(s.title))}</a>`).join('')}`).join('')}</div></aside>
     <div class="qa-main">${P.banner ? `<img class="qa-banner" src="${esc(P.banner)}" alt="">` : ''}
       ${steps.map(({ c, items }) => `<section class="qa-chap" id="${c.id}"><h2>${c.title}</h2>${c.intro}
@@ -90,6 +90,7 @@ function themeA(P, tier) {
       if (!vis) return;
       const a = links[vis.target.dataset.id]; if (!a || a === cur) return;
       cur?.classList.remove('cur'); a.classList.add('cur'); cur = a;
+      side.querySelector('.qa-now').textContent = a.textContent.trim();
       root.querySelectorAll('.qa-step.cur').forEach(x => x.classList.remove('cur')); vis.target.classList.add('cur');
       let past = true; for (const l of Object.values(links)) { if (l === a) past = false; l.classList.toggle('past', past); }
       const list = side.querySelector('.qa-list') || side;
@@ -98,6 +99,12 @@ function themeA(P, tier) {
     root.querySelectorAll('.qa-step').forEach(s => io.observe(s));
     const fade = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); fade.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
     root.querySelectorAll('.qa-step').forEach(s => fade.observe(s));
+    // phones: the progress bar is a dropdown with every step
+    const drop = side.querySelector('.qa-drop'), setOpen = o => { side.classList.toggle('open', o); drop.setAttribute('aria-expanded', o); };
+    drop.onclick = () => setOpen(!side.classList.contains('open'));
+    side.querySelector('.qa-prog').addEventListener('click', e => { if (matchMedia('(max-width:800px)').matches && !e.target.closest('.qa-drop')) setOpen(!side.classList.contains('open')); });
+    document.addEventListener('click', e => { if (!side.contains(e.target)) setOpen(false); });
+    root.querySelectorAll('.qa-li,.qa-ch').forEach(a => a.addEventListener('click', () => setOpen(false)));
     root.querySelectorAll('.qa-li,.qa-ch').forEach(a => a.onclick = e => { const t = root.querySelector(a.getAttribute('href')); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   };
   return { html, wire };

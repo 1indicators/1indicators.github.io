@@ -134,3 +134,18 @@ html{scroll-behavior:smooth}
 .qa-check:hover{border-color:rgba(var(--acs),.6);color:#fff}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.qa-step{opacity:1;transform:none;transition:none}.qa-li.cur .qa-dot{animation:none}}
 @media(max-width:800px){.qa-side{border-radius:14px}.qa-prog{padding:10px 14px;border:0}.qa-list{display:none}}
+/* phones: progress bar doubles as a dropdown of every step */
+.qa-drop{display:none}
+@media(max-width:800px){
+  .qa-side{top:58px}
+  .qa-prog{position:relative;cursor:pointer;padding:10px 14px 12px}
+  .qa-prog b{font-size:18px}
+  .qa-drop{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#fff;font:inherit;font-weight:700;font-size:14px;padding:0 0 6px;text-align:left;cursor:pointer}
+  .qa-now{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qa-now:empty::before{content:'All steps';color:var(--muted)}
+  .qa-chev{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(var(--acs),.15);color:var(--ac);transition:transform .3s}
+  .qa-side.open .qa-chev{transform:rotate(180deg)}
+  .qa-side .qa-list{display:block;max-height:0;padding-top:0;padding-bottom:0;overflow:auto;transition:max-height .4s cubic-bezier(.2,.8,.2,1),padding .3s}
+  .qa-side.open .qa-list{max-height:62vh;padding-top:6px;padding-bottom:16px;border-top:1px solid #ffffff10}
+  .qa-side.open{box-shadow:0 20px 60px #000e,0 0 0 1px rgba(var(--acs),.3)}
+}
