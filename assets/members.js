@@ -214,7 +214,7 @@
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
-    Promise.all([import('/assets/qs-themes.js?v=5'), new Promise(r => { if (document.querySelector('link[href*="qs-themes.css"]')) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/qs-themes.css?v=4'; l.onload = r; l.onerror = r; document.head.appendChild(l); })]).then(([T]) => {
+    Promise.all([import('/assets/qs-themes.js?v=6'), new Promise(r => { if (document.querySelector('link[href*="qs-themes.css"]')) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/qs-themes.css?v=5'; l.onload = r; l.onerror = r; document.head.appendChild(l); })]).then(([T]) => {
       const body = out.querySelector('#qbody'), tag = out.querySelector('.qshead .tag2');
       const Q = { mount: async (el, o = {}) => {
         el.innerHTML = '<p class="note">Loading the quickstart…</p>';

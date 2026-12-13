@@ -67,8 +67,8 @@ function themeA(P, tier) {
   const steps = P.chapters.map(c => ({ c, items: c.steps.map(s => ({ s, id: 's' + (k++) })) }));
   const total = k;
   const html = `<div class="qa">
-    <aside class="qa-side"><div class="qa-prog"><b><span id="qadone">0</span>/${total}</b> steps done<div class="qa-bar"><i id="qabar"></i></div></div>
-      ${steps.map(({ c, items }) => `<a class="qa-ch" href="#${c.id}">${esc(c.text)}</a>${items.map(({ s, id }) => `<a class="qa-li" href="#${id}" data-id="${id}"><span class="qa-dot"></span>${s.n ? `<em>${s.n}</em>` : ''}${esc(titleOf(s.title))}</a>`).join('')}`).join('')}</aside>
+    <aside class="qa-side"><div class="qa-prog"><b><span id="qadone">0</span>/${total}</b> steps done<div class="qa-bar"><i id="qabar"></i></div></div><div class="qa-list">
+      ${steps.map(({ c, items }) => `<a class="qa-ch" href="#${c.id}">${esc(c.text)}</a>${items.map(({ s, id }) => `<a class="qa-li" href="#${id}" data-id="${id}"><span class="qa-dot"></span>${s.n ? `<em>${s.n}</em>` : ''}${esc(titleOf(s.title))}</a>`).join('')}`).join('')}</div></aside>
     <div class="qa-main">${P.banner ? `<img class="qa-banner" src="${esc(P.banner)}" alt="">` : ''}
       ${steps.map(({ c, items }) => `<section class="qa-chap" id="${c.id}"><h2>${c.title}</h2>${c.intro}
         ${items.map(({ s, id }) => `<article class="qa-step" id="${id}" data-id="${id}"><header>${s.n ? `<span class="qa-num">${s.n}</span>` : '<span class="qa-num i">•</span>'}<h3>${s.title}</h3>

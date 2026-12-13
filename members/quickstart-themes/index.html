@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/site.css?v=43">
-<link rel="stylesheet" href="/assets/qs-themes.css?v=4">
+<link rel="stylesheet" href="/assets/qs-themes.css?v=5">
 </head>
 <body data-page="qsthemes">
 <header class="top">
@@ -32,7 +32,7 @@
   <div id="qtout"><p class="note">Loading…</p></div>
 </section>
 <script type="module">
-import { THEMES, show } from '/assets/qs-themes.js?v=5';
+import { THEMES, show } from '/assets/qs-themes.js?v=6';
 const q = new URLSearchParams(location.search), bar = document.getElementById('qtbar'), out = document.getElementById('qtout');
 let theme = (q.get('t') || 'A').toUpperCase(), tier = +q.get('tier') || 0, data = {};
 const load = async t => { if (!data[t]) { const r = await fetch('/api/quickstart' + (t ? '?tier=' + t : '')); data[t] = await r.json(); if (!r.ok || data[t].error) { out.innerHTML = r.status === 401 ? '<p class="note">Log in to see this page.</p>' : '<p class="note">Could not load the quickstart.</p>'; throw 0; } } return data[t]; };

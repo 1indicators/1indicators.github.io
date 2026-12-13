@@ -87,7 +87,7 @@
 .qd-media .qimg{margin:0;box-shadow:0 0 30px rgba(var(--acs),.12)}
 
 @media(max-width:800px){
-  .qa{grid-template-columns:1fr}.qa-side{position:static;max-height:none}
+  .qa{grid-template-columns:1fr;gap:10px}.qa-side{position:sticky;top:64px;z-index:5;padding:10px 14px;max-height:none}.qa-side .qa-list{display:none}.qa-prog{margin:0}
   .qb-slide{grid-template-columns:1fr;padding:20px;min-height:0}.qb-stage{min-height:0}
   .qc-tile:first-child:nth-last-child(n+4){grid-column:auto;grid-row:auto}
   .qd-chap::before{left:18px}.qd-node{left:18px}.qd-item{grid-template-columns:1fr;gap:10px;padding-left:46px}.qd-item.r .qd-card,.qd-item.r .qd-media{order:0}.qd-wide{padding-left:46px}
