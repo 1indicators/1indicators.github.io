@@ -143,3 +143,5 @@
 .dq blockquote{margin:14px 0 10px;font-family:Anton,Impact,sans-serif;font-size:clamp(26px,4.4vw,46px);line-height:1.12;letter-spacing:.01em;color:#fff;text-wrap:balance}
 .dq-th{margin:0 0 14px;color:#39ff14;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
 .dq .cio-fine{margin:0}
+@media(max-width:860px){.cio-dtop{gap:10px}.cio-dtop>div{flex:1 0 100%}.cio-mm{padding:4px 10px 4px 4px;gap:7px;min-width:0}.cio-mm .pl{width:26px;height:26px;font-size:11px}.cio-mm b{font-size:12px;white-space:nowrap}.cio-mm small{display:none}.cio-mm .wave{height:16px}.cio-mm .wave i:nth-child(n+7){display:none}.cio-dtop .cio-copy{padding:8px 10px;font-size:12px;min-width:9.6em}}
+@media(max-width:385px){.cio-mm .wave{display:none}.cio-dtop{gap:8px}.cio-dtop .cio-copy{padding:8px 6px;font-size:11px;min-width:9em}}
