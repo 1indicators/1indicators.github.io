@@ -2,9 +2,9 @@
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BLANK = /^[\s⠀]*$/;
 // Course posts in the member-resources forum, in case the bot can't read their names.
-const KNOWN = { '1572337071236980816': 'Futures 101', '1572355126096699440': '#1STRAT Course', '1578139097225101503': 'Trading Toolkit', '1572336871395168457': 'Trading Psychology', '1572068832175063110': 'member-resources' };
+const KNOWN = { '1572337071236980816': 'Futures 101', '1572355126096699440': '1STRAT Course', '1578139097225101503': 'Trading Toolkit', '1572336871395168457': 'Trading Psychology', '1572068832175063110': 'member-resources' };
 
-function inline(s, ctx) {
+export function inline(s, ctx) {
   const links = [];
   const keep = h => `\u0000${links.push(h) - 1}\u0000`;
   const chan = id => { const n = ctx.names[id] || KNOWN[id]; return keep(`<a class="qch" href="https://discord.com/channels/${ctx.guild}/${id}" target="_blank" rel="noopener">${n ? '#' + esc(n) : 'Open in Discord'}</a>`); };
@@ -26,7 +26,7 @@ function inline(s, ctx) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => links[i]);
 }
 
-function block(text, ctx) {
+export function block(text, ctx) {
   const out = []; let quote = [], list = [];
   const flush = () => {
     if (list.length) { out.push(`<ul>${list.map(l => `<li>${l}</li>`).join('')}</ul>`); list = []; }
@@ -46,8 +46,8 @@ function block(text, ctx) {
   return out.join('');
 }
 
-const isDivider = a => /^div/i.test(a.name);
-function media(att) {
+export const isDivider = a => /^div/i.test(a.name);
+export function media(att) {
   return att.filter(a => !isDivider(a)).map(a => {
     if (/^video\//.test(a.type) || /\.(mov|mp4|webm)$/i.test(a.name))
       return `<video class="qimg" controls playsinline preload="metadata" src="${esc(a.url)}"></video>`;
