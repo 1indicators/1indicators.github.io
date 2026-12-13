@@ -48,7 +48,7 @@ export async function mount(root) {
   root.innerHTML = `<div class="cx-wrap">
     <aside class="cx-side">${groups.map(g => `<div class="cx-grp"><small>${esc(g.name)}</small>${g.list.map(c => `<button type="button" class="cx-ch${c.locked ? ' lk' : ''}" data-ch="${c.id}"${c.locked ? ' title="ALL-ACCESS only"' : ''}><span class="cx-em">${esc(c.emoji)}</span><span class="cx-nm">${esc(c.name)}</span>${c.locked ? LOCK : '<i class="cx-dot"></i>'}</button>`).join('')}</div>`).join('')}</aside>
     <section class="cx-main">
-      <header class="cx-head"><div><b><span class="cx-em"></span><span class="cx-title"></span></b><small class="cx-topic"></small></div><span class="cx-live"><i></i>LIVE</span><a class="cx-open" target="_blank" rel="noopener">Open in Discord ↗</a></header>
+      <header class="cx-head"><button type="button" class="cx-back" aria-label="Back to channels">‹</button><div><b><span class="cx-em"></span><span class="cx-title"></span></b><small class="cx-topic"></small></div><span class="cx-live"><i></i>LIVE</span><a class="cx-open" target="_blank" rel="noopener">Open in Discord ↗</a></header>
       <div class="cx-msgs" aria-live="polite"></div>
       <div class="cx-locked" hidden><div class="cx-lkcard">${LOCK}<h3>ALL-ACCESS only</h3><p class="note">This channel opens with the ALL-ACCESS plan. Upgrade to read it and post in it.</p><a class="btn" href="/pricing/">Upgrade</a></div></div>
       <form class="cx-form">
@@ -131,9 +131,22 @@ export async function mount(root) {
     const b = root.querySelector(`.cx-ch[data-ch="${c.id}"]`), side = root.querySelector('.cx-side'); // keep the picked chip in view without moving the page
     if (b && side.scrollWidth > side.clientWidth) side.scrollLeft = b.offsetLeft - side.clientWidth / 2 + b.offsetWidth / 2;
   };
-  root.querySelector('.cx-side').addEventListener('click', e => { const b = e.target.closest('.cx-ch'); if (b) pick(chans.find(c => c.id === b.dataset.ch)); });
+  // Phones: Discord-style two screens (J 5:04pm ET 13 Dec). The list first; a channel opens a full-screen chat; back returns.
+  const wrap = root.querySelector('.cx-wrap'), phone = () => matchMedia('(max-width:760px)').matches;
+  const openChat = push => {
+    if (!phone()) return; wrap.classList.add('chat'); document.documentElement.classList.add('cx-lock');
+    if (push && !(history.state && history.state.cxchat)) history.pushState({ ...(history.state || {}), cxchat: 1 }, '', location.href);
+    box.scrollTop = box.scrollHeight;
+  };
+  const closeChat = () => { wrap.classList.remove('chat'); document.documentElement.classList.remove('cx-lock'); };
+  $('.cx-back').onclick = () => { if (history.state && history.state.cxchat) history.back(); else closeChat(); };
+  addEventListener('popstate', () => { if (!(history.state && history.state.cxchat)) closeChat(); });
+  addEventListener('mtab', () => { if (document.body.dataset.page !== 'channels') closeChat(); });
+  root.querySelector('.cx-side').addEventListener('click', e => { const b = e.target.closest('.cx-ch'); if (b) { pick(chans.find(c => c.id === b.dataset.ch)); openChat(true); } });
   box.addEventListener('click', e => {
     const s = e.target.closest('.cspoil'); if (s) s.classList.add('show');
+    const mm = e.target.closest('.cx-msg'); // phones: tap a message to show Reply / open in Discord
+    if (mm && phone() && !e.target.closest('a,button,video,.cx-ref')) { const was = mm.classList.contains('sel'); box.querySelectorAll('.cx-msg.sel').forEach(x => x.classList.remove('sel')); if (!was) mm.classList.add('sel'); }
     const rb = e.target.closest('.cx-rep'); if (rb) { const m = msgs.find(x => x.id === rb.closest('.cx-msg').dataset.id); if (m) setReply(m); }
     const to = e.target.closest('.cx-ref[data-to]'); if (to) { const el = box.querySelector(`.cx-msg[data-id="${to.dataset.to}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); } }
   });
@@ -170,5 +183,6 @@ export async function mount(root) {
   clearInterval(timer); clearInterval(listTimer);
   timer = setInterval(tick, 8000); listTimer = setInterval(listTick, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-  pick(cur);
+  const deep = location.hash.slice(1) && chans.some(c => c.id === location.hash.slice(1));
+  pick(cur); if (deep) openChat(true);
 }
