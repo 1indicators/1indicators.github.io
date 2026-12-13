@@ -659,3 +659,10 @@ html{scrollbar-color:#39ff14 #000}
 @media(max-width:800px){.lkd-row{grid-template-columns:1fr 1fr}.lkd-row>*{grid-column:span 2}.lkd-row>.w2,.lkd-row>.w3{grid-column:span 1}.lkd{min-height:700px}.lkd-lock{padding:22px 18px}}
 @media(max-width:960px){.dgrid{grid-template-columns:1fr}}@media(max-width:700px){.dgrid .dside{display:none}}
 @media(max-width:800px){.lkd-lock{top:30px;bottom:auto;margin:0 auto}.lkd{min-height:640px}}
+
+/* Login: show-password button + remember me */
+.pwwrap{position:relative}.pwwrap input{width:100%;padding-right:70px!important}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#0d130d;border:1px solid #2a3a2a;color:#39ff14;font:700 12px/1 inherit;letter-spacing:.5px;padding:7px 10px;border-radius:8px;cursor:pointer}
+.pweye:hover{border-color:#39ff14}
+.remember{display:flex!important;align-items:center;gap:8px;margin:12px 0 4px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
+.remember input{width:18px!important;height:18px;margin:0;accent-color:#39ff14}

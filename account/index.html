@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=47">
+<link rel="stylesheet" href="../assets/site.css?v=48">
 </head>
 <body>
 <header class="top">
@@ -115,6 +115,7 @@
             <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(q.get('last'))}"></div></div>` : ''}
           <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">
           <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : ''}">
+          ${up ? '' : `<label class="remember"><input type="checkbox" name="remember" value="1"${q.get('nr') ? '' : ' checked'}> Remember me</label>`}
           ${errFor(mode)}
           <button class="btn" type="submit">${up ? (tier ? 'Create account & continue to payment' : 'Create account') : 'Log in'}</button>
         </form>
@@ -126,7 +127,15 @@
       const fl = out.querySelector('#forgot');
       if (fl) fl.onclick = e => { e.preventDefault(); mode = 'forgot'; draw(); };
     };
-    draw();
+    // Show / hide button on every password box
+    const eyes = () => document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i => {
+      i.dataset.eye = 1; const w = document.createElement('div'); w.className = 'pwwrap'; i.parentNode.insertBefore(w, i); w.appendChild(i);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pweye'; b.setAttribute('aria-label', 'Show password'); b.textContent = 'Show';
+      b.onclick = () => { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); i.focus(); };
+      w.appendChild(b);
+    });
+    new MutationObserver(eyes).observe(document.body, { childList: true, subtree: true });
+    draw(); eyes();
     return;
   }
 

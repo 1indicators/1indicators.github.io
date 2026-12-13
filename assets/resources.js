@@ -52,13 +52,13 @@ export function mount(out, opts = {}) {
 // A course: header, the list of parts down the side (a dropdown on phones), one part open at a time.
 function course(view, c, n, go) {
   const P = c.parts.filter(p => p[2] !== 'soon'), G = c.layout === 'grid';
-  view.innerHTML = `<div class="cx" style="--cc:${c.color}">
+  view.innerHTML = `<div class="cx${G ? ' solo' : ''}" style="--cc:${c.color}">
     <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${P.length} ${G ? (P.length === 1 ? 'LESSON' : 'LESSONS') : P.length === 1 ? 'PART' : 'PARTS'}</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div></header>
     <div class="qa cx-grid">
       <aside class="qa-side cx-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false"><span class="qa-now"></span><span class="qa-chev">▾</span></button><span class="cx-count">${esc(c.name)} · ${P.length} ${G ? 'lessons' : 'parts'}</span></div>
         <div class="qa-list">${P.map(([t], i) => `<a class="qa-li${i + 1 < n ? ' past' : ''}${i + 1 === n ? ' cur' : ''}" href="#${c.id}/${i + 1}" data-p="${i + 1}"><span class="qa-dot"></span>${G ? '' : `<em>${i + 1}</em>`}${esc(t)}</a>`).join('')}</div></aside>
       <article class="cx-part">
-        ${G ? `<a class="cx-back" href="#${c.id}" data-back>← All lessons</a>` : ''}<p class="cx-kick">${G ? 'LESSON' : `PART ${n} OF ${P.length}`}</p><h3>${esc(P[n - 1][0])}</h3>
+        ${G ? `<a class="cx-back" href="#${c.id}" data-back>← All lessons</a>` : ''}<p class="cx-kick">${G ? esc(c.name.toUpperCase()) : `PART ${n} OF ${P.length}`}</p><h3>${esc(P[n - 1][0])}</h3>
         ${c.videos && c.videos[n] ? `<div class="cx-video has"><iframe src="https://www.youtube-nocookie.com/embed/${c.videos[n]}?rel=0&modestbranding=1" title="${esc(P[n - 1][0])}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : `<div class="cx-video"><div><span>▶</span><b>Video coming soon</b><small>This lesson's video will play right here.</small></div></div>`}
         <div class="cx-notes"><div class="cx-nh"><h4>${G ? 'Lesson notes' : 'In this part'}</h4><span>${P[n - 1][1].length} key ${P[n - 1][1].length === 1 ? 'point' : 'points'}</span></div>
           <ol class="cx-pts">${P[n - 1][1].map((b, i) => `<li${i === 0 ? ' class="cx-key"' : ''} style="--d:${i * 60}ms"><span class="cx-num" data-ic="${icon(b, i)}">${String(i + 1).padStart(2, '0')}</span><p>${esc(b)}</p></li>`).join('')}</ol></div>

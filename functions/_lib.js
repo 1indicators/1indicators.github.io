@@ -51,7 +51,7 @@ export function getCookie(request, name) {
   return null;
 }
 export function cookie(name, value, maxAge) {
-  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax${maxAge == null ? '' : '; Max-Age=' + maxAge}`;
 }
 // Signed-in site account (row from the users table), or null.
 export async function currentUser(context) {
@@ -59,10 +59,12 @@ export async function currentUser(context) {
   if (!sess || !sess.uid) return null;
   return getUser(context.env, sess.uid);
 }
-export async function startSession(env, uid, location) {
-  const token = await signSession(env.SESSION_SECRET, { uid, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 });
+// remember = true: stay logged in 30 days. false: a browser-session cookie (gone when the browser closes), token good for 12 hours.
+export async function startSession(env, uid, location, remember = true) {
+  const life = remember ? 60 * 60 * 24 * 30 : 60 * 60 * 12;
+  const token = await signSession(env.SESSION_SECRET, { uid, exp: Math.floor(Date.now() / 1000) + life });
   const h = new Headers({ Location: location });
-  h.append('Set-Cookie', cookie(SESSION_COOKIE, token, 60 * 60 * 24 * 30));
+  h.append('Set-Cookie', cookie(SESSION_COOKIE, token, remember ? life : null));
   return h;
 }
 export function safeNext(n) {
