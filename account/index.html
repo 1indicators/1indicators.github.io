@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=61">
+<link rel="stylesheet" href="../assets/site.css?v=62">
 </head>
 <body>
 <header class="top">
@@ -167,7 +167,7 @@
       <p class="note" style="margin:0 0 14px">${p && p.tier ? 'Your role and channels unlock as soon as your Discord is linked.' : 'Link it now so your role arrives the moment you join.'}</p>
       <a class="btn discord" href="/auth/discord">Link Discord</a></div>`;
   }
-  const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Members zone</b><br><small class="note" style="margin:0">Your dashboard, the courses, your code and your member bank.</small></div>
+  const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Members zone</b><br><small class="note" style="margin:0">Your dashboard, the courses and your account.</small></div>
     <a class="btn sm" style="margin-left:auto" href="/members/">Open</a></div>` : '';
   const nameForm = u.firstName && u.lastName ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>What's your name?</h3>
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>

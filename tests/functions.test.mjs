@@ -34,7 +34,7 @@ function d1() {
 }
 const env = { DB: d1(), STRIPE_WEBHOOK_SECRET: 'whsec_x', GUILD_ID: 'G', TIER1_ROLE_ID: 'R1', TIER2_ROLE_ID: 'R2',
   STRIPE_PRICE_TIER1: 'p1', STRIPE_PRICE_TIER2: 'p2', DISCORD_BOT_TOKEN: 'b', PURCHASES_WEBHOOK_URL: 'https://hook',
-  STRIPE_SECRET_KEY: 'sk', SITE_URL: 'https://1indicators.com', SESSION_SECRET: 's3cret', DISCORD_CLIENT_ID: 'cid', DISCORD_CLIENT_SECRET: 'cs' };
+  STRIPE_SECRET_KEY: 'sk', SITE_URL: 'https://1indicators.com', SESSION_SECRET: 's3cret', BANK_OPEN: '1', DISCORD_CLIENT_ID: 'cid', DISCORD_CLIENT_SECRET: 'cs' };
 
 // session + signatures
 const tok = await L.signSession('s3cret', { uid: '1', exp: Date.now() / 1000 + 60 });

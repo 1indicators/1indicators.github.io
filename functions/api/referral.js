@@ -4,6 +4,7 @@ import { createCode, changeCode, deleteCode } from '../_referrals.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+  if (env.BANK_OPEN !== '1') return redirect('/members/bank/');
   if (!sameOrigin(request, env)) return new Response('Forbidden', { status: 403 });
   const user = await currentUser(context);
   if (!user) return redirect('/account/?mode=signin');

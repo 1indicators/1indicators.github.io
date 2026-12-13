@@ -10,6 +10,7 @@ const ERR = {
 };
 export async function onRequestPost(context) {
   const { request, env } = context;
+  if (env.BANK_OPEN !== '1') return json({ error: 'The member bank is coming soon.' }, 403);
   if (!sameOrigin(request, env) || !request.headers.get('Origin')) return json({ error: 'forbidden' }, 403);
   const user = await currentUser(context);
   if (!user) return json({ error: 'Please log in again.' }, 401);

@@ -90,8 +90,8 @@
         ${A.source === 'website' ? '<a class="btn ghost sm" href="/api/portal">Manage plan</a>' : A.tier === 1 ? '<a class="btn ghost sm" href="/pricing/">Upgrade to ALL-ACCESS</a>' : ''}</div>
       <div class="mcard"><small class="note">DISCORD</small>${u.discord ? `<span class="big">@${esc(u.discord.username)}</span><p class="note">Linked. Your role and channels are on.</p><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
         : `<span class="big">Not linked</span><p class="note">Link it to get your role and member channels.</p><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div>
-      <div class="mcard"><small class="note">MEMBER BANK</small>${B ? `<span class="big">${money(B.earned)}</span><p class="note">earned with your code ${esc(rf.code.code)}</p>`
-        : `<span class="big">Earn with a code</span><p class="note">Make your own code and earn on every member it brings in.</p>`}<a class="btn ghost sm" href="/members/bank/">Open member bank</a></div>
+      <div class="mcard"><small class="note">MEMBER BANK</small>${BANK_SOON ? `<span class="big">🔒 Coming soon</span><p class="note">Share your own code and earn on every member it brings in.</p>` : `${B ? `<span class="big">${money(B.earned)}</span><p class="note">earned with your code ${esc(rf.code.code)}</p>`
+        : `<span class="big">Earn with a code</span><p class="note">Make your own code and earn on every member it brings in.</p>`}<a class="btn ghost sm" href="/members/bank/">Open member bank</a>`}</div>
     </div>
     ${levelCard() ? `<div class="mgrid" style="margin-top:16px;grid-template-columns:1fr">${levelCard()}</div>` : ''}
     <div class="mgrid" style="margin-top:16px">
@@ -219,7 +219,15 @@
   const qsTier = A.tier >= 2 ? 2 : 1;
   const resources = () => `${u.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}<div id="rxout"><p class="note">Loading…</p></div>`;
 
+  // Member bank is COMING SOON (J 3:33am ET 13 Dec): locked for everyone. Admins can peek with ?bankpreview=1.
+  const BANK_SOON = !(u.admin && q.get('bankpreview'));
+  const bankSoon = () => `<div class="lkd bksoon"><div class="lkd-ghost" aria-hidden="true">
+      <div class="lkd-row"><div class="lkd-card w4"><b></b>${'<span></span>'.repeat(4)}</div><div class="lkd-card w4"><b></b>${'<span></span>'.repeat(4)}</div><div class="lkd-card w4"><b></b>${'<span></span>'.repeat(4)}</div></div>
+      <div class="lkd-row"><div class="lkd-card w12"><b></b>${'<span></span>'.repeat(6)}</div></div></div>
+    <div class="lkd-lock"><div class="lkd-ic">🔒</div><p class="bk-pill">COMING SOON</p><h2>Member bank</h2>
+      <p class="note">Soon you'll get your own code to share. Friends save on their first month, and you earn on every month they stay. Use it on your membership or cash it out.</p></div></div>`;
   const bankPage = () => {
+  if (BANK_SOON) return bankSoon();
   let earn = '';
     const rf = me.referral;
     if (!rf) return '<p class="note">Your member bank opens once you have a membership.</p>';
