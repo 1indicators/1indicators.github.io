@@ -1124,3 +1124,6 @@ input,textarea{caret-color:var(--g)}
 
 /* Continue with Discord */
 .btn.discordbtn{background:#5865f2;color:#fff!important;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}.btn.discordbtn:hover{background:#4752c4}
+/* Google button in Google's own dark style (dark fill, grey outline, light text) so it isn't bright white on the dark theme (J 13 Dec) */
+.btn.google{background:#131314;color:#e3e3e3!important;border:1px solid #8e918f;box-shadow:none}
+.btn.google:hover{background:#1f2020;border-color:#b0b3b1}
