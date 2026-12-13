@@ -68,7 +68,7 @@ export async function startSession(env, uid, location, remember = true) {
   return h;
 }
 export function safeNext(n) {
-  return n && n.startsWith('/') && !n.startsWith('//') ? n : '/account/';
+  return n && n.startsWith('/') && !n.startsWith('//') ? n : '/go';
 }
 // Form posts must come from our own pages.
 export function sameOrigin(request, env) {

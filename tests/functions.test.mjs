@@ -81,7 +81,7 @@ assert(r.headers.get('Location').includes('error=exists'), 'duplicate email reje
 r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'wrongpass1' }), env });
 assert(r.headers.get('Location').includes('error=badlogin'), 'bad login rejected');
 r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'longenough1' }), env });
-assert(r.status === 302 && r.headers.get('Location') === '/account/', 'login works');
+assert(r.status === 302 && r.headers.get('Location') === '/go', 'login works');
 r = await signup({ request: new Request('https://1indicators.com/auth/signup', { method: 'POST', body: 'email=b@x.com&password=longenough1', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example' } }), env });
 assert(r.status === 403, 'cross-site form post blocked');
 
@@ -145,7 +145,7 @@ assert(r.headers.get('Location').includes('error=badtoken'), 'reset rejects a ba
 r = await reset({ request: form('/auth/reset', { token, password: 'brandnew99' }), env });
 assert(r.headers.get('Location') === '/account/?reset=1' && r.headers.get('Set-Cookie'), 'reset sets password and logs in');
 r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'brandnew99' }), env });
-assert(r.headers.get('Location') === '/account/', 'new password works');
+assert(r.headers.get('Location') === '/go', 'new password works');
 r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'longenough1' }), env });
 assert(r.headers.get('Location').includes('badlogin'), 'old password no longer works');
 r = await reset({ request: form('/auth/reset', { token, password: 'another999' }), env });
