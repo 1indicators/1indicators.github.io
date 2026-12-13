@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v12';
+const KEY = 'oneind_dash_v13';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -12,7 +12,7 @@ export const DEFAULTS = [
   // J's layout (12 Dec): page 1 = news, schedule, fear & greed, alerts across the top; the day's chart with the
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
-  ['pdf1', 'L'], ['schedule', '2'], ['news', '4'], ['gauges', '3'], ['markets', '3'],
+  ['pdf1', 'L'], ['schedule', '2.5'], ['news', '4'], ['gauges', '2.5'], ['markets', '3'],
   ['prevday', '9'], ['alerts', '3'], ['outlook', '12'],
   ['gameplan', '8'], ['daily', '4'], ['h4', '4'], ['pdf2', 'L'],
 ]
