@@ -486,6 +486,6 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 @media(max-width:1000px){.wg[data-size=S],.wg[data-size=M]{grid-column:span 6}.wg[data-size=L]{grid-column:span 12}}
 @media(max-width:700px){.wg[data-size]{grid-column:span 12}.editing .wgctl [data-sz]{display:none}}
 
-.lvt{padding-bottom:6px}.lm{height:78px;overflow:hidden;margin:4px -6px 0}.lm>.tradingview-widget-container{margin-top:-37px}.lvl{font:700 9.5px ui-monospace,monospace;letter-spacing:1px;color:#ff6b6b}
+.lvt{padding-bottom:6px}.lm{height:74px;overflow:hidden;margin:4px -6px 0}.lm>.tradingview-widget-container{margin-top:-41px}.lvl{font:700 9.5px ui-monospace,monospace;letter-spacing:1px;color:#ff6b6b}
 .wg[data-size=S] .wrail{grid-template-columns:1fr}
 @media(max-width:1000px){.wg[data-size=S] .wrail{grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}}
