@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=109">
+<link rel="stylesheet" href="../assets/site.css?v=110">
 </head>
 <body>
 <header class="top">
@@ -51,6 +51,18 @@
   <p class="note">Still have a question? Ask it live at the free Wednesday Q&amp;A stream (6 PM ET) in the <a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a>.</p>
 </section>
 
+<section class="wrap sec ctc" id="contact">
+  <p class="kicker">CONTACT US</p>
+  <h2>Still have a <em>question</em>?</h2>
+  <p class="lead">Send it here and we will answer by email.</p>
+  <form class="ctcf" id="ctcf" novalidate>
+    <div class="ctc2"><label>Your name<input name="name" autocomplete="name" maxlength="80" required></label><label>Your email<input name="email" type="email" autocomplete="email" maxlength="120" required></label></div>
+    <label>Your message<textarea name="message" rows="6" maxlength="4000" required></textarea></label>
+    <label class="ctchp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <div class="ctcrow"><button class="btn" type="submit">Send message</button><p class="ctcmsg" id="ctcmsg" role="status"></p></div>
+  </form>
+</section>
+<script>(function(){var f=document.getElementById('ctcf'),m=document.getElementById('ctcmsg');if(!f)return;f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button');m.className='ctcmsg';m.textContent='';if(!f.name.value.trim()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim())){m.className='ctcmsg bad';m.textContent='Add your name and a valid email.';return}if(f.message.value.trim().length<10){m.className='ctcmsg bad';m.textContent='Write a little more so we can help.';return}b.disabled=true;b.textContent='Sending…';fetch('/api/contact',{method:'POST',body:new FormData(f)}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(x.ok){f.reset();m.className='ctcmsg ok';m.textContent='Sent. We will reply to your email.'}else{m.className='ctcmsg bad';m.textContent=x.j.error||'Something went wrong. Try again.'}}).catch(function(){m.className='ctcmsg bad';m.textContent='Something went wrong. Try again.'}).then(function(){b.disabled=false;b.textContent='Send message'})})})()</script>
 <footer class="foot">
   <div class="wrap">
     <div class="fcols">

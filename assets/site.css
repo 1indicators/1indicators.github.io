@@ -307,7 +307,7 @@ h3{font-size:19px;margin-bottom:6px}
 .chip{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c);font-size:12px;font-weight:700;white-space:nowrap}
 .exgrid{display:grid;gap:8px}.ex{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:14px;color:#d0d7d2}.ex b{color:var(--g)}
 /* Ticker tape across the top */
-.tkr{min-height:58px;background:#050706;border-bottom:1px solid var(--line)}
+.tkr{min-height:44px;background:#050706;border-bottom:1px solid var(--line)}
 .tkr .tradingview-widget-container{min-height:58px}
 
 /* Dashboard v2: header controls */
@@ -1088,3 +1088,13 @@ h1,h2,.h2{text-wrap:balance}
 }
 .menu a[data-mem]:not(.locked){color:var(--g)}
 .menu a.login.me .me-dot{order:2}
+
+/* smaller ticker strip (J 13 Dec): the embed is scaled down, nothing cut off */
+.tkr .tradingview-widget-container{zoom:.76}
+/* FAQ contact form */
+.ctc{max-width:860px}.ctcf{display:grid;gap:14px;margin-top:22px;padding:22px;border:1px solid var(--line);border-radius:16px;background:#070a08}
+.ctc2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ctcf label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#c9d3c9}
+.ctcf input,.ctcf textarea{width:100%;background:#020302;border:1px solid #26332a;border-radius:10px;padding:12px 14px;color:#fff;font:inherit;font-weight:500;font-size:16px}
+.ctcf input:focus,.ctcf textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(57,255,20,.18)}.ctcf textarea{resize:vertical;min-height:130px}
+.ctchp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}.ctcrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ctcmsg{margin:0;font-size:14px;font-weight:600}.ctcmsg.ok{color:var(--g)}.ctcmsg.bad{color:#ff6b5e}
+@media(max-width:600px){.ctc2{grid-template-columns:1fr}.ctcf{padding:16px}}

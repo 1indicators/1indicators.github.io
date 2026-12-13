@@ -143,12 +143,12 @@ export const firstName = n => String(n || '').trim().split(/\s+/)[0].slice(0, 40
 export const sha256hex = async t => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t))));
 
 // ---- email (Resend) ----
-export async function sendEmail(env, to, subject, html, text) {
+export async function sendEmail(env, to, subject, html, text, replyTo) {
   if (!env.RESEND_API_KEY) throw new Error('email not set up');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM || '#1 Indicators <noreply@1indicators.com>', to: [to], subject, html, text }),
+    body: JSON.stringify({ from: env.MAIL_FROM || '#1 Indicators <noreply@1indicators.com>', to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   if (!r.ok) throw new Error('Resend ' + r.status + ': ' + (await r.text()).slice(0, 200));
 }

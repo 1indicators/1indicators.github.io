@@ -543,3 +543,25 @@ globalThis.fetch = realFetch;
   assert((await ra.json()).ok && !(await REF.codeOf(env, sam.id)), 'admin deletes a code');
   globalThis.fetch = realFetch;
 }
+
+// ---- contact form ----
+{
+  const { onRequestPost: contact } = await import('../functions/api/contact.js');
+  const sent = []; const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { if (String(u).includes('api.resend.com')) { sent.push(JSON.parse(o.body)); return new Response('{}', { status: 200 }); } return realFetch(u, o); };
+  const cenv = { ...env, RESEND_API_KEY: 're_test' };
+  let cr = await contact({ request: form('/api/contact', { name: 'Sam', email: 'bad', message: 'Hello there, a question.' }), env: cenv });
+  assert(cr.status === 400, 'contact refuses a bad email');
+  cr = await contact({ request: form('/api/contact', { name: 'Sam', email: 'sam@x.com', message: 'short' }), env: cenv });
+  assert(cr.status === 400, 'contact refuses a too-short message');
+  cr = await contact({ request: form('/api/contact', { name: 'Bot', email: 'b@x.com', message: 'Buy my stuff right now', website: 'http://spam' }), env: cenv });
+  assert(cr.status === 200 && sent.length === 0, 'contact silently drops a bot that fills the trap box');
+  cr = await contact({ request: form('/api/contact', { name: 'Sam', email: 'Sam@x.com', message: 'Does <b>this</b> work on NQ?' }), env: cenv });
+  assert(cr.status === 200 && sent.length === 1, 'contact sends the message');
+  assert(sent[0].reply_to === 'sam@x.com' && sent[0].html.includes('&lt;b&gt;this') && !sent[0].html.includes('<b>this'), 'contact sets reply-to and escapes the message');
+  await contact({ request: form('/api/contact', { name: 'Sam', email: 'sam@x.com', message: 'Second message here.' }), env: cenv });
+  await contact({ request: form('/api/contact', { name: 'Sam', email: 'sam@x.com', message: 'Third message here.' }), env: cenv });
+  cr = await contact({ request: form('/api/contact', { name: 'Sam', email: 'sam@x.com', message: 'Fourth message here.' }), env: cenv });
+  assert(cr.status === 429, 'contact limits to 3 messages an hour');
+  globalThis.fetch = realFetch;
+}
