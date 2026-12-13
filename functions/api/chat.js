@@ -48,9 +48,9 @@ export async function onRequestGet(context) {
       const cats = Object.fromEntries((await guildChannels(env)).filter(c => c.type === 4).map(c => [c.id, cleanName(c.name)]));
       const muted = timedOut(w.member) || !!w.user.chat_muted;
       return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.map(({ c, p }) => chans.some(x => x.c.id === c.id)
-        ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : (cats[c.parent_id] || ''), topic: c.topic || '', last: c.last_message_id || null,
+        ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' ? '' : (cats[c.parent_id] || ''), topic: c.topic || '', last: c.last_message_id || null,
           canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted }
-        : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : (cats[c.parent_id] || ''), locked: true, canSend: false, canAttach: false }) });
+        : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' ? '' : (cats[c.parent_id] || ''), locked: true, canSend: false, canAttach: false }) });
     }
     if (!chans.some(x => x.c.id === ch)) return json({ error: 'nochannel' }, 403);
     const msgs = await readMessages(env, ch);
