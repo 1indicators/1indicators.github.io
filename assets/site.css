@@ -534,7 +534,7 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 .alerts .asym{color:var(--sc,#e8eaf0)}
 .wg .wgb{flex:1;min-height:0}
 .wg[data-id=alerts] .wgb{display:flex;flex-direction:column}.wg[data-id=alerts] .alerts{flex:1;min-height:0;position:relative}
-.wg[data-id=alerts] .walist{position:static;max-height:560px}
+.wg[data-id=alerts] .walist{position:absolute;inset:0;max-height:none}.wg[data-id=alerts] .alerts{min-height:240px}
 @media(max-width:1000px){.wg[data-id=alerts] .walist{position:static;max-height:420px}}
 
 /* Bull top right of the members header, above Market Maker (J 11:25pm ET 12-12) */
