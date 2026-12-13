@@ -81,6 +81,20 @@ function themeA(P, tier) {
     };
     root.querySelectorAll('.qa-check').forEach(b => b.onclick = () => { done.has(b.dataset.id) ? done.delete(b.dataset.id) : done.add(b.dataset.id); localStorage.setItem(key, JSON.stringify([...done])); sync(); });
     sync();
+    // highlight the step on screen in the side menu and keep it in view
+    const side = root.querySelector('.qa-side'), links = {};
+    root.querySelectorAll('.qa-li').forEach(a => links[a.dataset.id] = a);
+    let cur = null;
+    const io = new IntersectionObserver(es => {
+      const vis = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (!vis) return;
+      const a = links[vis.target.dataset.id]; if (!a || a === cur) return;
+      cur?.classList.remove('cur'); a.classList.add('cur'); cur = a;
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 60 || r.bottom > sr.bottom - 20) side.scrollTo({ top: a.offsetTop - side.clientHeight / 3, behavior: 'smooth' });
+    }, { rootMargin: '-15% 0px -70% 0px' });
+    root.querySelectorAll('.qa-step').forEach(s => io.observe(s));
+    root.querySelectorAll('.qa-li,.qa-ch').forEach(a => a.onclick = e => { const t = root.querySelector(a.getAttribute('href')); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   };
   return { html, wire };
 }

@@ -100,3 +100,6 @@
 .qt a.qa-li{color:#cfd8cf}.qt a.qa-li.done{color:var(--muted)}
 .qd-item{align-items:start}
 .qa-body .qimg{max-width:min(100%,720px)}
+.qa-side{background:#000}
+.qa-li.cur{background:rgba(var(--acs),.12);color:#fff;box-shadow:inset 3px 0 0 var(--ac)}
+.qa-side::-webkit-scrollbar{width:6px}
