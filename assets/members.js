@@ -120,7 +120,7 @@
     }
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
-      try { const m = await import('/assets/digest-view.js?v=2'); web.innerHTML = m.digestSections(r.web) + pdfLink; m.wire(web); return; } catch (e) { console.error(e); }
+      try { const m = await import('/assets/digest-view.js?v=4'); web.innerHTML = m.digestSections(r.web) + pdfLink; m.wire(web); return; } catch (e) { console.error(e); }
     }
     if (D) {
       web.innerHTML = `<div class="dcard"><div class="dh"><b>📰 The day at the close</b><small>news, markets, Fear &amp; Greed, and the day against its levels</small></div><p class="note">Loading…</p><canvas data-p="1"></canvas></div>
