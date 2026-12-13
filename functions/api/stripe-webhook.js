@@ -3,7 +3,16 @@ import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchase
 
 const KEEP = ['active', 'trialing', 'past_due']; // past_due keeps access while Stripe retries the card
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(context) {
+  try {
+    return await handle(context);
+  } catch (e) {
+    // Show the reason in Stripe's delivery log; Stripe retries on 500.
+    return json({ error: String((e && e.message) || e) }, 500);
+  }
+}
+
+async function handle({ request, env }) {
   const payload = await request.text();
   const ok = await verifyStripeSignature(env.STRIPE_WEBHOOK_SECRET, payload, request.headers.get('Stripe-Signature'));
   if (!ok) return json({ error: 'bad signature' }, 400);
