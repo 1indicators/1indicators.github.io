@@ -516,7 +516,7 @@ a.cx-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 1
 .nst-19 .cx-pts li::before{display:none}
 .nst-19 .cx-num{font-size:0!important;padding:0!important;width:46px;height:46px;min-width:0!important;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 18%,#000);border:1px solid color-mix(in srgb,var(--cc) 40%,transparent)}
 .nst-19 .cx-num::before{font-size:22px;-webkit-text-stroke:0}
-.nst-19 li:nth-child(1) .cx-num::before{content:'🎯'}.nst-19 li:nth-child(2) .cx-num::before{content:'📊'}.nst-19 li:nth-child(3) .cx-num::before{content:'🚫'}.nst-19 li:nth-child(4) .cx-num::before{content:'📍'}.nst-19 li:nth-child(5) .cx-num::before{content:'⬇️'}.nst-19 li:nth-child(6) .cx-num::before{content:'🔁'}.nst-19 li:nth-child(7) .cx-num::before{content:'❓'}.nst-19 li:nth-child(8) .cx-num::before{content:'💡'}.nst-19 li:nth-child(9) .cx-num::before{content:'⚡'}
+.nst-19 .cx-num::before{content:attr(data-ic)}
 .nst-19 .cx-pts li.cx-key{grid-column:1/-1;flex-direction:row!important;align-items:center!important;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 20%,#000),#090b09)!important}
 .nst-19 .cx-pts li.cx-key .cx-num{width:64px;height:64px;font-size:0!important}.nst-19 .cx-pts li.cx-key .cx-num::before{font-size:32px}
 .nst-19 .cx-pts li.cx-key p{font-size:20px!important;font-weight:800}
