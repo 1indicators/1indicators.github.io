@@ -181,4 +181,3 @@ h3{font-size:19px;margin-bottom:6px}
 .act{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
 .act:hover{border-color:var(--g);color:var(--g)} .act[data-a=refund]:hover,.act[data-a=cancel_now]:hover,.act[data-a=unlink]:hover{border-color:#ff6b6b;color:#ff6b6b}
 .act:disabled{opacity:.5;cursor:wait} .tbl tr.dim td{opacity:.55}
-.adm{max-width:1200px}
