@@ -1,6 +1,8 @@
 // POST /api/admin-action  JSON {action, ...} -> changes a membership. Admin accounts only.
 import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sameOrigin, json } from '../_lib.js';
 import { isAdmin } from './admin.js';
+import { assignCode, setCodeActive } from '../_referrals.js';
+import { getUserByEmail, normEmail } from '../_lib.js';
 
 async function paymentIntentOf(env, invoiceId) {
   try {
@@ -73,6 +75,20 @@ export async function onRequestPost(context) {
         await updateUser(env, u.id, { discord_id: null, discord_name: null, discord_username: null, discord_avatar: null });
         if (u.stripe_customer) await stripe(env, 'POST', 'customers/' + u.stripe_customer, { metadata: { discord_id: '', discord_username: '' } });
         return json({ ok: true, message: 'Discord unlinked and roles removed. They can link again from their account page.' });
+      }
+      case 'assign_code': {
+        const u = await getUserByEmail(env, normEmail(b.email));
+        if (!u) return json({ error: 'No site account with that email. They need to make one first.' }, 400);
+        const r = await assignCode(env, u, b.code);
+        if (r.error) return json({ error: r.error }, 400);
+        return json({ ok: true, message: `${r.code} now belongs to ${u.email}. They earn on it from the next payment that uses it.` });
+      }
+      case 'code_on':
+      case 'code_off': {
+        const u = b.userId && await getUser(env, b.userId);
+        if (!u) return json({ error: 'account not found' }, 400);
+        await setCodeActive(env, u.id, b.action === 'code_on');
+        return json({ ok: true, message: b.action === 'code_on' ? 'Code switched on.' : 'Code switched off. Buyers can no longer use it.' });
       }
     }
     return json({ error: 'unknown action' }, 400);

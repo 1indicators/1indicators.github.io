@@ -1,5 +1,6 @@
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
-import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser } from '../_lib.js';
+import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser, db, customerSubs } from '../_lib.js';
+import { onInvoicePaid, reverseForInvoice, creditDue, setCodeActive } from '../_referrals.js';
 
 const KEEP = ['active', 'trialing', 'past_due']; // past_due keeps access while Stripe retries the card
 
@@ -28,10 +29,14 @@ async function handle({ request, env }) {
     const fname = firstName((obj.customer_details || {}).name);
     if (user && fname) await updateUser(env, user.id, { first_name: fname });
     if (discordId) await setTierRole(env, discordId, tier);
+    if (user) await setCodeActive(env, user.id, true); // a returning member's code works again
+    const promo = ((obj.discounts || [])[0] || {}).promotion_code;
+    const promoCode = promo && (await (await db(env)).prepare('SELECT code FROM ref_codes WHERE promo_id = ?').bind(typeof promo === 'string' ? promo : promo.id).first());
     await notifyPurchases(env,
       `🛒 **NEW WEBSITE PURCHASE** · ${tier === 2 ? 'Tier 2 ALL-ACCESS' : 'Tier 1 INDICATORS'}\n` +
       `Name: ${(obj.customer_details || {}).name || '?'}\nDiscord: ${discordId ? `<@${discordId}>` : '(not linked yet)'}\nEmail: ${(user && user.email) || (obj.customer_details || {}).email || '?'}\n` +
-      `TradingView: **${(tv && tv.value) || '(not given)'}**\nPaid on 1indicators.com (Stripe)`);
+      `TradingView: **${(tv && tv.value) || '(not given)'}**\n` +
+      (promoCode ? `Member code: **${promoCode.code}**\n` : '') + 'Paid on 1indicators.com (Stripe)');
   }
 
   if (['customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'].includes(event.type)) {
@@ -47,6 +52,25 @@ async function handle({ request, env }) {
         ? tierOfPrice(env, obj.items.data[0].price.id) : 0;
       await setTierRole(env, discordId, tier);
     }
+    // A member who stops paying can't hand out their code; it turns back on when they rejoin.
+    if (event.type === 'customer.subscription.deleted') {
+      const owner = await (await db(env)).prepare('SELECT id FROM users WHERE stripe_customer = ?').bind(obj.customer).first();
+      if (owner && !(await customerSubs(env, obj.customer)).length) await setCodeActive(env, owner.id, false);
+    }
   }
+
+  // Member referral codes: earnings on each payment, taken back on refunds.
+  if (event.type === 'invoice.paid') await onInvoicePaid(env, obj);
+  if (event.type === 'charge.refunded' && obj.amount > 0) {
+    const pi = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id;
+    let invoiceId = typeof obj.invoice === 'string' ? obj.invoice : obj.invoice?.id;
+    if (!invoiceId && pi) {
+      const p = ((await stripe(env, 'GET', 'invoice_payments', { payment: { type: 'payment_intent', payment_intent: pi }, limit: 1 })).data || [])[0];
+      invoiceId = p && (typeof p.invoice === 'string' ? p.invoice : p.invoice?.id);
+    }
+    if (invoiceId) await reverseForInvoice(env, invoiceId, obj.amount_refunded / obj.amount);
+  }
+  try { await creditDue(env); } catch { /* tried again on the next event or page visit */ } // past-hold earnings become bill credit
+
   return json({ received: true });
 }

@@ -1,11 +1,16 @@
 // GET /api/checkout?tier=1|2 -> Stripe Checkout. Needs a site account first.
-import { currentUser, customerSubs, stripe, updateUser, redirect } from '../_lib.js';
+import { currentUser, customerSubs, stripe, updateUser, redirect, getCookie, db } from '../_lib.js';
+import { CODE_RE } from '../_referrals.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-  const tier = new URL(request.url).searchParams.get('tier') === '1' ? 1 : 2;
+  const q = new URL(request.url).searchParams;
+  const tier = q.get('tier') === '1' ? 1 : 2;
+  // Member code from a share link (/pricing/?code=MIKE20), kept in a cookie by the pricing page.
+  const rawCode = String(q.get('code') || getCookie(request, 'oneind_ref') || '').toUpperCase();
+  const refCode = CODE_RE.test(rawCode) ? rawCode : null;
   const user = await currentUser(context);
-  if (!user) return redirect('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent('/api/checkout?tier=' + tier));
+  if (!user) return redirect('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent('/api/checkout?tier=' + tier + (refCode ? '&code=' + refCode : '')));
 
   let customer = user.stripe_customer;
   if (customer && (await customerSubs(env, customer)).length) {
@@ -18,7 +23,7 @@ export async function onRequestGet(context) {
     customer = (await stripe(env, 'POST', 'customers', { email: user.email, metadata: meta })).id;
     await updateUser(env, user.id, { stripe_customer: customer });
   }
-  const session = await stripe(env, 'POST', 'checkout/sessions', {
+  const params = {
     mode: 'subscription',
     customer,
     client_reference_id: user.id,
@@ -31,6 +36,14 @@ export async function onRequestGet(context) {
     allow_promotion_codes: 'true',
     success_url: env.SITE_URL + '/account/?welcome=1',
     cancel_url: env.SITE_URL + '/pricing/',
-  });
+  };
+  const ref = refCode && await (await db(env)).prepare('SELECT * FROM ref_codes WHERE code = ? AND active = 1').bind(refCode).first();
+  let session;
+  if (ref && ref.uid !== user.id) {
+    // Code already filled in. Stripe refuses it if they've paid before; then they get the normal promo box.
+    const { allow_promotion_codes, ...withCode } = params;
+    try { session = await stripe(env, 'POST', 'checkout/sessions', { ...withCode, discounts: { 0: { promotion_code: ref.promo_id } } }); } catch { session = null; }
+  }
+  if (!session) session = await stripe(env, 'POST', 'checkout/sessions', params);
   return redirect(session.url);
 }

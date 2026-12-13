@@ -26,6 +26,7 @@
   <h1>Two tiers. <em>One click to join.</em></h1>
   <p class="lead">Create your account, pay by card, then link your Discord and your role is added automatically. Cancel anytime from your account page.</p>
   <p class="lock">🔒 Lock in today&#39;s price before the official launch on Jan 1, 2027. Members who join now keep their price.</p>
+  <p class="lock" id="refon" hidden></p>
 </section>
 <section class="wrap tiers">
   <div class="tier big t1">
@@ -47,6 +48,20 @@
   <p class="alt">Create an account, then pay by card. Prefer another way? <a href="https://whop.com/1indicators/all-access-9c-1412/" target="_blank" rel="noopener">Whop</a> · <a href="https://discord.com/channels/1503855753465696336/shop/1570901719779647629" target="_blank" rel="noopener">Discord Server Shop</a></p>
 </div>
 </section>
+<script>
+(() => {
+  // Member share link: /pricing/?code=MIKE20 -> code is filled in at checkout.
+  const ok = c => /^[A-Z0-9]{3,15}$/.test(c || '');
+  let code = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+  if (ok(code)) document.cookie = 'oneind_ref=' + code + '; Path=/; Max-Age=' + 60 * 60 * 24 * 30 + '; Secure; SameSite=Lax';
+  else code = ((document.cookie.match(/(?:^|; )oneind_ref=([^;]+)/) || [])[1] || '').toUpperCase();
+  if (!ok(code)) return;
+  document.querySelectorAll('a[href^="/api/checkout"]').forEach(a => a.href += '&code=' + code);
+  const p = document.getElementById('refon');
+  p.textContent = '🎟️ Code ' + code + ' will be added at checkout: 20% off your first month (first-time members).';
+  p.hidden = false;
+})();
+</script>
 <section class="wrap sec">
   <h2>How it works</h2>
   <ol class="steps">

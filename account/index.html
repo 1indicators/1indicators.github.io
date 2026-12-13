@@ -46,6 +46,11 @@
     mailfail: 'We couldn\'t send the email just now. Try again in a minute.',
     badlink: 'That login link has expired or was already used. Send yourself a new one.',
     google: 'Google sign-in didn\'t go through. Please try again.',
+    format: 'Codes are 3 to 15 letters or numbers, no spaces.',
+    taken: 'That code is taken. Try another one.',
+    have: 'You already have a code.',
+    members: 'Only paying members can make a code.',
+    fail: 'We couldn\'t make your code just now. Try again in a minute.',
     nogoogle: 'Google sign-in isn\'t switched on yet. Use your email instead.',
   };
   if (q.get('welcome')) say('🎉 Payment received. Last step: link your Discord below to get your role.');
@@ -53,6 +58,7 @@
   if (q.get('reset')) say('✅ Password changed. You\'re logged in.');
   if (q.get('linksent')) say('📧 Check your email (and spam) for your login link. It works once, for 15 minutes.');
   if (q.get('sent')) say('📧 If that email has an account, a reset link is on its way. Check your inbox (and spam). The link works for 1 hour.');
+  if (q.get('refmade')) say('🎟️ Your code is live. Share it and you earn on every payment it brings in.');
   if (q.get('already')) say('You already have a plan. Use Manage plan below to upgrade or change it.');
   let me;
   try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { me = { signedIn: false }; }
@@ -153,7 +159,34 @@
       <p class="note" style="margin:0 0 14px">${p && p.tier ? 'Your role and channels unlock as soon as your Discord is linked.' : 'Link it now so your role arrives the moment you join.'}</p>
       <a class="btn discord" href="/auth/discord">Link Discord</a></div>`;
   }
-  out.innerHTML = who + body + disc;
+  let earn = '';
+  const rf = me.referral;
+  if (rf) {
+    const money = c => '$' + (c / 100).toFixed(2);
+    const R = rf.rates, rerr = q.get('referror') && errors[q.get('referror')] ? `<p class="err">${errors[q.get('referror')]}</p>` : '';
+    const how = `Friends who use your code get ${R.off}% off their first month. You earn ${R.first}% of their first payment, then ${R.later}% of every month they stay. Your earnings come off your own bill as credit.`;
+    if (!rf.code) {
+      earn = `<div class="earn" id="earn"><h3>🎟️ Earn with your own code</h3><p class="note" style="margin:0">${how}</p>
+        <form method="post" action="/api/referral"><input name="code" required minlength="3" maxlength="15" pattern="[A-Za-z0-9]{3,15}" placeholder="YOURNAME20" aria-label="Your code"><button class="btn" type="submit">Make my code</button></form>
+        ${rerr}<p class="note">3 to 15 letters or numbers. It can't be changed later.</p></div>`;
+    } else {
+      const c = rf.code, link = location.origin + '/pricing/?code=' + encodeURIComponent(c.code);
+      const next = c.nextAt ? new Date(c.nextAt * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : null;
+      earn = `<div class="earn" id="earn"><h3>🎟️ Your code</h3>
+        <div class="code"><b>${esc(c.code)}</b><button type="button" class="btn ghost sm" data-copy="${esc(link)}">Copy share link</button></div>
+        ${c.active ? '' : '<p class="err" style="margin:0 0 8px">Your code is switched off. It works again when your membership is active.</p>'}
+        <div class="nums"><div><small>People joined</small><b>${c.referred}</b></div><div><small>Earned so far</small><b>${money(c.earned)}</b></div>
+          <div><small>On hold</small><b>${money(c.held)}</b>${next && c.held ? `<small>ready ${next}</small>` : ''}</div>
+          <div><small>Credit on your bill</small><b>${money(rf.balance || 0)}</b></div></div>
+        <p class="note" style="margin:0">${how} Earnings are held ${R.holdDays} days in case of a refund. Refunded payments don't earn.</p>
+        <p class="note">When you post your code, say that you earn from it (for example "#ad" or "I get a cut if you join").</p></div>`;
+    }
+  }
+  out.innerHTML = who + body + earn + disc;
+  out.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied ✓'; } catch { prompt('Copy your link:', b.dataset.copy); }
+  });
+  if (location.hash === '#earn') document.getElementById('earn')?.scrollIntoView({ block: 'center' });
 })();
 </script>
 

@@ -1,5 +1,6 @@
 // GET /api/me -> the signed-in account, its linked Discord and its website plan
 import { isAdmin } from './admin.js';
+import { summary, creditDue } from '../_referrals.js';
 import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, json } from '../_lib.js';
 
 export async function onRequestGet(context) {
@@ -34,5 +35,16 @@ export async function onRequestGet(context) {
   } catch (e) {
     return json({ signedIn: true, user: pub, plan: null, error: 'billing' });
   }
-  return json({ signedIn: true, user: pub, plan });
+  // Member code + earnings (only for paying members, or anyone who already has a code)
+  let referral = null;
+  try {
+    try { await creditDue(context.env, user.id); } catch { /* next visit */ }
+    referral = await summary(context.env, user);
+    if (!referral.code && !(plan && plan.tier)) referral = null;
+    else if (user.stripe_customer) {
+      const c = await stripe(context.env, 'GET', 'customers/' + user.stripe_customer);
+      referral.balance = c.balance < 0 ? -c.balance : 0; // credit waiting for their next bill
+    }
+  } catch { referral = null; }
+  return json({ signedIn: true, user: pub, plan, referral });
 }

@@ -89,6 +89,16 @@ export async function db(env) {
       token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, next TEXT, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS resets (
       token_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
+    // Member referral codes and what each one earned (see functions/_referrals.js).
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ref_codes (
+      code TEXT PRIMARY KEY, uid TEXT UNIQUE NOT NULL, promo_id TEXT UNIQUE NOT NULL, active INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL)`).run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS referrals (
+      buyer_uid TEXT PRIMARY KEY, referrer_uid TEXT NOT NULL, code TEXT NOT NULL, created INTEGER NOT NULL)`).run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS commissions (
+      invoice_id TEXT PRIMARY KEY, referrer_uid TEXT NOT NULL, buyer_uid TEXT NOT NULL, code TEXT NOT NULL,
+      paid_cents INTEGER NOT NULL, rate INTEGER NOT NULL, amount_cents INTEGER NOT NULL, reversed_cents INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL, available_at INTEGER NOT NULL, credited_cents INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)`).run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`).run();
     schemaReady = true;
   }
   return env.DB;
@@ -161,11 +171,13 @@ export function formEncode(obj, prefix = '', out = []) {
   }
   return out.join('&');
 }
-export async function stripe(env, method, path, params) {
+export async function stripe(env, method, path, params, idempotencyKey) {
   const url = 'https://api.stripe.com/v1/' + path + (method === 'GET' && params ? '?' + formEncode(params) : '');
+  const headers = { Authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' };
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
   const res = await fetch(url, {
     method,
-    headers: { Authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers,
     body: method === 'GET' ? undefined : formEncode(params || {}),
   });
   const json = await res.json();

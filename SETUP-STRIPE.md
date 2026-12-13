@@ -19,7 +19,7 @@ Runs on **Cloudflare Pages** (static site + `functions/`). GitHub Pages can't ru
 | `TIER1_ROLE_ID` / `TIER2_ROLE_ID` | website tier roles (names must contain "Tier 1" / "Tier 2" so 1indi sees them) |
 | `STRIPE_SECRET_KEY` | Stripe → Developers → API keys (test key first) |
 | `STRIPE_PRICE_TIER1` / `STRIPE_PRICE_TIER2` | price ids for $49.99/mo and $89.99/mo |
-| `STRIPE_WEBHOOK_SECRET` | Stripe webhook → `https://1indicators.com/api/stripe-webhook`, events: `checkout.session.completed`, `customer.subscription.created/updated/deleted` |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook → `https://1indicators.com/api/stripe-webhook`, events: `checkout.session.completed`, `customer.subscription.created/updated/deleted`, `invoice.paid`, `charge.refunded` (the last two drive member-code earnings) |
 | `PURCHASES_WEBHOOK_URL` | optional: Discord webhook for #purchases |
 
 Stripe customer portal: turn on cancel, card update and switching between the two prices.
@@ -39,3 +39,17 @@ Stripe customer portal: turn on cancel, card update and switching between the tw
   Re-create them in live mode at go-live.
 - Role ids: TIER2_ROLE_ID must be `1524670145463582730` (the real 53-member Tier 2 role). `1570901721549381825`
   and `1570899541170061502` are managed by the Discord Server Shop and cannot be assigned by any bot.
+
+## Member codes (referrals)
+
+Paying members make their own code on /account/ (3-15 letters/numbers). Buyers who use it get 20% off their
+first month (first-time buyers only). The member earns 20% of that first payment, then 10% of every later payment
+while the buyer stays. Earnings are held 30 days, then added as credit on the member's Stripe customer balance,
+which comes off their next bill automatically. Refunds shrink or take back the earning. A member's code switches
+off when their membership ends and back on when they rejoin. Share link: `/pricing/?code=CODE` fills it in at checkout.
+
+Optional text variables (defaults shown): `REF_FIRST_PCT=20`, `REF_LATER_PCT=10`, `REF_DISCOUNT_PCT=20`,
+`REF_HOLD_DAYS=30`, `REFERRAL_COUPON_ID` (otherwise the site makes one coupon and remembers it).
+At go-live in live mode the coupon is made again automatically; hand-made codes like MIKE20 can be given to a
+member from the admin page ("Give an existing Stripe code to a member").
+Cash withdrawals are not built yet (would use Stripe Connect).

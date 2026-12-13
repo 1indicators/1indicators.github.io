@@ -17,6 +17,8 @@ import { onRequestPost as magic } from '../functions/auth/magic.js';
 import { onRequestPost as magicVerify } from '../functions/auth/magic-verify.js';
 import { onRequestGet as gStart } from '../functions/auth/google.js';
 import { onRequestGet as gBack } from '../functions/auth/google-callback.js';
+import { onRequestPost as makeCode } from '../functions/api/referral.js';
+import * as REF from '../functions/_referrals.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -256,3 +258,110 @@ gEmail = { email: 'a@x.com', email_verified: true, given_name: 'Zed' };
 r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=' + gs, { headers: { Cookie: gCookies } }), env });
 assert(r.status === 302 && r.headers.get('Set-Cookie') && (await L.getUser(env, user.id)).first_name === 'Jordan' && (await L.getUserByEmail(env, 'a@x.com')).id === user.id, 'Google logs into existing account, keeps its name');
 globalThis.fetch = realFetch;
+
+// 11. Member referral codes
+{
+  const S = { subs: [], promos: {}, coupons: 0, txns: [], deactivated: [] };
+  let refCalls = [];
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u); const m = o.method || 'GET'; refCalls.push([m, u, o.body, o.headers || {}]);
+    const out = b => new Response(JSON.stringify(b));
+    if (u.includes('/v1/subscriptions')) return out({ data: S.subs });
+    if (u.includes('/v1/coupons') && m === 'POST') { S.coupons++; return out({ id: 'coup_R' }); }
+    if (u.includes('/v1/promotion_codes') && m === 'GET') { const c = new URL(u).searchParams.get('code'); return out({ data: S.promos[c] ? [S.promos[c]] : [] }); }
+    if (/\/v1\/promotion_codes\/promo_/.test(u)) { if ((o.body || '').includes('active=false')) S.deactivated.push(u); return out({}); }
+    if (u.includes('/v1/promotion_codes') && m === 'POST') { const code = new URLSearchParams(o.body).get('code'); return out({ id: 'promo_' + code }); }
+    if (u.includes('/balance_transactions')) { S.txns.push([u, new URLSearchParams(o.body).get('amount'), (o.headers || {})['Idempotency-Key']]); return out({ id: 'cbtxn' }); }
+    if (/\/v1\/customers\/cus_\w+$/.test(u) && m === 'GET') return out({ id: 'cus_1', balance: -1440, metadata: {} });
+    if (u.includes('checkout/sessions')) return out({ url: 'https://checkout.stripe.com/x' });
+    return out({ data: [] });
+  };
+  const owner = await L.getUserByEmail(env, 'a@x.com');            // referrer, Stripe customer cus_1
+  const buyer = await L.getUserByEmail(env, 'new@yahoo.com');       // buyer
+  await L.updateUser(env, buyer.id, { stripe_customer: 'cus_2' });
+  const ownerCookie = 'oneind_session=' + encodeURIComponent(await L.signSession('s3cret', { uid: owner.id, exp: Date.now() / 1000 + 600 }));
+  const buyerCookie = 'oneind_session=' + encodeURIComponent(await L.signSession('s3cret', { uid: buyer.id, exp: Date.now() / 1000 + 600 }));
+  const mk = (code, ck) => makeCode({ request: form('/api/referral', { code }, ck), env });
+
+  r = await mk('jp20', ownerCookie);
+  assert(r.headers.get('Location').includes('referror=members'), 'only paying members can make a code');
+  S.subs = [{ status: 'active', items: { data: [{ price: { id: 'p2' } }] } }];
+  r = await mk('j p', ownerCookie);
+  assert(r.headers.get('Location').includes('referror=format'), 'bad code format rejected');
+  S.promos.MIKE20 = { id: 'promo_M', code: 'MIKE20', active: true };
+  r = await mk('mike20', ownerCookie);
+  assert(r.headers.get('Location').includes('referror=taken'), 'code already in Stripe rejected');
+  r = await mk('jp20', ownerCookie);
+  assert(r.headers.get('Location').includes('refmade=1'), 'member makes a code');
+  const promoPost = refCalls.find(c => c[0] === 'POST' && c[1].endsWith('/v1/promotion_codes'));
+  const pb = decodeURIComponent(promoPost[2]);
+  assert(pb.includes('code=JP20') && pb.includes('promotion[coupon]=coup_R') && pb.includes('restrictions[first_time_transaction]=true'), 'Stripe promo: uppercase, shared coupon, first-time buyers only');
+  assert((await REF.codeOf(env, owner.id)).promo_id === 'promo_JP20', 'code saved');
+  r = await mk('other1', ownerCookie);
+  assert(r.headers.get('Location').includes('referror=have'), 'one code per member');
+  r = await mk('jp20', buyerCookie);
+  assert(r.headers.get('Location').includes('referror=taken'), 'someone else cannot take the same code');
+  assert(S.coupons === 1, 'coupon made once and reused');
+
+  // Share link fills the code in at checkout; your own code does not apply to you
+  S.subs = [];
+  refCalls = [];
+  await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=2&code=jp20', { headers: { Cookie: buyerCookie } }), env });
+  let cs2 = decodeURIComponent(refCalls.find(c => c[1].includes('checkout/sessions'))[2]);
+  assert(cs2.includes('discounts[0][promotion_code]=promo_JP20') && !cs2.includes('allow_promotion_codes'), 'share link applies the code at checkout');
+  refCalls = [];
+  await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=2', { headers: { Cookie: buyerCookie + '; oneind_ref=JP20' } }), env });
+  cs2 = decodeURIComponent(refCalls.find(c => c[1].includes('checkout/sessions'))[2]);
+  assert(cs2.includes('promotion_code]=promo_JP20'), 'code remembered from the pricing page cookie');
+  refCalls = [];
+  await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=2&code=JP20', { headers: { Cookie: ownerCookie } }), env });
+  cs2 = decodeURIComponent(refCalls.find(c => c[1].includes('checkout/sessions'))[2]);
+  assert(!cs2.includes('promotion_code]') && cs2.includes('allow_promotion_codes=true'), 'own code not applied to yourself');
+  r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=1&code=JP20'), env });
+  assert(decodeURIComponent(r.headers.get('Location')).includes('/api/checkout?tier=1&code=JP20'), 'code survives the sign-up step');
+
+  // Payments: 20% of the first, 10% after
+  const paid = (id, cust, amt, reason, promo) => ({ type: 'invoice.paid', data: { object: { id, customer: cust, amount_paid: amt, billing_reason: reason, status_transitions: { paid_at: Math.floor(Date.now() / 1000) }, discounts: promo ? [{ promotion_code: promo }] : [] } } });
+  await send(paid('in_a', 'cus_2', 7199, 'subscription_create', 'promo_JP20'));
+  const c1 = await (await L.db(env)).prepare('SELECT * FROM commissions WHERE invoice_id = ?').bind('in_a').first();
+  assert(c1 && c1.rate === 20 && c1.amount_cents === 1440 && c1.referrer_uid === owner.id && c1.status === 'pending', 'first payment earns 20% ($14.40 on $71.99)');
+  await send(paid('in_a', 'cus_2', 7199, 'subscription_create', 'promo_JP20'));
+  await send(paid('in_b', 'cus_2', 8999, 'subscription_cycle', null));
+  const all = (await (await L.db(env)).prepare('SELECT * FROM commissions ORDER BY created, invoice_id').bind().all()).results;
+  assert(all.length === 2 && all.find(x => x.invoice_id === 'in_b').amount_cents === 900 && all.find(x => x.invoice_id === 'in_b').rate === 10, 'later months earn 10%, repeats not double-counted');
+  await send(paid('in_self', 'cus_1', 7199, 'subscription_create', 'promo_JP20'));
+  assert(!(await (await L.db(env)).prepare('SELECT 1 AS x FROM commissions WHERE invoice_id = ?').bind('in_self').first()), 'using your own code earns nothing');
+  assert(S.txns.length === 0, 'nothing credited during the hold');
+
+  // After the hold: credit on the member's bill (idempotent)
+  await (await L.db(env)).prepare('UPDATE commissions SET available_at = 0 WHERE invoice_id = ?').bind('in_a').run();
+  await REF.creditDue(env);
+  assert(S.txns.length === 1 && S.txns[0][0].includes('/customers/cus_1/') && S.txns[0][1] === '-1440' && S.txns[0][2] === 'ref-credit-in_a-1440', 'credit added to the member\'s Stripe balance');
+  await REF.creditDue(env);
+  assert(S.txns.length === 1, 'credit not added twice');
+
+  // Refunds take earnings back
+  await send({ type: 'charge.refunded', data: { object: { invoice: 'in_a', amount: 7199, amount_refunded: 7199 } } });
+  const ra = await (await L.db(env)).prepare('SELECT * FROM commissions WHERE invoice_id = ?').bind('in_a').first();
+  assert(ra.status === 'reversed' && S.txns.length === 2 && S.txns[1][1] === '1440', 'full refund after credit takes the credit back');
+  await send({ type: 'charge.refunded', data: { object: { invoice: 'in_b', amount: 8999, amount_refunded: 4500 } } });
+  const rb = await (await L.db(env)).prepare('SELECT * FROM commissions WHERE invoice_id = ?').bind('in_b').first();
+  assert(rb.reversed_cents === 450 && rb.status === 'pending' && S.txns.length === 2, 'half refund during hold halves the earning');
+
+  // Account page numbers
+  S.subs = [{ status: 'active', items: { data: [{ price: { id: 'p2' }, current_period_end: 1 }] } }];
+  const mr = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: ownerCookie } }), env })).json();
+  assert(mr.referral.code.code === 'JP20' && mr.referral.code.referred === 1 && mr.referral.code.earned === 450 && mr.referral.code.held === 450 && mr.referral.balance === 1440 && mr.referral.rates.later === 10, '/api/me shows the code and earnings');
+
+  // Membership ends -> code off; admin can give MIKE20 to an account
+  S.subs = [];
+  await send({ type: 'customer.subscription.deleted', data: { object: { customer: 'cus_1', status: 'canceled', metadata: {}, items: { data: [{ price: { id: 'p2' } }] } } } });
+  assert(S.deactivated.some(u => u.endsWith('/promo_JP20')) && !(await REF.codeOf(env, owner.id)).active, 'code switched off when the member stops paying');
+  r = await act({ action: 'assign_code', code: 'mike20', email: 'nobody@x.com' });
+  assert(r.status === 400, 'assign needs a site account');
+  r = await act({ action: 'assign_code', code: 'mike20', email: 'new@yahoo.com' });
+  assert((await r.json()).ok && (await REF.codeOf(env, buyer.id)).promo_id === 'promo_M', 'admin gives existing MIKE20 to a member');
+  const L2 = await REF.adminList(env);
+  assert(L2.length === 2 && L2.find(x => x.code === 'JP20').earned === 450, 'admin list of codes');
+  globalThis.fetch = realFetch;
+}

@@ -61,6 +61,10 @@
       x.cancelAtPeriodEnd ? btn('resume', 'Undo cancel', x) : btn('cancel_end', 'Cancel at period end', x),
       btn('cancel_now', 'Cancel now', x),
     ].join('') : ''}${x.discordId ? btn('sync_role', 'Re-sync role', x) + btn('unlink', 'Unlink Discord', x) : ''}</td></tr>`).join('');
+  const refRows = (d.referrals || []).map(x => `<tr class="${x.active ? '' : 'dim'}"><td><b>${esc(x.code)}</b>${x.active ? '' : '<br><small class="warnc">off</small>'}</td>
+    <td><b>${esc(x.first_name || '—')}</b><br><small>${esc(x.email || '')}${x.discord_username ? ' · @' + esc(x.discord_username) : ''}</small></td>
+    <td class="num">${x.referred}</td><td class="num">${money(x.sales)}</td><td class="num">${money(x.earned)}</td><td class="num">${money(x.credited)}</td><td class="num">${money(x.held)}</td>
+    <td>${x.active ? `<button class="act" data-a="code_off" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch off</button>` : `<button class="act" data-a="code_on" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch on</button>`}</td></tr>`).join('');
   el.innerHTML = `
     <h3>Money</h3>
     <div class="tiles">
@@ -87,6 +91,10 @@
     <h3>Memberships</h3>
     ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
     <div id="toast" class="lock" hidden></div>
+    <h3>Member codes</h3>
+    <p class="note">Buyers get ${d.refRates.off}% off their first month. The member earns ${d.refRates.first}% of that payment, then ${d.refRates.later}% of every later payment while the buyer stays. Earnings are held ${d.refRates.holdDays} days, then come off the member's own bill as credit.</p>
+    ${refRows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Code</th><th>Member</th><th class="num">Buyers</th><th class="num">Sales</th><th class="num">Earned</th><th class="num">Credited</th><th class="num">Held</th><th></th></tr></thead><tbody>${refRows}</tbody></table></div>` : '<p class="note">No member codes yet. Paying members can make one on their account page.</p>'}
+    <form id="assign" class="assign"><b>Give an existing Stripe code to a member</b><input name="code" placeholder="Code, like MIKE20" required pattern="[A-Za-z0-9]{3,15}"><input name="email" type="email" placeholder="Their site account email" required><button class="btn sm" type="submit">Give code</button></form>
     <h3>Revenue by month</h3>
     <div class="bars">${bars}</div>
     <h3>Recent payments</h3>
@@ -101,7 +109,24 @@
     switch: b => `Move ${b.dataset.who} to Tier ${b.dataset.tier}? Stripe charges or credits the difference for the rest of this month, and their Discord role changes.`,
     sync_role: b => `Re-check ${b.dataset.who}'s Discord role against their plan?`,
     unlink: b => `Unlink ${b.dataset.who}'s Discord and remove their tier roles?`,
+    code_off: b => `Switch off the code ${b.dataset.who}? New buyers can't use it. People who already joined with it keep earning the member credit.`,
+    code_on: b => `Switch the code ${b.dataset.who} back on?`,
   };
+  const toast = res => {
+    const t = document.getElementById('toast');
+    t.textContent = res.ok ? '✅ ' + res.message : '⚠️ ' + (res.error || 'Something went wrong');
+    t.hidden = false; t.scrollIntoView({ block: 'center' });
+    if (res.ok) setTimeout(() => location.reload(), 2200);
+  };
+  document.getElementById('assign').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, body = { action: 'assign_code', code: f.code.value, email: f.email.value };
+    if (!confirm(`Give the code ${body.code.toUpperCase()} to ${body.email}? They'll earn on every payment that uses it from now on.`)) return;
+    let res;
+    try { res = await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
+    catch { res = { error: 'network error' }; }
+    toast(res);
+  });
   el.addEventListener('click', async e => {
     const b = e.target.closest('button.act'); if (!b) return;
     if (!confirm(ask[b.dataset.a](b))) return;

@@ -1,5 +1,6 @@
 // GET /api/admin -> sales, members and sign-up numbers. Only for accounts listed in ADMIN_EMAILS.
 import { currentUser, db, stripe, tierOfPrice, json } from '../_lib.js';
+import { adminList, rates } from '../_referrals.js';
 
 export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || '').toLowerCase()
   .split(/[,\s]+/).filter(Boolean).includes(user.email);
@@ -90,7 +91,11 @@ export async function onRequestGet(context) {
     revenue.months.push({ month: key, amount: byMonth[key] || 0 });
   }
 
+  let referrals = [];
+  try { referrals = await adminList(env); } catch { /* shown empty */ }
+  const rr = rates(env);
   return json({
+    referrals, refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays },
     mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test',
     accounts, members: { ...members, cancelled30 }, list, revenue, sales: sales.slice(0, 50),
     capped: inv.length === 100,
