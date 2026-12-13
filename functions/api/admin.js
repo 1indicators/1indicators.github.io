@@ -50,7 +50,7 @@ export async function onRequestGet(context) {
   const cancelled30 = subs.filter(s => s.status === 'canceled' && (s.ended_at || s.canceled_at || 0) > now - 30 * DAY).length;
 
   // Paid invoices = money in (Stripe)
-  const inv = (await stripe(env, 'GET', 'invoices?status=paid&limit=100&expand[]=data.discounts')).data || [];
+  const inv = (await stripe(env, 'GET', 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code')).data || [];
   const startOfMonth = Math.floor(new Date(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1).getTime() / 1000);
   const revenue = { last30: 0, thisMonth: 0, allTime: 0, months: [] };
   const monthKey = t => new Date(t * 1000).toISOString().slice(0, 7);
