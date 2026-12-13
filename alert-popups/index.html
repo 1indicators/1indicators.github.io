@@ -13,6 +13,7 @@ h1{font-family:Anton,Impact,sans-serif;font-size:42px;margin:0 0 6px}
 .spot{position:absolute;top:14px;right:14px;width:330px;max-width:calc(100% - 28px)}
 .replay{margin-top:8px;background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer}
 .replay:hover{border-color:var(--g)}
+.gone{animation:pout .4s ease forwards}@keyframes pout{to{transform:translateX(120%);opacity:0}}
 .in{animation:pin .5s cubic-bezier(.2,1.3,.4,1)}@keyframes pin{from{transform:translateX(120%);opacity:0}}
 .hid{filter:blur(5px);user-select:none;pointer-events:none}
 .sym{font-weight:900;color:var(--sc)}
@@ -51,7 +52,7 @@ h1{font-family:Anton,Impact,sans-serif;font-size:42px;margin:0 0 6px}
 .F .r{display:flex;gap:8px;align-items:center;margin-top:3px;font-size:15px}.F .r .px{margin-left:auto}
 .F .s{font-size:12px;color:#9aa89a;margin-top:4px}.F .s b{color:#fff}
 </style></head><body><div class="wrap">
-<h1>ALERT POP-UP SAMPLES</h1><p class="note">For the home page. Everyone sees the ticker and the price. The setup name and direction are blurred (made-up text, the real one is never sent to the page). Pick one by letter. Press Play to see it slide in.</p>
+<h1>ALERT POP-UP SAMPLES</h1><p class="note">For the home page. Everyone sees the ticker and the price. The setup name and direction are blurred (made-up text, the real one is never sent to the page). Pick one by letter. They slide in on their own every few seconds; Play replays one.</p>
 <div class="grid" id="g"></div></div>
 <script>
 const H='<span class="hid">██▲ FBO swp</span>';
@@ -65,5 +66,10 @@ const opts=[
 ];
 const g=document.getElementById('g');
 g.innerHTML=opts.map(([k,n,d,h])=>`<div class="opt"><h2><b>${k}</b> · ${n}</h2><p>${d}</p><div class="screen"><div class="fake">#1 Indicators<small>THE HOME PAGE</small></div><div class="spot" data-h="${encodeURIComponent(h)}">${h}</div></div><button class="replay" data-k="${k}">▶ Play</button></div>`).join('');
-g.querySelectorAll('.replay').forEach(b=>b.onclick=()=>{const s=b.previousElementSibling.querySelector('.spot');s.innerHTML='';requestAnimationFrame(()=>{s.innerHTML=decodeURIComponent(s.dataset.h);s.firstElementChild.classList.add('in');});});
+const play=s=>{s.innerHTML=decodeURIComponent(s.dataset.h);const c=s.firstElementChild;c.classList.remove('in');void c.offsetWidth;c.classList.add('in');};
+g.querySelectorAll('.replay').forEach(b=>b.addEventListener('click',()=>play(b.closest('.opt').querySelector('.spot'))));
+// auto-play: every sample slides out and back in on a loop
+const spots=[...g.querySelectorAll('.spot')];
+const loop=()=>spots.forEach((s,i)=>setTimeout(()=>{const c=s.firstElementChild;if(c){c.classList.remove('in');c.classList.add('gone');}setTimeout(()=>play(s),450);},i*250));
+setTimeout(loop,600);setInterval(loop,5000);
 </script></body></html>
