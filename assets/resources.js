@@ -1,5 +1,5 @@
 // Resources tab: a picker (pills on desktop, a dropdown on phones) for the Discord quickstart and each course.
-import { COURSES } from '/assets/courses.js?v=4';
+import { COURSES } from '/assets/courses.js?v=5';
 import { parse as parseQS } from '/assets/qs-themes.js?v=10';
 
 // Neon line icons for the courses (J's pick 13 Dec: candles, level bounce, toolbox, brain), drawn in each course color.

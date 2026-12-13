@@ -1,7 +1,7 @@
 // Courses on the Resources tab. Structure only for now: videos get added to each part later (video: 'YouTube id').
 export const COURSES = [
   {
-    id: 'futures101', icon: '🟢', color: '#39ff14', name: 'Futures 101', tag: 'Start here if futures are new to you',
+    id: 'futures101', videos: { 1: 'ZXh98P2YpCY', 2: '_ApiVhw0iWU', 3: 'AR-k-x-6nmc', 4: 'JlTCizUKPLc', 5: 'lYeYpNt1l7M', 6: '7NPwHUUyQZ8', 7: 'spMq-CL7YI8', 8: 'QgVCWBtBAmU' }, icon: '🟢', color: '#39ff14', name: 'Futures 101', tag: 'Start here if futures are new to you',
     about: 'An 8-part beginner course on trading futures, from "what is a contract" to reading levels on a chart. Start at Part 1 and go in order. Each part builds on the one before it.',
     parts: [
       ['What is a futures contract?', ['What a futures contract actually is, explained with a farmer and a bakery', 'The two kinds of players in the market', 'Why no truck of corn ever shows up at your house', 'The major markets that have futures contracts', 'How futures differ from stocks', 'Trading both directions: long and short', 'What real moves are worth on one contract, and why leverage cuts both ways']],
@@ -15,7 +15,7 @@ export const COURSES = [
     ],
   },
   {
-    id: '1strat', icon: '🟣', color: '#b36bff', name: '#1STRAT Course', tag: 'The science, the setup and the indicator',
+    id: '1strat', videos: { 1: 'fj__CPzy4dQ', 2: 'OzlC4PxudOM', 3: 'EHe0SatT9S0', 4: 'a6Pfk5SJp0I', 5: '0gw7h8G6MDg', 6: 'j_P5UPowQXM' }, icon: '🟣', color: '#b36bff', name: '#1STRAT Course', tag: 'The science, the setup and the indicator',
     about: 'The Failed Breakdown and Failed Breakout from the ground up: the science behind why the setup works, the strategy built on it, and how to use the #1STRAT indicator to trade it. Learn this before you trade the levels.',
     parts: [
       ['Why the trap works', ['Why the break below the low is often the bait', 'Stairs up, elevator down: how markets actually move', 'What is sitting under every obvious low, and who wants it', 'Why we never guess the low and wait for the reclaim instead', 'How trapped shorts become the fuel for the move up', 'The mirror setup: the Failed Breakout', 'What #1STRAT marks for you, and the three calls that stay yours']],
@@ -28,7 +28,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'toolkit', layout: 'grid', icon: '🟡', color: '#ffd60a', name: 'Trading Toolkit', tag: 'Tips, tools and confluences for sharper trades',
+    id: 'toolkit', layout: 'grid', videos: { 1: 'rQZ8tV8Imuw', 2: 'YR9OtK0ev5E' }, icon: '🟡', color: '#ffd60a', name: 'Trading Toolkit', tag: 'Tips, tools and confluences for sharper trades',
     about: 'Standalone lessons on tools and techniques that add to the core setup. Each one stands on its own, so open whichever one you need. New topics are added as they come.',
     parts: [
       ['Using volume as confluence', ['Volume areas of interest to stack with your levels', 'Reading volume around a sweep and reclaim', 'When volume makes a level stronger, and when it does not']],
