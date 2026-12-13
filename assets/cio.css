@@ -51,7 +51,7 @@
 .cio-mm .wave{display:flex;align-items:center;gap:2px;height:22px}.cio-mm .wave i{width:3px;height:30%;background:#39ff14;border-radius:2px;animation:wv 1s ease-in-out infinite;animation-delay:calc(var(--k,0)*1s)}
 .cio-mm .wave i:nth-child(odd){--k:.3}.cio-mm .wave i:nth-child(3n){--k:.6}.cio-mm .wave i:nth-child(4n){--k:.15}
 @keyframes wv{50%{height:100%}}
-.cio-copy{background:transparent;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}
+.cio-copy{background:transparent;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;min-width:10.2em;text-align:center;white-space:nowrap}
 .cio-copy.ok{border-color:#39ff14;color:#39ff14;box-shadow:0 0 14px #39ff1455}
 .cio-dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .cio-c{border:1px solid #ffffff14;border-radius:14px;padding:14px;background:#070a07;min-height:120px}
