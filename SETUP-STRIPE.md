@@ -33,3 +33,5 @@ Stripe customer portal: turn on cancel, card update and switching between the tw
   then move the domain from GitHub Pages to the Pages project (Custom domains tab).
 - Promo codes (first month, first-time buyers): MIKE20, COLE20 (20%), LAUNCH50 (50%, switched on Jan 1).
   Re-create them in live mode at go-live.
+- Role ids: TIER2_ROLE_ID must be `1524670145463582730` (the real 53-member Tier 2 role). `1570901721549381825`
+  and `1570899541170061502` are managed by the Discord Server Shop and cannot be assigned by any bot.
