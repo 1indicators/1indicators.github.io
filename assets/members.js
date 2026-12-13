@@ -1,7 +1,7 @@
 // Members area: Dashboard, Course, Member bank. Needs an account with Tier 1 or Tier 2
 // (website plan, access given by the admin, or a tier role in Discord).
 (async () => {
-  const hh = document.querySelector('.pagehead h1');
+  const hh = document.querySelector('.pagehead');
   if (hh && !hh.querySelector('.dbull')) hh.insertAdjacentHTML('beforeend', `<div class="dbull" aria-hidden="true"><img src="/hero.jpg" alt="" width="1200" height="900"><svg viewBox="0 0 1200 900"><defs><radialGradient id="bhg"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#bhg)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#bhg)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>`);
   const PAGE = document.body.dataset.page, out = document.getElementById('mout'), q = new URLSearchParams(location.search);
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
