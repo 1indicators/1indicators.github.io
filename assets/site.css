@@ -898,3 +898,4 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 /* phones: headline over the bull's head, "Price moves..." + Join now under the nose */
 @media(max-width:700px){.bh{place-items:start center}.bh-tx{padding-top:70px;padding-bottom:40px}.bh-tx .lead{margin-top:var(--nose,300px)}.bh-bull{top:42%}}
 @media(max-width:700px){.bh-down{display:none}}
+mark.hl{color:#fff;background:linear-gradient(transparent 55%,#39ff1455 55%);padding:0 2px}
