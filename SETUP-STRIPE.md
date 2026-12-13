@@ -22,3 +22,14 @@ Stripe customer portal: turn on cancel, card update and switching between the tw
 
 ## Tests
 `node tests/functions.test.mjs` (no keys needed; Stripe/Discord are mocked).
+
+## Current setup (test mode)
+
+- Cloudflare Pages project `1indicators` (https://1indicators.pages.dev), connected to this repo.
+- While testing, its production branch is `claude/stripe-checkout` and `SITE_URL` is
+  `https://1indicators.pages.dev`. The Stripe webhook and a second Discord redirect point there too.
+- Go-live: merge this PR, set the production branch back to `main`, set `SITE_URL` to
+  `https://1indicators.com`, point the Stripe webhook at `https://1indicators.com/api/stripe-webhook`,
+  then move the domain from GitHub Pages to the Pages project (Custom domains tab).
+- Promo codes (first month, first-time buyers): MIKE20, COLE20 (20%), LAUNCH50 (50%, switched on Jan 1).
+  Re-create them in live mode at go-live.
