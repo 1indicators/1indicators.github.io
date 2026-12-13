@@ -21,7 +21,7 @@ export function parse(d) {
   d.msgs.forEach((msg, i) => {
     const imgs = msg.att.filter(a => !isDivider(a));
     if (i === 0 && BL.test(msg.content) && imgs.length) { banner = imgs[0].url; return; }
-    if (BL.test(msg.content) && msg.att.length && msg.att.every(isDivider)) { ch = null; st = null; return; }
+    if (BL.test(msg.content) && msg.att.length && msg.att.every(isDivider)) { st = null; return; }
     // split the text at headings so a message with several "## " parts makes several steps
     let buf = [];
     const flush = () => {
@@ -36,7 +36,8 @@ export function parse(d) {
       const m = /^(#{1,3})\s+(.*)$/.exec(line.replace(/^⠀+/, ''));
       if (m) {
         flush();
-        if (m[1] === '#') newCh(m[2]);
+        const caps = m[2].replace(/[^A-Za-z]/g, ''); // an ALL-CAPS heading starts a chapter too
+        if (m[1] === '#' || (caps.length > 4 && caps === caps.toUpperCase())) newCh(m[2]);
         else newStep(m[2], m[1].length);
       } else buf.push(line);
     }
@@ -49,14 +50,14 @@ export function parse(d) {
   });
   // chapters without a big heading take their first step's title
   for (const c of chapters) if (!c.title && c.steps.length) { const s = c.steps.shift(); c.title = s.title; c.intro = s.body + s.videos.map(vid).join('') + s.media + c.intro; c.img = s.imgs[0]; }
-  const plain = h => h.replace(/<[^>]+>/g, '');
+  const plain = h => titleOf(h);
   for (const c of chapters) { c.text = plain(c.title); c.id = 'c' + chapters.indexOf(c); }
   return { banner, chapters: chapters.filter(c => c.title || c.steps.length) };
 }
 
 const vid = v => `<div class="qvid"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${v}" title="Video" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
 const full = s => s.body + s.videos.map(vid).join('') + s.media;
-const titleOf = h => h.replace(/<[^>]+>/g, '');
+const titleOf = h => { const t = document.createElement('textarea'); t.innerHTML = h.replace(/<[^>]+>/g, ' '); return t.value.replace(/\s+/g, ' ').trim(); };
 const allSteps = P => P.chapters.flatMap(c => [{ chapter: true, c }, ...c.steps.map(s => ({ s, c }))]);
 
 // A · Mission checklist: sticky side menu, check off each step, progress bar
@@ -123,7 +124,7 @@ function themeC(P) {
   const tile = (c, s) => {
     const id = 't' + (k++); map[id] = { c, s };
     const img = s ? s.imgs[0] : (c.img || (/src="([^"]+)"/.exec(c.intro) || [])[1]);
-    const txt = (s ? s.body : c.intro).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const txt = titleOf(s ? s.body : c.intro);
     return `<button type="button" class="qc-tile${img ? ' pic' : ''}" data-t="${id}">${img ? `<span class="qc-img" style="background-image:url('${esc(img)}')"></span>` : ''}
       <span class="qc-cap">${s && s.n ? `<em>${s.n}</em>` : ''}<b>${esc(titleOf(s ? s.title : c.title))}</b><small>${esc(txt.slice(0, 110))}${txt.length > 110 ? '…' : ''}</small></span></button>`;
   };
