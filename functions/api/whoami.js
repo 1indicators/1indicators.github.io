@@ -9,5 +9,5 @@ export async function onRequestGet(context) {
   try { member = (await accessFor(context.env, u)).tier > 0; } catch { /* show Join */ }
   let level = null;
   try { const l = await discordLevel(context.env, u.discord_id); if (l) level = { n: l.exact || l.level, name: l.name, color: l.color }; } catch { /* no badge */ }
-  return json({ signedIn: true, firstName: u.first_name || null, discordName: u.discord_id ? (u.discord_name || u.discord_username || null) : null, member, level });
+  return json({ signedIn: true, id: u.id, firstName: u.first_name || null, discordName: u.discord_id ? (u.discord_name || u.discord_username || null) : null, member, level });
 }

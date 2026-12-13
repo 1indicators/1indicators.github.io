@@ -67,9 +67,41 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
     // Full menu (plan, rank, shortcuts) loads the first time it is opened.
     let filled = false;
     const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // NOTIFICATIONS (J 4:17pm ET 13 Dec): membership ending warnings at 14, 7 and 3 days left, plus failed payments.
+    const NOTE_KEY = 'oneind_notes_seen';
+    const notesFor = me => {
+      const out = [], plan = me && me.plan, q = new URLSearchParams(location.search), test = +q.get('notetest');
+      let ends = plan && plan.cancelAtPeriodEnd && plan.renews ? plan.renews * 1000 : 0;
+      if (test) ends = Date.now() + (test - .5) * 864e5;   // ?notetest=14|7|3 previews a warning
+      if (ends) {
+        const days = Math.max(0, Math.ceil((ends - Date.now()) / 864e5)), step = days <= 3 ? 3 : days <= 7 ? 7 : days <= 14 ? 14 : 0;
+        if (step) {
+          const d = new Date(ends).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+          out.push({ id: 'end-' + Math.round(ends / 864e5) + '-' + step, lvl: step === 3 ? 'red' : step === 7 ? 'amber' : 'info',
+            title: days === 0 ? 'Your membership ends today' : `Your membership ends in ${days} day${days === 1 ? '' : 's'}`,
+            text: `Access to the Members zone and your Discord role stops on ${d}. Keep your plan to stay in.`, act: ['Keep my plan', '/api/portal'] });
+        }
+      }
+      if (plan && plan.status === 'past_due') out.push({ id: 'pastdue-' + plan.renews, lvl: 'red', title: 'Your payment didn\'t go through', text: 'Update your card to keep your access.', act: ['Update card', '/api/portal'] });
+      return out;
+    };
+    const seen = () => { try { return JSON.parse(localStorage.getItem(NOTE_KEY) || '[]'); } catch { return []; } };
+    const badge = document.createElement('span'); badge.className = 'me-badge'; badge.hidden = true; login.append(badge);
+    const showBadge = notes => { const n = notes.filter(x => !seen().includes(x.id)).length; badge.hidden = !n; badge.textContent = n; const bg = document.querySelector('.burger'); if (bg) bg.classList.toggle('has-note', !!n); login.title = n ? n + ' new notification' + (n > 1 ? 's' : '') : 'Your account'; };
+    const markSeen = notes => { try { localStorage.setItem(NOTE_KEY, JSON.stringify([...new Set([...seen(), ...notes.map(x => x.id)])].slice(-40))); } catch { /* private mode */ } badge.hidden = true; login.title = 'Your account'; const bg = document.querySelector('.burger'); if (bg) bg.classList.remove('has-note'); };
+    // /api/me asks Stripe, so keep its answer for 10 minutes per tab instead of asking on every page.
+    let meP = null;
+    const getMe = () => meP || (meP = (async () => {
+      // fresh on the account page (people land there after changing their plan in Stripe)
+      try { const c = JSON.parse(sessionStorage.getItem('oneind_me') || 'null'); if (c && c.id === r.id && Date.now() - c.t < 6e5 && !location.pathname.startsWith('/account')) return c.me; } catch { /* none */ }
+      const me = await (await fetch('/api/me', { credentials: 'same-origin' })).json();
+      try { sessionStorage.setItem('oneind_me', JSON.stringify({ t: Date.now(), id: r.id, me })); } catch { /* full */ }
+      return me;
+    })().catch(() => { meP = null; return null; }));
+    getMe().then(me => me && me.signedIn && showBadge(notesFor(me)));
     const fill = async () => {
       if (filled) return; filled = true;
-      let me; try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { filled = false; return; }
+      const me = await getMe(); if (!me) { filled = false; return; }
       if (!me || !me.signedIn) return;
       const tier = (me.access && me.access.tier) || 0, plan = me.plan, u = me.user || {};
       const tn = tier === 2 ? 'ALL-ACCESS' : tier === 1 ? 'INDICATORS' : 'No membership';
@@ -78,7 +110,10 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       else if (tier && me.access.source === 'discord') sub = 'Active · External processor';
       const ext = !plan && tier && me.access.source === 'discord', mg = ext && me.access.manage;
       const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a>') : tier ? (mg ? '<a href="' + esc(mg.url) + '" target="_blank" rel="noopener">' + esc(mg.label) + '</a>' : '') : (u.discord ? '' : '<a href="/auth/discord">Already a member? Link Discord</a>') + '<a href="/pricing/">See plans</a>';
-      let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${ext ? '<span class="md-ext">Billed ' + (mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website') + '. Nothing to pay here.</span>' : ''}${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
+      const notes = notesFor(me), old = seen();
+      let h = `<div class="md-notes"><small>NOTIFICATIONS</small>${notes.length ? notes.map(x => `<div class="md-note ${x.lvl}${old.includes(x.id) ? '' : ' new'}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span>${x.act ? `<a href="${esc(x.act[1])}">${esc(x.act[0])}</a>` : ''}</div>`).join('') : '<p class="md-none">You\'re all caught up.</p>'}</div>`;
+      markSeen(notes);
+      h += `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${ext ? '<span class="md-ext">Billed ' + (mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website') + '. Nothing to pay here.</span>' : ''}${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
       const lv = me.level, lvs = me.levels || [];
       if (lv) {
         const cur = lv.exact || lv.level, nx = lvs.find(x => x.level > cur), base = (lvs.filter(x => x.level <= cur).pop() || { level: 0 }).level;
