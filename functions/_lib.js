@@ -68,7 +68,7 @@ export async function startSession(env, uid, location, remember = true) {
   return h;
 }
 export function safeNext(n) {
-  return n && n.startsWith('/') && !n.startsWith('//') ? n : '/go';
+  return n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : '/go';
 }
 // Form posts must come from our own pages.
 export function sameOrigin(request, env) {
@@ -164,8 +164,13 @@ export async function findOrCreateUser(env, email, firstName, lastName) {
     user = await getUserByEmail(env, email);
   } else if (!user.first_name && firstName) {
     await updateUser(env, user.id, lastName && !user.last_name ? { first_name: firstName, last_name: lastName } : { first_name: firstName });
+    user = await getUserByEmail(env, email);
   }
   return user;
+}
+// After a sign-in: an account still missing its first or last name goes to the one-time "finish your account" step first.
+export function afterLogin(user, next) {
+  return user && user.first_name && user.last_name ? next : '/account/?finish=1&next=' + encodeURIComponent(next);
 }
 export const normEmail = e => String(e || '').trim().toLowerCase();
 export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;

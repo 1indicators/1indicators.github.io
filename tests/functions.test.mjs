@@ -240,7 +240,7 @@ const ml = calls.find(c => c[1] === 'https://api.resend.com/emails');
 assert(r.headers.get('Location').startsWith('/account/?mode=link&linksent=1') && ml && JSON.parse(ml[2]).to[0] === 'new@yahoo.com', 'login link emailed');
 const mtoken = JSON.parse(ml[2]).text.match(/token=([\w-]+)/)[1];
 r = await magicVerify({ request: form('/auth/magic-verify', { token: mtoken }), env });
-assert(r.headers.get('Location') === '/api/checkout?tier=1' && r.headers.get('Set-Cookie'), 'login link signs in and continues to checkout');
+assert(r.headers.get('Location') === '/account/?finish=1&next=%2Fapi%2Fcheckout%3Ftier%3D1' && r.headers.get('Set-Cookie'), 'login link signs in, asks for a name, then continues to checkout');
 const nu = await L.getUserByEmail(env, 'new@yahoo.com');
 assert(nu && nu.pw_hash === '!', 'login link made a new account with no password');
 r = await signin({ request: form('/auth/signin', { email: 'new@yahoo.com', password: '!' }), env });
@@ -256,7 +256,7 @@ r = await gStart({ request: new Request('https://1indicators.com/auth/google?nex
 const gs = new URL(r.headers.get('Location')).searchParams.get('state');
 assert(r.headers.get('Location').startsWith('https://accounts.google.com/o/oauth2/v2/auth') && gs, 'Google start redirects');
 const gCookies = r.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
-let gEmail = { email: 'Jordan@Gmail.com', email_verified: true, given_name: 'Jordan' };
+let gEmail = { email: 'Jordan@Gmail.com', email_verified: true, given_name: 'Jordan', family_name: 'Lee' };
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); calls.push([o.method || 'GET', u, o.body]);
   if (u.includes('oauth2.googleapis.com/token')) return new Response(JSON.stringify({ access_token: 'g' }));
@@ -264,7 +264,7 @@ globalThis.fetch = async (u, o = {}) => {
   return realFetch(u, o);
 };
 r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=' + gs, { headers: { Cookie: gCookies } }), env });
-assert(r.headers.get('Location') === '/api/checkout?tier=2', 'Google sign-in continues to checkout');
+assert(r.headers.get('Location') === '/api/checkout?tier=2', 'Google sign-in (full name from Google) goes straight on to checkout');
 assert((await L.getUserByEmail(env, 'jordan@gmail.com'))?.first_name === 'Jordan', 'Google makes account with first name');
 r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=wrong', { headers: { Cookie: gCookies } }), env });
 assert(r.headers.get('Location').includes('error=google'), 'Google state checked');
@@ -600,10 +600,13 @@ globalThis.fetch = realFetch;
   dme = { id: 'D900', username: 'newbie', global_name: 'New Bie', email: 'Newbie@x.com', verified: true };
   let rr = await cb(s0.st);
   let nu = await L.getUserByEmail(env, 'newbie@x.com');
-  assert(rr.status === 302 && rr.headers.get('Location') === '/members/' && nu && nu.discord_id === 'D900' && rr.headers.getSetCookie().some(c => c.startsWith('oneind_session=') || /session/i.test(c)), 'Discord sign-in makes the account, links Discord and logs in');
+  assert(rr.status === 302 && rr.headers.get('Location') === '/account/?finish=1&next=%2Fmembers%2F' && nu && nu.discord_id === 'D900' && nu.first_name === 'New' && rr.headers.getSetCookie().some(c => c.startsWith('oneind_session=') || /session/i.test(c)), 'Discord sign-in makes the account, links Discord and logs in');
   dme = { id: 'D900', username: 'newbie', global_name: 'New Bie' }; // second visit: found by Discord id, no email needed
   s0 = await start(); rr = await cb(s0.st);
-  assert(rr.headers.get('Location') === '/members/', 'returning Discord sign-in finds the linked account');
+  assert(rr.headers.get('Location') === '/account/?finish=1&next=%2Fmembers%2F', 'returning Discord sign-in finds the linked account (still asked for a last name)');
+  await L.updateUser(env, nu.id, { last_name: 'Bie' });
+  s0 = await start(); rr = await cb(s0.st);
+  assert(rr.headers.get('Location') === '/members/', 'once the name is complete, sign-in goes straight through');
   dme = { id: 'D901', username: 'noemail', email: 'u@x.com', verified: false };
   s0 = await start(); rr = await cb(s0.st);
   assert(rr.headers.get('Location').includes('error=discordemail') && !(await L.getUserByEmail(env, 'u@x.com')), 'unverified Discord email cannot sign in');
@@ -613,4 +616,10 @@ globalThis.fetch = realFetch;
   rr = await callback({ request: new Request('https://1indicators.com/auth/callback?code=c&state=bad', { headers: { Cookie: 'oneind_oauth=good' } }), env });
   assert(rr.headers.get('Location').includes('error=discord'), 'wrong state is refused');
   globalThis.fetch = realFetch;
+}
+{
+  assert(L.afterLogin({ first_name: 'A', last_name: 'B' }, '/go') === '/go', 'full name: no finish step');
+  assert(L.afterLogin({ first_name: 'A' }, '/members/') === '/account/?finish=1&next=%2Fmembers%2F', 'missing last name: finish step');
+  assert(L.afterLogin({}, '/go') === '/account/?finish=1&next=%2Fgo', 'no name: finish step');
+  assert(L.safeNext('/\\evil.com') === '/go' && L.safeNext('//evil.com') === '/go' && L.safeNext('/pricing/') === '/pricing/', 'safeNext refuses other sites');
 }

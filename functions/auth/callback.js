@@ -1,5 +1,5 @@
 // GET /auth/callback  <- Discord sends people back here after they approve linking
-import { getCookie, cookie, currentUser, getUserByDiscord, updateUser, stripe, customerSubs, tierOfPrice, setTierRole, findOrCreateUser, normEmail, firstName, safeNext, startSession } from '../_lib.js';
+import { getCookie, cookie, currentUser, getUserByDiscord, updateUser, stripe, customerSubs, tierOfPrice, setTierRole, findOrCreateUser, normEmail, firstName, safeNext, startSession, afterLogin } from '../_lib.js';
 
 const back = (q, clear = true) => new Response(null, {
   status: 302,
@@ -65,7 +65,7 @@ export async function onRequestGet(context) {
   }
   if (tier) await setTierRole(env, me.id, tier);
   if (login) {
-    const h = await startSession(env, user.id, safeNext(getCookie(request, 'oneind_next')));
+    const h = await startSession(env, user.id, afterLogin(user, safeNext(getCookie(request, 'oneind_next'))));
     h.append('Set-Cookie', cookie('oneind_oauth', '', 0));
     h.append('Set-Cookie', cookie('oneind_next', '', 0));
     return new Response(null, { status: 302, headers: h });

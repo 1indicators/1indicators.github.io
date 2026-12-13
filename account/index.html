@@ -182,6 +182,20 @@
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
     <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name"></div></div>
     <button class="btn" type="submit">Save my name</button></form>`;
+  const fin = q.get('finish'), fnext = q.get('next') && q.get('next').startsWith('/') && !q.get('next').startsWith('//') ? q.get('next') : '/go';
+  if (fin && u.firstName && u.lastName) { location.replace(fnext); return; }
+  if (fin) {
+    if (!q.get('error')) msg.hidden = true;
+    out.innerHTML = `<form class="aform nameask finish" method="post" action="/api/profile"><h3>Finish your account</h3>
+    <p class="note" style="margin:0 0 14px">One quick step. This is the name we greet you with on the site.</p>
+    <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
+    <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(u.lastName)}"></div></div>
+    <input type="hidden" name="next" value="${esc(fnext)}">
+    <button class="btn" type="submit">Continue</button>
+    <p class="note" style="margin:12px 0 0">Signed in as ${esc(u.email)}</p></form>`;
+    const f1 = document.getElementById(u.firstName ? 'ln' : 'fn'); if (f1) f1.focus();
+    return;
+  }
   out.innerHTML = who + nameForm + body + earn + disc;
 })();
 </script>
