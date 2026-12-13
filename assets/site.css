@@ -131,3 +131,13 @@ h3{font-size:19px;margin-bottom:6px}
  .feat{padding:26px 22px}
  .fcols{grid-template-columns:1fr 1fr}
 }
+/* checkout + account */
+.menu a.login{color:var(--text)}
+.alt{color:var(--muted);font-size:14px;text-align:center;margin-top:4px}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px;max-width:640px}
+.who{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.who img{border-radius:50%;border:2px solid var(--g)}
+.who b{display:block;font-size:18px} .who small{color:var(--muted)}
+.who .out{margin-left:auto;color:var(--muted);font-size:14px}
+.t1c{color:var(--gold)} .t2c{color:var(--g)}
+.status{margin-top:8px;font-size:17px}

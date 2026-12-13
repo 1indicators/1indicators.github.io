@@ -1,0 +1,135 @@
+// Shared helpers for the Cloudflare Pages Functions (login, checkout, Stripe webhook).
+// Secrets come from Cloudflare Pages > Settings > Variables and secrets (see SETUP-STRIPE.md).
+
+const enc = new TextEncoder();
+
+export function b64url(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function b64urlDecode(str) {
+  const s = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+
+async function hmac(secret, data) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
+}
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, '0')).join('');
+
+// ---- signed session cookie ----
+export const SESSION_COOKIE = 'oneind_session';
+export async function signSession(secret, payload) {
+  const body = b64url(enc.encode(JSON.stringify(payload)));
+  return body + '.' + b64url(await hmac(secret, body));
+}
+export async function verifySession(secret, token) {
+  if (!token || !token.includes('.')) return null;
+  const [body, sig] = token.split('.');
+  if (!safeEqual(sig, b64url(await hmac(secret, body)))) return null;
+  try {
+    const p = JSON.parse(new TextDecoder().decode(b64urlDecode(body)));
+    if (!p.exp || p.exp < Date.now() / 1000) return null;
+    return p;
+  } catch { return null; }
+}
+export function getCookie(request, name) {
+  const h = request.headers.get('Cookie') || '';
+  for (const part of h.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(v.join('='));
+  }
+  return null;
+}
+export function cookie(name, value, maxAge) {
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+export async function currentUser(context) {
+  return verifySession(context.env.SESSION_SECRET, getCookie(context.request, SESSION_COOKIE));
+}
+
+// ---- Stripe REST (form-encoded) ----
+export function formEncode(obj, prefix = '', out = []) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (typeof v === 'object') formEncode(v, key, out);
+    else out.push(encodeURIComponent(key) + '=' + encodeURIComponent(String(v)));
+  }
+  return out.join('&');
+}
+export async function stripe(env, method, path, params) {
+  const url = 'https://api.stripe.com/v1/' + path + (method === 'GET' && params ? '?' + formEncode(params) : '');
+  const res = await fetch(url, {
+    method,
+    headers: { Authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: method === 'GET' ? undefined : formEncode(params || {}),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error('Stripe ' + path + ': ' + (json.error && json.error.message));
+  return json;
+}
+export async function findCustomer(env, discordId) {
+  const r = await stripe(env, 'GET', 'customers/search', { query: `metadata['discord_id']:'${discordId}'`, limit: 1 });
+  return r.data[0] || null;
+}
+// Active-ish subscriptions for a customer, newest first.
+export async function customerSubs(env, customerId) {
+  const r = await stripe(env, 'GET', 'subscriptions', { customer: customerId, status: 'all', limit: 10 });
+  return r.data.filter(s => ['active', 'trialing', 'past_due'].includes(s.status));
+}
+export function tierOfPrice(env, priceId) {
+  if (priceId === env.STRIPE_PRICE_TIER2) return 2;
+  if (priceId === env.STRIPE_PRICE_TIER1) return 1;
+  return 0;
+}
+
+// Stripe-Signature check (v1 scheme, 5 minute tolerance).
+export async function verifyStripeSignature(secret, payload, header, nowSec = Date.now() / 1000) {
+  if (!header) return false;
+  const parts = Object.fromEntries(header.split(',').map(p => p.split('=')).filter(p => p.length === 2).map(([k, v]) => [k, v]));
+  const t = Number(parts.t);
+  const sigs = header.split(',').filter(p => p.startsWith('v1=')).map(p => p.slice(3));
+  if (!t || !sigs.length || Math.abs(nowSec - t) > 300) return false;
+  const expected = hex(await hmac(secret, `${t}.${payload}`));
+  return sigs.some(s => safeEqual(s, expected));
+}
+
+// ---- Discord ----
+export async function discord(env, method, path, body) {
+  const res = await fetch('https://discord.com/api/v10' + path, {
+    method,
+    headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json', 'X-Audit-Log-Reason': 'Website purchase (Stripe)' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`Discord ${method} ${path}: ${res.status} ${await res.text()}`);
+  return res;
+}
+// Sets the member's website tier role: tier 1, 2 or 0 (none). Removes the other one.
+export async function setTierRole(env, discordId, tier) {
+  const g = env.GUILD_ID;
+  const roles = { 1: env.TIER1_ROLE_ID, 2: env.TIER2_ROLE_ID };
+  for (const t of [1, 2]) {
+    const method = t === tier ? 'PUT' : 'DELETE';
+    await discord(env, method, `/guilds/${g}/members/${discordId}/roles/${roles[t]}`);
+  }
+}
+export async function notifyPurchases(env, content) {
+  if (!env.PURCHASES_WEBHOOK_URL) return;
+  await fetch(env.PURCHASES_WEBHOOK_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+  });
+}
+
+export const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+export const redirect = (url, headers = {}) => new Response(null, { status: 302, headers: { Location: url, ...headers } });
