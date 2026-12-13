@@ -881,3 +881,10 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 @media(prefers-reduced-motion:reduce){.bh-bull,.bh-in,.bh-eyes{animation:none;opacity:1}.bh-bull{opacity:.62;transform:translate(-50%,-52%)}.bh-eyes .eye,.bh-eyes .halo,.bh-eyes .puff,.bh-grid{animation:none}.bh-eyes .halo,.bh-eyes .puff{opacity:0}}
 .road-st i{display:grid;place-items:center}.road-st i svg{width:13px;height:13px;fill:none;stroke:#ffffff88;stroke-width:2.2;stroke-linecap:round}
 .road-st:not(.on) i{border-color:color-mix(in srgb,var(--c) 35%,#333)}
+/* Home: "We trade levels" over J's last trade chart */
+.lt{position:relative;overflow:hidden;isolation:isolate}
+.lt-img{position:absolute;inset:0;z-index:-1;background:url(last-trade.jpg) center 72%/cover no-repeat;opacity:.8;filter:saturate(1.3) brightness(1.15)}
+.lt::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#000 0%,#0008 16%,#0003 50%,#0008 86%,#000 100%),linear-gradient(90deg,#000c 0%,#0005 40%,transparent 70%)}
+.lt .card{background:#0a0d0ab8;backdrop-filter:blur(2px)}
+.lt h2,.lt .sub{text-shadow:0 2px 14px #000}
+@media(max-width:700px){.lt-img{background-position:45% 75%;opacity:.7}}
