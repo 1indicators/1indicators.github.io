@@ -22,6 +22,19 @@
   const u = me.user, A = me.access || { tier: 0 }, p = me.plan;
   const names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
+  // Discord XP rank: badge under the welcome line (the highest level role they hold)
+  const LV = me.level, LVS = me.levels || [];
+  if (u.discord) {
+    const h1 = document.getElementById('mhello').closest('h1');
+    const b = document.createElement('a'); b.className = 'mlevel'; b.href = '/members/account/#level';
+    b.style.setProperty('--lc', LV ? LV.color : '#6b7a6b');
+    b.innerHTML = LV ? `<span class="mlv-n">LVL ${LV.level}</span><b>${esc(LV.name.toUpperCase())}</b>${LV.index === LVS.length - 1 ? '<i>👑</i>' : ''}` : '<span class="mlv-n">LVL 0</span><b>NO RANK YET</b>';
+    h1.insertAdjacentElement('afterend', b);
+  }
+  const levelCard = () => !u.discord ? '' : `<div class="mcard mlad" id="level"><small class="note">DISCORD LEVEL</small>
+      <span class="big" style="color:${LV ? LV.color : 'var(--muted)'}">${LV ? 'Level ' + LV.level + ' · ' + esc(LV.name) : 'No rank yet'}</span>
+      <p class="note">${LV ? (LV.index < LVS.length - 1 ? 'Next up: <b>' + esc(LVS[LV.index + 1].name) + '</b> at level ' + LVS[LV.index + 1].level + '.' : 'Top rank. You are the King of the Break.') : 'Chat and post your trades in the Discord to earn XP. Your first rank is Paper Hands.'} Earn XP by chatting and posting trades; +50% XP in the PnL chat.</p>
+      <ol class="lad">${LVS.slice().reverse().map((x, i) => { const idx = LVS.length - 1 - i, got = LV && idx <= LV.index; return `<li class="${got ? 'got' : ''}${LV && idx === LV.index ? ' cur' : ''}" style="--lc:${x.color}"><span>${x.level}</span><b>${esc(x.name)}</b>${LV && idx === LV.index ? '<em>YOU</em>' : got ? '<em>✓</em>' : ''}</li>`; }).join('')}</ol></div>`;
   if (!A.tier) {
     out.innerHTML = `<div class="mcard" style="max-width:640px"><h3>🔒 The members area is for members</h3>
       <p class="note">Join Tier 1 or Tier 2 to unlock the courses, your dashboard and the member bank.</p>
@@ -43,6 +56,7 @@
       <div class="mcard"><small class="note">MEMBER BANK</small>${B ? `<span class="big">${money(B.earned)}</span><p class="note">earned with your code ${esc(rf.code.code)}</p>`
         : `<span class="big">Earn with a code</span><p class="note">Make your own code and earn on every member it brings in.</p>`}<a class="btn ghost sm" href="/members/bank/">Open member bank</a></div>
     </div>
+    ${levelCard() ? `<div class="mgrid" style="margin-top:16px;grid-template-columns:1fr">${levelCard()}</div>` : ''}
     <div class="mgrid" style="margin-top:16px">
       <div class="mcard"><small class="note">YOUR ACCOUNT</small><span class="big">${esc([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Your account')}</span><p class="note">${esc(u.email)}</p>
         <a class="btn ghost sm" href="/account/">Account settings</a> ${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''} <a class="btn ghost sm" href="/auth/logout">Log out</a></div>

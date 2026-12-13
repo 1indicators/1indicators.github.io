@@ -34,3 +34,32 @@ export async function accessFor(env, user, known) {
   const source = !tier ? null : web.tier === tier ? 'website' : comp === tier ? 'admin' : 'discord';
   return { tier, source };
 }
+
+// Discord XP ranks (the level roles the leveling bot hands out), lowest to highest. Matched by role name.
+export const LEVELS = [
+  [1, 'Paper Hands', '#9aa3ad'], [5, 'Wick Watcher', '#ffd84a'], [10, 'Level Hunter', '#ff8a7a'], [25, 'Sweep Caller', '#ff5a3c'],
+  [35, 'Trap Master', '#ff4fd8'], [50, 'Liquidity Lord', '#5ab8ff'], [75, '#1 Bull', '#3fbf3f'], [100, 'King of the Break', '#39ff14'],
+];
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+async function guildRoles(env) {
+  const key = new Request('https://cache.local/guild-roles/' + env.GUILD_ID);
+  const c = typeof caches !== 'undefined' ? caches.default : null;
+  const hit = c && await c.match(key);
+  if (hit) return hit.json();
+  const r = await fetch(`https://discord.com/api/v10/guilds/${env.GUILD_ID}/roles`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
+  if (!r.ok) return [];
+  const roles = (await r.json()).map(x => ({ id: x.id, name: x.name }));
+  if (c) await c.put(key, new Response(JSON.stringify(roles), { headers: { 'Cache-Control': 'max-age=600', 'Content-Type': 'application/json' } }));
+  return roles;
+}
+// Highest XP rank this Discord member holds: { level, name, color, index } or null.
+export async function discordLevel(env, discordId) {
+  if (!discordId || !env.DISCORD_BOT_TOKEN) return null;
+  const r = await fetch(`https://discord.com/api/v10/guilds/${env.GUILD_ID}/members/${discordId}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
+  if (!r.ok) return null;
+  const mine = new Set((await r.json()).roles || []);
+  const names = (await guildRoles(env)).filter(x => mine.has(x.id)).map(x => norm(x.name));
+  let best = null;
+  LEVELS.forEach(([level, name, color], index) => { if (names.some(n => n.includes(norm(name)))) best = { level, name, color, index }; });
+  return best;
+}

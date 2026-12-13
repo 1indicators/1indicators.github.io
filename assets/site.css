@@ -666,3 +666,16 @@ html{scrollbar-color:#39ff14 #000}
 .pweye:hover{border-color:#39ff14}
 .remember{display:flex!important;align-items:center;gap:8px;margin:12px 0 4px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
 .remember input{width:18px!important;height:18px;margin:0;accent-color:#39ff14}
+
+/* Discord XP rank badge + ladder */
+.mlevel{display:inline-flex;align-items:center;gap:10px;margin:10px 0 2px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--lc);background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 22%,#000),#000 80%);color:#fff;text-decoration:none;box-shadow:0 0 18px color-mix(in srgb,var(--lc) 30%,transparent);font-size:14px;letter-spacing:1px;width:max-content}
+.mlevel .mlv-n{background:var(--lc);color:#000;font-weight:800;font-size:12px;padding:4px 9px;border-radius:999px}
+.mlevel b{color:var(--lc);font-weight:800}.mlevel i{font-style:normal}
+.mlevel:hover{filter:brightness(1.15)}
+.lad{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.lad li{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;border:1px solid #1d251d;opacity:.45}
+.lad li.got{opacity:1;border-color:color-mix(in srgb,var(--lc) 40%,#000)}
+.lad li.cur{background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 22%,#000),#000 80%);border-color:var(--lc);box-shadow:0 0 16px color-mix(in srgb,var(--lc) 30%,transparent)}
+.lad span{display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;border:2px solid var(--lc);color:var(--lc);font-weight:800;font-size:13px}
+.lad b{color:var(--lc);letter-spacing:1px;text-transform:uppercase;font-size:14px;flex:1}
+.lad em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--lc)}
