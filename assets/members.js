@@ -191,7 +191,7 @@
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
         const big = matchMedia('(min-width:701px)').matches;
-        if (big) ws.push({ id: 'audio', title: '🎧 Market Maker', sub: 'the daily audio rundown', html: `<div class="mmbox mms-${Math.min(5, Math.max(1, +q.get('mm') || 1))}" id="mmslot"></div>` });
+        if (big) ws.push({ id: 'audio', title: '🎧 Market Maker', sub: 'the daily audio rundown', html: `<div class="mmbox mms-${Math.min(5, Math.max(1, +q.get('mm') || 2))}" id="mmslot"></div>` });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws, g => m.wire(g));
         const slot = document.getElementById('mmslot'), mmEl = document.querySelector('.dbtns .mm');
