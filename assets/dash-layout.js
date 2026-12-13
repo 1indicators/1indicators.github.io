@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v7';
+const KEY = 'oneind_dash_v8';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -13,7 +13,7 @@ export const DEFAULTS = [
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
   ['pdf1', 'L'], ['news', '4'], ['schedule', '3'], ['gauges', '3'], ['markets', '2'],
-  ['prevday', '10'], ['alerts', '2'], ['expect', '2'], ['outlook', '10'],
+  ['prevday', '10'], ['alerts', '2'], ['outlook', '10'], ['expect', '2'],
   ['gameplan', '9'], ['plan', '3'], ['daily', '6'], ['h4', '6'], ['pdf2', 'L'],
 ]
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -51,7 +51,7 @@ export function mount(root, widgets, onShow) {
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
   // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
   // under it (no dead space, and a short card never stretches to match a tall neighbour).
-  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'];  // only these grow (J 11:32pm ET 12-12)
+  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], ALIGN = [['alerts', 'prevday'], ['expect', 'outlook'], ['outlook', 'expect']];  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
     if (busy) return; busy = true;
@@ -60,6 +60,22 @@ export function mount(root, widgets, onShow) {
     cards.forEach(w => { w.style.gridRow = 'span 1'; });
     const nat = cards.map(w => w.getBoundingClientRect().height);
     cards.forEach((w, i) => { w.style.gridRow = `span ${Math.ceil((nat[i] + GAP) / ROW)}`; });
+    grid.classList.remove('measure');
+    const spanOf = w => Number((w.style.gridRow.match(/\d+/) || [1])[0]);
+    // Side cards line up with the card beside them (J's drawing 11:38pm ET 12-12):
+    // Live alerts ends with the day chart; What to expect and the outlook end together.
+    for (let k = 0; k < 4; k++) {
+      let moved = false;
+      ALIGN.forEach(([a, b]) => {
+        const A = el(a), B = el(b);
+        if (!A || !B || A.hidden || B.hidden) return;
+        const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
+        if (ra.top > rb.bottom || rb.top > ra.bottom) return;   // not side by side
+        const add = Math.ceil((rb.bottom - ra.bottom - 1) / ROW);
+        if (add > 0) { A.style.gridRow = `span ${spanOf(A) + add}`; moved = true; }
+      });
+      if (!moved) break;
+    }
     const r = cards.map(w => w.getBoundingClientRect());
     cards.forEach((w, i) => {
       if (!STRETCH.includes(w.dataset.id)) return;
@@ -67,9 +83,8 @@ export function mount(root, widgets, onShow) {
       r.forEach((o, j) => { if (j !== i && o.left < r[i].right - 2 && o.right > r[i].left + 2 && o.top >= r[i].bottom - 2) below = Math.min(below, o.top); });
       if (below === Infinity) return;
       const extra = Math.floor((below - (r[i].bottom + GAP)) / ROW);
-      if (extra > 0) w.style.gridRow = `span ${Math.ceil((nat[i] + GAP) / ROW) + extra}`;
+      if (extra > 0) w.style.gridRow = `span ${spanOf(w) + extra}`;
     });
-    grid.classList.remove('measure');
     busy = false;
   };
   const relayout = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(layout); };
