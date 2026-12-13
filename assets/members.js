@@ -82,7 +82,11 @@
     const start = A.tier === 2 ? GUILD + '/1579657754786795581' : GUILD + '/1581222653656698881';
     const rf = me.referral, B = rf && rf.bank;
     return `<div class="mgrid">
-      <div class="mcard"><small class="note">YOUR PLAN</small><span class="big tname t${A.tier}c">${names[A.tier]}</span><p class="note">${esc(src)}</p>
+      <div class="mcard plancard pc${A.tier}"><i class="pc-shine" aria-hidden="true"></i>
+        <div class="pc-top"><small>YOUR PLAN</small><span class="pc-live"><i></i>ACTIVE</span></div>
+        <div class="pc-tier"><span class="pc-num">TIER ${A.tier}</span><span class="pc-name">${A.tier === 2 ? 'ALL-ACCESS' : 'INDICATORS'}</span></div>
+        <ul class="pc-perks">${(A.tier === 2 ? ['#1STRAT + every indicator', 'Daily digest, levels and game plan', 'Live alerts, courses and the full Discord'] : ['#1STRAT + every indicator', 'Indicator alerts and setup help', 'Courses and the members Discord']).map(x => `<li>${x}</li>`).join('')}</ul>
+        <p class="note pc-src">${esc(src)}</p>
         ${A.source === 'website' ? '<a class="btn ghost sm" href="/api/portal">Manage plan</a>' : A.tier === 1 ? '<a class="btn ghost sm" href="/pricing/">Upgrade to ALL-ACCESS</a>' : ''}</div>
       <div class="mcard"><small class="note">DISCORD</small>${u.discord ? `<span class="big">@${esc(u.discord.username)}</span><p class="note">Linked. Your role and channels are on.</p><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
         : `<span class="big">Not linked</span><p class="note">Link it to get your role and member channels.</p><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div>
