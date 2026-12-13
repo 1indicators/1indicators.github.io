@@ -21,7 +21,7 @@
   if (!me.signedIn) { location.href = '/account/?mode=signin&next=' + encodeURIComponent(location.pathname); return; }
   const u = me.user, A = me.access || { tier: 0 }, p = me.plan;
   const names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
-  document.getElementById('mhello').textContent = u.firstName ? 'Welcome back, ' + u.firstName : 'Welcome back';
+  document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
   if (!A.tier) {
     out.innerHTML = `<div class="mcard" style="max-width:640px"><h3>🔒 The members area is for members</h3>
       <p class="note">Join Tier 1 or Tier 2 to unlock the courses, your dashboard and the member bank.</p>
