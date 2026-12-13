@@ -15,3 +15,46 @@
   };
   load(); setInterval(load, 60000);
 })();
+
+// RADAR scope: on every sweep each dot lights up as a different ticker in a new spot, timed to the beam.
+(() => {
+  const sc = document.getElementById('cioScope'); if (!sc || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const T = [['ES', '#ff4d4d'], ['NQ', '#3fa9ff'], ['YM', '#c77dff'], ['GC', '#ffd60a'], ['CL', '#ffffff']], SPIN = 4000;
+  const blips = [...sc.querySelectorAll('.blip')], sw = sc.querySelector('.sweep'); let k = 0, timers = [];
+  sc.classList.add('js');
+  const cycle = () => {
+    blips.forEach((b, i) => {
+      const ang = (i + .15 + Math.random() * .7) * 360 / blips.length, r = 18 + Math.random() * 24, rad = ang * Math.PI / 180;
+      timers.push(setTimeout(() => {
+        const [tk, c] = T[k++ % T.length];
+        b.style.setProperty('--x', (50 + r * Math.sin(rad)).toFixed(1) + '%'); b.style.setProperty('--y', (50 - r * Math.cos(rad)).toFixed(1) + '%');
+        b.style.setProperty('--bc', c); b.firstElementChild.textContent = tk;
+        b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+      }, ang / 360 * SPIN));
+    });
+  };
+  let iv; const start = () => { sw.style.animation = 'none'; void sw.offsetWidth; sw.style.animation = ''; cycle(); iv = setInterval(cycle, SPIN); };
+  const stop = () => { clearInterval(iv); timers.forEach(clearTimeout); timers = []; };
+  start(); document.addEventListener('visibilitychange', () => { stop(); if (!document.hidden) start(); });
+})();
+
+// The climb: "YOU" walks the trail rank by rank; ranks unlock as it passes, then it starts over.
+(() => {
+  const box = document.getElementById('cioClimb'); if (!box) return;
+  const N = [...box.querySelectorAll('.cl-n')], fill = document.getElementById('clFill'), me = document.getElementById('clMe');
+  const lv = document.getElementById('clLv'), nm = document.getElementById('clNm'), xp = document.getElementById('clXp'), hud = box.querySelector('.cl-hud');
+  const xy = N.map(n => n.getAttribute('transform').match(/-?[\d.]+/g).map(Number)), len = fill.getTotalLength();
+  // path length at each node: nearest point search along the path
+  const at = xy.map(([x, y]) => { let b = 0, bd = 1e9; for (let l = 0; l <= len; l += 2) { const p = fill.getPointAtLength(l), d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; b = l; } } return b; });
+  fill.style.strokeDasharray = len;
+  const set = i => {
+    N.forEach((n, k) => { n.classList.toggle('on', k <= i); n.classList.toggle('cur', k === i); });
+    fill.style.strokeDashoffset = len - at[i]; me.setAttribute('transform', ''); me.style.transform = `translate(${xy[i][0]}px,${xy[i][1]}px)`;
+    const n = N[i], c = n.style.getPropertyValue('--rc'); hud.style.setProperty('--rc', c);
+    me.style.opacity = i === N.length - 1 ? 0 : 1; lv.textContent = 'LVL ' + n.dataset.lv; nm.textContent = n.dataset.n; xp.style.width = (i / (N.length - 1) * 100) + '%';
+  };
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { box.classList.add('static'); set(N.length - 1); N.forEach(n => n.classList.remove('cur')); return; }
+  let i = 0, t; set(0);
+  const step = () => { i = (i + 1) % N.length; set(i); t = setTimeout(step, i === N.length - 1 ? 3600 : i === 0 ? 1800 : 1400); };
+  new IntersectionObserver(es => { clearTimeout(t); if (es[0].isIntersecting) t = setTimeout(step, 900); }, { threshold: .25 }).observe(box);
+})();

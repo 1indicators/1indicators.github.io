@@ -12,8 +12,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=90">
-<link rel="stylesheet" href="../assets/cio.css?v=8">
+<link rel="stylesheet" href="../assets/site.css?v=92">
+<link rel="stylesheet" href="../assets/cio.css?v=10">
 </head>
 <body>
 <header class="top">
@@ -111,7 +111,7 @@
       <p class="lead">RADAR watches ES, NQ, YM, GC and CL and posts the moment a setup forms. In Discord and right on your members zone, with a pop-up wherever you are on the site.</p>
       <ul class="checks"><li>Five markets, every session</li><li>Pop-ups on the website, posts in Discord</li><li>Members see the full setup</li></ul></div>
     <div class="cio-radar rv" aria-live="polite">
-      <div class="cio-scope"><i></i><i></i><i></i><span class="sweep"></span><b class="blip" style="--x:30%;--y:35%;--d:0s"></b><b class="blip" style="--x:65%;--y:28%;--d:1.2s"></b><b class="blip" style="--x:55%;--y:70%;--d:2.1s"></b><b class="blip" style="--x:22%;--y:62%;--d:3s"></b></div>
+      <div class="cio-scope" id="cioScope"><i></i><i></i><i></i><span class="sweep"></span><b class="blip" style="--x:30%;--y:35%;--d:0s;--bc:#ff4d4d"><em>ES</em></b><b class="blip" style="--x:65%;--y:28%;--d:1.2s;--bc:#3fa9ff"><em>NQ</em></b><b class="blip" style="--x:55%;--y:70%;--d:2.1s;--bc:#ffd60a"><em>GC</em></b><b class="blip" style="--x:22%;--y:62%;--d:3s;--bc:#c77dff"><em>YM</em></b></div>
       <div class="cio-ra" id="cioRa"><div class="hal-b" style="--sc:#39ff14">ES</div><div><small id="cioRaT">LATEST RADAR ALERT</small><div class="px" id="cioRaP">—</div><div class="st"><span>Setup hidden</span></div></div></div>
       <p class="cio-fine" id="cioRaN">Live from RADAR. Ticker and price only. Members see the setup.</p>
     </div>
@@ -122,13 +122,14 @@
   <div class="wrap cio-sec">
     <div class="cio-head rv"><p class="kicker">A DAY INSIDE</p><h2>Nothing to set up. <em>Just show up.</em></h2></div>
     <ol class="cio-tl">
-      <li class="rv"><time>8:30 AM ET</time><div><span class="tag aa">ALL-ACCESS</span><h3>The Morning Breakdown</h3><p>Livestream with the team before the open, weekdays.</p></div></li>
-      <li class="rv"><time>9:00 AM ET</time><div><h3>Daily Trading Mindset</h3><p>One quote every weekday morning to set your head right before the open.</p></div></li>
-      <li class="rv"><time>The session</time><div><span class="tag both">Both tiers</span><h3>RADAR on five markets</h3><p>Alerts as setups form, and members posting their trades for XP.</p></div></li>
+      <li class="rv"><time>1:00 AM ET</time><div><span class="tag aa">ALL-ACCESS</span><h3>The day&#39;s news releases</h3><p>The economic calendar lands overnight: every release for the day, with its time and how much it can move the market.</p></div></li>
+      <li class="rv"><time>8:30 AM ET</time><div><span class="tag aa">ALL-ACCESS</span><h3>The Morning Breakdown</h3><p>The live show with MikeFizz &amp; company before the open, every weekday.</p></div></li>
+      <li class="rv"><time>9:00 AM ET</time><div><span class="tag aa">ALL-ACCESS</span><h3>Daily Trading Mindset</h3><p>One quote before the market opens to set your head right.</p></div></li>
+      <li class="rv"><time>All session</time><div><span class="tag both">Both tiers</span><h3>RADAR on five markets</h3><p>Alerts throughout the day as setups form, and members posting their trades for XP.</p></div></li>
       <li class="rv"><time>After the close</time><div><span class="tag aa">ALL-ACCESS</span><h3>The Daily Digest + audio</h3><p>Tomorrow&#39;s ES plan, levels and game plan chart, plus the Market Maker audio rundown. One tap copies the levels into #1STRAT.</p></div></li>
-      <li class="rv"><time>Wednesdays 6 PM ET</time><div><span class="tag free">Free</span><h3>Q&amp;A stream</h3><p>Open to anyone still deciding. Bring your questions.</p></div></li>
-      <li class="rv"><time>First Sunday</time><div><span class="tag both">Both tiers</span><h3>New psychology lesson</h3><p>One trading psychology book a month, boiled down and tied to how we trade.</p></div></li>
+      <li class="rv"><time>First Sunday</time><div><span class="tag both">Both tiers</span><h3>Psychology lesson</h3><p>The first Sunday of every month: one trading psychology book, boiled down and tied into the strategy.</p></div></li>
     </ol>
+    <p class="cio-fine rv" style="margin-top:18px">Plus free live streams from time to time, open to anyone. Watch the Discord for the next one.</p>
   </div>
 </section>
 
@@ -157,7 +158,17 @@
     <div class="cio-head rv"><span class="tag aa">ALL-ACCESS</span><p class="kicker">THE COMMUNITY</p><h2>Everyone starts as <em>Paper Hands.</em></h2>
       <p class="lead">Show up, post your trades, earn XP and climb. Your rank shows on your profile on the site, and when you hit a new title, the site celebrates with you. Only a few will ever reach King of the Break.</p>
       <ul class="checks"><li>Exclusive member chat</li><li>Trade channels and recap videos</li><li>Livestreams and challenges</li></ul></div>
-    <ol class="cio-ranks rv"><li style="--rc:#9aa3ad;--i:0"><b>LVL 1</b><span>Paper Hands</span></li><li style="--rc:#ffd84a;--i:1"><b>LVL 5</b><span>Wick Watcher</span></li><li style="--rc:#ff8a7a;--i:2"><b>LVL 10</b><span>Level Hunter</span></li><li style="--rc:#ff5a3c;--i:3"><b>LVL 25</b><span>Sweep Caller</span></li><li style="--rc:#ff4fd8;--i:4"><b>LVL 35</b><span>Trap Master</span></li><li style="--rc:#5ab8ff;--i:5"><b>LVL 50</b><span>Liquidity Lord</span></li><li style="--rc:#3fbf3f;--i:6"><b>LVL 75</b><span>#1 Bull</span></li><li style="--rc:#39ff14;--i:7"><b>LVL 100</b><span>King of the Break</span></li></ol>
+    <div class="cio-climb rv" id="cioClimb">
+      <div class="cl-hud"><span class="cl-you">YOU</span><b id="clLv">LVL 1</b><em id="clNm">Paper Hands</em><span class="cl-xp"><i id="clXp"></i></span></div>
+      <svg viewBox="0 0 440 600" role="img" aria-label="The eight member ranks, from Paper Hands at level 1 up to King of the Break at level 100">
+        <defs><linearGradient id="clg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9aa3ad"/><stop offset=".25" stop-color="#ff8a7a"/><stop offset=".5" stop-color="#ff4fd8"/><stop offset=".75" stop-color="#5ab8ff"/><stop offset="1" stop-color="#39ff14"/></linearGradient>
+        <radialGradient id="clsum" cx=".5" cy=".1" r=".6"><stop offset="0" stop-color="#39ff14" stop-opacity=".28"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs>
+        
+        <path class="cl-track" d="M70,548 C70,515 370,515 370,482 C370,449 70,449 70,416 C70,383 370,383 370,350 C370,317 70,317 70,284 C70,251 370,251 370,218 C370,185 70,185 70,152 C70,107 220,107 220,62"/><path class="cl-fill" id="clFill" d="M70,548 C70,515 370,515 370,482 C370,449 70,449 70,416 C70,383 370,383 370,350 C370,317 70,317 70,284 C70,251 370,251 370,218 C370,185 70,185 70,152 C70,107 220,107 220,62"/>
+        <g class="cl-n" data-i="0" data-lv="1" data-n="Paper Hands" style="--rc:#9aa3ad" transform="translate(70,548)"><circle class="halo" r="26"/><circle class="ring" r="18"/><text class="lv" y="5">1</text><g class="lock" transform="translate(-7,-8)"><rect x="1.5" y="7" width="11" height="8.5" rx="1.8"/><path d="M4,7 V4.6 a3,3 0 0 1 6,0 V7"/></g><text class="nm" x="30" y="-2" text-anchor="start">PAPER HANDS</text><text class="sub" x="30" y="14" text-anchor="start">LEVEL 1</text></g><g class="cl-n" data-i="1" data-lv="5" data-n="Wick Watcher" style="--rc:#ffd84a" transform="translate(370,482)"><circle class="halo" r="26"/><circle class="ring" r="18"/><text class="lv" y="5">5</text><g class="lock" transform="translate(-7,-8)"><rect x="1.5" y="7" width="11" height="8.5" rx="1.8"/><path d="M4,7 V4.6 a3,3 0 0 1 6,0 V7"/></g><text class="nm" x="-30" y="-2" text-anchor="end">WICK WATCHER</text><text class="sub" x="-30" y="14" text-anchor="end">LEVEL 5</text></g><g class="cl-n" data-i="2" data-lv="10" data-n="Level Hunter" style="--rc:#ff8a7a" transform="translate(70,416)"><circle class="halo" r="26"/><circle class="ring" r="18"/><text class="lv" y="5">10</text><g class="lock" transform="translate(-7,-8)"><rect x="1.5" y="7" width="11" height="8.5" rx="1.8"/><path d="M4,7 V4.6 a3,3 0 0 1 6,0 V7"/></g><text class="nm" x="30" y="-2" text-anchor="start">LEVEL HUNTER</text><text class="sub" x="30" y="14" text-anchor="start">LEVEL 10</text></g><g class="cl-n" data-i="3" data-lv="25" data-n="Sweep Caller" style="--rc:#ff5a3c" transform="translate(370,350)"><circle class="halo" r="26"/><circle class="ring" r="18"/><text class="lv" y="5">25</text><g class="lock" transform="translate(-7,-8)"><rect x="1.5" y="7" width="11" height="8.5" rx="1.8"/><path d="M4,7 V4.6 a3,3 0 0 1 6,0 V7"/></g><text class="nm" x="-30" y="-2" text-anchor="end">SWEEP CALLER</text><text class="sub" x="-30" y="14" text-anchor="end">LEVEL 25</text></g><g class="cl-n" data-i="4" data-lv="35" data-n="Trap Master" style="--rc:#ff4fd8" transform="translate(70,284)"><circle class="halo" r="26"/><circle class="ring" r="18"/><text class="lv" y="5">35</text><g class="lock" transform="translate(-7,-8)"><rect x="1.5" y="7" width="11" height="8.5" rx="1.8"/><path d="M4,7 V4.6 a3,3 0 0 1 6,0 V7"/></g><text class="nm" x="30" y="-2" text-anchor="start">TRAP MASTER</text><text class="sub" x="30" y="14" text-anchor="start">LEVEL 35</text></g><g class="cl-n" data-i="5" data-lv="50" data-n="Liquidity Lord" style="--rc:#5ab8ff" transform="translate(370,218)"><circle class="halo" r="26"/><circle class="ring" r="18"/><text class="lv" y="5">50</text><g class="lock" transform="translate(-7,-8)"><rect x="1.5" y="7" width="11" height="8.5" rx="1.8"/><path d="M4,7 V4.6 a3,3 0 0 1 6,0 V7"/></g><text class="nm" x="-30" y="-2" text-anchor="end">LIQUIDITY LORD</text><text class="sub" x="-30" y="14" text-anchor="end">LEVEL 50</text></g><g class="cl-n" data-i="6" data-lv="75" data-n="#1 Bull" style="--rc:#3fbf3f" transform="translate(70,152)"><circle class="halo" r="26"/><circle class="ring" r="18"/><text class="lv" y="5">75</text><g class="lock" transform="translate(-7,-8)"><rect x="1.5" y="7" width="11" height="8.5" rx="1.8"/><path d="M4,7 V4.6 a3,3 0 0 1 6,0 V7"/></g><text class="nm" x="30" y="-2" text-anchor="start">#1 BULL</text><text class="sub" x="30" y="14" text-anchor="start">LEVEL 75</text></g><g class="cl-n cl-king" data-i="7" data-lv="100" data-n="King of the Break" style="--rc:#39ff14" transform="translate(220,62)"><circle class="halo" r="34"/><circle class="ring" r="24"/><path class="crown" d="M-13,6 L-15,-8 L-7,-1 L0,-12 L7,-1 L15,-8 L13,6 Z"/><text class="lv" y="20">100</text><text class="nm" y="48" text-anchor="middle">KING OF THE BREAK</text></g>
+        <g class="cl-me" id="clMe" transform="translate(70,548)"><circle r="9"/><circle class="p" r="9"/></g>
+      </svg>
+    </div>
   </div>
 </section>
 
@@ -180,7 +191,7 @@
 <section class="cio-final">
   <div class="wrap rv"><img src="../hero.jpg" alt="" class="cio-fbull"><h2>The edge is real.<br><em>The rest is up to you.</em></h2><a class="btn" href="../pricing/">Join now</a></div>
 </section>
-<script src="/assets/cio.js?v=1" defer></script>
+<script src="/assets/cio.js?v=3" defer></script>
 <footer class="foot">
   <div class="wrap">
     <div class="fcols">

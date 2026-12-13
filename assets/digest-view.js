@@ -186,7 +186,7 @@ export function digestSections(w) {
       </div>
 </div>`;
   }).join('');
-  const news = (w.news || []).map(n => `<div class="nwi"><b>${rich(n.title)}</b> ${rich(n.body)}</div>`).join('');
+  const news = (w.news || []).map(n => `<div class="nwi"><b>${rich(n.title)}</b> ${toned(rich(n.body))}</div>`).join('');
   const sched = (w.schedule || []).map(s => `<div class="sci" style="--c:${TONE[s.tone] || '#8a948c'}"><small><i></i>${esc(s.when)}</small><b>${esc(s.what)}</b><span>${esc(s.note)}</span></div>`).join('');
   const vix = w.vix || {}, prev = w.prev || {};
   const prevLv = (prev.levels || []).map(l => ({ ...l })).concat(prev.longLine ? [{ price: prev.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close', dash: true }] : []);
@@ -238,6 +238,40 @@ export function digestSections(w) {
 
 // The digest as separate dashboard widgets: [{id, title, sub, html}]
 // News text with the digest's NEWS_LINKS phrases turned into links to the source article (first match per line)
+// News: colour a move green or red from the verb in front of it ("rose 6.6%" green, "fell about 6%" red, "up 42.50" green).
+// Levels ("to about 4.88%", "near $77") and numbers with no direction word stay white.
+const UPW = /^(up|rose|rises?|rising|jump(ed|s)?|gain(ed|s)?|add(ed|s)?|rall(y|ied|ies)|climb(ed|s)?|surg(ed|es?)|soar(ed|s)?|advanc(ed|es?)|rebound(ed|s)?|higher|grew|pop(ped|s)?|spik(ed|es?))$/;
+const DNW = /^(down|fell|falls?|falling|lost|los(es?|ing)|slip(ped|s)?|sank|sinks?|drop(ped|s)?|declin(ed|es?)|slid|slides?|tumbl(ed|es?)|shed|sheds|lower|plung(ed|es?)|dipp?(ed|s)?|eased|slump(ed|s)?)$/;
+const LEVELW = /^(to|from|at|near|above|below|under|over|around|hit|a|the)$/;
+function toned(html) {
+  let dir = 0, recent = [];
+  return String(html).split(/(<[^>]+>)/).map(part => {
+    if (part.startsWith('<')) return part;
+    return part.replace(/(\d[\d,]*(?:\.\d+)?%?)|([A-Za-z']+)|([.;:!?](?=\s|$))/g, (m, n, w, end) => {
+      if (end) { dir = 0; recent = []; return m; }
+      if (w) { const k = w.toLowerCase(); if (UPW.test(k)) dir = 1; else if (DNW.test(k)) dir = -1; recent.push(k); if (recent.length > 3) recent.shift(); return m; }
+      const pct = n.endsWith('%'), prev = recent[recent.length - 1] || '';
+      const level = recent.slice(-2).some(x => LEVELW.test(x) && x !== 'a' && x !== 'the') && !(prev === 'than');
+      const ok = dir && !level && (pct || prev === 'up' || prev === 'down');
+      recent = [];
+      return ok ? `<span class="${dir > 0 ? 'nup' : 'ndn'}">${n}</span>` : n;
+    });
+  }).join('');
+}
+// Outlook & plan text: a price that is one of the day's levels takes that level's indicator colour (A+ cyan, long blue,
+// caution amber, reclaim purple, short red). "7210–15" is coloured when a level sits inside that zone; "A+" is always cyan.
+function lvcol(html, levels) {
+  const L = (levels || []).filter(l => ROLE[l.role]).map(l => [Number(l.price), ROLE[l.role][1]]);
+  const hit = (lo, hi) => { const m = L.find(([p]) => p >= lo - 1e-9 && p <= hi + 1e-9); return m && m[1]; };
+  return String(html).split(/(<[^>]+>)/).map(part => part.startsWith('<') ? part
+    : part.replace(/(\d{4,5}(?:\.\d+)?)(?:([–-])(\d{1,5}(?:\.\d+)?))?|A\+/g, (m, a, dash, b) => {
+      if (m === 'A+') return `<span class="lvc" style="--lc:${ROLE.APLUS[1]}">A+</span>`;
+      let lo = Number(a), hi = lo;
+      if (dash) { hi = b.length < a.split('.')[0].length ? Number(a.split('.')[0].slice(0, -b.split('.')[0].length) + b) : Number(b); if (!(hi > lo)) return m; }
+      const c = hit(lo, hi);
+      return c ? `<span class="lvc" style="--lc:${c}">${m}</span>` : m;
+    })).join('');
+}
 function linked(text, links) {
   const hits = [];
   let t = String(text ?? '');
@@ -269,7 +303,7 @@ export function digestWidgets(w) {
     { id: 'markets', title: 'Markets at the close', sub: w.head || '',
       html: `<div class="rail wrail">${tiles}</div>` },
     { id: 'news', title: 'News of the day', sub: 'why it moved',
-      html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${linked(n.title, w.newsLinks)}</b> ${linked(n.body, w.newsLinks)}</div>`).join('')}</div>`
+      html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${linked(n.title, w.newsLinks)}</b> ${toned(linked(n.body, w.newsLinks))}</div>`).join('')}</div>`
         + ((w.sources || []).length ? `<details class="nsrc"><summary>Sources</summary>${w.sources.filter(x => /^https:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${esc(x.title)}</a>`).join('')}</details>` : '') },
     { id: 'gauges', title: 'Fear & Greed · VIX', sub: 'sentiment at the close',
       html: `<div class="p1g wg2"><div class="gbox">${gauge(fg.value, fg.label, fg.asof)}</div>
@@ -282,8 +316,8 @@ export function digestWidgets(w) {
     html: zchart('prevday', prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
   // One box: the outlook and the plan side by side across the page (J 12:01am ET 13 Dec)
   out.push({ id: 'outlook', title: `ES outlook & the plan for ${pday}`, sub: 'what we are looking for, and how to trade it',
-    html: `<div class="opl"><div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${rich(o.text)}</p></div>`).join('')}</div>
-      <div class="ol4 olplan">${(w.plan || []).map(p => `<div class="olp"><small>${esc(p.k)}</small><p>${rich(p.text)}</p></div>`).join('')}${w.targets ? `<div class="olp"><small>Targets</small><p>${w.targets.map(t => `<b>${esc(t)}</b>`).join(' → ')}</p></div>` : ''}</div></div>` });
+    html: `<div class="opl"><div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${lvcol(rich(o.text), w.levels)}</p></div>`).join('')}</div>
+      <div class="ol4 olplan">${(w.plan || []).map(p => `<div class="olp"><small>${esc(p.k)}</small><p>${lvcol(rich(p.text), w.levels)}</p></div>`).join('')}${w.targets ? `<div class="olp"><small>Targets</small><p>${w.targets.map(t => `<b>${lvcol(esc(t), w.levels)}</b>`).join(' → ')}</p></div>` : ''}</div></div>` });
   if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
     html: zchart('gameplan', w.h1.bars, planLv, { ahead: 12, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels' })
       + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>` });
@@ -316,3 +350,5 @@ export function wire(root) {
     root.querySelectorAll('.ppane').forEach(p => p.hidden = p.dataset.i !== b.dataset.i);
   });
 }
+
+export { toned };
