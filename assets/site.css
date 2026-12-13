@@ -1104,3 +1104,11 @@ h1,h2,.h2{text-wrap:balance}
 /* members billed outside the website (Discord / Whop) */
 .medrop .md-plan .md-ext{color:#c9d3c9;font-weight:500;margin-top:6px}
 .cko-ext{max-width:760px;margin:0 0 18px;padding:18px 20px;border:1px solid rgba(57,255,20,.35);border-radius:14px;background:rgba(57,255,20,.06)}.cko-ext b{font-size:17px}.cko-ext p{margin:6px 0 14px;color:#c9d3c9}.cko-ext.soft{border-color:var(--line);background:#070a08;color:#c9d3c9;font-size:14.5px;padding:14px 18px}.cko-ext a:not(.btn){color:var(--g)}
+/* Members zone = gold in the menu, so it stands apart from the green hover glow (J 13 Dec) */
+.menu a[data-mem]:not(.locked){color:var(--gold)}
+@media(min-width:861px){
+ .menu a[data-mem]:not(.locked):not(.me):not(.btn)::before{background:var(--gold);box-shadow:0 0 6px rgba(255,214,10,.7)}
+ .menu a[data-mem]:not(.locked):not(.me):not(.btn)::after{background:var(--gold)}
+ .menu a[data-mem]:not(.locked):not(.me):not(.btn):hover{text-shadow:0 0 14px rgba(255,214,10,.85)}
+ .menu a[data-mem]:not(.locked):not(.me):not(.btn):hover::before{background:#fff1a8;box-shadow:0 0 14px 2px var(--gold),0 0 4px #fffbe0}
+}
