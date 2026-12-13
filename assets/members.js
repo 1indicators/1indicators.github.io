@@ -158,7 +158,7 @@
     ['🧠', 'Monthly Trading Psychology', 'A new mindset session every month.'],
   ];
   const qsTier = A.tier >= 2 ? 2 : 1;
-  const resources = () => `${me.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}${me.admin ? `<div class="qstoggle rx-admin rx-skins" role="group" aria-label="Style"><span>Style</span>${['Neon', 'Glass', 'Terminal', 'Editorial', 'HUD'].map((n, i) => `<button type="button" data-skin="${i + 1}">${i + 1} · ${n}</button>`).join('')}</div>` : ''}<div id="rxout"><p class="note">Loading…</p></div>`;
+  const resources = () => `${u.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}${u.admin ? `<div class="qstoggle rx-admin rx-skins" role="group" aria-label="Style"><span>Style</span>${['Neon', 'Glass', 'Terminal', 'Editorial', 'HUD'].map((n, i) => `<button type="button" data-skin="${i + 1}">${i + 1} · ${n}</button>`).join('')}</div>` : ''}<div id="rxout"><p class="note">Loading…</p></div>`;
 
   const bankPage = () => {
   let earn = '';
