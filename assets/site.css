@@ -668,8 +668,8 @@ html{scrollbar-color:#39ff14 #000}
 .remember input{width:18px!important;height:18px;margin:0;accent-color:#39ff14}
 
 /* Discord XP rank badge + ladder */
-.mlevel{display:inline-flex;align-items:center;gap:10px;margin:10px 0 2px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--lc);background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 22%,#000),#000 80%);color:#fff;text-decoration:none;box-shadow:0 0 18px color-mix(in srgb,var(--lc) 30%,transparent);font-size:14px;letter-spacing:1px;width:max-content}
-.mlevel .mlv-n{background:var(--lc);color:#000;font-weight:800;font-size:12px;padding:4px 9px;border-radius:999px}
+.mlevel{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:3px 10px 3px 3px;border-radius:999px;border:1px solid var(--lc);background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 22%,#000),#000 80%);color:#fff;text-decoration:none;box-shadow:0 0 10px color-mix(in srgb,var(--lc) 25%,transparent);font-size:11px;letter-spacing:.8px;width:max-content}
+.mlevel .mlv-n{background:var(--lc);color:#000;font-weight:800;font-size:10px;padding:2px 7px;border-radius:999px}
 .mlevel b{color:var(--lc);font-weight:800}.mlevel i{font-style:normal}
 .mlevel:hover{filter:brightness(1.15)}
 .lad{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
