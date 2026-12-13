@@ -208,12 +208,12 @@
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
-    Promise.all([import('/assets/resources.js?v=3'), css('/assets/qs-themes.css?v=14')]).then(([R]) => {
+    Promise.all([import('/assets/resources.js?v=5'), css('/assets/qs-themes.css?v=19')]).then(([R]) => {
       const skin = 1; // Neon (J's pick 13 Dec)
-      const ctl = R.mount(out.querySelector('#rxout'), { tier: qsTier, skin });
+      R.mount(out.querySelector('#rxout'), { tier: qsTier, skin });
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
         out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));
-        ctl.setQsTier(+b.dataset.qt);
+        R.mount(out.querySelector('#rxout'), { tier: qsTier, qsTier: +b.dataset.qt, skin });
       });
     });
   }
