@@ -91,8 +91,6 @@
         return '<path fill-rule="evenodd" d="' + sheet + eyeL + eyeR + '" fill="#f2f5f7"/>' +
           '<path d="M430 400c-40 100-70 220-66 380M770 400c40 100 70 220 66 380M556 570c-10 90-8 160 0 240M652 600c8 80 6 140-2 210M520 250c30-12 60-16 80-16" fill="none" stroke="#c9d2da" stroke-width="7" stroke-linecap="round"/>' +
           '<path d="' + eyeL + eyeR + '" fill="none" stroke="#9aa6b1" stroke-width="6"/>' +
-          '<ellipse cx="456" cy="298" rx="15" ry="47" fill="none" stroke="#9aa6b1" stroke-width="16"/><ellipse cx="744" cy="298" rx="15" ry="47" fill="none" stroke="#9aa6b1" stroke-width="16"/>' +
-          '<ellipse cx="456" cy="298" rx="15" ry="47" fill="none" stroke="#f2f5f7" stroke-width="10"/><ellipse cx="744" cy="298" rx="15" ry="47" fill="none" stroke="#f2f5f7" stroke-width="10"/>' +
           eyes('#b6ff9e', '#39ff14');
       }
     },
