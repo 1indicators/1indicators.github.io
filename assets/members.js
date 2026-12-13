@@ -10,7 +10,9 @@
     taken: 'That code is taken. Try another one.',
     have: 'You already have a code.',
     members: 'Only members can make a code.',
-    fail: 'We couldn\'t make your code just now. Try again in a minute.',
+    fail: 'We couldn\'t do that just now. Try again in a minute.',
+    same: 'That is already your code.',
+    none: 'You don\'t have a code yet.',
   };
   let me;
   try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { out.innerHTML = '<p class="note">Couldn\'t load. Refresh to try again.</p>'; return; }
@@ -26,7 +28,7 @@
     return;
   }
 
-  const dash = () => {
+  const account = () => {
     const src = A.source === 'website' ? (p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' : 'Renews ') + new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
       : A.source === 'admin' ? 'Access given by #1 Indicators' : 'Membership through Discord or Whop';
     const start = A.tier === 2 ? GUILD + '/1579657754786795581' : GUILD + '/1581222653656698881';
@@ -36,16 +38,74 @@
         ${A.source === 'website' ? '<a class="btn ghost sm" href="/api/portal">Manage plan</a>' : A.tier === 1 ? '<a class="btn ghost sm" href="/pricing/">Upgrade to ALL-ACCESS</a>' : ''}</div>
       <div class="mcard"><small class="note">DISCORD</small>${u.discord ? `<span class="big">@${esc(u.discord.username)}</span><p class="note">Linked. Your role and channels are on.</p><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
         : `<span class="big">Not linked</span><p class="note">Link it to get your role and member channels.</p><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div>
-      <div class="mcard"><small class="note">MEMBER BANK</small>${B ? `<span class="big">${money(Math.max(0, B.available))}</span><p class="note">ready · ${money(B.onHold)} on hold</p>`
+      <div class="mcard"><small class="note">MEMBER BANK</small>${B ? `<span class="big">${money(B.earned)}</span><p class="note">earned with your code ${esc(rf.code.code)}</p>`
         : `<span class="big">Earn with a code</span><p class="note">Make your own code and earn on every member it brings in.</p>`}<a class="btn ghost sm" href="/members/bank/">Open member bank</a></div>
     </div>
-    <h3 style="margin-top:34px">Start here</h3>
-    <div class="mgrid">
-      <div class="mcard"><h3>🏁 Get started</h3><p class="note">The step-by-step setup for your tier, in Discord.</p><a class="btn sm" href="${start}" target="_blank" rel="noopener">Open get-started</a></div>
-      <div class="mcard"><h3>🎓 Courses</h3><p class="note">Futures 101, the #1STRAT Strategy Course, the Trading Toolkit and Monthly Trading Psychology.</p><a class="btn sm" href="/members/course/">Go to courses</a></div>
-      <div class="mcard"><h3>📈 Your indicators</h3><p class="note">They're switched on for the TradingView username you gave at checkout, within 24 hours. Find them under Invite-only scripts in TradingView.</p><a class="btn ghost sm" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">Open TradingView</a></div>
+    <div class="mgrid" style="margin-top:16px">
+      <div class="mcard"><small class="note">YOUR ACCOUNT</small><span class="big">${esc([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Your account')}</span><p class="note">${esc(u.email)}</p>
+        <a class="btn ghost sm" href="/account/">Account settings</a> ${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''} <a class="btn ghost sm" href="/auth/logout">Log out</a></div>
       <div class="mcard"><h3>🛟 Need help?</h3><p class="note">Open a ticket in the Discord support channel and the team will sort it out.</p><a class="btn ghost sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a></div>
     </div>`;
+  };
+
+
+  // ---- Dashboard: Market Maker audio, the digest in sections, current inputs, live alerts ----
+  const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  const dash = () => `<div class="dgrid"><div class="dmain" id="dmain"><div class="dcard"><p class="note" style="margin:0">Loading today's digest…</p></div></div>
+    <aside class="dside"><div class="dcard alerts"><div class="dh"><b>🚨 Live alerts</b><small>RADAR · updates every minute</small></div><ul id="alist"><li class="note">Loading…</li></ul></div></aside></div>`;
+  const loadAlerts = async () => {
+    const ul = document.getElementById('alist'); if (!ul) return;
+    let r; try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { r = { error: 1 }; }
+    if (r.error) { ul.innerHTML = '<li class="note">Alerts are not available right now.</li>'; return; }
+    if (!r.alerts.length) { ul.innerHTML = '<li class="note">No alerts yet.</li>'; return; }
+    const t = s => new Date(s).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+    const dd = s => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+    let last = '';
+    ul.innerHTML = r.alerts.map(x => { const d = dd(x.at), head = d !== last ? `<li class="aday">${d}</li>` : ''; last = d;
+      return head + `<li class="al ${x.dir || ''}"><span class="asym">${esc(x.sym)}</span><span class="adir">${x.dir === 'up' ? '▲' : x.dir === 'down' ? '▼' : '•'}</span><span class="alab">${esc(x.raw || x.label)}</span><span class="apx">${esc(x.price)}</span><time>${t(x.at)}</time></li>`; }).join('');
+  };
+  const renderPdf = async (canvases) => {
+    try {
+      const pdfjs = await import('/assets/vendor/pdfjs/pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.min.mjs';
+      const doc = await pdfjs.getDocument({ url: '/api/daily?file=pdf', withCredentials: true }).promise;
+      for (const [n, cv] of canvases) {
+        if (n > doc.numPages) { cv.closest('.dcard').remove(); continue; }
+        const page = await doc.getPage(n), w = cv.parentElement.clientWidth, base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (w / base.width) * (window.devicePixelRatio || 1) });
+        cv.width = vp.width; cv.height = vp.height; cv.style.width = '100%';
+        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        cv.previousElementSibling?.remove();
+      }
+    } catch (e) { canvases.forEach(([, cv]) => { cv.outerHTML = '<p class="note">Couldn\'t show the digest here. <a href="/api/daily?file=pdf" target="_blank">Open the PDF</a>.</p>'; }); }
+  };
+  const loadDaily = async () => {
+    const box = document.getElementById('dmain');
+    let r; try { r = await (await fetch('/api/daily', { credentials: 'same-origin' })).json(); } catch { r = { error: 'net' }; }
+    if (r.locked) {
+      box.innerHTML = `<div class="dcard"><div class="dh"><b>📊 The daily digest is in ALL-ACCESS</b></div>
+        <p class="note">Tier 2 members get the Market Maker audio every evening, the full Futures Daily Digest with tomorrow's ES game plan and levels, and one-tap copy of the current inputs.</p>
+        <a class="btn" href="/pricing/">Upgrade to ALL-ACCESS</a></div>`;
+      return;
+    }
+    if (r.error) { box.innerHTML = '<div class="dcard"><p class="note" style="margin:0">Today\'s digest couldn\'t load. Refresh in a minute, or find it in the Discord #market-digest channel.</p></div>'; return; }
+    const D = r.digest, A = r.audio, I = r.inputs;
+    box.innerHTML = `
+      <div class="dtop"><div><h2>Futures Daily Digest</h2><small>${D ? 'Plan for ' + day(D.date) : 'No digest yet'}</small></div><img src="/assets/emblem-green.png" alt="" width="44" height="44"></div>
+      <div class="dcard"><div class="dh"><b>🎧 Market Maker</b><small>everything for the next session in about 90 seconds${A && A.date ? ' · ' + day(A.date) : ''}</small></div>
+        ${A ? '<audio controls preload="none" src="/api/daily?file=audio"></audio>' : '<p class="note" style="margin:0">Today\'s audio isn\'t out yet. It posts around 7pm Eastern.</p>'}</div>
+      <div class="dcard"><div class="dh"><b>📋 Current inputs</b><small>${I ? 'for ' + day(I.date) + ' · paste into the indicator' : 'not out yet'}</small></div>
+        ${I ? `<button class="btn" id="cpy">Copy inputs</button><span id="cpys" class="note"></span>
+        <details class="peek"><summary>Show what gets copied</summary><pre>${esc(I.block)}</pre></details>` : '<p class="note" style="margin:0">The inputs come out with the digest each evening.</p>'}</div>
+      ${D ? `<div class="dcard"><div class="dh"><b>📰 The day at the close</b><small>news, markets, Fear &amp; Greed, and the day against its levels</small></div><p class="note">Loading…</p><canvas data-p="1"></canvas></div>
+      <div class="dcard"><div class="dh"><b>🎯 Tomorrow's game plan</b><small>ES outlook, levels and what to expect</small></div><p class="note">Loading…</p><canvas data-p="2"></canvas></div>
+      <p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>` : ''}`;
+    const b = document.getElementById('cpy');
+    if (b) b.onclick = async () => {
+      try { await navigator.clipboard.writeText(I.block); b.textContent = 'Copied ✓'; document.getElementById('cpys').textContent = ' Now paste it into the indicator.'; setTimeout(() => b.textContent = 'Copy inputs', 2500); }
+      catch { box.querySelector('.peek').open = true; document.getElementById('cpys').textContent = ' Copy was blocked: select the text below and copy it.'; }
+    };
+    if (D) renderPdf([...box.querySelectorAll('canvas[data-p]')].map(c => [+c.dataset.p, c]));
   };
 
   const FORUM = GUILD + '/1572068832175063110';
@@ -55,7 +115,7 @@
     ['🧰', 'Trading Toolkit', 'The tools and setups to use alongside the indicators.'],
     ['🧠', 'Monthly Trading Psychology', 'A new mindset session every month.'],
   ];
-  const course = () => `<p class="note" style="max-width:720px">Every course is included with your membership. The lessons live in the Discord member-resources forum for now; they're moving onto this page next.</p>
+  const resources = () => `<p class="note" style="max-width:720px">Everything included with your membership. More resources are coming here soon. For now each course opens in the Discord member-resources forum.</p>
     <div class="mgrid">${COURSES.map(([i, t, d]) => `<div class="mcard course"><span class="tag2">INCLUDED</span><h3>${i} ${esc(t)}</h3><p class="note">${esc(d)}</p>
       <a class="btn sm" href="${FORUM}" target="_blank" rel="noopener">Open in Discord</a></div>`).join('')}</div>`;
 
@@ -78,6 +138,8 @@
         const hist = B.history.map(x => `<li><span>${x.kind === 'earned' ? '+' : '−'}${money(x.amount)}</span><small>${day(x.at)} · ${x.kind === 'earned' ? `${x.rate}% of a ${esc(x.code)} payment (${x.status === 'cleared' ? 'cleared' : 'on hold until ' + day(x.available_at)})` : x.kind === 'credit' ? 'used on your membership' : x.status === 'paid' ? 'withdrawn' : 'withdrawal requested'}</small></li>`).join('');
         earn = `<div class="earn" id="earn"><h3>🏦 Member bank</h3>
           <div class="code"><b>${esc(c.code)}</b><button type="button" class="btn ghost sm" data-copy="${esc(link)}">Copy share link</button><small class="note" style="margin:0">${c.referred} ${c.referred === 1 ? 'person' : 'people'} joined with your code</small></div>
+          <div class="codeacts"><button type="button" class="linkbtn" id="chg">Change code</button> · <form method="post" action="/api/referral" id="delf" style="display:inline"><input type="hidden" name="action" value="delete"><button type="submit" class="linkbtn">Delete code</button></form></div>
+          <form method="post" action="/api/referral" id="chgf" class="chg" hidden><input type="hidden" name="action" value="change"><input name="code" required minlength="3" maxlength="15" pattern="[A-Za-z0-9]{3,15}" placeholder="NEWCODE20" aria-label="New code"><button class="btn sm" type="submit">Save new code</button><small class="note">Your old code stops working right away.</small></form>
           ${c.active ? '' : '<p class="err" style="margin:0 0 8px">Your code is switched off. It works again when your membership is active.</p>'}
           ${c.demo ? '<p class="note" style="margin:0 0 8px">Sample data for preview. These numbers are not real.</p>' : ''}
           <div class="nums bank"><div class="ready"><small>Ready to use</small><b>${money(Math.max(0, B.available))}</b></div><div><small>On hold (${R.holdDays} days)</small><b>${money(B.onHold)}</b></div>
@@ -100,10 +162,15 @@
   
   };
 
-  if (PAGE === 'dash') out.innerHTML = dash();
-  if (PAGE === 'course') out.innerHTML = course();
+  if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
+  if (PAGE === 'resources') out.innerHTML = resources();
+  if (PAGE === 'account') out.innerHTML = account();
   if (PAGE === 'bank') {
-    if (q.get('refmade')) { const m = document.getElementById('mmsg'); m.textContent = '🎟️ Your code is live. Share it and you earn on every payment it brings in.'; m.hidden = false; }
+    const m = document.getElementById('mmsg'), say = t => { m.textContent = t; m.hidden = false; };
+    if (q.get('refmade')) say('🎟️ Your code is live. Share it and you earn on every payment it brings in.');
+    if (q.get('refchanged')) say('✅ Code changed. Your old code no longer works; share the new one.');
+    if (q.get('refdeleted')) say('Code deleted. You can make a new one anytime. People who joined with it still earn for you.');
+    if (q.get('referror') && errors[q.get('referror')]) say('⚠️ ' + errors[q.get('referror')]);
     out.innerHTML = `<div class="members">${bankPage()}</div>`;
   out.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
       try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied ✓'; } catch { prompt('Copy your link:', b.dataset.copy); }
@@ -118,7 +185,10 @@
       if (res.ok) setTimeout(() => location.reload(), 2000); else btn.disabled = false;
     };
     const bc = document.getElementById('bcredit'), bw = document.getElementById('bwd'), wf = document.getElementById('wdform');
-    if (bc) bc.onclick = () => bank({ action: 'credit' }, bc);
+    const chg = document.getElementById('chg'), delf = document.getElementById('delf');
+  if (chg) chg.onclick = () => { const f = document.getElementById('chgf'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input[name=code]').focus(); };
+  if (delf) delf.onsubmit = e => { if (!confirm('Delete your code? Buyers can\'t use it anymore. People who already joined with it keep earning for you.')) e.preventDefault(); };
+  if (bc) bc.onclick = () => bank({ action: 'credit' }, bc);
     if (bw) bw.onclick = () => { wf.hidden = false; wf.querySelector('input').focus(); };
     if (wf) wf.onsubmit = e => { e.preventDefault(); bank({ action: 'withdraw', method: wf.querySelector('input').value }, wf.querySelector('button')); };
   

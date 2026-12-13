@@ -41,25 +41,25 @@ export async function codeOf(env, uid) {
 }
 
 // Member makes their code. Returns { code } or { error }.
-export async function createCode(env, user, raw) {
+export async function createCode(env, user, raw, { skipAccess = false } = {}) {
   const code = String(raw || '').trim().toUpperCase();
   if (!CODE_RE.test(code)) return { error: 'format' };
   if (RESERVED.includes(code)) return { error: 'taken' };
   if (await codeOf(env, user.id)) return { error: 'have' };
-  if (!(await accessFor(env, user)).tier) return { error: 'members' };
+  if (!skipAccess && !(await accessFor(env, user)).tier) return { error: 'members' };
   const d = await db(env);
   if (await d.prepare('SELECT 1 AS x FROM ref_codes WHERE code = ?').bind(code).first()) return { error: 'taken' };
   // Stripe codes must be unique too (MIKE20 made by hand in Stripe, for example).
   const clash = await stripe(env, 'GET', 'promotion_codes', { code, limit: 1 });
-  if ((clash.data || []).length) return { error: 'taken' };
+  if ((clash.data || []).some(p => p.active !== false)) return { error: 'taken' };
   const coupon = await referralCoupon(env);
   const base = { code, restrictions: { first_time_transaction: 'true' }, metadata: { referrer_uid: user.id, kind: 'member_referral' } };
   let promo;
   try {
-    promo = await stripe(env, 'POST', 'promotion_codes', { ...base, promotion: { type: 'coupon', coupon } }, 'ref-promo-' + user.id + '-' + code);
+    promo = await stripe(env, 'POST', 'promotion_codes', { ...base, promotion: { type: 'coupon', coupon } }, 'ref-promo-' + user.id + '-' + code + '-' + Date.now());
   } catch (e) {
     if (!/promotion|coupon/i.test(String(e.message))) throw e;
-    promo = await stripe(env, 'POST', 'promotion_codes', { ...base, coupon }, 'ref-promo-old-' + user.id + '-' + code); // older API versions
+    promo = await stripe(env, 'POST', 'promotion_codes', { ...base, coupon }, 'ref-promo-old-' + user.id + '-' + code + '-' + Date.now()); // older API versions
   }
   await d.prepare('INSERT INTO ref_codes (code, uid, promo_id, active, created) VALUES (?, ?, ?, 1, ?)').bind(code, user.id, promo.id, now()).run();
   return { code };
@@ -79,6 +79,34 @@ export async function assignCode(env, user, raw) {
   await d.prepare('INSERT INTO ref_codes (code, uid, promo_id, active, created) VALUES (?, ?, ?, ?, ?)')
     .bind(code, user.id, found.id, found.active ? 1 : 0, now()).run();
   return { code };
+}
+
+// Delete a member's code: Stripe stops taking it. People who already joined with it keep earning for the member.
+export async function deleteCode(env, uid) {
+  const row = await codeOf(env, uid);
+  if (!row) return { error: 'none' };
+  if (!row.promo_id.startsWith('demo_')) {
+    try { await stripe(env, 'POST', 'promotion_codes/' + row.promo_id, { active: 'false' }); } catch { /* already gone in Stripe */ }
+  }
+  await (await db(env)).prepare('DELETE FROM ref_codes WHERE uid = ?').bind(uid).run();
+  return { ok: true, code: row.code };
+}
+// Change a member's code: the old one stops working, the new one starts. Earnings and history stay.
+export async function changeCode(env, user, raw, { admin = false } = {}) {
+  const code = String(raw || '').trim().toUpperCase();
+  if (!CODE_RE.test(code)) return { error: 'format' };
+  const old = await codeOf(env, user.id);
+  if (old && old.code === code) return { error: 'same' };
+  const d = await db(env);
+  if (RESERVED.includes(code) || await d.prepare('SELECT 1 AS x FROM ref_codes WHERE code = ?').bind(code).first()) return { error: 'taken' };
+  if (((await stripe(env, 'GET', 'promotion_codes', { code, limit: 1 })).data || []).some(p => p.active)) return { error: 'taken' };
+  if (old) await deleteCode(env, user.id);
+  const r = await createCode(env, user, code, { skipAccess: admin });
+  if (r.error && old) { // put the old one back if the new one failed
+    if (!old.promo_id.startsWith('demo_')) try { await stripe(env, 'POST', 'promotion_codes/' + old.promo_id, { active: 'true' }); } catch {}
+    await d.prepare('INSERT OR IGNORE INTO ref_codes (code, uid, promo_id, active, created) VALUES (?, ?, ?, ?, ?)').bind(old.code, old.uid, old.promo_id, old.active, old.created).run();
+  }
+  return r.error ? r : { ok: true, code, old: old && old.code };
 }
 
 // Turn a member's code off when they stop paying, back on when they rejoin.

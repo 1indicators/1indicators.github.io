@@ -1,7 +1,7 @@
 // POST /api/admin-action  JSON {action, ...} -> changes a membership. Admin accounts only.
 import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sameOrigin, json } from '../_lib.js';
 import { isAdmin } from './admin.js';
-import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample } from '../_referrals.js';
+import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample, changeCode, deleteCode } from '../_referrals.js';
 import { getUserByEmail, normEmail } from '../_lib.js';
 
 async function paymentIntentOf(env, invoiceId) {
@@ -116,6 +116,21 @@ export async function onRequestPost(context) {
         return json({ ok: true, message: tier
           ? `${who} now has Tier ${tier}${u.discord_id ? ' and their Discord role is set' : '. Their Discord role arrives when they link Discord on their account page'}.`
           : `Given access removed from ${who}.${paid ? ` They keep Tier ${paid} from their paid plan.` : ''}` });
+      }
+      case 'code_change': {
+        const u = b.userId && await getUser(env, b.userId);
+        if (!u) return json({ error: 'account not found' }, 400);
+        const r = await changeCode(env, u, b.code, { admin: true });
+        const why = { format: 'Codes are 3 to 15 letters or numbers.', taken: 'That code is taken.', same: 'That is already their code.' };
+        if (r.error) return json({ error: why[r.error] || 'Could not change it: ' + r.error }, 400);
+        return json({ ok: true, message: `Code changed${r.old ? ` from ${r.old}` : ''} to ${r.code}. The old code no longer works.` });
+      }
+      case 'code_delete': {
+        const u = b.userId && await getUser(env, b.userId);
+        if (!u) return json({ error: 'account not found' }, 400);
+        const r = await deleteCode(env, u.id);
+        if (r.error) return json({ error: 'They have no code.' }, 400);
+        return json({ ok: true, message: `${r.code} deleted. Buyers can't use it anymore; people who already joined with it still earn for the member.` });
       }
       case 'code_on':
       case 'code_off': {

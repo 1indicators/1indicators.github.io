@@ -64,7 +64,7 @@
   const refRows = (d.referrals || []).map(x => `<tr class="${x.active ? '' : 'dim'}"><td><b>${esc(x.code)}</b>${x.active ? '' : '<br><small class="warnc">off</small>'}</td>
     <td><b>${esc(x.first_name || '—')}</b><br><small>${esc(x.email || '')}${x.discord_username ? ' · @' + esc(x.discord_username) : ''}</small></td>
     <td class="num">${x.referred}</td><td class="num">${money(x.sales)}</td><td class="num">${money(x.earned)}</td><td class="num">${money(x.available)}</td><td class="num">${money(x.held)}</td><td class="num">${money(x.paidOut)}</td>
-    <td>${x.active ? `<button class="act" data-a="code_off" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch off</button>` : `<button class="act" data-a="code_on" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch on</button>`}</td></tr>`).join('');
+    <td class="acts">${x.active ? `<button class="act" data-a="code_off" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch off</button>` : `<button class="act" data-a="code_on" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Switch on</button>`}<button class="act" data-a="code_change" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Change</button><button class="act" data-a="code_delete" data-user="${esc(x.uid)}" data-who="${esc(x.code)}">Delete</button></td></tr>`).join('');
   const compRows = (d.comps || []).map(c => `<tr><td><b>${esc([c.first_name, c.last_name].filter(Boolean).join(' ') || '—')}</b><br><small>${esc(c.email)}</small></td><td>${tn(c.comp_tier)}</td><td>${esc(c.comp_note || '')}</td>
     <td>${c.discord_username ? '@' + esc(c.discord_username) : '<span class="warnc">not linked</span>'}</td>
     <td class="acts"><button class="act" data-a="grant" data-email="${esc(c.email)}" data-tier="${c.comp_tier === 2 ? 1 : 2}" data-who="${esc(c.email)}">Change to Tier ${c.comp_tier === 2 ? 1 : 2}</button><button class="act" data-a="grant" data-email="${esc(c.email)}" data-tier="0" data-who="${esc(c.email)}">Remove</button></td></tr>`).join('');
@@ -125,6 +125,8 @@
     unlink: b => `Unlink ${b.dataset.who}'s Discord and remove their tier roles?`,
     code_off: b => `Switch off the code ${b.dataset.who}? New buyers can't use it. People who already joined with it keep earning the member credit.`,
     code_on: b => `Switch the code ${b.dataset.who} back on?`,
+    code_delete: b => `Delete the code ${b.dataset.who}? Buyers can't use it anymore. People who already joined with it still earn for the member.`,
+    code_change: b => (b._new = (prompt(`New code to replace ${b.dataset.who} (3 to 15 letters or numbers):`) || '').trim().toUpperCase()) ? `Change ${b.dataset.who} to ${b._new}? The old code stops working right away.` : null,
     grant: b => +b.dataset.tier ? `Give ${b.dataset.who} Tier ${b.dataset.tier}?` : `Remove the access you gave ${b.dataset.who}? Their Discord tier role goes too, unless they also pay for a plan.`,
     withdraw_paid: b => `Did you already send ${money(+b.dataset.amt)} to ${b.dataset.who}? This marks it paid in their bank.`,
     withdraw_reject: b => `Turn down ${b.dataset.who}'s ${money(+b.dataset.amt)} withdrawal? The money goes back into their bank.`,
@@ -164,8 +166,9 @@
   });
   el.addEventListener('click', async e => {
     const b = e.target.closest('button.act'); if (!b) return;
-    if (!confirm(ask[b.dataset.a](b))) return;
-    const body = { action: b.dataset.a, id: b.dataset.id, email: b.dataset.email, sub: b.dataset.sub, invoice: b.dataset.invoice, tier: b.dataset.tier === undefined ? undefined : +b.dataset.tier, discordId: b.dataset.discord, userId: b.dataset.user };
+    const q = ask[b.dataset.a](b);
+    if (!q || !confirm(q)) return;
+    const body = { action: b.dataset.a, code: b._new, id: b.dataset.id, email: b.dataset.email, sub: b.dataset.sub, invoice: b.dataset.invoice, tier: b.dataset.tier === undefined ? undefined : +b.dataset.tier, discordId: b.dataset.discord, userId: b.dataset.user };
     b.disabled = true; b.textContent = 'Working…';
     let res;
     try { res = await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }

@@ -453,3 +453,78 @@ globalThis.fetch = realFetch;
   assert(!w2.signedIn, 'top menu signed out');
   globalThis.fetch = realFetch;
 }
+
+// 14. Dashboard feeds (digest, inputs, audio, alerts) and code change/delete
+{
+  const { onRequestGet: dailyApi } = await import('../functions/api/daily.js');
+  const { onRequestGet: alertsApi } = await import('../functions/api/alerts.js');
+  const { webcrypto } = await import('node:crypto');
+  const keyRaw = webcrypto.getRandomValues(new Uint8Array(32)), iv = webcrypto.getRandomValues(new Uint8Array(12));
+  const b64u = u => Buffer.from(u).toString('base64url');
+  const k = await webcrypto.subtle.importKey('raw', keyRaw, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ date: '2026-12-14', block: 'DATE,2026-12-14\nL1,7042' }))));
+  const enc = JSON.stringify({ v: 1, iv: b64u(iv), ct: b64u(ct) });
+  const discordMsgs = {
+    '1528697996651401258': [{ timestamp: '2026-12-11T22:43:00Z', content: `📋 **One-tap inputs:** [Copy today's inputs](<https://jpeezy4197.github.io/copy-inputs/#k=${b64u(keyRaw)}>)`, attachments: [{ filename: '1DAILY_DIGEST_December-14-2026.pdf', url: 'https://cdn.discordapp.com/x.pdf' }] }],
+    '1515934075368636497': [{ timestamp: '2026-12-12T00:01:00Z', content: 'hi', attachments: [] }, { timestamp: '2026-12-11T23:59:00Z', content: '', attachments: [{ filename: 'market-overview-2026-12-11.mp3', url: 'https://cdn.discordapp.com/a.mp3' }] }],
+    '1570865451708186634': [{ timestamp: '2026-12-11T20:52:06Z', content: '', embeds: [{ description: '**YM1!** · 🟢⬆️ FBD sweep · 49065' }] }, { timestamp: '2026-12-11T15:32:01Z', content: '', embeds: [{ description: '**ES1!** · 🔴⬇️ FBO sweep · 7084.50' }] }],
+  };
+  let tierRoles = [];
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u);
+    const m = /channels\/(\d+)\/messages/.exec(u);
+    if (m) return new Response(JSON.stringify(discordMsgs[m[1]] || []));
+    if (u.includes('inputs.enc.json')) return new Response(enc);
+    if (u.includes('/guilds/G/members/')) return new Response(JSON.stringify({ roles: tierRoles }));
+    if (u.startsWith('https://cdn.discordapp.com/')) return new Response('FILE', { headers: { 'Content-Length': '4' } });
+    return new Response(JSON.stringify({ data: [] }));
+  };
+  const sam = await L.getUserByEmail(env, 'new@yahoo.com');
+  const ck = 'oneind_session=' + encodeURIComponent(await L.signSession('s3cret', { uid: sam.id, exp: Date.now() / 1000 + 600 }));
+  const get = (fn, path) => fn({ request: new Request('https://1indicators.com' + path, { headers: { Cookie: ck } }), env });
+  await L.updateUser(env, sam.id, { comp_tier: 0 });
+  tierRoles = [];
+  assert((await get(dailyApi, '/api/daily')).status === 403 && (await get(alertsApi, '/api/alerts')).status === 403, 'dashboard feeds need a membership');
+  tierRoles = ['1581429307136417974'];
+  let dj = await (await get(dailyApi, '/api/daily')).json();
+  assert(dj.locked && dj.tier === 1, 'Tier 1: digest locked');
+  assert((await get(dailyApi, '/api/daily?file=pdf')).status === 403, 'Tier 1 cannot download the digest');
+  const al = await (await get(alertsApi, '/api/alerts')).json();
+  assert(al.alerts.length === 2 && al.alerts[0].sym === 'YM' && al.alerts[0].dir === 'up' && al.alerts[0].label === 'FBD sweep' && al.alerts[1].price === '7084.50' && al.alerts[1].dir === 'down', 'Tier 1 sees RADAR alerts, parsed');
+  tierRoles = ['1524670145463582730'];
+  dj = await (await get(dailyApi, '/api/daily')).json();
+  assert(dj.digest.date === '2026-12-14' && dj.audio.date === '2026-12-11' && dj.inputs.block.includes('L1,7042') && !dj.digest.url, 'Tier 2: digest, audio and decrypted inputs (no raw CDN links)');
+  const pf = await get(dailyApi, '/api/daily?file=pdf');
+  assert(pf.status === 200 && pf.headers.get('Content-Type') === 'application/pdf' && (await pf.text()) === 'FILE', 'PDF streamed through the site');
+  const af = await get(dailyApi, '/api/daily?file=audio');
+  assert(af.headers.get('Content-Type') === 'audio/mpeg', 'audio streamed through the site');
+
+  // Code change / delete
+  const { onRequestPost: refApi } = await import('../functions/api/referral.js');
+  let promos = {};
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u); const meth = o.method || 'GET';
+    if (u.includes('/guilds/G/members/')) return new Response(JSON.stringify({ roles: tierRoles }));
+    if (u.includes('/v1/promotion_codes') && meth === 'GET') { const c = new URL(u).searchParams.get('code'); return new Response(JSON.stringify({ data: promos[c] ? [promos[c]] : [] })); }
+    if (/\/v1\/promotion_codes\/promo_/.test(u)) { const id = u.split('/').pop(); for (const p of Object.values(promos)) if (p.id === id) p.active = !(o.body || '').includes('active=false'); return new Response('{}'); }
+    if (u.includes('/v1/promotion_codes')) { const c = new URLSearchParams(o.body).get('code'); promos[c] = { id: 'promo_' + c, code: c, active: true }; return new Response(JSON.stringify(promos[c])); }
+    return new Response(JSON.stringify({ id: 'coup', data: [] }));
+  };
+  const post = fields => refApi({ request: form('/api/referral', fields, ck), env });
+  await REF.deleteCode(env, sam.id);
+  let rr = await post({ code: 'sam10' });
+  assert(rr.headers.get('Location').includes('refmade=1') && (await REF.codeOf(env, sam.id)).code === 'SAM10', 'Discord-role member can make a code');
+  rr = await post({ action: 'change', code: 'sam10' });
+  assert(rr.headers.get('Location').includes('referror=same'), 'change to the same code refused');
+  rr = await post({ action: 'change', code: 'SAMMY' });
+  assert(rr.headers.get('Location').includes('refchanged=1') && (await REF.codeOf(env, sam.id)).code === 'SAMMY' && promos.SAM10.active === false && promos.SAMMY.active, 'member changes code: old off, new on');
+  rr = await post({ action: 'delete' });
+  assert(rr.headers.get('Location').includes('refdeleted=1') && !(await REF.codeOf(env, sam.id)) && promos.SAMMY.active === false, 'member deletes code');
+  await post({ code: 'SAM10' });
+  assert((await REF.codeOf(env, sam.id))?.code === 'SAM10', 'an old switched-off code can be made again');
+  let ra = await act({ action: 'code_change', userId: sam.id, code: 'mikey' });
+  assert((await ra.json()).ok && (await REF.codeOf(env, sam.id)).code === 'MIKEY', 'admin changes a code');
+  ra = await act({ action: 'code_delete', userId: sam.id });
+  assert((await ra.json()).ok && !(await REF.codeOf(env, sam.id)), 'admin deletes a code');
+  globalThis.fetch = realFetch;
+}

@@ -237,3 +237,34 @@ h3{font-size:19px;margin-bottom:6px}
 .mcard .big.tname{font-size:19px;line-height:1.3}
 .menu a[hidden]{display:none!important}
 .acard .or{margin:22px 0 14px} .maillink{font-size:16px!important;font-weight:800}
+/* members dashboard (digest look: dark cards, green section titles) */
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+@media(max-width:960px){.dgrid{grid-template-columns:1fr}.dside{order:-1}.dside #alist{max-height:260px}}
+.dmain{display:flex;flex-direction:column;gap:16px}
+.dside{position:sticky;top:84px}
+.dtop{display:flex;justify-content:space-between;align-items:center;padding:4px 2px}
+.dtop h2{margin:0;font-size:28px}
+.dtop small{color:var(--muted)}
+.dcard{background:#0b0f0c;border:1px solid #1f2b21;border-radius:14px;padding:16px 18px}
+.dh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dh b{color:var(--g);font-size:17px}
+.dh small{color:var(--muted);font-size:13px}
+.dcard canvas{display:block;border-radius:8px;background:#0b0f0c}
+.dcard audio{width:100%}
+.dcard #cpy{border:0;font:inherit;font-weight:800;cursor:pointer}
+.peek{margin-top:12px}
+.peek summary{cursor:pointer;color:var(--muted);font-size:14px}
+.peek pre{max-height:260px;overflow:auto;background:#050706;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-all}
+.alerts #alist{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto}
+.alerts .aday{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:10px 0 4px}
+.alerts .al{display:grid;grid-template-columns:38px 14px 1fr auto;grid-template-rows:auto auto;column-gap:8px;padding:8px 0;border-bottom:1px solid #18221a;font-size:14px}
+.alerts .asym{font-weight:800}
+.alerts .al.up .adir{color:var(--g)} .alerts .al.down .adir{color:#ff5a5a}
+.alerts .apx{font-weight:700;text-align:right}
+.alerts time{grid-column:3/5;color:var(--muted);font-size:12px}
+.codeacts{margin:-4px 0 10px;font-size:14px;color:var(--muted)}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.chg{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.chg input{flex:1;min-width:160px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;padding:10px 12px;text-transform:uppercase}
+.chg .note{width:100%;margin:0}
+.earn form[hidden],.chg[hidden]{display:none!important}
