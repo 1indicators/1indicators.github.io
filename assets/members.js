@@ -127,7 +127,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=15'), import('/assets/dash-layout.js?v=18')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=16'), import('/assets/dash-layout.js?v=18')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');

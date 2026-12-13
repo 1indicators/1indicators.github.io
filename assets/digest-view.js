@@ -8,7 +8,7 @@ const ROLE = {
 };
 const TONE = { g: '#39ff14', a: '#ffb020', r: '#ff4d4d' };
 const num = (v, d = 2) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-const dec = k => (k === 'CL' || k === 'DXY' ? 2 : k === 'ZB' ? 3 : k === 'GC' ? 1 : k === 'YM' ? 0 : 2);
+const dec = k => (k === 'CL' || k === 'DXY' ? 2 : k === 'ZB' ? 3 : k === 'GC' ? 1 : k === 'YM' || k === 'BTC' ? 0 : 2);
 const zb = v => { const w = Math.floor(v), t = Math.round((v - w) * 32); return `${w}-${String(t).padStart(2, '0')}`; };
 
 function spark(vals, color) {
