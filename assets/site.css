@@ -1086,3 +1086,4 @@ h1,h2,.h2{text-wrap:balance}
  .dtop h2{font-size:24px}.ppane{font-size:14px}
  .fcols a{font-size:14px}
 }
+.menu a[data-mem]:not(.locked){color:var(--g)}
