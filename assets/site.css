@@ -485,3 +485,5 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 .walist{max-height:560px;overflow:auto}
 @media(max-width:1000px){.wg[data-size=S],.wg[data-size=M]{grid-column:span 6}.wg[data-size=L]{grid-column:span 12}}
 @media(max-width:700px){.wg[data-size]{grid-column:span 12}.editing .wgctl [data-sz]{display:none}}
+
+.lvt{padding-bottom:6px}.lm{min-height:150px;margin:2px -6px 0}.lvl{font:700 9.5px ui-monospace,monospace;letter-spacing:1px;color:#ff6b6b}

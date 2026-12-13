@@ -170,20 +170,16 @@ export function digestSections(w) {
 // The digest as separate dashboard widgets: [{id, title, sub, html}]
 export function digestWidgets(w) {
   const t = w.tickers || [], liveOf = Object.fromEntries(LIVE);
-  const tiles = t.map(x => {
-    const up = x.pts >= 0, d = dec(x.k), last = x.k === 'ZB' ? zb(x.last) : num(x.last, d), prev = x.last - x.pts;
-    return `<div class="rt" style="--c:${x.color}"><div class="rth"><b>${esc(x.k)}</b><small>${esc(x.title)}</small><em>${esc(x.bias)}</em></div>
-      <div class="rtv"><span>${last}</span><span class="${up ? 'up' : 'dn'}">${up ? '+' : ''}${x.pct.toFixed(2)}% <small>${up ? '+' : ''}${x.k === 'ZB' ? (x.pts * 32).toFixed(0) + '/32' : num(x.pts, d)}</small></span></div>
-      ${areaSpark(x.spark, x.color, prev)}<p>${rich(x.note)}</p>
-      ${liveOf[x.k] ? `<div class="rtl"><small><i class="livedot"></i>LIVE${x.k === 'ZB' ? ' · TLT' : ' · cash'}</small><div class="lq" data-sym="${liveOf[x.k]}"></div></div>` : ''}</div>`;
-  }).join('');
+  const tiles = t.filter(x => liveOf[x.k]).map(x => `<div class="rt lvt" style="--c:${x.color}"><div class="rth"><b>${esc(x.k)}</b><small>${esc(x.title)}</small><em>${esc(x.bias)}</em></div>
+      <div class="lm" data-mini="${liveOf[x.k]}"></div>
+      <p><b class="lvl"><i class="livedot"></i>LIVE${x.k === 'ZB' ? ' · TLT' : ''}</b> · last close ${x.k === 'ZB' ? zb(x.last) : num(x.last, dec(x.k))} (${x.pct >= 0 ? '+' : ''}${x.pct.toFixed(2)}%). ${rich(x.note)}</p></div>`).join('');
   const vix = w.vix || {}, prev = w.prev || {}, fg = w.fearGreed || {}, lv = w.levels || [];
   const prevLv = (prev.levels || []).map(l => ({ ...l })).concat(prev.longLine ? [{ price: prev.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close', dash: true }] : []);
   const planLv = lv.map(l => ({ price: l.price, role: l.role, label: l.tag || (ROLE[l.role] || [])[0] }))
     .concat([{ price: w.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close · long line', dash: true }]);
   const pday = (w.planDay || '').split(' ')[0];
   const out = [
-    { id: 'markets', title: 'Markets at the close', sub: (w.head || '') + ' · live quotes while the market is open',
+    { id: 'markets', title: 'Markets live', sub: 'cash index and ETF prices from TradingView, ticking while the market is open',
       html: `<div class="rail wrail">${tiles}</div>` },
     { id: 'news', title: 'News of the day', sub: 'why it moved',
       html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${rich(n.title)}</b> ${rich(n.body)}</div>`).join('')}</div>` },
@@ -214,6 +210,13 @@ export function digestWidgets(w) {
 
 // Tabs for the plan (call after the HTML is on the page)
 export function wire(root) {
+  root.querySelectorAll('.lm[data-mini]').forEach(el => {
+    el.innerHTML = `<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>`;
+    const sc = document.createElement('script');
+    sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js'; sc.async = true;
+    sc.textContent = JSON.stringify({ symbol: el.dataset.mini, width: '100%', height: 150, locale: 'en', dateRange: '1D', colorTheme: 'dark', isTransparent: true, autosize: false, largeChartUrl: '', noTimeScale: false, chartOnly: false });
+    el.querySelector('.tradingview-widget-container').append(sc);
+  });
   root.querySelectorAll('.lq[data-sym]').forEach(el => {
     el.innerHTML = `<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>`;
     const sc = document.createElement('script');
