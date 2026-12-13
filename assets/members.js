@@ -186,16 +186,16 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=16'), import('/assets/dash-layout.js?v=23')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=16'), import('/assets/dash-layout.js?v=24')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
         const big = matchMedia('(min-width:701px)').matches;
-        if (big) ws.push({ id: 'audio', title: '🎧 Market Maker', sub: 'the daily audio rundown', html: '<div class="mmbox" id="mmslot"></div>' });
+        if (big) ws.push({ id: 'audio', title: '🎧 Market Maker', sub: 'the daily audio rundown', html: `<div class="mmbox mms-${Math.min(5, Math.max(1, +q.get('mm') || 1))}" id="mmslot"></div>` });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws, g => m.wire(g));
         const slot = document.getElementById('mmslot'), mmEl = document.querySelector('.dbtns .mm');
-        if (slot && mmEl) { slot.append(mmEl); slot.insertAdjacentHTML('beforeend', '<div class="mmwave" aria-hidden="true">' + '<i></i>'.repeat(24) + '</div>'); dispatchEvent(new Event('wgrelayout')); }
+        if (slot && mmEl) { slot.append(mmEl); slot.insertAdjacentHTML('beforeend', '<div class="mmwave" aria-hidden="true">' + '<i></i>'.repeat(16) + '</div>'); dispatchEvent(new Event('wgrelayout')); }
         web.insertAdjacentHTML('beforeend', pdfLink);
         loadAlerts(); return;
       } catch (e) { console.error(e); }
@@ -206,7 +206,7 @@
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
         { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=23');
+        const L = await import('/assets/dash-layout.js?v=24');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
