@@ -1117,3 +1117,7 @@ h1,h2,.h2{text-wrap:balance}
 .ztf{display:flex;gap:2px;margin-left:8px;padding:2px;border:1px solid #2a3a2e;border-radius:8px;background:#0c140e}
 .zbtns .ztf button{width:auto;min-width:30px;height:20px;padding:0 7px;border:0;border-radius:5px;background:transparent;font-size:11px;font-weight:800;letter-spacing:.02em;color:#9fb0a3}
 .zbtns .ztf button.on{background:var(--g);color:#000}.zbtns .ztf button:not(.on):hover{color:var(--g)}
+/* Saved-password autofill: keep boxes black with white text instead of the browser's pale blue (J 13 Dec) */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,select:-webkit-autofill{-webkit-text-fill-color:#fff!important;-webkit-box-shadow:0 0 0 1000px #020302 inset!important;box-shadow:0 0 0 1000px #020302 inset!important;caret-color:var(--g);transition:background-color 99999s ease-out 0s}
+input:autofill,textarea:autofill{-webkit-text-fill-color:#fff!important;box-shadow:0 0 0 1000px #020302 inset!important}
+input,textarea{caret-color:var(--g)}
