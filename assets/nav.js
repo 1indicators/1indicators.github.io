@@ -36,7 +36,8 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       if (r.signedIn && r.member) { // members: hover shows the tabs inside (J 3:02pm ET 13 Dec)
         const w = document.createElement('span'); w.className = 'mewrap mz'; a.replaceWith(w);
         const d = document.createElement('div'); d.className = 'medrop';
-        d.innerHTML = '<div><a href="/members/">Market Digest</a><a href="/members/live/">Live</a><a href="/members/channels/">Channels</a><a href="/members/resources/">Resources</a><a href="/members/bank/">Member bank <em class="md-soon">SOON</em></a></div>';
+        const LK = r.tier === 1 ? ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' : ''; // Tier 1: ALL-ACCESS pages show a lock (J 4:47pm ET 13 Dec)
+        d.innerHTML = `<div><a href="/members/">Market Digest${LK}</a><a href="/members/live/">Live${LK}</a><a href="/members/channels/">Channels</a><a href="/members/resources/">Resources</a></div>`;
         w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }
       a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
@@ -122,6 +123,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       }
       // J 3:03pm ET 13 Dec: everything from the old Account tab lives here now.
       h += '<nav>' + (u.discord ? `<a href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Discord <em class="md-val">@${esc(u.discord.username || u.discord.name || 'linked')}</em></a>` : '<a class="md-up" href="/auth/discord">Link your Discord</a>')
+        + '<a href="/members/bank/">Member bank <em class="md-soon">SOON</em></a>' // moved here from the tabs (J 4:42pm ET 13 Dec)
         + (u.admin ? '<a href="/admin/">Admin</a>' : '')
         + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');

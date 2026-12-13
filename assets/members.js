@@ -21,6 +21,8 @@
   if (!me.signedIn) { location.href = '/account/?mode=signin&next=' + encodeURIComponent(location.pathname); return; }
   const u = me.user, A = me.access || { tier: 0 }, p = me.plan;
   const names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
+  // Tier 1: the ALL-ACCESS tabs carry a lock (J 4:47pm ET 13 Dec)
+  if (A.tier === 1 && !u.admin) document.querySelectorAll('.subnav a[href="/members/"], .subnav a[href="/members/live/"]').forEach(a => { a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
   // Discord XP rank: badge under the welcome line (the highest level role they hold)
   const LV = me.level, LVS = me.levels || [];
@@ -312,6 +314,32 @@
   if (q.get('alerttest')) setTimeout(() => toast({ at: new Date().toISOString(), sym: 'ES', dir: 'down', label: 'FBO sweep', price: '7084.50' }), 1200);
 
   // ---- Live: the YouTube Live stream inside the Members zone (J 4:33pm ET 13 Dec) ----
+  // The player sits in one box on the page that never reloads: over its spot on the Live tab, or as a mini player
+  // in the corner on the other tabs (J 4:41pm ET 13 Dec). Moving an iframe would restart the stream, so only the box moves.
+  let FL = null;
+  const floatPlayer = (v, slot) => {
+    if (!FL) {
+      FL = document.createElement('div'); FL.className = 'lvfloat'; FL.hidden = true;
+      FL.innerHTML = '<div class="lvfbar"><span class="lvdot"><i></i>LIVE</span><button type="button" data-back title="Back to Live">⤢</button><button type="button" data-x title="Close">✕</button></div><div class="lvframe"></div>';
+      document.body.append(FL);
+      FL.querySelector('[data-x]').onclick = () => { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; };
+      FL.querySelector('[data-back]').onclick = () => document.querySelector('.subnav a[href="/members/live/"]')?.click();
+      const place = () => {
+        const sl = FL._slot, on = document.body.dataset.page === 'live' && sl && sl.offsetParent;
+        const miniOk = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
+        if (!FL.dataset.v) { FL.hidden = true; return; }
+        if (on) { const r = sl.getBoundingClientRect(); FL.className = 'lvfloat docked'; Object.assign(FL.style, { top: r.top + scrollY + 'px', left: r.left + scrollX + 'px', width: r.width + 'px', height: r.height + 'px' }); FL.hidden = false; }
+        else if (miniOk) { FL.className = 'lvfloat mini'; Object.assign(FL.style, { top: '', left: '', width: '', height: '' }); FL.hidden = false; }
+        else { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
+      };
+      FL._place = place;
+      addEventListener('resize', place); addEventListener('mtab', () => setTimeout(place, 0)); addEventListener('wgrelayout', place);
+      if (window.ResizeObserver) FL._ro = new ResizeObserver(place);
+    }
+    FL._slot = slot; FL._ro && (FL._ro.disconnect(), FL._ro.observe(slot), FL._ro.observe(document.body));
+    if (FL.dataset.v !== v) { FL.dataset.v = v; FL.querySelector('.lvframe').innerHTML = `<iframe src="https://www.youtube.com/embed/${v}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; }
+    FL._place();
+  };
   const liveTab = async el => {
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { el.innerHTML = `<div class="lvx lvlock"><div class="lkd-ic">🔒</div><h2>Live streams are ALL-ACCESS</h2><p class="note">Watch The Morning Breakdown and every live session right here with ALL-ACCESS.</p><a class="btn" href="/pricing/">Upgrade</a></div>`; return; }
@@ -319,10 +347,16 @@
     const host = location.hostname, v = L.video;
     const admin = L.admin ? `<form class="lvadmin"><b>Admin</b><input name="v" placeholder="YouTube link (for an unlisted stream)" value="${L.source === 'admin' ? 'https://youtu.be/' + v : ''}"><button class="btn sm" type="submit">Show this</button>${L.source === 'admin' ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}<small class="note">Leave empty and the page finds your public YouTube Live on its own.</small></form>` : '';
     if (v) {
-      el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span><a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
-        <div class="lvgrid"><div class="lvplayer"><iframe src="https://www.youtube.com/embed/${v}?autoplay=1&rel=0&modestbranding=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
+      el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
+        <label class="lvmini-opt"><input type="checkbox"${mini ? ' checked' : ''}> Keep playing in the corner on other tabs</label>
+        <a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
+        <div class="lvgrid"><div class="lvplayer lvslot"></div>
         <div class="lvchat"><iframe src="https://www.youtube.com/live_chat?v=${v}&embed_domain=${host}" title="Live chat"></iframe></div></div>${admin}</div>`;
+      floatPlayer(v, el.querySelector('.lvslot'));
+      el.querySelector('.lvmini-opt input').onchange = e => { try { localStorage.setItem('oneind_live_mini', e.target.checked ? '1' : '0'); } catch { /* private */ } };
     } else {
+      if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
       el.innerHTML = `<div class="lvx"><div class="lvoff"><span class="lvdot off"><i></i>OFFLINE</span><h2>No stream right now</h2>
         <p class="note">The Morning Breakdown with MikeFizz &amp; company goes live weekdays at 8:30 AM ET. This page switches on by itself when a stream starts.</p>
         <a class="btn ghost" href="https://www.youtube.com/channel/${L.channel}/streams" target="_blank" rel="noopener">Past streams on YouTube</a></div>${admin}</div>`;
@@ -340,7 +374,7 @@
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
   if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
     out.innerHTML = '<div id="cxout"></div>';
-    import('/assets/chat.js?v=3').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/chat.js?v=4').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
@@ -395,7 +429,7 @@
     const [page, title] = t;
     Object.values(panes).forEach(el => el.hidden = true);
     if (!panes[page]) { const el = panes[page] = document.createElement('div'); el.className = 'mpane'; out.append(el); renderPage(page, el); }
-    panes[page].hidden = false; dispatchEvent(new Event('wgrelayout'));
+    panes[page].hidden = false; dispatchEvent(new Event('wgrelayout')); dispatchEvent(new Event('mtab'));
     document.body.dataset.page = page;
     document.title = `${title} | Members | #1 Indicators`;
     document.querySelectorAll('.subnav a').forEach(a => a.classList.toggle('on', new URL(a.href).pathname === path));
@@ -410,4 +444,19 @@
     if (show(path, true)) e.preventDefault();
   });
   addEventListener('popstate', () => { if (!show(location.pathname, false)) location.reload(); });
+  // The big bull never sits on top of anything (J 4:40pm ET 13 Dec): the tabs wrap short of it and the page content starts below it.
+  const keepClear = () => {
+    const bull = document.querySelector('.pagehead>.dbull'), nav = document.querySelector('.subnav'), mout = document.getElementById('mout');
+    if (!bull || !nav || !mout) return;
+    nav.style.paddingRight = ''; mout.style.paddingTop = '';
+    if (getComputedStyle(bull).position !== 'absolute') return;
+    const b = bull.getBoundingClientRect(), v = { l: b.left + b.width * .2, t: b.top + b.height * .02, b: b.bottom - b.height * .03 };
+    const tabs = [...nav.children].map(a => a.getBoundingClientRect());
+    const navR = Math.max(...tabs.map(r => r.right)), navT = Math.min(...tabs.map(r => r.top));
+    if (navR > v.l - 14 && navT < v.b) nav.style.paddingRight = Math.ceil(nav.getBoundingClientRect().right - v.l + 18) + 'px';
+    const top = mout.getBoundingClientRect().top;
+    if (top < v.b + 12) mout.style.paddingTop = Math.ceil(v.b + 12 - top) + 'px';
+  };
+  keepClear(); addEventListener('resize', keepClear); addEventListener('load', keepClear); addEventListener('mtab', keepClear); document.fonts?.ready.then(keepClear);
+  { const ph = document.querySelector('.pagehead'); if (ph && window.ResizeObserver) new ResizeObserver(() => keepClear()).observe(ph); new MutationObserver(() => keepClear()).observe(ph || document.body, { childList: true }); }
 })();

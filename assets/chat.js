@@ -3,6 +3,7 @@
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEEN = 'oneind_chat_seen', LAST = 'oneind_chat_ch';
 const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private */ } } };
+const LOCK = '<svg class="cx-lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const big = (a, b) => (BigInt(a || 0) > BigInt(b || 0));
 
 // Discord-style text: **bold**, *italic*, __underline__, ~~strike~~, `code`, ```blocks```, > quotes, ||spoilers||, links, custom emoji.
@@ -39,16 +40,17 @@ export async function mount(root) {
     return;
   }
   const G = info.guild, chans = info.channels || [];
-  if (!chans.length) { root.innerHTML = '<div class="cx-empty"><h3>No channels yet</h3><p class="note">Your Discord roles don\'t open any of the chat channels.</p></div>'; return; }
+  if (!chans.some(c => !c.locked)) { root.innerHTML = '<div class="cx-empty"><h3>No channels yet</h3><p class="note">Your Discord roles don\'t open any of the chat channels.</p></div>'; return; }
   const seen = ls.get(SEEN, {});
-  let cur = (location.hash.slice(1) && chans.find(c => c.id === location.hash.slice(1))) || chans.find(c => c.id === ls.get(LAST, '')) || chans[0];
+  let cur = (location.hash.slice(1) && chans.find(c => c.id === location.hash.slice(1))) || chans.find(c => c.id === ls.get(LAST, '') && !c.locked) || chans.find(c => !c.locked);
   // groups in order of first appearance
   const groups = []; chans.forEach(c => { let g = groups.find(x => x.name === c.group); if (!g) groups.push(g = { name: c.group, list: [] }); g.list.push(c); });
   root.innerHTML = `<div class="cx-wrap">
-    <aside class="cx-side">${groups.map(g => `<div class="cx-grp"><small>${esc(g.name)}</small>${g.list.map(c => `<button type="button" class="cx-ch" data-ch="${c.id}"><span class="cx-em">${esc(c.emoji)}</span><span class="cx-nm">${esc(c.name)}</span><i class="cx-dot"></i></button>`).join('')}</div>`).join('')}</aside>
+    <aside class="cx-side">${groups.map(g => `<div class="cx-grp"><small>${esc(g.name)}</small>${g.list.map(c => `<button type="button" class="cx-ch${c.locked ? ' lk' : ''}" data-ch="${c.id}"${c.locked ? ' title="ALL-ACCESS only"' : ''}><span class="cx-em">${esc(c.emoji)}</span><span class="cx-nm">${esc(c.name)}</span>${c.locked ? LOCK : '<i class="cx-dot"></i>'}</button>`).join('')}</div>`).join('')}</aside>
     <section class="cx-main">
       <header class="cx-head"><div><b><span class="cx-em"></span><span class="cx-title"></span></b><small class="cx-topic"></small></div><span class="cx-live"><i></i>LIVE</span><a class="cx-open" target="_blank" rel="noopener">Open in Discord ↗</a></header>
       <div class="cx-msgs" aria-live="polite"></div>
+      <div class="cx-locked" hidden><div class="cx-lkcard">${LOCK}<h3>ALL-ACCESS only</h3><p class="note">This channel opens with the ALL-ACCESS plan. Upgrade to read it and post in it.</p><a class="btn" href="/pricing/">Upgrade</a></div></div>
       <form class="cx-form">
         <div class="cx-prev" hidden><img alt=""><button type="button" class="cx-x" aria-label="Remove picture">✕</button></div>
         <div class="cx-row"><label class="cx-att" title="Add a picture"><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>＋</label>
@@ -73,7 +75,7 @@ export async function mount(root) {
     else nf.querySelector('.cx-note').textContent = '⚠️ ' + ({ badname: 'Use 3 to 20 letters, numbers, _ or .', takenname: 'That username is taken. Try another.' }[r.error] || 'That didn\'t save. Try again.');
   };
 
-  const dots = () => root.querySelectorAll('.cx-ch').forEach(b => { const c = chans.find(x => x.id === b.dataset.ch); b.classList.toggle('on', c === cur); b.classList.toggle('unread', c !== cur && c.last && (!seen[c.id] || big(c.last, seen[c.id]))); });
+  const dots = () => root.querySelectorAll('.cx-ch').forEach(b => { const c = chans.find(x => x.id === b.dataset.ch); b.classList.toggle('on', c === cur); b.classList.toggle('unread', !c.locked && c !== cur && c.last && (!seen[c.id] || big(c.last, seen[c.id]))); });
   const msgHtml = (m, prev) => {
     const join = prev && prev.author.id === m.author.id && prev.author.name === m.author.name && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60e3 && !m.ref;
     const link = `https://discord.com/channels/${G}/${cur.id}/${m.id}`;
@@ -112,6 +114,12 @@ export async function mount(root) {
     busy = false;
   };
   const pick = c => {
+    const lk = !!c.locked; $('.cx-locked').hidden = !lk; box.hidden = lk; $('.cx-open').hidden = lk; $('.cx-live').hidden = lk;
+    if (lk) { // locked: show the upgrade card, keep the last open channel's polling paused
+      cur = c; form.hidden = true; nf.hidden = true; $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = 'ALL-ACCESS only';
+      dots(); return;
+    }
+    form.hidden = false;
     cur = c; ls.set(LAST, c.id); history.replaceState(history.state, '', '#' + c.id);
     $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = c.topic || '';
     $('.cx-open').href = `https://discord.com/channels/${G}/${c.id}`;
@@ -145,7 +153,7 @@ export async function mount(root) {
   };
 
   // live: this channel every 8s, the others' unread dots every 30s (only while the tab is open and visible)
-  const tick = () => { if (!document.hidden && root.offsetParent) load(false); };
+  const tick = () => { if (!document.hidden && root.offsetParent && !cur.locked) load(false); };
   const listTick = async () => {
     if (document.hidden || !root.offsetParent) return;
     try { const r = await (await fetch('/api/chat', { credentials: 'same-origin' })).json(); (r.channels || []).forEach(n => { const c = chans.find(x => x.id === n.id); if (c) c.last = n.last; }); dots(); } catch { /* next time */ }

@@ -30,20 +30,26 @@ async function who(context) {
 async function visible(env, member) {
   const [all, roles] = await Promise.all([guildChannels(env), guildRolesFull(env)]);
   const names = Object.fromEntries(all.map(c => [c.id, cleanName(c.name)]));
-  return { names, chans: pickChannels(env, all).map(c => ({ c, p: permsFor(env.GUILD_ID, roles, member, c) })).filter(x => x.p & P.VIEW && x.p & P.HISTORY) };
+  const can = p => !!(p & P.VIEW && p & P.HISTORY);
+  // Channels the member can't open but ALL-ACCESS (Tier 2) would: shown LOCKED with an upgrade (J 4:47pm ET 13 Dec).
+  const t2 = env.TIER2_ROLE_ID || TIER_ROLE[2], up = { ...member, roles: [...(member.roles || []), t2] };
+  const rows = pickChannels(env, all).map(c => ({ c, p: permsFor(env.GUILD_ID, roles, member, c) }));
+  return { names, chans: rows.filter(x => can(x.p)), list: rows.filter(x => can(x.p) || can(permsFor(env.GUILD_ID, roles, up, x.c))) };
 }
 
 export async function onRequestGet(context) {
   const { env, request } = context;
   const w = await who(context); if (w.err) return w.err;
   try {
-    const { chans, names } = await visible(env, w.member);
+    const { chans, names, list } = await visible(env, w.member);
     const ch = new URL(request.url).searchParams.get('ch');
     if (!ch) {
       const cats = Object.fromEntries((await guildChannels(env)).filter(c => c.type === 4).map(c => [c.id, cleanName(c.name)]));
       const muted = timedOut(w.member) || !!w.user.chat_muted;
-      return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: chans.map(({ c, p }) => ({ id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: cats[c.parent_id] || '', topic: c.topic || '', last: c.last_message_id || null,
-        canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted })) });
+      return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.map(({ c, p }) => chans.some(x => x.c.id === c.id)
+        ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: cats[c.parent_id] || '', topic: c.topic || '', last: c.last_message_id || null,
+          canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted }
+        : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: cats[c.parent_id] || '', locked: true, canSend: false, canAttach: false }) });
     }
     if (!chans.some(x => x.c.id === ch)) return json({ error: 'nochannel' }, 403);
     const msgs = await readMessages(env, ch);
