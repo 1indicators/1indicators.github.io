@@ -582,3 +582,35 @@ globalThis.fetch = realFetch;
   assert(a.tier === 0 && a.via === null, 'no tier role = no access');
   globalThis.fetch = realFetch;
 }
+
+// ---- Continue with Discord (signed out) ----
+{
+  const realFetch = globalThis.fetch; let dme = {};
+  globalThis.fetch = async (u, o) => {
+    u = String(u);
+    if (u.includes('/oauth2/token')) return new Response(JSON.stringify({ access_token: 'at' }), { status: 200 });
+    if (u.endsWith('/users/@me')) return new Response(JSON.stringify(dme), { status: 200 });
+    if (u.includes('discord.com')) return new Response('{}', { status: 200 });
+    return realFetch(u, o);
+  };
+  const start = async () => { const r0 = await linkStart({ request: new Request('https://1indicators.com/auth/discord?next=/members/'), env }); const loc = new URL(r0.headers.get('Location')); return { st: loc.searchParams.get('state'), scope: loc.searchParams.get('scope'), cookies: r0.headers.getSetCookie().join('; ') }; };
+  const cb = st => callback({ request: new Request('https://1indicators.com/auth/callback?code=c&state=' + st, { headers: { Cookie: 'oneind_oauth=' + st + '; oneind_next=/members/' } }), env });
+  let s0 = await start();
+  assert(s0.scope.includes('email') && s0.cookies.includes('oneind_next='), 'signed-out Discord start asks for email and keeps where to go');
+  dme = { id: 'D900', username: 'newbie', global_name: 'New Bie', email: 'Newbie@x.com', verified: true };
+  let rr = await cb(s0.st);
+  let nu = await L.getUserByEmail(env, 'newbie@x.com');
+  assert(rr.status === 302 && rr.headers.get('Location') === '/members/' && nu && nu.discord_id === 'D900' && rr.headers.getSetCookie().some(c => c.startsWith('oneind_session=') || /session/i.test(c)), 'Discord sign-in makes the account, links Discord and logs in');
+  dme = { id: 'D900', username: 'newbie', global_name: 'New Bie' }; // second visit: found by Discord id, no email needed
+  s0 = await start(); rr = await cb(s0.st);
+  assert(rr.headers.get('Location') === '/members/', 'returning Discord sign-in finds the linked account');
+  dme = { id: 'D901', username: 'noemail', email: 'u@x.com', verified: false };
+  s0 = await start(); rr = await cb(s0.st);
+  assert(rr.headers.get('Location').includes('error=discordemail') && !(await L.getUserByEmail(env, 'u@x.com')), 'unverified Discord email cannot sign in');
+  dme = { id: 'D902', username: 'other', email: 'newbie@x.com', verified: true };
+  s0 = await start(); rr = await cb(s0.st);
+  assert(rr.headers.get('Location').includes('error=discordother') && (await L.getUserByEmail(env, 'newbie@x.com')).discord_id === 'D900', 'an account linked to another Discord is not taken over');
+  rr = await callback({ request: new Request('https://1indicators.com/auth/callback?code=c&state=bad', { headers: { Cookie: 'oneind_oauth=good' } }), env });
+  assert(rr.headers.get('Location').includes('error=discord'), 'wrong state is refused');
+  globalThis.fetch = realFetch;
+}

@@ -1,5 +1,5 @@
 // GET /auth/callback  <- Discord sends people back here after they approve linking
-import { getCookie, cookie, currentUser, getUserByDiscord, updateUser, stripe, customerSubs, tierOfPrice, setTierRole } from '../_lib.js';
+import { getCookie, cookie, currentUser, getUserByDiscord, updateUser, stripe, customerSubs, tierOfPrice, setTierRole, findOrCreateUser, normEmail, firstName, safeNext, startSession } from '../_lib.js';
 
 const back = (q, clear = true) => new Response(null, {
   status: 302,
@@ -8,11 +8,11 @@ const back = (q, clear = true) => new Response(null, {
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-  const user = await currentUser(context);
-  if (!user) return back('?mode=signin');
+  let user = await currentUser(context);
+  const login = !user; // signed out = "Continue with Discord"
   const url = new URL(request.url);
   const state = getCookie(request, 'oneind_oauth');
-  if (!url.searchParams.get('code') || !state || url.searchParams.get('state') !== state) return back('?error=discord');
+  if (!url.searchParams.get('code') || !state || url.searchParams.get('state') !== state) return back(login ? '?mode=signin&error=discord' : '?error=discord');
 
   const tokenRes = await fetch('https://discord.com/api/v10/oauth2/token', {
     method: 'POST',
@@ -31,7 +31,16 @@ export async function onRequestGet(context) {
   if (!me.id) return back('?error=discord');
 
   const other = await getUserByDiscord(env, me.id);
-  if (other && other.id !== user.id) return back('?error=discordtaken');
+  if (login) {
+    // Signing in with Discord: the account this Discord is linked to, else the account for its verified email (made if new).
+    if (other) user = other;
+    else {
+      const email = me.verified === true ? normEmail(me.email) : null;
+      if (!email) return back('?mode=signin&error=discordemail');
+      user = await findOrCreateUser(env, email, firstName(me.global_name), null);
+      if (user.discord_id && user.discord_id !== me.id) return back('?mode=signin&error=discordother');
+    }
+  } else if (other && other.id !== user.id) return back('?error=discordtaken');
 
   await updateUser(env, user.id, {
     discord_id: me.id,
@@ -55,5 +64,11 @@ export async function onRequestGet(context) {
     if (sub) tier = Math.max(tier, tierOfPrice(env, sub.items.data[0].price.id));
   }
   if (tier) await setTierRole(env, me.id, tier);
+  if (login) {
+    const h = await startSession(env, user.id, safeNext(getCookie(request, 'oneind_next')));
+    h.append('Set-Cookie', cookie('oneind_oauth', '', 0));
+    h.append('Set-Cookie', cookie('oneind_next', '', 0));
+    return new Response(null, { status: 302, headers: h });
+  }
   return back('?linked=1');
 }

@@ -1121,3 +1121,6 @@ h1,h2,.h2{text-wrap:balance}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,select:-webkit-autofill{-webkit-text-fill-color:#fff!important;-webkit-box-shadow:0 0 0 1000px #020302 inset!important;box-shadow:0 0 0 1000px #020302 inset!important;caret-color:var(--g);transition:background-color 99999s ease-out 0s}
 input:autofill,textarea:autofill{-webkit-text-fill-color:#fff!important;box-shadow:0 0 0 1000px #020302 inset!important}
 input,textarea{caret-color:var(--g)}
+
+/* Continue with Discord */
+.btn.discordbtn{background:#5865f2;color:#fff!important;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}.btn.discordbtn:hover{background:#4752c4}
