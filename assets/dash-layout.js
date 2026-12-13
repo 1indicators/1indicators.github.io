@@ -55,6 +55,9 @@ export function mount(root, widgets, onShow) {
   let busy = false, pend = 0;
   const layout = () => {
     if (busy || !grid.offsetParent) return; busy = true;
+    // Hold the page height while cards are re-measured, or the page shrinks for a moment and the
+    // browser jumps the scroll back up (phones fire resize whenever the address bar hides/shows).
+    const sy = scrollY; grid.style.minHeight = grid.offsetHeight + 'px';
     const cards = [...grid.querySelectorAll('.wg')].filter(w => !w.hidden);
     grid.classList.add('measure');
     cards.forEach(w => { w.style.gridRow = 'span 1'; });
@@ -91,11 +94,14 @@ export function mount(root, widgets, onShow) {
       const extra = Math.floor((below - (r[i].bottom + GAP)) / ROW);
       if (extra > 0) w.style.gridRow = `span ${spanOf(w) + extra}`;
     });
+    grid.style.minHeight = ''; if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy);
     busy = false;
   };
   const relayout = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(layout); };
   const fit = () => {};
-  addEventListener('resize', relayout);
+  let lastW = innerWidth;   // only re-lay out when the width changes (not when a phone's address bar moves)
+  addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; relayout(); } });
+  addEventListener('wgrelayout', relayout);
   addEventListener('load', relayout);
   new MutationObserver(relayout).observe(grid, { childList: true, subtree: true, characterData: true });
   document.fonts?.ready.then(relayout);
