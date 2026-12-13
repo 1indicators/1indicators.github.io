@@ -833,4 +833,4 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 .mms-5 .mmwave{display:flex;gap:3px;height:26px;align-items:flex-end;width:100%;order:3}.mms-5 .mmwave i{flex:1;height:30%;background:linear-gradient(#39ff14,#39ff1433);border-radius:2px 2px 0 0}
 @media(min-width:701px){.mlevel{margin-bottom:18px}}
 /* Tabs line up with the bull's nose (J 3:56am ET 13 Dec); bull width = clamp(320px,36vw,620px) */
-@media(min-width:701px){.pagehead .subnav{margin-top:max(0px,calc(.58 * clamp(320px,36vw,620px) - 286px))}}
+@media(min-width:701px){.pagehead+.sec>.subnav{margin-top:max(0px,calc(.58 * clamp(320px,36vw,620px) - 286px))}}
