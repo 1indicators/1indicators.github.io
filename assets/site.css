@@ -1087,3 +1087,4 @@ h1,h2,.h2{text-wrap:balance}
  .fcols a{font-size:14px}
 }
 .menu a[data-mem]:not(.locked){color:var(--g)}
+.menu a.login.me .me-dot{order:2}
