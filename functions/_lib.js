@@ -85,6 +85,8 @@ export async function db(env) {
       discord_username TEXT, discord_avatar TEXT, first_name TEXT)`).run();
     // Older tables were made before first_name existed.
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN first_name TEXT').run(); } catch { /* already there */ }
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS logins (
+      token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, next TEXT, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS resets (
       token_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     schemaReady = true;
@@ -118,6 +120,21 @@ export async function sendEmail(env, to, subject, html, text) {
   });
   if (!r.ok) throw new Error('Resend ' + r.status + ': ' + (await r.text()).slice(0, 200));
 }
+// Find the account for a verified email, or make one (no password: they log in by link or Google).
+export async function findOrCreateUser(env, email, firstName) {
+  let user = await getUserByEmail(env, email);
+  if (!user) {
+    const id = crypto.randomUUID();
+    try {
+      await (await db(env)).prepare('INSERT INTO users (id, email, pw_hash, pw_salt, created, first_name) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(id, email, '!', '', Math.floor(Date.now() / 1000), firstName || null).run();
+    } catch { /* made at the same moment by another request */ }
+    user = await getUserByEmail(env, email);
+  } else if (!user.first_name && firstName) {
+    await updateUser(env, user.id, { first_name: firstName });
+  }
+  return user;
+}
 export const normEmail = e => String(e || '').trim().toLowerCase();
 export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
 
@@ -129,6 +146,7 @@ export async function hashPassword(password, saltHex) {
   return { hash: hex(new Uint8Array(bits)), salt: hex(salt) };
 }
 export async function checkPassword(user, password) {
+  if (!user.pw_salt) return false; // account made by login link or Google, no password yet
   const { hash } = await hashPassword(password, user.pw_salt);
   return safeEqual(hash, user.pw_hash);
 }

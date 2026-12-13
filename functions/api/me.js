@@ -4,7 +4,7 @@ import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, 
 
 export async function onRequestGet(context) {
   const user = await currentUser(context);
-  if (!user) return json({ signedIn: false });
+  if (!user) return json({ signedIn: false, google: !!context.env.GOOGLE_CLIENT_ID });
   // First name comes from checkout (the name they paid with). Older buyers: fetch it once.
   if (!user.first_name && user.stripe_customer) {
     try {

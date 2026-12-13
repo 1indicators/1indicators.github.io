@@ -12,6 +12,7 @@ Runs on **Cloudflare Pages** (static site + `functions/`). GitHub Pages can't ru
 | `RESEND_API_KEY` (secret) | Resend API key for password-reset emails (resend.com, free tier; domain 1indicators.com verified there) |
 | `MAIL_FROM` | optional, default `#1 Indicators <noreply@1indicators.com>` |
 | `ADMIN_EMAILS` | account email(s) that can open /admin/ (comma separated) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (secret) | Google Cloud OAuth client (Web), redirect `https://1indicators.com/auth/google-callback`. Leave unset to hide the Google button |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | Discord app → OAuth2 (redirect `https://1indicators.com/auth/callback`) |
 | `DISCORD_BOT_TOKEN` | bot that can Manage Roles + Create Invite, ranked above the website tier roles |
 | `GUILD_ID` | `1503855753465696336` |

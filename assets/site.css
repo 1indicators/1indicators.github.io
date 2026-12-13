@@ -181,3 +181,9 @@ h3{font-size:19px;margin-bottom:6px}
 .act{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
 .act:hover{border-color:var(--g);color:var(--g)} .act[data-a=refund]:hover,.act[data-a=cancel_now]:hover,.act[data-a=unlink]:hover{border-color:#ff6b6b;color:#ff6b6b}
 .act:disabled{opacity:.5;cursor:wait} .tbl tr.dim td{opacity:.55}
+.alts{display:flex;flex-direction:column;gap:10px;margin:18px 0 4px}
+.btn.google{background:#fff;color:#1f1f1f;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn.google:hover{background:#f1f1f1}
+.btn.maillink{width:100%;justify-content:center}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:8px 0 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}

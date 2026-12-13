@@ -13,6 +13,10 @@ import { onRequestPost as forgot } from '../functions/auth/forgot.js';
 import { onRequestPost as reset } from '../functions/auth/reset.js';
 import { onRequestGet as admin } from '../functions/api/admin.js';
 import { onRequestPost as adminAct } from '../functions/api/admin-action.js';
+import { onRequestPost as magic } from '../functions/auth/magic.js';
+import { onRequestPost as magicVerify } from '../functions/auth/magic-verify.js';
+import { onRequestGet as gStart } from '../functions/auth/google.js';
+import { onRequestGet as gBack } from '../functions/auth/google-callback.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -209,3 +213,46 @@ r = await act({ action: 'unlink', userId: user.id });
 assert((await r.json()).ok && !(await L.getUser(env, user.id)).discord_id && calls.filter(c => c[0] === 'DELETE').length === 2, 'unlink Discord');
 r = await act({ action: 'nope' });
 assert(r.status === 400, 'unknown action rejected');
+
+// 9. Login link (any email)
+calls = [];
+r = await magic({ request: form('/auth/magic', { email: 'New@Yahoo.com', next: '/api/checkout?tier=1' }), env });
+const ml = calls.find(c => c[1] === 'https://api.resend.com/emails');
+assert(r.headers.get('Location').startsWith('/account/?mode=link&linksent=1') && ml && JSON.parse(ml[2]).to[0] === 'new@yahoo.com', 'login link emailed');
+const mtoken = JSON.parse(ml[2]).text.match(/token=([\w-]+)/)[1];
+r = await magicVerify({ request: form('/auth/magic-verify', { token: mtoken }), env });
+assert(r.headers.get('Location') === '/api/checkout?tier=1' && r.headers.get('Set-Cookie'), 'login link signs in and continues to checkout');
+const nu = await L.getUserByEmail(env, 'new@yahoo.com');
+assert(nu && nu.pw_hash === '!', 'login link made a new account with no password');
+r = await signin({ request: form('/auth/signin', { email: 'new@yahoo.com', password: '!' }), env });
+assert(r.headers.get('Location').includes('badlogin'), 'password-less account cannot log in with a password');
+r = await magicVerify({ request: form('/auth/magic-verify', { token: mtoken }), env });
+assert(r.headers.get('Location').includes('error=badlink'), 'login link works once');
+
+// 10. Continue with Google
+r = await gStart({ request: new Request('https://1indicators.com/auth/google?next=/api/checkout?tier=2'), env });
+assert(r.headers.get('Location').includes('error=nogoogle'), 'Google off until configured');
+env.GOOGLE_CLIENT_ID = 'gid'; env.GOOGLE_CLIENT_SECRET = 'gsec';
+r = await gStart({ request: new Request('https://1indicators.com/auth/google?next=' + encodeURIComponent('/api/checkout?tier=2')), env });
+const gs = new URL(r.headers.get('Location')).searchParams.get('state');
+assert(r.headers.get('Location').startsWith('https://accounts.google.com/o/oauth2/v2/auth') && gs, 'Google start redirects');
+const gCookies = r.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+let gEmail = { email: 'Jordan@Gmail.com', email_verified: true, given_name: 'Jordan' };
+globalThis.fetch = async (u, o = {}) => {
+  u = String(u); calls.push([o.method || 'GET', u, o.body]);
+  if (u.includes('oauth2.googleapis.com/token')) return new Response(JSON.stringify({ access_token: 'g' }));
+  if (u.includes('openidconnect.googleapis.com')) return new Response(JSON.stringify(gEmail));
+  return realFetch(u, o);
+};
+r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=' + gs, { headers: { Cookie: gCookies } }), env });
+assert(r.headers.get('Location') === '/api/checkout?tier=2', 'Google sign-in continues to checkout');
+assert((await L.getUserByEmail(env, 'jordan@gmail.com'))?.first_name === 'Jordan', 'Google makes account with first name');
+r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=wrong', { headers: { Cookie: gCookies } }), env });
+assert(r.headers.get('Location').includes('error=google'), 'Google state checked');
+gEmail = { email: 'a@x.com', email_verified: false };
+r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=' + gs, { headers: { Cookie: gCookies } }), env });
+assert(r.headers.get('Location').includes('error=google'), 'unverified Google email rejected');
+gEmail = { email: 'a@x.com', email_verified: true, given_name: 'Zed' };
+r = await gBack({ request: new Request('https://1indicators.com/auth/google-callback?code=c&state=' + gs, { headers: { Cookie: gCookies } }), env });
+assert(r.status === 302 && r.headers.get('Set-Cookie') && (await L.getUser(env, user.id)).first_name === 'Jordan' && (await L.getUserByEmail(env, 'a@x.com')).id === user.id, 'Google logs into existing account, keeps its name');
+globalThis.fetch = realFetch;
