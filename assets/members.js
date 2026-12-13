@@ -157,7 +157,13 @@
     ['🧰', 'Trading Toolkit', 'The tools and setups to use alongside the indicators.'],
     ['🧠', 'Monthly Trading Psychology', 'A new mindset session every month.'],
   ];
-  const resources = () => `<p class="note" style="max-width:720px">Everything included with your membership. More resources are coming here soon. For now each course opens in the Discord member-resources forum.</p>
+  const qsTier = A.tier >= 2 ? 2 : 1;
+  const resources = () => `<div class="qs" id="qs"><div class="qshead"><div><span class="tag2 ${qsTier === 2 ? 't2' : 't1'}">${qsTier === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS'}</span>
+      <h2>Discord quickstart</h2><p class="note">How to get set up, step by step. The same guide as #get-started-here in the Discord, for your plan.</p></div>
+      ${me.admin ? `<div class="qstoggle" role="group" aria-label="Preview tier"><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}</div>
+      <div class="qbody" id="qbody"></div></div>
+    <h2 class="qcourses">Courses</h2>
+    <p class="note" style="max-width:720px">More resources are coming here soon. For now each course opens in the Discord member-resources forum.</p>
     <div class="mgrid">${COURSES.map(([i, t, d]) => `<div class="mcard course"><span class="tag2">INCLUDED</span><h3>${i} ${esc(t)}</h3><p class="note">${esc(d)}</p>
       <a class="btn sm" href="${FORUM}" target="_blank" rel="noopener">Open in Discord</a></div>`).join('')}</div>`;
 
@@ -206,7 +212,18 @@
 
   const renderPage = (PAGE, out) => {
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
-  if (PAGE === 'resources') out.innerHTML = resources();
+  if (PAGE === 'resources') {
+    out.innerHTML = resources();
+    import('/assets/quickstart.js?v=1').then(Q => {
+      const body = out.querySelector('#qbody'), tag = out.querySelector('.qshead .tag2');
+      Q.mount(body);
+      out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
+        out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));
+        const t = +b.dataset.qt; tag.className = 'tag2 ' + (t === 2 ? 't2' : 't1'); tag.textContent = t === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS';
+        Q.mount(body, { tier: t });
+      });
+    });
+  }
   if (PAGE === 'account') out.innerHTML = account();
   if (PAGE === 'bank') {
     const m = document.getElementById('mmsg'), say = t => { m.textContent = t; m.hidden = false; };
