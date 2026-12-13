@@ -27,7 +27,12 @@
     // Members zone is always in the menu; without a membership it shows locked and leads to Pricing (J 2:56pm ET 13 Dec)
     document.querySelectorAll('.menu a[data-mem]').forEach(a => {
       a.hidden = false;
-      if (r.signedIn && r.member) return;
+      if (r.signedIn && r.member) { // members: hover shows the tabs inside (J 3:02pm ET 13 Dec)
+        const w = document.createElement('span'); w.className = 'mewrap mz'; a.replaceWith(w);
+        const d = document.createElement('div'); d.className = 'medrop';
+        d.innerHTML = '<div><a href="/members/">Dashboard</a><a href="/members/resources/">Resources</a><a href="/members/bank/">Member bank <em class="md-soon">SOON</em></a></div>';
+        w.append(a, d); return;
+      }
       a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
       a.insertAdjacentHTML('afterbegin', '<svg class="lk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>');
     });
