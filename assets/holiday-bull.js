@@ -36,6 +36,26 @@
     }
     return o + '</g>';
   }
+  function dotBurst(x, y, c, r, delay, c2) {
+    var o = '<g class="fw2" transform="translate(' + x + ' ' + y + ')" style="animation-delay:-' + delay + 's">';
+    [[.45, 8, 5], [.75, 12, 6], [1, 16, 7]].forEach(function (g, gi) {
+      for (var i = 0; i < g[1]; i++) { var a = (i / g[1]) * 6.2832 + gi * .3; o += '<circle cx="' + (Math.cos(a) * r * g[0]).toFixed(0) + '" cy="' + (Math.sin(a) * r * g[0]).toFixed(0) + '" r="' + g[2] + '" fill="' + (gi === 1 && c2 ? c2 : c) + '"/>'; }
+    });
+    return o + '</g>';
+  }
+  function rocket(x, y, c, r, delay, c2) {
+    return '<path class="tr" d="M' + x + ' ' + (y + 30) + 'L' + x + ' ' + (y + 190) + '" stroke="' + c + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 14" style="animation-delay:-' + delay + 's"/>' + dotBurst(x, y, c, r, delay, c2);
+  }
+  function willow(x, y, c, r, delay) {
+    var o = '<g class="fw gl" transform="translate(' + x + ' ' + y + ')" fill="none" stroke="' + c + '" stroke-width="4" stroke-linecap="round" style="animation-delay:-' + delay + 's;--ec:' + c + '">';
+    for (var i = 0; i < 14; i++) { var a = -3.3 + (i / 13) * 3.46, dx = Math.cos(a) * r, dy = Math.sin(a) * r * .7; o += '<path d="M0 0Q' + (dx * .8).toFixed(0) + ' ' + (dy * 1.2).toFixed(0) + ' ' + dx.toFixed(0) + ' ' + (dy + r * .75).toFixed(0) + '"/>'; }
+    return o + '</g>';
+  }
+  function neon(x, y, c, r, delay) {
+    var o = '<g class="fw gl" transform="translate(' + x + ' ' + y + ')" stroke-linecap="round" style="animation-delay:-' + delay + 's;--ec:' + c + '">';
+    for (var a = 0; a < 360; a += 20) o += '<path d="M0 -' + (r * .2).toFixed(0) + 'L0 -' + r + '" transform="rotate(' + a + ')" stroke="' + c + '" stroke-width="9"/><path d="M0 -' + (r * .2).toFixed(0) + 'L0 -' + r + '" transform="rotate(' + a + ')" stroke="#fff" stroke-width="3"/><circle cx="0" cy="-' + (r + 14) + '" r="6" fill="#fff" transform="rotate(' + (a + 10) + ')"/>';
+    return o + '</g>';
+  }
   var HEART = 'M0 8C-14-6-32 4-24 20-18 32 0 44 0 44s18-12 24-24C32 4 14-6 0 8z';
 
   var L = {
@@ -74,7 +94,7 @@
       }
     },
     july4: {
-      name: '4th of July', note: 'Fireworks', when: 'Jul 4',
+      name: '4th of July', note: 'A · Starbursts all around (on now)', when: 'Jul 4',
       svg: function () {
         return eyes() +
           burst(190, 190, '#ff3b47', 95, 0) + burst(1010, 170, '#ffffff', 80, .7) + burst(980, 620, '#4d8dff', 100, 1.3) + burst(200, 650, '#ffffff', 75, 1.9) +
@@ -111,6 +131,17 @@
     }
   };
 
+  // 4th of July firework styles for J to pick from (preview with ?holiday=july4b etc.)
+  var R = '#ff3b47', W = '#ffffff', B = '#4d8dff', G = '#ffd84a';
+  L.july4b = { name: 'B · Rockets', note: 'Rockets shoot up, then burst into dots', when: 'Jul 4', variant: 1, svg: function () {
+    return eyes() + rocket(190, 210, R, 110, 0, W) + rocket(1010, 190, B, 105, .8, W) + rocket(600, 120, W, 95, 1.5, R) + rocket(330, 110, B, 70, 2.0, W) + rocket(880, 110, R, 70, .4, W) + rocket(130, 520, W, 75, 1.2, B) + rocket(1075, 520, W, 75, 2.2, R); } };
+  L.july4c = { name: 'C · Big neon', note: 'A few big glowing bursts behind him', when: 'Jul 4', variant: 1, svg: function () {
+    return neon(215, 235, R, 150, 0) + neon(985, 235, B, 150, 1.2) + neon(600, 130, W, 105, .6) + neon(170, 640, B, 90, 1.8) + neon(1030, 640, R, 90, 2.1) + eyes(); } };
+  L.july4d = { name: 'D · Gold willows', note: 'Gold willow fireworks that droop down, with red and blue', when: 'Jul 4', variant: 1, svg: function () {
+    return willow(210, 190, G, 150, 0) + willow(990, 190, G, 150, 1.1) + willow(600, 90, W, 110, .5) + willow(150, 520, R, 95, 1.7) + willow(1050, 520, B, 95, 2.2) + eyes('#ffe27a', '#ffd000'); } };
+  L.july4e = { name: 'E · Grand finale', note: 'Everything at once: rockets, neon and willows', when: 'Jul 4', variant: 1, svg: function () {
+    return neon(210, 230, R, 130, 0) + neon(990, 230, B, 130, 1.3) + willow(600, 95, G, 115, .7) + rocket(360, 120, W, 65, 1.9, B) + rocket(850, 120, W, 65, .3, R) + rocket(130, 540, B, 80, 1.0, W) + rocket(1075, 540, R, 80, 2.2, W) + burst(250, 760, W, 55, 1.6, 10) + burst(950, 760, G, 55, .9, 10) + eyes(); } };
+
   function easter(y) { // Gregorian computus
     var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
       h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
@@ -132,10 +163,10 @@
   }
   var CSS = 'svg.hbv .eye{fill:#fff;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px var(--ec,#39ff14)) drop-shadow(0 0 22px var(--ec,#39ff14));animation:beye 1.6s ease-in-out infinite}' +
     'svg.hbv .eye.heart{fill:#ff8fc0;animation-name:hbheart}svg.hbv .halo{transform-box:fill-box;transform-origin:center;animation:bhalo 1.6s ease-in-out infinite;mix-blend-mode:screen}' +
-    'svg.hbv .fl{animation:hbfall 6s linear infinite}svg.hbv .fw{animation:hbfw 2.4s ease-out infinite}svg.hbv .sp{animation:hbsp .5s steps(2) infinite}svg.hbv .sp.b{animation-duration:.37s;animation-direction:reverse}svg.hbv .spk{filter:drop-shadow(0 0 14px #ffd84a) drop-shadow(0 0 30px #ffb400);animation:hbspk .3s ease-in-out infinite alternate}svg.hbv .tk{animation:hbtk 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}' +
-    '@keyframes hbheart{0%,100%{opacity:.55;transform:scale(.8)}45%,55%{opacity:1;transform:scale(1.15)}}@keyframes hbfall{0%{translate:0 -40px;opacity:0}15%{opacity:1}85%{opacity:1}100%{translate:0 60px;opacity:0}}@keyframes hbfw{0%{scale:.15;opacity:0}25%{opacity:1}100%{scale:1.2;opacity:0}}@keyframes hbsp{0%{rotate:0deg;opacity:1}100%{rotate:18deg;opacity:.55}}@keyframes hbspk{to{scale:1.35}}@keyframes hbtk{0%,100%{rotate:-3deg}50%{rotate:3deg}}' +
+    'svg.hbv .fl{animation:hbfall 6s linear infinite}svg.hbv .fw{animation:hbfw 2.4s ease-out infinite}svg.hbv .fw2{animation:hbfw2 2.4s ease-out infinite}svg.hbv .tr{animation:hbtr 2.4s ease-out infinite}svg.hbv .gl{filter:drop-shadow(0 0 10px var(--ec,#fff))}svg.hbv .sp{animation:hbsp .5s steps(2) infinite}svg.hbv .sp.b{animation-duration:.37s;animation-direction:reverse}svg.hbv .spk{filter:drop-shadow(0 0 14px #ffd84a) drop-shadow(0 0 30px #ffb400);animation:hbspk .3s ease-in-out infinite alternate}svg.hbv .tk{animation:hbtk 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}' +
+    '@keyframes hbheart{0%,100%{opacity:.55;transform:scale(.8)}45%,55%{opacity:1;transform:scale(1.15)}}@keyframes hbfall{0%{translate:0 -40px;opacity:0}15%{opacity:1}85%{opacity:1}100%{translate:0 60px;opacity:0}}@keyframes hbfw{0%{scale:.15;opacity:0}25%{opacity:1}100%{scale:1.2;opacity:0}}@keyframes hbfw2{0%,34%{scale:.08;opacity:0}44%{opacity:1}100%{scale:1.15;opacity:0}}@keyframes hbtr{0%{translate:0 260px;opacity:0}8%{opacity:1}34%{translate:0 0;opacity:1}42%,100%{translate:0 0;opacity:0}}@keyframes hbsp{0%{rotate:0deg;opacity:1}100%{rotate:18deg;opacity:.55}}@keyframes hbspk{to{scale:1.35}}@keyframes hbtk{0%,100%{rotate:-3deg}50%{rotate:3deg}}' +
     '.dbull.hol{-webkit-mask-image:none;mask-image:none}.dbull.hol img{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 48%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 48%,#000 55%,transparent 100%)}' +
-    '@media(prefers-reduced-motion:reduce){svg.hbv .fl,svg.hbv .fw,svg.hbv .sp,svg.hbv .spk,svg.hbv .tk,svg.hbv .eye,svg.hbv .halo{animation:none}svg.hbv .halo{opacity:0}svg.hbv .fw{opacity:.9}}';
+    '@media(prefers-reduced-motion:reduce){svg.hbv .fl,svg.hbv .fw,svg.hbv .fw2,svg.hbv .tr,svg.hbv .sp,svg.hbv .spk,svg.hbv .tk,svg.hbv .eye,svg.hbv .halo{animation:none}svg.hbv .halo{opacity:0}svg.hbv .fw,svg.hbv .fw2{opacity:.9}svg.hbv .tr{opacity:0}}';
   function css() { if (document.getElementById('hbcss')) return; var s = document.createElement('style'); s.id = 'hbcss'; s.textContent = CSS; document.head.appendChild(s); }
   function svg(key) { return L[key] ? L[key].svg() : ''; }
   function apply(el) {

@@ -26,9 +26,12 @@
 </header>
 
 <section class="wrap sec pagehead"><p class="kicker">PREVIEW</p><h1>Holiday <em>bull</em></h1><p class="lead">The big Members zone bull dressed up for each holiday. Each look switches on and off by date on its own. The home page bull stays the same.</p></section>
+<section class="wrap" style="padding-bottom:18px"><h2>4th of July <em>fireworks</em>: pick one</h2><p class="lead">Five styles. A is what is on now.</p></section>
+<section class="hbg" id="hbj"></section>
+<section class="wrap" style="padding-bottom:18px"><h2>All the <em>holidays</em></h2></section>
 <section class="hbg" id="hbg"></section>
-<script src="/assets/holiday-bull.js?v=2"></script>
-<script>(function(){var H=window.holidayBull,o="";H.css();["xmas","newyear","valentine","easter","july4","halloween","thanksgiving"].forEach(function(k){var l=H.looks[k];o+='<figure class="hb"><div class="hbw"><div class="hbi"><img src="../hero.jpg" alt="" width="1200" height="900"></div><svg class="hbv" viewBox="0 0 1200 900" aria-hidden="true">'+H.svg(k)+'</svg></div><figcaption><b>'+l.name+'</b><span>'+l.note+'</span><small>'+l.when+'</small></figcaption></figure>'});document.getElementById("hbg").innerHTML=o})()</script>
+<script src="/assets/holiday-bull.js?v=3"></script>
+<script>(function(){var H=window.holidayBull;H.css();function T(keys){var o="";keys.forEach(function(k){var l=H.looks[k];o+='<figure class="hb"><div class="hbw"><div class="hbi"><img src="../hero.jpg" alt="" width="1200" height="900"></div><svg class="hbv" viewBox="0 0 1200 900" aria-hidden="true">'+H.svg(k)+'</svg></div><figcaption><b>'+l.name+'</b><span>'+l.note+'</span><small>'+l.when+'</small></figcaption></figure>'});return o}document.getElementById("hbg").innerHTML=T(["xmas","newyear","valentine","easter","july4","halloween","thanksgiving"]);document.getElementById("hbj").innerHTML=T(["july4","july4b","july4c","july4d","july4e"])})()</script>
 <footer class="foot">
   <div class="wrap">
     <div class="fcols">
