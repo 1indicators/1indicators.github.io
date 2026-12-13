@@ -539,7 +539,7 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 
 /* Bull top right of the members header, above Market Maker (J 11:25pm ET 12-12) */
 .pagehead{position:relative}
-.pagehead>.dbull{position:absolute;right:0;top:-46px;width:clamp(280px,27vw,440px);margin:0;pointer-events:none;z-index:1}
+.pagehead>.dbull{position:absolute;right:0;top:-60px;width:clamp(320px,36vw,620px);margin:0;pointer-events:none;z-index:1}
 @media(max-width:700px){.pagehead>.dbull{position:static;transform:none;width:150px;margin:-10px auto -16px}}
 
 /* Fear & Greed + VIX grow with their box (J 11:30pm ET 12-12) */
@@ -555,3 +555,6 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 @media(max-width:700px){.wg[data-id=outlook] .ol4{grid-template-columns:1fr}}
 .mname{color:var(--g)}
 .pagehead{padding-bottom:20px}.pagehead+.sec{padding-top:0}
+/* Market Maker + Copy inputs right beside the date (J 11:45pm ET 12-12) */
+.dtop2{justify-content:flex-start!important;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.dtop2 .dctl{align-items:flex-start}
