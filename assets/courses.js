@@ -36,12 +36,12 @@ export const COURSES = [
     ],
   },
   {
-    id: 'psych', icon: '🔵', color: '#3fa9ff', name: 'Trading Psychology', tag: 'A new lesson the first Sunday of every month',
+    id: 'psych', layout: 'grid', icon: '🔵', color: '#3fa9ff', name: 'Trading Psychology', tag: 'A new lesson the first Sunday of every month',
     about: "Most traders don't lose because of their strategy. They lose because of what they do when a trade goes against them. Each lesson takes one book on trading psychology, pulls out what matters, and shows how it fits the way we trade #1STRAT and the Failed Breakdown.",
     parts: [
       ['Best Loser Wins', ['The study: traders who were right 62% of the time and still lost', "Why more tools and being right more often don't fix it", 'Why we hold losers and cut winners, and how to flip it', "Hougaard's four rules, and controlling the only thing you can", 'How the Failed Breakdown is built on trapped traders, and the mindset it takes to trade it', 'His tools: the Book of Truths, twenty trades and rehearsing the loss', 'Trust, patience, process and getting through a slump', 'Three things to do this week']],
       ['Trading in the Zone', ['The study where 97% of day traders who lasted a year lost money', "Why knowing more about the market doesn't make you consistent", 'The four fears behind almost every trading mistake, and the research on why losses hurt twice as much', 'Thinking like a casino: random on one trade, consistent over a hundred', 'The math on losing streaks, sample size and reward to risk', "Douglas's five truths, three stages and seven principles", 'The Failed Breakdown as our house edge, and #1STRAT as your mechanical stage', 'The 20-trade exercise and three things to do this week']],
-      ['Next lesson', ['Drops the first Sunday of the month at 9 AM ET']],
+      ['Next lesson', ['Drops the first Sunday of the month at 9 AM ET'], 'soon'],
     ],
   },
 ];

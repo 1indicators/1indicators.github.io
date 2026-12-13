@@ -1,5 +1,5 @@
 // Resources tab: a picker (pills on desktop, a dropdown on phones) for the Discord quickstart and each course.
-import { COURSES } from '/assets/courses.js?v=1';
+import { COURSES } from '/assets/courses.js?v=2';
 import { show as showQS } from '/assets/qs-themes.js?v=10';
 
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +36,8 @@ export function mount(out, opts = {}) {
         }
         showQS(el, qsData.d, 'A', { noBanner: true, organized: true });
       } catch (e) { console.error(e); el.innerHTML = '<p class="note">The quickstart could not load right now. It is also pinned at the top of #get-started-here in the Discord.</p>'; }
-    } else course(view, it, Math.max(1, Math.min(it.parts.length, +part || 1)), go);
+    } else if (it.layout === 'grid' && !part) grid(view, it, go);
+    else course(view, it, Math.max(1, Math.min(it.parts.length, +part || 1)), go);
   };
   root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => go(b.dataset.r));
   const [h, p] = location.hash.slice(1).split('/');
@@ -46,22 +47,34 @@ export function mount(out, opts = {}) {
 
 // A course: header, the list of parts down the side (a dropdown on phones), one part open at a time.
 function course(view, c, n, go) {
-  const P = c.parts;
+  const P = c.parts.filter(p => p[2] !== 'soon'), G = c.layout === 'grid';
   view.innerHTML = `<div class="cx" style="--cc:${c.color}">
-    <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${P.length} ${P.length === 1 ? 'PART' : 'PARTS'}</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div></header>
+    <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${P.length} ${G ? (P.length === 1 ? 'LESSON' : 'LESSONS') : P.length === 1 ? 'PART' : 'PARTS'}</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div></header>
     <div class="qa cx-grid">
-      <aside class="qa-side cx-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false"><span class="qa-now"></span><span class="qa-chev">▾</span></button><span class="cx-count">${esc(c.name)} · ${P.length} parts</span></div>
-        <div class="qa-list">${P.map(([t], i) => `<a class="qa-li${i + 1 < n ? ' past' : ''}${i + 1 === n ? ' cur' : ''}" href="#${c.id}/${i + 1}" data-p="${i + 1}"><span class="qa-dot"></span><em>${i + 1}</em>${esc(t)}</a>`).join('')}</div></aside>
+      <aside class="qa-side cx-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false"><span class="qa-now"></span><span class="qa-chev">▾</span></button><span class="cx-count">${esc(c.name)} · ${P.length} ${G ? 'lessons' : 'parts'}</span></div>
+        <div class="qa-list">${P.map(([t], i) => `<a class="qa-li${i + 1 < n ? ' past' : ''}${i + 1 === n ? ' cur' : ''}" href="#${c.id}/${i + 1}" data-p="${i + 1}"><span class="qa-dot"></span>${G ? '' : `<em>${i + 1}</em>`}${esc(t)}</a>`).join('')}</div></aside>
       <article class="cx-part">
-        <p class="cx-kick">PART ${n} OF ${P.length}</p><h3>${esc(P[n - 1][0])}</h3>
+        ${G ? `<a class="cx-back" href="#${c.id}" data-back>← All lessons</a>` : ''}<p class="cx-kick">${G ? 'LESSON' : `PART ${n} OF ${P.length}`}</p><h3>${esc(P[n - 1][0])}</h3>
         <div class="cx-video"><div><span>▶</span><b>Video coming soon</b><small>This lesson's video will play right here.</small></div></div>
         <h4>In this part</h4><ul class="cx-pts">${P[n - 1][1].map(b => `<li>${esc(b)}</li>`).join('')}</ul>
-        <nav class="cx-nav">${n > 1 ? `<button type="button" class="btn ghost" data-go="${n - 1}">← Part ${n - 1}</button>` : '<span></span>'}${n < P.length ? `<button type="button" class="btn" data-go="${n + 1}">Part ${n + 1}: ${esc(P[n][0])} →</button>` : ''}</nav>
+        <nav class="cx-nav">${G ? `<button type="button" class="btn ghost" data-back>← All lessons</button>` : n > 1 ? `<button type="button" class="btn ghost" data-go="${n - 1}">← Part ${n - 1}</button>` : '<span></span>'}${n < P.length ? `<button type="button" class="btn" data-go="${n + 1}">Part ${n + 1}: ${esc(P[n][0])} →</button>` : ''}</nav>
       </article></div></div>`;
   const side = view.querySelector('.cx-side'), dropB = side.querySelector('.qa-drop');
-  side.querySelector('.qa-now').textContent = `Part ${n}: ${P[n - 1][0]}`;
+  side.querySelector('.qa-now').textContent = G ? P[n - 1][0] : `Part ${n}: ${P[n - 1][0]}`;
+  view.querySelectorAll('[data-back]').forEach(b => b.onclick = e => { e.preventDefault(); history.replaceState(null, '', '#' + c.id); grid(view, c, go); });
   const setOpen = o => { side.classList.toggle('open', o); dropB.setAttribute('aria-expanded', o); };
   dropB.onclick = () => setOpen(!side.classList.contains('open'));
   view.querySelectorAll('[data-p]').forEach(a => a.onclick = e => { e.preventDefault(); go(c.id, a.dataset.p); });
   view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { go(c.id, b.dataset.go); view.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+
+// A course whose lessons stand alone (not in order): a grid of lesson cards; a card opens that lesson.
+function grid(view, c, go) {
+  const P = c.parts, n = P.filter(p => p[2] !== 'soon').length;
+  view.innerHTML = `<div class="cx" style="--cc:${c.color}">
+    <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${n} ${n === 1 ? 'LESSON' : 'LESSONS'} · WATCH IN ANY ORDER</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div></header>
+    <div class="cx-cards">${P.map(([t, pts, f], i) => f === 'soon'
+      ? `<div class="cx-card soon"><div class="cx-thumb"><span>＋</span></div><div class="cx-cb"><p class="cx-kick">COMING SOON</p><h3>${esc(t)}</h3><p class="note">${esc(pts[0])}</p></div></div>`
+      : `<a class="cx-card" href="#${c.id}/${i + 1}" data-p="${i + 1}"><div class="cx-thumb"><span>▶</span><small>Video coming soon</small></div><div class="cx-cb"><p class="cx-kick">LESSON</p><h3>${esc(t)}</h3><ul>${pts.slice(0, 3).map(b => `<li>${esc(b)}</li>`).join('')}</ul><b class="cx-open">Open lesson →</b></div></a>`).join('')}</div></div>`;
+  view.querySelectorAll('[data-p]').forEach(a => a.onclick = e => { e.preventDefault(); go(c.id, a.dataset.p); view.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }

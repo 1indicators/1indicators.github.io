@@ -265,3 +265,18 @@ html{scroll-behavior:smooth}
 .skin-5 .cx-video span{border-radius:0;transform:rotate(45deg)}.skin-5 .cx-video span::first-letter{}
 .skin-5 .cx-pts li{border-radius:0;border-left:2px solid var(--cc);background:rgba(255,255,255,.02)}
 .skin-3 .qa-num{width:auto;min-width:36px;padding:0 6px;white-space:nowrap}
+
+/* Grid course (lessons in any order) */
+.cx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.cx-card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s;animation:rxin .4s ease both}
+a.cx-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 10px 34px color-mix(in srgb,var(--cc) 22%,transparent)}
+.cx-thumb{aspect-ratio:16/9;display:grid;place-items:center;align-content:center;gap:6px;background:radial-gradient(400px 200px at 70% 20%,color-mix(in srgb,var(--cc) 16%,transparent),transparent),repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 30px),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 30px),#030503;border-bottom:1px solid color-mix(in srgb,var(--cc) 22%,#000)}
+.cx-thumb span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2px solid var(--cc);color:var(--cc);font-size:18px;padding-left:3px;box-shadow:0 0 24px color-mix(in srgb,var(--cc) 35%,transparent)}
+.cx-thumb small{color:var(--muted);font-size:12px}
+.cx-cb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cx-cb h3{margin:0;font-size:22px}
+.cx-cb ul{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.45;display:grid;gap:4px}
+.cx-open{margin-top:auto;padding-top:10px;color:var(--cc);font-size:14px}
+.cx-card.soon{opacity:.6;border-style:dashed}.cx-card.soon .cx-thumb span{padding-left:0}
+.cx-back{display:inline-block;margin-bottom:10px;color:var(--cc);font-weight:700;font-size:14px;text-decoration:none}
+@media(max-width:800px){.cx-cards{grid-template-columns:1fr}}

@@ -158,7 +158,7 @@
     ['🧠', 'Monthly Trading Psychology', 'A new mindset session every month.'],
   ];
   const qsTier = A.tier >= 2 ? 2 : 1;
-  const resources = () => `${u.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}${u.admin ? `<div class="qstoggle rx-admin rx-skins" role="group" aria-label="Style"><span>Style</span>${['Neon', 'Glass', 'Terminal', 'Editorial', 'HUD'].map((n, i) => `<button type="button" data-skin="${i + 1}">${i + 1} · ${n}</button>`).join('')}</div>` : ''}<div id="rxout"><p class="note">Loading…</p></div>`;
+  const resources = () => `${u.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}<div id="rxout"><p class="note">Loading…</p></div>`;
 
   const bankPage = () => {
   let earn = '';
@@ -208,11 +208,9 @@
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
-    Promise.all([import('/assets/resources.js?v=1'), css('/assets/qs-themes.css?v=11')]).then(([R]) => {
-      const skin = +q.get('skin') || +localStorage.getItem('oneind_rx_skin') || 1;
+    Promise.all([import('/assets/resources.js?v=2'), css('/assets/qs-themes.css?v=12')]).then(([R]) => {
+      const skin = 1; // Neon (J's pick 13 Dec)
       const ctl = R.mount(out.querySelector('#rxout'), { tier: qsTier, skin });
-      out.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => { localStorage.setItem('oneind_rx_skin', b.dataset.skin); const rx = out.querySelector('.rx'); rx.className = rx.className.replace(/skin-\d/, 'skin-' + b.dataset.skin); out.querySelectorAll('[data-skin]').forEach(x => x.classList.toggle('on', x === b)); });
-      out.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('on', +b.dataset.skin === skin));
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
         out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));
         ctl.setQsTier(+b.dataset.qt);
