@@ -66,7 +66,7 @@
   if (ac.source === 'discord' && ac.tier) {
     const n = document.createElement('div'); n.className = 'cko-ext';
     const nm = ac.tier === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS';
-    if (ac.tier >= tier) { n.innerHTML = '<b>You already have ' + nm + '.</b><p>Your membership is billed through an external processor (Discord or Whop), so there is nothing to pay here.</p><a class="btn" href="/members/">Go to the Members zone</a>'; form.hidden = true; }
+    if (ac.tier >= tier) { n.innerHTML = '<b>You already have ' + nm + '.</b><p>Your membership is billed through an external processor (Discord or Whop), so there is nothing to pay here.</p><a class="btn" href="/members/">Go to the Members zone</a>' + (ac.manage ? ' <a class="btn ghost" target="_blank" rel="noopener" href="' + ac.manage.url + '">' + ac.manage.label + '</a>' : ''); form.hidden = true; }
     else n.innerHTML = '<b>You already have ' + nm + ' through an external processor.</b><p>Upgrading here starts a new website plan. Cancel the old one where you bought it so you are not billed twice.</p>';
     form.parentNode.insertBefore(n, form);
   } else if (!ac.tier && !st.discordLinked) {
@@ -87,6 +87,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=16" defer></script>
+<script src="/assets/nav.js?v=17" defer></script>
 </body>
 </html>

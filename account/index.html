@@ -146,7 +146,7 @@
   const p = me.plan, names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
   const full = [u.firstName, u.lastName].filter(Boolean).join(' ');
   const who = `<div class="who"><div><b>${esc(full || 'Your account')}</b><small>${esc(u.email)}</small></div>${u.admin ? '<a class="btn sm" href="/admin/">Admin</a>' : ''}<a class="out" href="/auth/logout">Log out</a></div>`;
-  let body;
+  let body; const mg = me.access && me.access.manage;
   if (p && p.tier) {
     const dt = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
     body = `<span class="tname t${p.tier}c">${names[p.tier]}</span>
@@ -156,8 +156,9 @@
   } else if (me.access && me.access.tier && me.access.source === 'discord') {
     body = `<span class="tname t${me.access.tier}c">${names[me.access.tier]}</span>
       <p class="status">Active · External processor</p>
-      <p class="note">You pay for this membership outside the website (Discord or Whop), so there is nothing to pay here. Your tier and level come from your linked Discord and stay as long as that membership is active. To change or cancel it, use the place you bought it.</p>
-      <div class="ctas"><a class="btn" href="/members/">Go to the Members zone</a></div>`;
+      <p class="note">You pay for this membership ${mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website (Discord or Whop)'}, so there is nothing to pay here. Your tier and level come from your linked Discord and stay as long as that membership is active.</p>
+      <div class="ctas">${mg ? `<a class="btn" href="${esc(mg.url)}" target="_blank" rel="noopener">${esc(mg.label)}</a>` : ''}<a class="btn ghost" href="/members/">Go to the Members zone</a></div>
+      ${mg ? `<p class="note">To change or cancel: ${esc(mg.how)}</p>` : ''}`;
   } else {
     body = `<p class="status">No website plan yet. Already a member through Discord or Whop? Link your Discord below and your tier and level come with you. Nothing more to pay.</p>
       <div class="ctas"><a class="btn" href="../pricing/">Purchase membership here</a></div>`;
@@ -192,6 +193,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=16" defer></script>
+<script src="/assets/nav.js?v=17" defer></script>
 </body>
 </html>

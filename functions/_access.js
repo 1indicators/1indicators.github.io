@@ -8,16 +8,20 @@ const T1 = ['1570899541170061502', '1581429307136417974']; // Server Shop Tier 1
 const T2 = ['1570901721549381825', '1524670145463582730']; // Server Shop (managed) Tier 2, Tier 2 ALL-ACCESS
 const list = (v, d) => (v ? String(v).split(/[,\s]+/).filter(Boolean) : d);
 
-export async function discordTier(env, discordId) {
-  if (!discordId || !env.DISCORD_BOT_TOKEN) return 0;
+// Server Shop roles are handed out by Discord itself; every other tier role on a non-website member came from Whop.
+const SHOP = ['1570899541170061502', '1570901721549381825'];
+// { tier, via } where via is 'discord' (Server Shop) or 'whop': tells the site where that member manages billing.
+export async function discordAccess(env, discordId) {
+  if (!discordId || !env.DISCORD_BOT_TOKEN) return { tier: 0, via: null };
   const r = await fetch(`https://discord.com/api/v10/guilds/${env.GUILD_ID}/members/${discordId}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
-  if (!r.ok) return 0;
+  if (!r.ok) return { tier: 0, via: null };
   const roles = (await r.json()).roles || [];
   const t2 = [...list(env.DISCORD_TIER2_ROLES, T2), env.TIER2_ROLE_ID], t1 = [...list(env.DISCORD_TIER1_ROLES, T1), env.TIER1_ROLE_ID];
-  if (roles.some(x => t2.includes(x))) return 2;
-  if (roles.some(x => t1.includes(x))) return 1;
-  return 0;
+  const tier = roles.some(x => t2.includes(x)) ? 2 : roles.some(x => t1.includes(x)) ? 1 : 0;
+  const mine = roles.filter(x => (tier === 2 ? t2 : t1).includes(x));
+  return { tier, via: !tier ? null : mine.some(x => list(env.DISCORD_SHOP_ROLES, SHOP).includes(x)) ? 'discord' : 'whop' };
 }
+export async function discordTier(env, discordId) { return (await discordAccess(env, discordId)).tier; }
 
 export async function websiteTier(env, user) {
   if (!user.stripe_customer) return { tier: 0, sub: null };
@@ -28,11 +32,16 @@ export async function websiteTier(env, user) {
 export async function accessFor(env, user, known) {
   const web = known || await websiteTier(env, user);
   const comp = Number(user.comp_tier) || 0;
-  let disc = 0;
-  if (web.tier < 2 && comp < 2) { try { disc = await discordTier(env, user.discord_id); } catch { /* Discord down: website + comp still count */ } }
+  let disc = 0, via = null;
+  if (web.tier < 2 && comp < 2) { try { const d = await discordAccess(env, user.discord_id); disc = d.tier; via = d.via; } catch { /* Discord down: website + comp still count */ } }
   const tier = Math.max(web.tier, comp, disc);
   const source = !tier ? null : web.tier === tier ? 'website' : comp === tier ? 'admin' : 'discord';
-  return { tier, source };
+  if (source !== 'discord') return { tier, source };
+  // Where this member pays, so the site can send them there to change or cancel.
+  const manage = via === 'discord'
+    ? { via: 'discord', label: 'Manage on Discord', url: `https://discord.com/channels/${env.GUILD_ID}/shop`, how: 'In Discord: User Settings, then Subscriptions.' }
+    : { via: 'whop', label: 'Manage on Whop', url: env.WHOP_MANAGE_URL || 'https://whop.com/orders/', how: 'On Whop: your profile, then Orders.' };
+  return { tier, source, manage };
 }
 
 // Discord XP ranks (the level roles the leveling bot hands out), lowest to highest. Matched by role name.

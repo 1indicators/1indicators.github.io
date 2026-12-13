@@ -565,3 +565,20 @@ globalThis.fetch = realFetch;
   assert(cr.status === 429, 'contact limits to 3 messages an hour');
   globalThis.fetch = realFetch;
 }
+
+// ---- where an external member manages billing ----
+{
+  const { discordAccess } = await import('../functions/_access.js');
+  const realFetch = globalThis.fetch; let roles = [];
+  globalThis.fetch = async (u) => String(u).includes('/members/') ? new Response(JSON.stringify({ roles }), { status: 200 }) : realFetch(u);
+  const e2 = { GUILD_ID: 'g', DISCORD_BOT_TOKEN: 't', TIER1_ROLE_ID: '1581429307136417974', TIER2_ROLE_ID: '1524670145463582730' };
+  roles = ['1570899541170061502']; let a = await discordAccess(e2, '9');
+  assert(a.tier === 1 && a.via === 'discord', 'Server Shop Tier 1 role = manage on Discord');
+  roles = ['1524670145463582730']; a = await discordAccess(e2, '9');
+  assert(a.tier === 2 && a.via === 'whop', 'Whop Tier 2 role = manage on Whop');
+  roles = ['1570901721549381825', '1581429307136417974']; a = await discordAccess(e2, '9');
+  assert(a.tier === 2 && a.via === 'discord', 'highest tier decides where to manage');
+  roles = ['555']; a = await discordAccess(e2, '9');
+  assert(a.tier === 0 && a.via === null, 'no tier role = no access');
+  globalThis.fetch = realFetch;
+}
