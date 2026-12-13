@@ -137,3 +137,9 @@
 .mq figcaption{display:flex;align-items:center;gap:10px}.mq figcaption i{width:38px;height:38px;border-radius:50%;background:#17211a;border:1px solid #39ff1433}
 .mq figcaption b{display:block;color:#cfd8cf;font-size:14px}.mq figcaption small{color:#39ff14;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em}
 @media(max-width:860px){.mqs{grid-template-columns:1fr}}
+
+.dq{margin:0 auto;max-width:860px;text-align:center;padding:38px 28px;border:1px solid #39ff1433;border-radius:22px;background:radial-gradient(120% 140% at 50% 0,#39ff1414,transparent 60%),#0b0d0b;position:relative}
+.dq::before{content:"\201C";position:absolute;top:-6px;left:22px;font:900 120px/1 Georgia,serif;color:#39ff1433}
+.dq blockquote{margin:14px 0 10px;font-family:Anton,Impact,sans-serif;font-size:clamp(26px,4.4vw,46px);line-height:1.12;letter-spacing:.01em;color:#fff;text-wrap:balance}
+.dq-th{margin:0 0 14px;color:#39ff14;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.dq .cio-fine{margin:0}
