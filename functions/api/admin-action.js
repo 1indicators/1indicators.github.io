@@ -27,12 +27,14 @@ export async function onRequestPost(context) {
       case 'digest_web': {
         // Load a digest's web data (export_web.py output) for its date, for when it isn't attached in Discord
         const w = b.web;
-        if (!w || w.v !== 1 || !/^\d{4}-\d{2}-\d{2}$/.test(w.date || '')) return json({ error: 'not digest web data' }, 400);
+        // Keyed by the PDF's date (the plan day in the file name), sent as b.date
+        const day = b.date || w?.date;
+        if (!w || w.v !== 1 || !/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return json({ error: 'not digest web data' }, 400);
         const txt = JSON.stringify(w);
         if (txt.length > 300000) return json({ error: 'too big' }, 400);
         const d = await db(env);
-        await d.prepare('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').bind('digest_web:' + w.date, txt).run();
-        return json({ ok: true, message: 'Digest data saved for ' + w.date });
+        await d.prepare('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').bind('digest_web:' + day, txt).run();
+        return json({ ok: true, message: 'Digest data saved for ' + day });
       }
       case 'refund': {
         if (!/^in_\w+$/.test(b.invoice || '')) return json({ error: 'missing invoice' }, 400);
