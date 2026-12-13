@@ -114,10 +114,29 @@ function schedTimeline(items, startDay) {
     `<div class="stev t-${e.tone || 'g'}" style="--c:${TONE[e.tone] || '#8a948c'}"><div class="sttop"><span class="sttime">${esc(e.time || 'All day')}</span><span class="stimp">${IMP[e.tone] || ''}</span></div><b>${esc(e.what)}</b>${e.note ? `<span>${esc(e.note)}</span>` : ''}</div>`).join('')}</div></div>`).join('')}
     <div class="stkey"><span style="--c:${TONE.r}">High impact</span><span style="--c:${TONE.a}">Watch</span><span style="--c:${TONE.g}">Quiet</span></div></div>`;
 }
+// Timeframe buttons (J 13 Dec): bigger timeframes are built by merging the saved bars, so nothing finer than the saved bars exists.
+const TFS = { prevday: [['15m', 1], ['30m', 2], ['1H', 4]], gameplan: [['1H', 1], ['2H', 2], ['4H', 4]], h4: [['4H', 1], ['8H', 2], ['12H', 3]], daily: [['D', 1], ['W', 5]] };
+// Merge every k bars into one, counted back from the newest bar so the last candle is always complete.
+function tfMerge(bars, opts, k) {
+  if (k <= 1) return { bars, opts };
+  const n = bars.length, off = n % k, out = [];
+  const pos = i => off ? (i <= off ? i / off : 1 + (i - off) / k) : i / k;   // old slot -> new slot
+  for (let a = 0; a < n;) { const b = Math.min(n, a + (a === 0 && off ? off : k)), g = bars.slice(a, b);
+    out.push([g[0][0], Math.max(...g.map(x => x[1])), Math.min(...g.map(x => x[2])), g[g.length - 1][3]]); a = b; }
+  const o = { ...opts, ahead: opts.ahead ? Math.max(4, Math.ceil(opts.ahead / k)) : 0 };
+  if (opts.sessions) o.sessions = opts.sessions.map(x => ({ ...x, i: pos(x.i) }));
+  if (opts.gaps) o.gaps = opts.gaps.map(x => ({ ...x, i: x.i < 0 ? x.i : Math.floor(pos(x.i)) }));
+  delete o.emas;   // the saved EMAs belong to the saved timeframe only
+  return { bars: out, opts: o };
+}
 function zchart(key, bars, levels, opts) {
   if (typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches) opts = { ...opts, w: 430, h: PHONE[key] || opts.h };
-  ZC[key] = { bars, levels, opts, full: bars.length + (opts.ahead || 0) };
-  return `<div class="zc" data-zc="${key}"><div class="zbtns"><button type="button" data-z="in" title="Zoom in">+</button><button type="button" data-z="out" title="Zoom out">−</button><button type="button" data-z="reset" title="Reset">⟲</button></div>${candles(bars, levels, opts)}</div>`;
+  const tfs = TFS[key]; let k = 1;
+  try { const sv = +localStorage.getItem('oneind_tf_' + key); if (tfs && tfs.some(t => t[1] === sv)) k = sv; } catch { /* private mode */ }
+  const m = tfMerge(bars, opts, k);
+  ZC[key] = { src: { bars, opts }, k, bars: m.bars, levels, opts: m.opts, full: m.bars.length + (m.opts.ahead || 0) };
+  const tfb = tfs ? `<div class="ztf" role="group" aria-label="Timeframe">${tfs.map(t => `<button type="button" data-tf="${t[1]}"${t[1] === k ? ' class="on"' : ''}>${t[0]}</button>`).join('')}</div>` : '';
+  return `<div class="zc" data-zc="${key}"><div class="zbtns"><button type="button" data-z="in" title="Zoom in">+</button><button type="button" data-z="out" title="Zoom out">−</button><button type="button" data-z="reset" title="Reset">⟲</button>${tfb}</div>${candles(m.bars, levels, m.opts)}</div>`;
 }
 function zwire(root) {
   root.querySelectorAll('.zc').forEach(box => {
@@ -134,7 +153,10 @@ function zwire(root) {
     // Layout asks a chart to grow/shrink by px so its card lines up with the card beside it
     box.addEventListener('zfit', ev => { const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760;
       if (!r.width) return; c.opts.h = Math.max(c.base || (c.base = c.opts.h), Math.round(c.opts.h + ev.detail * W / r.width)); draw(); });
-    box.querySelector('.zbtns').addEventListener('click', ev => { const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
+    box.querySelector('.zbtns').addEventListener('click', ev => { const tf = +ev.target.dataset.tf;
+      if (tf) { ev.stopPropagation(); const m = tfMerge(c.src.bars, c.src.opts, tf); c.k = tf; c.bars = m.bars; c.opts = { ...m.opts, h: c.opts.h, w: c.opts.w }; c.full = m.bars.length + (m.opts.ahead || 0); v = [0, c.full]; draw();
+        box.querySelectorAll('.ztf button').forEach(b => b.classList.toggle('on', +b.dataset.tf === tf)); try { localStorage.setItem('oneind_tf_' + box.dataset.zc, tf); } catch { /* private mode */ } return; }
+      const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
       if (z === 'reset') { v = [0, c.full]; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
     let drag = null;
     box.addEventListener('pointerdown', ev => { if (ev.target.closest('.zbtns')) return; drag = { x: ev.clientX, v: v.slice() }; box.setPointerCapture(ev.pointerId); box.classList.add('dragging'); });

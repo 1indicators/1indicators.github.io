@@ -1112,3 +1112,8 @@ h1,h2,.h2{text-wrap:balance}
  .menu a[data-mem]:not(.locked):not(.me):not(.btn):hover{text-shadow:0 0 14px rgba(255,214,10,.85)}
  .menu a[data-mem]:not(.locked):not(.me):not(.btn):hover::before{background:#fff1a8;box-shadow:0 0 14px 2px var(--gold),0 0 4px #fffbe0}
 }
+
+/* chart timeframe buttons (J 13 Dec) */
+.ztf{display:flex;gap:2px;margin-left:8px;padding:2px;border:1px solid #2a3a2e;border-radius:8px;background:#0c140e}
+.zbtns .ztf button{width:auto;min-width:30px;height:20px;padding:0 7px;border:0;border-radius:5px;background:transparent;font-size:11px;font-weight:800;letter-spacing:.02em;color:#9fb0a3}
+.zbtns .ztf button.on{background:var(--g);color:#000}.zbtns .ztf button:not(.on):hover{color:var(--g)}
