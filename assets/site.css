@@ -538,5 +538,5 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 
 /* Bull top right of the members header, above Market Maker (J 11:25pm ET 12-12) */
 .pagehead{position:relative}
-.pagehead>.dbull{position:absolute;right:22px;top:50%;transform:translateY(-38%);width:clamp(220px,22vw,360px);margin:0;pointer-events:none;z-index:1}
+.pagehead>.dbull{position:absolute;right:0;top:-10px;width:clamp(300px,32vw,540px);margin:0;pointer-events:none;z-index:1}
 @media(max-width:700px){.pagehead>.dbull{position:static;transform:none;width:150px;margin:-10px auto -16px}}
