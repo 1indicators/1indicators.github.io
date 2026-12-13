@@ -54,7 +54,7 @@ export function mount(root, widgets, onShow) {
   const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], FIT = ['h4', 'gameplan'], ALIGN = [['alerts', 'prevday'], ['h4', 'gameplan'], ['gameplan', 'h4']];  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
-    if (busy) return; busy = true;
+    if (busy || !grid.offsetParent) return; busy = true;
     const cards = [...grid.querySelectorAll('.wg')].filter(w => !w.hidden);
     grid.classList.add('measure');
     cards.forEach(w => { w.style.gridRow = 'span 1'; });

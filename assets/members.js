@@ -127,7 +127,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=13'), import('/assets/dash-layout.js?v=16')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=13'), import('/assets/dash-layout.js?v=17')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
@@ -142,7 +142,7 @@
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
         { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=16');
+        const L = await import('/assets/dash-layout.js?v=17');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
@@ -204,6 +204,7 @@
   
   };
 
+  const renderPage = (PAGE, out) => {
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
   if (PAGE === 'resources') out.innerHTML = resources();
   if (PAGE === 'account') out.innerHTML = account();
@@ -235,4 +236,31 @@
     if (wf) wf.onsubmit = e => { e.preventDefault(); bank({ action: 'withdraw', method: wf.querySelector('input').value }, wf.querySelector('button')); };
   
   }
+  };
+
+  // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
+  // so the dashboard (audio, chart zoom, alerts) stays as you left it.
+  const TABS = { '/members/': ['dash', 'Dashboard'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
+  const panes = {};
+  out.innerHTML = '';
+  const show = (path, push) => {
+    const t = TABS[path]; if (!t) return false;
+    const [page, title] = t;
+    Object.values(panes).forEach(el => el.hidden = true);
+    if (!panes[page]) { const el = panes[page] = document.createElement('div'); el.className = 'mpane'; out.append(el); renderPage(page, el); }
+    panes[page].hidden = false; dispatchEvent(new Event('resize'));
+    document.body.dataset.page = page;
+    document.title = `${title} | Members | #1 Indicators`;
+    document.querySelectorAll('.subnav a').forEach(a => a.classList.toggle('on', new URL(a.href).pathname === path));
+    if (push) history.pushState({ path }, '', path);
+    return true;
+  };
+  show(TABS[location.pathname] ? location.pathname : '/members/', false);
+  document.querySelector('.subnav')?.addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const path = new URL(a.href).pathname;
+    if (path === location.pathname) { e.preventDefault(); return; }
+    if (show(path, true)) e.preventDefault();
+  });
+  addEventListener('popstate', () => { if (!show(location.pathname, false)) location.reload(); });
 })();
