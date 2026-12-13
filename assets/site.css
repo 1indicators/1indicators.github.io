@@ -464,7 +464,8 @@ h3{font-size:19px;margin-bottom:6px}
 .wgtools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex:1}.wgtools .note{margin:0;font-size:12.5px}
 .wgadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .wgchip{background:none;border:1px dashed #3a4a3d;color:#cfd6d0;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}.wgchip:hover{border-color:var(--g);color:#fff}
-.wgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;gap:16px;grid-auto-flow:row;align-items:stretch}
+.wgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:4px;column-gap:16px;row-gap:0;grid-auto-flow:row;align-items:stretch}
+.wgrid>.wg{margin-bottom:16px}.wgrid.measure{align-items:start}
 .wg{grid-column:span 6;display:flex;flex-direction:column;background:#0c110e;border:1px solid #1f2a22;border-radius:12px;padding:12px 14px 14px;min-width:0;transition:box-shadow .15s,opacity .15s}
 .wg[data-size=XS]{grid-column:span 2}.wg[data-size=S]{grid-column:span 4}.wg[data-size=M]{grid-column:span 6}.wg[data-size=L]{grid-column:span 8}.wg[data-size=F]{grid-column:span 12}
 .wg[hidden]{display:none}
@@ -534,9 +535,18 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 .wg .wgb{flex:1;min-height:0}
 .wg[data-id=alerts] .wgb{display:flex;flex-direction:column}.wg[data-id=alerts] .alerts{flex:1;min-height:0;position:relative}
 .wg[data-id=alerts] .walist{position:absolute;inset:0;max-height:none}
-@media(max-width:1000px){.wg[data-id=alerts] .walist{position:static;max-height:420px}.wg[data-id=alerts]{grid-row:auto!important}}
+@media(max-width:1000px){.wg[data-id=alerts] .walist{position:static;max-height:420px}}
 
 /* Bull top right of the members header, above Market Maker (J 11:25pm ET 12-12) */
 .pagehead{position:relative}
 .pagehead>.dbull{position:absolute;right:0;top:-10px;width:clamp(300px,32vw,540px);margin:0;pointer-events:none;z-index:1}
 @media(max-width:700px){.pagehead>.dbull{position:static;transform:none;width:150px;margin:-10px auto -16px}}
+
+/* Fear & Greed + VIX grow with their box (J 11:30pm ET 12-12) */
+.wg[data-id=gauges] .wgb{flex:1;display:flex;flex-direction:column;min-height:0}
+.wg[data-id=gauges] .p1g.wg2{flex:1;grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:14px}
+.wg[data-id=gauges] .gbox{container-type:size;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.wg[data-id=gauges] .gbox .gauge{max-width:none;width:min(100cqw,calc((100cqh - 96px) * 1.9));height:auto;flex:none}
+.wg[data-id=gauges] .gbox .gv{font-size:clamp(26px,12cqh,52px);line-height:1}
+.wg[data-id=gauges] .gbox .gl{font-size:clamp(14px,5cqh,20px)}
+.wg[data-id=alerts] .alerts{min-height:360px}

@@ -49,9 +49,35 @@ export function mount(root, widgets, onShow) {
         <div class="wgctl">${Object.keys(SIZES).map(k => `<button type="button" data-sz="${k}" title="${SIZE_NAMES[k]}">${k}</button>`).join('')}<button type="button" class="wgx" title="Hide this card" aria-label="Hide ${esc(w.title)}">✕</button></div></header>
       <div class="wgb">${w.html}</div></section>`).join('')}</div>`;
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
-  // Rows size to their tallest card and every card stretches to fill its row (no dead space).
-  // The locked market column spans two rows: the day's chart and the row under it.
-  const fit = w => { w.style.gridRow = (w.dataset.id === 'alerts' && Number(w.style.gridColumn.replace(/\D/g, '')) <= 4) ? 'span 2' : ''; };
+  // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
+  // under it (no dead space, and a short card never stretches to match a tall neighbour).
+  const ROW = 4, GAP = 16;
+  let busy = false, pend = 0;
+  const layout = () => {
+    if (busy) return; busy = true;
+    const cards = [...grid.querySelectorAll('.wg')].filter(w => !w.hidden);
+    grid.classList.add('measure');
+    cards.forEach(w => { w.style.gridRow = 'span 1'; });
+    const nat = cards.map(w => w.getBoundingClientRect().height);
+    cards.forEach((w, i) => { w.style.gridRow = `span ${Math.ceil((nat[i] + GAP) / ROW)}`; });
+    const r = cards.map(w => w.getBoundingClientRect());
+    cards.forEach((w, i) => {
+      let below = Infinity;
+      r.forEach((o, j) => { if (j !== i && o.left < r[i].right - 2 && o.right > r[i].left + 2 && o.top >= r[i].bottom - 2) below = Math.min(below, o.top); });
+      if (below === Infinity) return;
+      const extra = Math.floor((below - (r[i].bottom + GAP)) / ROW);
+      if (extra > 0) w.style.gridRow = `span ${Math.ceil((nat[i] + GAP) / ROW) + extra}`;
+    });
+    grid.classList.remove('measure');
+    busy = false;
+  };
+  const relayout = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(layout); };
+  const fit = () => {};
+  addEventListener('resize', relayout);
+  addEventListener('load', relayout);
+  new MutationObserver(relayout).observe(grid, { childList: true, subtree: true, characterData: true });
+  document.fonts?.ready.then(relayout);
+  [300, 1200, 3000].forEach(t => setTimeout(relayout, t));
 
   const apply = () => {
     st.order.forEach(id => grid.append(el(id)));
@@ -61,7 +87,7 @@ export function mount(root, widgets, onShow) {
       w.querySelectorAll('[data-sz]').forEach(b => b.classList.toggle('on', b.dataset.sz === s));
     });
     root.querySelector('#wgadd').innerHTML = st.hidden.length ? '<span class="note">Hidden:</span>' + st.hidden.map(id => `<button type="button" class="wgchip" data-show="${id}">+ ${esc(byId[id].title)}</button>`).join('') : '';
-    grid.querySelectorAll('.wg').forEach(fit);
+    relayout();
   };
   const commit = () => { save(st); apply(); };
   apply();
