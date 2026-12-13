@@ -816,3 +816,8 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 .mmwave i:nth-child(odd){animation-delay:.3s!important}.mmwave i:nth-child(3n){animation-delay:.6s!important}.mmwave i:nth-child(4n){animation-delay:.15s!important}
 @keyframes mmpulse{50%{box-shadow:0 0 0 10px #39ff1411,0 0 40px #39ff14aa}}
 @keyframes wv{50%{height:100%}}
+@media(min-width:1001px){
+  .wg[data-id=markets]{display:flex;flex-direction:column}
+  .wg[data-id=markets]>:last-child{flex:1;display:flex;flex-direction:column}
+  .wg[data-id=markets] .wrail{grid-template-columns:1fr 1fr;flex:1;grid-auto-rows:1fr}
+}
