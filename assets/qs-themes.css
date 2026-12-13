@@ -540,3 +540,8 @@ a.cx-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 1
 /* Standalone lessons (grid courses): one video page, no course header or lesson list */
 .cx.solo .cx-head,.cx.solo .cx-side{display:none}.cx.solo .cx-grid{display:block}
 .cx.solo .cx-part{max-width:1100px;margin:0 auto}
+/* neon course icons (J 2:51am ET 13 Dec) */
+.nic{width:30px;height:30px;display:block;color:var(--cc,#39ff14);overflow:visible;filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 8px color-mix(in srgb,currentColor 55%,transparent))}
+.nic *{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nic .f{fill:currentColor;stroke:none}
+.cx-ic .nic{width:44px;height:44px}.rx-drop-ic .nic{width:26px;height:26px}
+@media(max-width:800px){.cx-ic .nic{width:34px;height:34px}}

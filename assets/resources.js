@@ -2,13 +2,21 @@
 import { COURSES } from '/assets/courses.js?v=4';
 import { parse as parseQS } from '/assets/qs-themes.js?v=10';
 
+// Neon line icons for the courses (J's pick 13 Dec: candles, level bounce, toolbox, brain), drawn in each course color.
+const NI = {
+  futures101: '<path d="M5 4v16"/><rect x="3" y="8" width="4" height="7" rx=".6"/><path d="M12 2v20"/><rect x="10" y="5" width="4" height="12" rx=".6"/><path d="M19 7v12"/><rect x="17" y="10" width="4" height="6" rx=".6"/>',
+  '1strat': '<path d="M2 16h20" stroke-dasharray="2 2.5"/><path d="M2 5l4 6 3-2 4 7 3-4 3 2 3-6"/><circle class="f" cx="13" cy="16" r="1.4"/>',
+  toolkit: '<rect x="2" y="8" width="20" height="12" rx="2"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8M2 13h20M10 12v2h4v-2"/>',
+  psych: '<path d="M12 4.5a3 3 0 0 0-5.5-.8A3 3 0 0 0 4 8a3 3 0 0 0 .5 5 3 3 0 0 0 2 4.5 3 3 0 0 0 5.5.5z"/><path d="M12 4.5a3 3 0 0 1 5.5-.8A3 3 0 0 1 20 8a3 3 0 0 1-.5 5 3 3 0 0 1-2 4.5 3 3 0 0 1-5.5.5z"/><path d="M12 1.5v21"/><rect class="f" x="10.6" y="9" width="2.8" height="6" rx=".5"/>',
+};
+const CRS = COURSES.map(c => NI[c.id] ? { ...c, icon: `<svg class="nic" viewBox="0 0 24 24" aria-hidden="true">${NI[c.id]}</svg>` } : c);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mount(out, opts = {}) {
   const tier = opts.qsTier || opts.tier || 2;
   // Tier 1 sees its own quickstart plus a locked ALL-ACCESS one; Tier 2 sees only the ALL-ACCESS quickstart.
   const ITEMS = [{ id: 'quickstart', icon: '🚀', name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
-    ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: '🔒', name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...COURSES];
+    ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: '🔒', name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...CRS];
   const ns = +new URLSearchParams(location.search).get('notes') || 19; // lesson-note style: 19 icon tiles (J's pick 13 Dec); ?notes=N previews others
   out.innerHTML = `<div class="rx skin-${opts.skin || 1} tier${tier}${ns ? ' nst-' + ns : ''}">
     <div class="rx-pick">
@@ -24,7 +32,7 @@ export function mount(out, opts = {}) {
   const go = async (id, part, push = true) => {
     const it = ITEMS.find(x => x.id === id) || ITEMS[0];
     root.querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', b.dataset.r === it.id));
-    drop.querySelector('.rx-drop-ic').textContent = it.icon; drop.querySelector('b').textContent = it.name;
+    drop.querySelector('.rx-drop-ic').innerHTML = it.icon; drop.style.setProperty('--cc', it.color || '#39ff14'); drop.querySelector('b').textContent = it.name;
     setOpen(false);
     if (push) history.replaceState(null, '', '#' + it.id + (part ? '/' + part : ''));
     view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
