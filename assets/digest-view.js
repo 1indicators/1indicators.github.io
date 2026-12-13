@@ -92,6 +92,19 @@ let CLIPN = 0;
 // Zoomable chart: scroll to zoom, drag to pan, double-click (or ⟲) to reset. J 11:59pm ET 12-12.
 const ZC = {};
 const PHONE = { prevday: 600, gameplan: 560, daily: 300, h4: 300 };   // chart heights drawn for a phone-width (430) chart
+// Schedule as a week timeline: one day badge per day, events with time pill + impact colour (J 12:14am ET 13 Dec)
+function schedTimeline(items, startDay) {
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], IMP = { r: 'High impact', a: 'Watch', g: 'Quiet' };
+  const m = /^(\w{3})\w*\s+(\w{3})\w*\s+(\d+)/.exec(startDay || ''), base = m ? new Date(`${m[2]} ${m[3]} 2000 12:00`) : null;
+  const d0 = m ? DAYS.indexOf(m[1]) : -1, groups = [];
+  items.forEach(it => { const [dw, ...t] = String(it.when || '').split(' '), last = groups[groups.length - 1];
+    const ev = { ...it, time: t.join(' ').replace(/(am|pm)$/i, x => ' ' + x.toUpperCase()) };
+    if (last && last.day === dw) last.ev.push(ev); else groups.push({ day: dw, ev: [ev] }); });
+  const dateOf = dw => { const k = DAYS.indexOf(dw); if (!base || k < 0 || d0 < 0) return ''; const d = new Date(base); d.setDate(d.getDate() + ((k - d0 + 7) % 7)); return d.getDate(); };
+  return `<div class="stl">${groups.map(g => `<div class="stday"><div class="stbadge"><small>${esc(g.day)}</small><b>${dateOf(g.day)}</b></div><div class="stevs">${g.ev.map(e =>
+    `<div class="stev t-${e.tone || 'g'}" style="--c:${TONE[e.tone] || '#8a948c'}"><div class="sttop"><span class="sttime">${esc(e.time || 'All day')}</span><span class="stimp">${IMP[e.tone] || ''}</span></div><b>${esc(e.what)}</b>${e.note ? `<span>${esc(e.note)}</span>` : ''}</div>`).join('')}</div></div>`).join('')}
+    <div class="stkey"><span style="--c:${TONE.r}">High impact</span><span style="--c:${TONE.a}">Watch</span><span style="--c:${TONE.g}">Quiet</span></div></div>`;
+}
 function zchart(key, bars, levels, opts) {
   if (typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches) opts = { ...opts, w: 430, h: PHONE[key] || opts.h };
   ZC[key] = { bars, levels, opts, full: bars.length + (opts.ahead || 0) };
@@ -263,7 +276,7 @@ export function digestWidgets(w) {
         <div class="gbox">${vixGauge(vix.value)}<div class="gv">${num(vix.value)}</div><div class="gl ${vix.change < 0 ? 'up' : 'dn'}">${vix.change > 0 ? '+' : ''}${num(vix.change)}</div>
         <small class="note">VIX ${vix.value >= 20 ? 'above 20: wider ranges.' : 'under 20: calmer ranges.'}</small></div></div>` },
     { id: 'schedule', title: "Tomorrow's schedule", sub: w.scheduleDay || '',
-      html: `<div class="scs">${(w.schedule || []).map(s => `<div class="sci" style="--c:${TONE[s.tone] || '#8a948c'}"><small><i></i>${esc(s.when)}</small><b>${esc(s.what)}</b><span>${esc(s.note)}</span></div>`).join('')}</div>` },
+      html: schedTimeline(w.schedule || [], w.scheduleDay) },
   ];
   if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15-minute candles · volume profile + heat map', key: (() => { const poc = (prev.vp || []).reduce((a, b) => b[1] > a[1] ? b : a, [0, 0])[0]; return `${heatKey()} most traded ${poc}–${poc + 1}`; })(),
     html: zchart('prevday', prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
