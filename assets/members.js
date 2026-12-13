@@ -91,21 +91,36 @@
     if (r.error) { box.innerHTML = '<div class="dcard"><p class="note" style="margin:0">Today\'s digest couldn\'t load. Refresh in a minute, or find it in the Discord #market-digest channel.</p></div>'; return; }
     const D = r.digest, A = r.audio, I = r.inputs;
     box.innerHTML = `
-      <div class="dtop"><div><h2>Futures Daily Digest</h2><small>${D ? 'Plan for ' + day(D.date) : 'No digest yet'}</small></div><img src="/assets/emblem-green.png" alt="" width="44" height="44"></div>
-      <div class="dcard"><div class="dh"><b>🎧 Market Maker</b><small>everything for the next session in about 90 seconds${A && A.date ? ' · ' + day(A.date) : ''}</small></div>
-        ${A ? '<audio controls preload="none" src="/api/daily?file=audio"></audio>' : '<p class="note" style="margin:0">Today\'s audio isn\'t out yet. It posts around 7pm Eastern.</p>'}</div>
-      <div class="dcard"><div class="dh"><b>📋 Current inputs</b><small>${I ? 'for ' + day(I.date) + ' · paste into the indicator' : 'not out yet'}</small></div>
-        ${I ? `<button class="btn" id="cpy">Copy inputs</button><span id="cpys" class="note"></span>
-        <details class="peek"><summary>Show what gets copied</summary><pre>${esc(I.block)}</pre></details>` : '<p class="note" style="margin:0">The inputs come out with the digest each evening.</p>'}</div>
+      <div class="dtop2">
+        <div class="dtitle"><small>FUTURES DAILY DIGEST</small><h2>${D ? 'Plan for ' + day(D.date) : 'No digest yet'}</h2></div>
+        <div class="dctl">
+          ${A ? `<div class="mm" id="mm"><button class="mmplay" id="mmb" aria-label="Play the Market Maker audio"><span class="ico">▶</span></button>
+            <div class="mmtxt"><b>Market Maker</b><small id="mmt">90-second briefing${A.date ? ' · ' + day(A.date).split(',')[0] : ''}</small><i class="mmbar"><i id="mmp"></i></i></div>
+            <audio id="mma" preload="none" src="/api/daily?file=audio"></audio></div>` : '<div class="mm off"><span class="mmplay">🎧</span><div class="mmtxt"><b>Market Maker</b><small>posts around 7pm ET</small></div></div>'}
+          ${I ? `<button class="cpy" id="cpy" title="Copy the inputs for ${esc(day(I.date))}">📋 <span>Copy inputs</span></button>` : ''}
+        </div>
+      </div>
+      ${I ? `<textarea id="cpyt" class="cpyt" readonly hidden>${esc(I.block)}</textarea>` : ''}
       <div id="dweb" class="dweb"></div>`;
     const b = document.getElementById('cpy');
     if (b) b.onclick = async () => {
-      try { await navigator.clipboard.writeText(I.block); b.textContent = 'Copied ✓'; document.getElementById('cpys').textContent = ' Now paste it into the indicator.'; setTimeout(() => b.textContent = 'Copy inputs', 2500); }
-      catch { box.querySelector('.peek').open = true; document.getElementById('cpys').textContent = ' Copy was blocked: select the text below and copy it.'; }
+      const lab = b.querySelector('span');
+      try { await navigator.clipboard.writeText(I.block); lab.textContent = 'Copied ✓'; b.classList.add('ok'); setTimeout(() => { lab.textContent = 'Copy inputs'; b.classList.remove('ok'); }, 2500); }
+      catch { const t = document.getElementById('cpyt'); t.hidden = false; t.select(); lab.textContent = 'Press Ctrl+C'; }
     };
+    const au = document.getElementById('mma');
+    if (au) {
+      const btn = document.getElementById('mmb'), bar = document.getElementById('mmp'), tt = document.getElementById('mmt');
+      const fmt = x => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '';
+      btn.onclick = () => au.paused ? au.play() : au.pause();
+      au.onplay = () => { btn.querySelector('.ico').textContent = '❚❚'; document.getElementById('mm').classList.add('on'); };
+      au.onpause = au.onended = () => { btn.querySelector('.ico').textContent = '▶'; document.getElementById('mm').classList.remove('on'); };
+      au.ontimeupdate = () => { bar.style.width = (au.currentTime / (au.duration || 1) * 100) + '%'; tt.textContent = `${fmt(au.currentTime)} / ${fmt(au.duration)}`; };
+      document.querySelector('.mmbar').onclick = e => { if (au.duration) au.currentTime = au.duration * (e.offsetX / e.currentTarget.clientWidth); };
+    }
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
-      try { const m = await import('/assets/digest-view.js?v=1'); web.innerHTML = m.digestSections(r.web) + pdfLink; return; } catch (e) { console.error(e); }
+      try { const m = await import('/assets/digest-view.js?v=2'); web.innerHTML = m.digestSections(r.web) + pdfLink; m.wire(web); return; } catch (e) { console.error(e); }
     }
     if (D) {
       web.innerHTML = `<div class="dcard"><div class="dh"><b>📰 The day at the close</b><small>news, markets, Fear &amp; Greed, and the day against its levels</small></div><p class="note">Loading…</p><canvas data-p="1"></canvas></div>
