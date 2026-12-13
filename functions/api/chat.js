@@ -5,7 +5,7 @@
 // POST /api/chat (form: action=name, name)  -> members without Discord pick a website username (shown as "name · web")
 import { currentUser, json, db, sameOrigin, updateUser } from '../_lib.js';
 import { accessFor } from '../_access.js';
-import { P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, timedOut, readMessages, shapeMessage, webhookFor, hookName, bust, avatarUrl } from '../_chat.js';
+import { P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, FIXED_GROUP, fixedIds, timedOut, readMessages, shapeMessage, webhookFor, hookName, bust, avatarUrl } from '../_chat.js';
 
 const MAX_FILE = 8 * 1024 * 1024, PER_MIN = 6;
 const cleanName = n => String(n || '').replace(/^[^\p{L}\p{N}]+[｜|]\s*/u, '');
@@ -44,12 +44,13 @@ export async function onRequestGet(context) {
     const { chans, names, list } = await visible(env, w.member);
     const ch = new URL(request.url).searchParams.get('ch');
     if (!ch) {
+      const fx = fixedIds(env);
       const cats = Object.fromEntries((await guildChannels(env)).filter(c => c.type === 4).map(c => [c.id, cleanName(c.name)]));
       const muted = timedOut(w.member) || !!w.user.chat_muted;
       return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.map(({ c, p }) => chans.some(x => x.c.id === c.id)
-        ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: cats[c.parent_id] || '', topic: c.topic || '', last: c.last_message_id || null,
+        ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : (cats[c.parent_id] || ''), topic: c.topic || '', last: c.last_message_id || null,
           canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted }
-        : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: cats[c.parent_id] || '', locked: true, canSend: false, canAttach: false }) });
+        : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : (cats[c.parent_id] || ''), locked: true, canSend: false, canAttach: false }) });
     }
     if (!chans.some(x => x.c.id === ch)) return json({ error: 'nochannel' }, 403);
     const msgs = await readMessages(env, ch);

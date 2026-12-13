@@ -6,7 +6,10 @@ import { db } from './_lib.js';
 const API = 'https://discord.com/api/v10';
 // p-n-l, payouts, the-pit, trading-vids, then every channel in the TRADES category (new ones show up on their own).
 // live-newsfeed 1578239232860749904, quote-of-the-day 1570863868090253554 (J 4:49pm), exclusive-chat 1515934075368636497 (J 4:47pm ET 13 Dec)
-const FIXED = ['1578239232860749904', '1570863868090253554', '1515934075368636497', '1515952641526464662', '1515952519602376735', '1574205190519652472', '1577568163137069146'];
+// J 4:57pm ET 13 Dec: order quote-of-the-day, exclusive-chat, the-pit, live-newsfeed, trading-vids, p-n-l, payouts; all shown under one "ALL-ACCESS MEMBERS" group
+const FIXED = ['1570863868090253554', '1515934075368636497', '1574205190519652472', '1578239232860749904', '1577568163137069146', '1515952641526464662', '1515952519602376735'];
+export const FIXED_GROUP = 'ALL-ACCESS MEMBERS';
+export const fixedIds = env => new Set(list(env.CHAT_CHANNELS, FIXED));
 const CATS = ['1577566715582353559'];
 const list = (v, d) => (v ? String(v).split(/[,\s]+/).filter(Boolean) : d);
 
