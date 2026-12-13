@@ -1050,3 +1050,8 @@ h1,h2,.h2{text-wrap:balance}
 @media (max-width:860px){.menu{max-height:calc(100vh - 130px);overflow-y:auto}}
 /* Join sits before Log in / the name, which is far right (J 2:58pm ET 13 Dec) */
 @media (min-width:861px){.menu a.btn.sm{order:1}.menu a.login,.menu .mewrap{order:2}}
+.medrop .md-acts{display:flex;gap:8px;margin:10px 0 0}
+.medrop .md-acts a{position:static!important;flex:1;text-align:center;padding:7px 8px!important;font-size:11px;border:1px solid var(--line);border-radius:999px;color:#c9d3c9}
+.medrop .md-acts a:hover{border-color:var(--g)}
+.medrop .md-foot{display:flex;gap:4px;margin:6px 0 0;padding-top:6px;border-top:1px solid var(--line)}
+.medrop .md-foot a{flex:1;text-align:center;font-size:11px;padding:8px!important;color:#7d877d}

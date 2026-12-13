@@ -60,24 +60,16 @@
       let sub = tier ? 'Active' : 'Join to unlock the Members zone';
       if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); sub = (plan.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + d; }
       else if (tier && me.access.source === 'discord') sub = 'Through Discord';
-      let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${plan ? '<a class="md-mini" href="/api/portal">Manage plan</a>' : tier ? '' : '<a class="md-mini" href="/pricing/">See plans</a>'}</div>`;
+      const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a><a href="/api/portal">Cancel</a>') : tier ? '' : '<a href="/pricing/">See plans</a>';
+      let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
       const lv = me.level, lvs = me.levels || [];
       if (lv) {
         const cur = lv.exact || lv.level, nx = lvs.find(x => x.level > cur), base = (lvs.filter(x => x.level <= cur).pop() || { level: 0 }).level;
         const pct = nx ? Math.max(4, Math.min(100, Math.round((cur - base) / (nx.level - base) * 100))) : 100;
         h += `<a class="md-rank" href="/members/account/" style="--lc:${esc(lv.color)}"><small>YOUR RANK</small><b>LV ${cur} · ${esc(lv.name)}</b><i><em style="width:${pct}%"></em></i><span>${nx ? 'Next: ' + esc(nx.name) + ' at level ' + nx.level : 'Top rank'}</span></a>`;
       }
-      const L = (href, label, extra = '') => `<a href="${href}"${extra}>${label}</a>`;
-      h += '<nav>';
-      if (tier) h += L('/members/', 'Dashboard') + L('/members/resources/', 'Resources');
-      h += L('/account/', 'Account');
-      if (plan) h += L('/api/portal', 'Manage billing');
-      if (tier === 1) h += L(plan ? '/api/portal' : '/pricing/', 'Upgrade to ALL-ACCESS', ' class="md-up"');
-      h += u.discord ? L('/account/', 'Discord: ' + esc(u.discord.name || u.discord.username || 'linked'), ' class="md-ok"') : L('/account/', 'Link your Discord', ' class="md-up"');
-      if (tier) h += L('/members/bank/', 'Member bank <em class="md-soon">SOON</em>');
-      h += L('https://discord.gg/Gunycfzjbr', 'Help', ' target="_blank" rel="noopener"');
-      if (u.admin) h += L('/admin/', 'Admin');
-      h += L('/auth/logout', 'Sign out', ' class="md-out"') + '</nav>';
+      // J 3:01pm ET 13 Dec: only the plan (change / cancel), the rank and Help. Account + Sign out kept as a small last row.
+      h += '<nav><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a></nav><p class="md-foot"><a href="/account/">Account</a><a href="/auth/logout">Sign out</a></p>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
     };
     wrap.addEventListener('mouseenter', fill); wrap.addEventListener('focusin', fill); wrap.addEventListener('touchstart', fill, { passive: true });
