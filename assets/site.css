@@ -599,3 +599,9 @@ body:not([data-page=dash]) #mout{max-width:1100px}
 .stev span:not(.sttime):not(.stimp){display:block;font-size:11.5px;color:#9aa49c;line-height:1.35}
 .stkey{display:flex;gap:10px;flex-wrap:wrap;padding-top:4px;border-top:1px solid #18221a}
 .stkey span{font-size:10.5px;color:#8a948c;display:inline-flex;align-items:center;gap:5px}.stkey span::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
+/* Phone: bull eye overlay sits on the bull (needs position:relative) + compact tabs (J 12:16am ET 13 Dec) */
+@media(max-width:700px){
+  .pagehead>.dbull{position:relative!important;top:auto;right:auto;width:170px;margin:4px auto -18px}
+  .subnav{gap:6px;margin-bottom:18px}
+  .subnav{flex-wrap:nowrap;gap:5px}.subnav a{flex:1 1 auto;text-align:center;font-size:10px;padding:7px 4px;letter-spacing:.2px;white-space:nowrap}
+}
