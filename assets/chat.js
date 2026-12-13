@@ -52,6 +52,7 @@ export async function mount(root) {
       <div class="cx-msgs" aria-live="polite"></div>
       <div class="cx-locked" hidden><div class="cx-lkcard">${LOCK}<h3>ALL-ACCESS only</h3><p class="note">This channel opens with the ALL-ACCESS plan. Upgrade to read it and post in it.</p><a class="btn" href="/pricing/">Upgrade</a></div></div>
       <form class="cx-form">
+        <div class="cx-rbar" hidden><span>↪ Replying to <b></b></span><button type="button" class="cx-x" aria-label="Cancel reply">✕</button></div>
         <div class="cx-prev" hidden><img alt=""><button type="button" class="cx-x" aria-label="Remove picture">✕</button></div>
         <div class="cx-row"><label class="cx-att" title="Add a picture"><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>＋</label>
         <textarea rows="1" maxlength="2000" placeholder="Message"></textarea><button class="cx-send" type="submit">Send</button></div>
@@ -62,7 +63,7 @@ export async function mount(root) {
         <p class="cx-note"></p><a class="cx-linkd" href="/auth/discord">Or link your Discord to post as yourself</a></form>
     </section></div>`;
   const $ = s => root.querySelector(s), box = $('.cx-msgs'), form = $('.cx-form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]');
-  let file = null, msgs = [], timer = null, listTimer = null, busy = false;
+  let file = null, replyTo = null, msgs = [], timer = null, listTimer = null, busy = false;
   const NOTE = () => info.web ? `Posts in Discord as ${info.webName || 'your username'} · web, with a small APP tag.` : 'Posts in Discord under your Discord name and picture, with a small APP tag.';
   form.querySelector('.cx-note').textContent = NOTE();
   // Members without Discord pick a website username first (J 4:34pm ET 13 Dec)
@@ -86,11 +87,11 @@ export async function mount(root) {
     const tag = m.author.app ? '<span class="cx-tag app">APP</span>' : m.author.bot ? '<span class="cx-tag">BOT</span>' : '';
     return `<article class="cx-msg${join ? ' join' : ''}" data-id="${m.id}">
       ${join ? `<time class="cx-side-time">${new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>` : `<img class="cx-av" src="${esc(m.author.avatar)}" alt="" loading="lazy">`}
-      <div class="cx-body">${m.ref ? `<div class="cx-ref">↪ <b>${esc(m.ref.name)}</b> ${esc(m.ref.text)}</div>` : ''}
+      <div class="cx-body">${m.ref ? `<div class="cx-ref"${m.ref.id ? ` data-to="${esc(m.ref.id)}"` : ''}>↪ <b>${esc(m.ref.name)}</b> ${esc(m.ref.text)}</div>` : ''}
       ${join ? '' : `<div class="cx-who"><b>${esc(m.author.name)}</b>${tag}<time>${when(m.at)}</time></div>`}
       ${m.text ? `<div class="cx-text">${fmt(m.text)}${m.edited ? ' <small class="cx-ed">(edited)</small>' : ''}</div>` : ''}${m.stickers.length ? `<div class="cx-text note">[sticker: ${esc(m.stickers.join(', '))}]</div>` : ''}
       ${files}${embeds}${reacts}</div>
-      <a class="cx-reply" href="${link}" target="_blank" rel="noopener">↩ Reply in Discord</a></article>`;
+      <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
   };
   const draw = keep => {
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -126,12 +127,20 @@ export async function mount(root) {
     ta.placeholder = c.canSend ? `Message #${c.name}` : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
     form.classList.toggle('ro', !c.canSend); ta.disabled = !c.canSend; form.querySelector('.cx-send').disabled = !c.canSend;
     form.querySelector('.cx-att').hidden = !c.canAttach;
-    msgs = []; box.innerHTML = '<p class="note cx-none">Loading…</p>'; dots(); nameGate(); load(true);
+    msgs = []; setReply(null); box.innerHTML = '<p class="note cx-none">Loading…</p>'; dots(); nameGate(); load(true);
     const b = root.querySelector(`.cx-ch[data-ch="${c.id}"]`), side = root.querySelector('.cx-side'); // keep the picked chip in view without moving the page
     if (b && side.scrollWidth > side.clientWidth) side.scrollLeft = b.offsetLeft - side.clientWidth / 2 + b.offsetWidth / 2;
   };
   root.querySelector('.cx-side').addEventListener('click', e => { const b = e.target.closest('.cx-ch'); if (b) pick(chans.find(c => c.id === b.dataset.ch)); });
-  box.addEventListener('click', e => { const s = e.target.closest('.cspoil'); if (s) s.classList.add('show'); });
+  box.addEventListener('click', e => {
+    const s = e.target.closest('.cspoil'); if (s) s.classList.add('show');
+    const rb = e.target.closest('.cx-rep'); if (rb) { const m = msgs.find(x => x.id === rb.closest('.cx-msg').dataset.id); if (m) setReply(m); }
+    const to = e.target.closest('.cx-ref[data-to]'); if (to) { const el = box.querySelector(`.cx-msg[data-id="${to.dataset.to}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); } }
+  });
+  // Reply (J 5:02pm ET 13 Dec): Discord gets a small "↪ @name: …" line on top that pings them
+  const rbar = form.querySelector('.cx-rbar');
+  const setReply = m => { replyTo = m; rbar.hidden = !m; if (m) { rbar.querySelector('b').textContent = m.author.name; ta.focus(); } };
+  rbar.querySelector('.cx-x').onclick = () => setReply(null);
 
   // composer
   const setFile = f => { file = f; const p = form.querySelector('.cx-prev'); p.hidden = !f; if (f) p.querySelector('img').src = URL.createObjectURL(f); };
@@ -140,15 +149,15 @@ export async function mount(root) {
   ta.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/')); if (it && cur.canAttach) { setFile(it.getAsFile()); e.preventDefault(); } });
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
-  const ERR = { slow: 'Slow down a little: 6 messages a minute.', file: 'Pictures only (PNG, JPG, GIF or WEBP), up to 8 MB.', invite: 'Invite links can\'t be posted from the website.', blocked: 'That message has a word that isn\'t allowed.',
+  const ERR = { slow: 'Slow down a little: 6 messages a minute.', file: 'Pictures only (PNG, JPG, GIF or WEBP), up to 8 MB.', noreply: 'That message is gone, so the reply couldn\'t be sent.', invite: 'Invite links can\'t be posted from the website.', blocked: 'That message has a word that isn\'t allowed.',
     needname: 'Pick a website username first.', nosend: 'Posting is off for you in this channel.', noattach: 'Pictures are off for you in this channel.', muted: 'You are timed out in Discord right now.', long: 'Messages can be up to 2,000 characters.' };
   form.onsubmit = async e => {
     e.preventDefault(); const text = ta.value.trim(); if (!text && !file) return;
     const btn = form.querySelector('.cx-send'); btn.disabled = true; btn.textContent = 'Sending…';
-    const fd = new FormData(); fd.append('ch', cur.id); fd.append('text', text); if (file) fd.append('file', file);
+    const fd = new FormData(); fd.append('ch', cur.id); fd.append('text', text); if (file) fd.append('file', file); if (replyTo) fd.append('reply', replyTo.id);
     let r; try { r = await (await fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); } catch { r = { error: 'net' }; }
     btn.disabled = false; btn.textContent = 'Send';
-    if (r.ok) { ta.value = ''; ta.style.height = ''; fileIn.value = ''; setFile(null); if (r.message && !msgs.some(m => m.id === r.message.id)) { msgs.push(r.message); draw(false); } setTimeout(() => load(false), 1500); }
+    if (r.ok) { setReply(null); ta.value = ''; ta.style.height = ''; fileIn.value = ''; setFile(null); if (r.message && !msgs.some(m => m.id === r.message.id)) { msgs.push(r.message); draw(false); } setTimeout(() => load(false), 1500); }
     else { const n = form.querySelector('.cx-note'); n.textContent = '⚠️ ' + (ERR[r.error] || 'That didn\'t send. Try again.'); n.classList.add('err'); setTimeout(() => { n.textContent = NOTE(); n.classList.remove('err'); }, 5000); }
   };
 

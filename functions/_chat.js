@@ -25,7 +25,7 @@ async function cached(key, secs, fn) {
   return v;
 }
 export async function bust(key) { const c = typeof caches !== 'undefined' ? caches.default : null; if (c) await c.delete(new Request('https://cache.1indicators/chat/' + key)); }
-async function get(env, path) {
+export async function get(env, path) {
   const r = await fetch(API + path, { headers: bot(env) });
   if (!r.ok) throw new Error(`Discord ${path}: ${r.status}`);
   return r.json();
@@ -77,7 +77,12 @@ export function shapeMessage(m, names = {}) {
   const files = (m.attachments || []).map(f => ({ name: f.filename, url: f.url, type: /^image\//.test(f.content_type || '') || /\.(png|jpe?g|gif|webp)$/i.test(f.filename) ? 'image' : /^video\//.test(f.content_type || '') || /\.(mp4|mov|webm)$/i.test(f.filename) ? 'video' : 'file', w: f.width || null, h: f.height || null }));
   const embeds = (m.embeds || []).filter(e => e.title || e.description || e.thumbnail || e.image).slice(0, 2).map(e => ({ title: e.title || null, url: e.url || null, text: e.description ? String(e.description).slice(0, 300) : null,
     img: (e.image && e.image.url) || (e.thumbnail && e.thumbnail.url) || null, video: e.type === 'video' || /youtu/.test(e.url || ''), site: e.provider && e.provider.name || null, color: e.color != null ? '#' + e.color.toString(16).padStart(6, '0') : null }));
-  const ref = m.referenced_message ? { name: m.referenced_message.author ? (m.referenced_message.author.global_name || m.referenced_message.author.username) : '', text: String(m.referenced_message.content || '').slice(0, 90) } : null;
+  // Website replies (J 5:02pm ET 13 Dec): webhooks can't make real Discord replies, so the post starts with a small line
+  // "-# ↪ @name: snippet · [jump](link)" that pings the person; the site shows it like a reply again.
+  let wref = null;
+  const rm = /^-# ↪ (.+?): (.*?) · \[jump\]\(<?https:\/\/discord\.com\/channels\/\d+\/\d+\/(\d+)>?\)\n?/.exec(text);
+  if (rm) { wref = { name: rm[1].replace(/^\*\*|\*\*$/g, '').replace(/^@/, ''), text: rm[2], id: rm[3] }; text = text.slice(rm[0].length); }
+  const ref = wref || (m.referenced_message ? { name: m.referenced_message.author ? (m.referenced_message.author.global_name || m.referenced_message.author.username) : '', text: String(m.referenced_message.content || '').slice(0, 90), id: m.referenced_message.id } : null);
   return {
     id: m.id, at: m.timestamp, edited: !!m.edited_timestamp,
     author: { id: a.id, name: a.global_name || a.username || 'Unknown', avatar: a.id ? avatarUrl(a) : null, bot: !!a.bot && !m.webhook_id, app: !!m.webhook_id },
@@ -102,3 +107,13 @@ export async function webhookFor(env, ch, fresh) {
 
 // Webhook names can't contain "discord" or "clyde" and must be 1-80 characters.
 export const hookName = n => (String(n || '').replace(/discord/gi, 'D1scord').replace(/clyde/gi, 'Clyd3').trim().slice(0, 80) || 'Member');
+
+// The first line of a website reply (see shapeMessage). Pings the person unless they posted from the site (webhook).
+export function replyLine(guild, ch, t) {
+  const real = t.author && !t.webhook_id && !t.author.bot;
+  const who = real ? `<@${t.author.id}>` : `**${String((t.author && (t.author.global_name || t.author.username)) || 'message').replace(/[*_~`|]/g, '')}**`;
+  let snip = String(t.content || '').replace(/^-# ↪ .*\n?/, '').replace(/<a?:(\w+):\d+>/g, ':$1:').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[\r\n]+/g, ' ').replace(/[\[\]()*_~`|>]/g, '').replace(/https?:\/\/\S+/g, 'link').trim();
+  if (!snip) snip = (t.attachments || []).length ? 'picture' : '…';
+  if (snip.length > 60) snip = snip.slice(0, 59) + '…';
+  return { line: `-# ↪ ${who}: ${snip} · [jump](<https://discord.com/channels/${guild}/${ch}/${t.id}>)\n`, ping: real ? t.author.id : null };
+}

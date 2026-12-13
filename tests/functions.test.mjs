@@ -647,6 +647,13 @@ globalThis.fetch = realFetch;
   const sm = C.shapeMessage({ id: '9', timestamp: 't', content: 'hi <@5>', mentions: [{ id: '5', username: 'bob' }], author: { id: '7', username: 'al' }, webhook_id: 'w', attachments: [{ filename: 'a.png', url: 'u', content_type: 'image/png' }], reactions: [{ emoji: { name: '🔥' }, count: 3 }] });
   assert(sm.text === 'hi @bob' && sm.author.app && sm.files[0].type === 'image' && sm.reactions[0].n === 3, 'messages keep mentions, pictures, reactions and the APP mark');
   assert(C.hookName('My Discord Name') === 'My D1scord Name', 'webhook names avoid words Discord refuses');
+  { const t = { id: '900', content: 'Took the [long](https://x.y) at 6990\nnice', author: { id: '55', username: 'mike', global_name: 'Mike' } };
+    const rl = C.replyLine('1', '2', t);
+    assert(rl.ping === '55' && rl.line.startsWith('-# ↪ <@55>: Took the long at 6990 nice · [jump]('), 'reply line pings a real member with a clean snippet');
+    const back = C.shapeMessage({ id: '901', timestamp: '2026-12-13T00:00:00Z', content: rl.line + 'agreed', mentions: [{ id: '55', global_name: 'Mike' }], author: { id: '77', username: 'J' }, webhook_id: '77' });
+    assert(back.text === 'agreed' && back.ref && back.ref.name === 'Mike' && back.ref.id === '900', 'site shows a website reply as a reply');
+    const w = C.replyLine('1', '2', { id: '3', content: '', attachments: [{}], webhook_id: 'h', author: { id: 'h', username: 'sam · web' } });
+    assert(!w.ping && w.line.includes('**sam · web**: picture'), 'reply to a website post names it without a ping'); }
   const LV = await import('../functions/api/live.js');
   assert(LV.videoId('https://www.youtube.com/live/abcdefghijk?si=x') === 'abcdefghijk' && LV.videoId('https://youtu.be/abcdefghijk') === 'abcdefghijk' && !LV.videoId('nope'), 'live: video id from any YouTube link');
   assert(LV.parseLive('<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk">"isLiveNow":true').live && !LV.parseLive('<link rel="canonical" href="https://www.youtube.com/channel/x">').live, 'live: finds the live video on the channel page');

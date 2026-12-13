@@ -5,7 +5,7 @@
 // POST /api/chat (form: action=name, name)  -> members without Discord pick a website username (shown as "name · web")
 import { currentUser, json, db, sameOrigin, updateUser } from '../_lib.js';
 import { accessFor } from '../_access.js';
-import { P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, FIXED_GROUP, fixedIds, timedOut, readMessages, shapeMessage, webhookFor, hookName, bust, avatarUrl } from '../_chat.js';
+import { P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, FIXED_GROUP, fixedIds, timedOut, readMessages, shapeMessage, webhookFor, hookName, replyLine, get as dget, bust, avatarUrl } from '../_chat.js';
 
 const MAX_FILE = 8 * 1024 * 1024, PER_MIN = 6;
 const cleanName = n => String(n || '').replace(/^[^\p{L}\p{N}]+[｜|]\s*/u, '');
@@ -99,7 +99,17 @@ export async function onRequestPost(context) {
   const u = w.member.user || { id: w.user.discord_id, avatar: w.user.discord_avatar };
   const name = w.web ? hookName(w.user.web_name + ' · web') : hookName(w.member.nick || u.global_name || w.user.discord_name || u.username);
   const avatar = w.web ? (env.SITE_URL || 'https://1indicators.com') + '/assets/emblem-green.png' : avatarUrl({ id: u.id, avatar: u.avatar }, 128);
-  const payload = { content: text, username: name, avatar_url: avatar, allowed_mentions: { parse: [] } };
+  let content = text, mentions = { parse: [] };
+  const rid = String(f.get('reply') || '');
+  if (/^\d{5,25}$/.test(rid)) { // reply to a message (J 5:02pm ET 13 Dec)
+    let t = (await readMessages(env, ch).catch(() => [])).find(x => x.id === rid);
+    if (!t) t = await dget(env, `/channels/${ch}/messages/${rid}`).catch(() => null);
+    if (!t) return json({ error: 'noreply' }, 400);
+    const rl = replyLine(env.GUILD_ID, ch, t);
+    content = rl.line + text; if (rl.ping) mentions = { parse: [], users: [rl.ping] };
+    if (content.length > 2000) return json({ error: 'long' }, 400);
+  }
+  const payload = { content, username: name, avatar_url: avatar, allowed_mentions: mentions };
   const send = async hook => {
     const fd = new FormData();
     fd.append('payload_json', JSON.stringify(payload));
