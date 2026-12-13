@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v5';
+const KEY = 'oneind_dash_v6';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -12,8 +12,8 @@ export const DEFAULTS = [
   // J's layout (12 Dec): page 1 = news, schedule, fear & greed, alerts across the top; the day's chart with the
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
-  ['pdf1', 'L'], ['news', '4'], ['schedule', '3'], ['gauges', '3'], ['alerts', '2'],
-  ['prevday', '10'], ['markets', '2'], ['outlook', '5'], ['expect', '5'],
+  ['pdf1', 'L'], ['news', '4'], ['schedule', '3'], ['gauges', '3'], ['markets', '2'],
+  ['prevday', '10'], ['alerts', '2'], ['outlook', '5'], ['expect', '5'],
   ['gameplan', '9'], ['plan', '3'], ['daily', '6'], ['h4', '6'], ['pdf2', 'L'],
 ]
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -49,9 +49,9 @@ export function mount(root, widgets, onShow) {
         <div class="wgctl">${Object.keys(SIZES).map(k => `<button type="button" data-sz="${k}" title="${SIZE_NAMES[k]}">${k}</button>`).join('')}<button type="button" class="wgx" title="Hide this card" aria-label="Hide ${esc(w.title)}">✕</button></div></header>
       <div class="wgb">${w.html}</div></section>`).join('')}</div>`;
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
-  const ROW = 4, GAP = 16;
-  const fit = w => { w.style.gridRowEnd = `span ${Math.ceil((w.getBoundingClientRect().height + GAP) / ROW)}`; };
-  const ro = new ResizeObserver(es => es.forEach(e => fit(e.target)));
+  // Rows size to their tallest card and every card stretches to fill its row (no dead space).
+  // The locked market column spans two rows: the day's chart and the row under it.
+  const fit = w => { w.style.gridRow = (w.dataset.id === 'alerts' && Number(w.style.gridColumn.replace(/\D/g, '')) <= 4) ? 'span 2' : ''; };
 
   const apply = () => {
     st.order.forEach(id => grid.append(el(id)));
@@ -64,7 +64,6 @@ export function mount(root, widgets, onShow) {
     grid.querySelectorAll('.wg').forEach(fit);
   };
   const commit = () => { save(st); apply(); };
-  grid.querySelectorAll('.wg').forEach(w => ro.observe(w));
   apply();
   onShow && onShow(grid);
 

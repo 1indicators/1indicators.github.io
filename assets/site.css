@@ -464,8 +464,8 @@ h3{font-size:19px;margin-bottom:6px}
 .wgtools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex:1}.wgtools .note{margin:0;font-size:12.5px}
 .wgadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .wgchip{background:none;border:1px dashed #3a4a3d;color:#cfd6d0;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}.wgchip:hover{border-color:var(--g);color:#fff}
-.wgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:4px;column-gap:16px;grid-auto-flow:row}
-.wg{grid-column:span 6;align-self:start;background:#0c110e;border:1px solid #1f2a22;border-radius:12px;padding:12px 14px 14px;min-width:0;transition:box-shadow .15s,opacity .15s}
+.wgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;gap:16px;grid-auto-flow:row;align-items:stretch}
+.wg{grid-column:span 6;display:flex;flex-direction:column;background:#0c110e;border:1px solid #1f2a22;border-radius:12px;padding:12px 14px 14px;min-width:0;transition:box-shadow .15s,opacity .15s}
 .wg[data-size=XS]{grid-column:span 2}.wg[data-size=S]{grid-column:span 4}.wg[data-size=M]{grid-column:span 6}.wg[data-size=L]{grid-column:span 8}.wg[data-size=F]{grid-column:span 12}
 .wg[hidden]{display:none}
 .wgh{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-height:24px}
@@ -528,3 +528,10 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 @keyframes bhalo{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.dbull .eye{animation:none;opacity:1}.dbull .halo{animation:none;opacity:0}}
 @media(max-width:700px){.dbull{width:110px;margin:-8px 0 -12px}}
+/* alerts: only the arrow is red/green; symbols in their market colour */
+.alerts .al.up,.alerts .al.down{color:inherit}
+.alerts .asym{color:var(--sc,#e8eaf0)}
+.wg .wgb{flex:1;min-height:0}
+.wg[data-id=alerts] .wgb{display:flex;flex-direction:column}.wg[data-id=alerts] .alerts{flex:1;min-height:0;position:relative}
+.wg[data-id=alerts] .walist{position:absolute;inset:0;max-height:none}
+@media(max-width:1000px){.wg[data-id=alerts] .walist{position:static;max-height:420px}.wg[data-id=alerts]{grid-row:auto!important}}

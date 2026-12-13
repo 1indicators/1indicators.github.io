@@ -55,6 +55,8 @@
   const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
   const dash = () => `<div class="dgrid"><div class="dmain" id="dmain"><div class="dcard"><p class="note" style="margin:0">Loading today's digest…</p></div></div>
     <aside class="dside"><div class="dcard alerts"><div class="dh"><b>🚨 Live alerts</b><small>RADAR · updates every minute</small></div><ul id="alist"><li class="note">Loading…</li></ul></div></aside></div>`;
+  // ES red, NQ blue, YM purple, GC gold, CL white (same as the digest tiles)
+  const symColor = sym => ({ ES: '#ff3b3b', MES: '#ff3b3b', NQ: '#4a9dff', MNQ: '#4a9dff', YM: '#b78cff', MYM: '#b78cff', GC: '#ffd400', MGC: '#ffd400', CL: '#ffffff', MCL: '#ffffff' })[String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '')] || '#e8eaf0';
   const loadAlerts = async () => {
     const ul = document.getElementById('alist'); if (!ul) return;
     let r; try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { r = { error: 1 }; }
@@ -64,7 +66,7 @@
     const dd = s => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
     let last = '';
     ul.innerHTML = r.alerts.map(x => { const d = dd(x.at), head = d !== last ? `<li class="aday">${d}</li>` : ''; last = d;
-      return head + `<li class="al ${x.dir || ''}"><span class="asym">${esc(x.sym)}</span><span class="adir">${x.dir === 'up' ? '▲' : x.dir === 'down' ? '▼' : '•'}</span><span class="alab">${esc(x.raw || x.label)}</span><span class="apx">${esc(x.price)}</span><time>${t(x.at)}</time></li>`; }).join('');
+      return head + `<li class="al ${x.dir || ''}"><span class="asym" style="--sc:${symColor(x.sym)}">${esc(x.sym)}</span><span class="adir">${x.dir === 'up' ? '▲' : x.dir === 'down' ? '▼' : '•'}</span><span class="alab">${esc(String(x.label || x.raw || '').replace(/[\u{1F7E2}\u{1F534}\u2B06\u2B07\uFE0F]/gu, '').trim())}</span><span class="apx">${esc(x.price)}</span><time>${t(x.at)}</time></li>`; }).join('');
   };
   const renderPdf = async (canvases) => {
     try {
@@ -125,7 +127,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=11'), import('/assets/dash-layout.js?v=6')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=11'), import('/assets/dash-layout.js?v=8')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
@@ -140,7 +142,7 @@
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
         { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=6');
+        const L = await import('/assets/dash-layout.js?v=8');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
