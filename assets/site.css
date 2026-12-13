@@ -1016,3 +1016,15 @@ h1,h2,.h2{text-wrap:balance}
  .menu a.login.me{position:relative}
  .menu a.login.me::after{content:"";position:absolute;inset:-6px -14px;border-radius:999px;background:radial-gradient(ellipse at center,rgba(57,255,20,.75),rgba(57,255,20,.35) 55%,transparent 80%);filter:blur(9px);z-index:-1;pointer-events:none;opacity:.9;transform:scale(1.12)}
 }
+/* Name dropdown (Account / Sign out) and the locked Members zone link */
+.mewrap{position:relative;display:inline-flex;align-items:center}
+.medrop{display:none;position:absolute;right:-10px;top:100%;padding-top:14px;z-index:30}
+.mewrap:hover .medrop,.mewrap:focus-within .medrop{display:block}
+.medrop>div{min-width:170px;background:#0b0f0c;border:1px solid rgba(57,255,20,.35);border-radius:12px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 22px rgba(57,255,20,.12)}
+.medrop a{display:block;padding:11px 14px!important;border-radius:8px;white-space:nowrap;width:auto}
+.medrop a:hover{background:rgba(57,255,20,.1);color:var(--g)}
+.menu .medrop a::before,.menu .medrop a::after{display:none!important}
+.menu a.locked{color:#7d877d}.menu a.locked .lk{margin-right:6px;vertical-align:-1px}
+.menu a.locked:hover{color:#c9d3c9}
+@media (min-width:861px){.menu a.locked::before{background:#566056!important;box-shadow:none!important}.menu a.locked::after{opacity:0!important}}
+@media (max-width:860px){.mewrap{display:block;width:100%}.medrop{display:block;position:static;padding:0}.medrop>div{background:none;border:0;box-shadow:none;padding:0 0 6px 34px}.medrop a{padding:10px 26px!important;color:#93a093}}
