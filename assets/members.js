@@ -158,14 +158,7 @@
     ['🧠', 'Monthly Trading Psychology', 'A new mindset session every month.'],
   ];
   const qsTier = A.tier >= 2 ? 2 : 1;
-  const resources = () => `<div class="qs" id="qs"><div class="qshead"><div><span class="tag2 ${qsTier === 2 ? 't2' : 't1'}">${qsTier === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS'}</span>
-      <h2>Discord quickstart</h2><p class="note">How to get set up, step by step. The same guide as #get-started-here in the Discord, for your plan.</p></div>
-      ${me.admin ? `<div class="qstoggle" role="group" aria-label="Preview tier"><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}</div>
-      <div class="qbody" id="qbody"></div></div>
-    <h2 class="qcourses">Courses</h2>
-    <p class="note" style="max-width:720px">More resources are coming here soon. For now each course opens in the Discord member-resources forum.</p>
-    <div class="mgrid">${COURSES.map(([i, t, d]) => `<div class="mcard course"><span class="tag2">INCLUDED</span><h3>${i} ${esc(t)}</h3><p class="note">${esc(d)}</p>
-      <a class="btn sm" href="${FORUM}" target="_blank" rel="noopener">Open in Discord</a></div>`).join('')}</div>`;
+  const resources = () => `${me.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}<div id="rxout"><p class="note">Loading…</p></div>`;
 
   const bankPage = () => {
   let earn = '';
@@ -214,21 +207,12 @@
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
-    Promise.all([import('/assets/qs-themes.js?v=9'), new Promise(r => { if (document.querySelector('link[href*="qs-themes.css"]')) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/qs-themes.css?v=8'; l.onload = r; l.onerror = r; document.head.appendChild(l); })]).then(([T]) => {
-      const body = out.querySelector('#qbody'), tag = out.querySelector('.qshead .tag2');
-      const Q = { mount: async (el, o = {}) => {
-        el.innerHTML = '<p class="note">Loading the quickstart…</p>';
-        try {
-          const r = await fetch('/api/quickstart' + (o.tier ? '?tier=' + o.tier : ''));
-          const d = await r.json(); if (!r.ok || d.error) throw new Error(d.detail || d.error);
-          T.show(el, d, 'A', { noBanner: true });
-        } catch (e) { console.error(e); el.innerHTML = '<p class="note">The quickstart could not load right now. It is also pinned at the top of #get-started-here in the Discord.</p>'; }
-      } };
-      Q.mount(body);
+    const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
+    Promise.all([import('/assets/resources.js?v=1'), css('/assets/qs-themes.css?v=9')]).then(([R]) => {
+      const ctl = R.mount(out.querySelector('#rxout'), { tier: qsTier });
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
         out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));
-        const t = +b.dataset.qt; tag.className = 'tag2 ' + (t === 2 ? 't2' : 't1'); tag.textContent = t === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS';
-        Q.mount(body, { tier: t });
+        ctl.setQsTier(+b.dataset.qt);
       });
     });
   }

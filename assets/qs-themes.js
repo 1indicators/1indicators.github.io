@@ -61,22 +61,25 @@ const titleOf = h => { const t = document.createElement('textarea'); t.innerHTML
 const allSteps = P => P.chapters.flatMap(c => [{ chapter: true, c }, ...c.steps.map(s => ({ s, c }))]);
 
 // A · Mission checklist: sticky side menu, check off each step, progress bar
-function themeA(P, tier) {
+function themeA(P, tier, opts = {}) {
+  const org = !!opts.organized;
   const key = 'oneind_qs_done_t' + tier, done = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+  if (org) done.clear();
   let k = 0;
   const steps = P.chapters.map(c => ({ c, items: c.steps.map(s => ({ s, id: 's' + (k++) })) }));
   const total = k;
   const html = `<div class="qa">
-    <aside class="qa-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false" aria-label="All steps"><span class="qa-now"></span><span class="qa-chev">▾</span></button><b><span id="qadone">0</span>/${total}</b> steps done<div class="qa-bar"><i id="qabar"></i></div></div><div class="qa-list">
+    <aside class="qa-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false" aria-label="All steps"><span class="qa-now"></span><span class="qa-chev">▾</span></button>${org ? `<span class="cx-count">${P.chapters.length} sections · ${total} steps</span>` : `<b><span id="qadone">0</span>/${total}</b> steps done<div class="qa-bar"><i id="qabar"></i></div>`}</div><div class="qa-list">
       ${steps.map(({ c, items }) => `<a class="qa-ch" href="#${c.id}">${esc(c.text)}</a>${items.map(({ s, id }) => `<a class="qa-li" href="#${id}" data-id="${id}"><span class="qa-dot"></span>${s.n ? `<em>${s.n}</em>` : ''}${esc(titleOf(s.title))}</a>`).join('')}`).join('')}</div></aside>
     <div class="qa-main">${P.banner ? `<img class="qa-banner" src="${esc(P.banner)}" alt="">` : ''}
       ${steps.map(({ c, items }) => `<section class="qa-chap" id="${c.id}"><h2>${c.title}</h2>${c.intro}
         ${items.map(({ s, id }) => `<article class="qa-step" id="${id}" data-id="${id}"><header>${s.n ? `<span class="qa-num">${s.n}</span>` : '<span class="qa-num i">•</span>'}<h3>${s.title}</h3>
-          <button type="button" class="qa-check" data-id="${id}" aria-pressed="false"><span>✓</span> Mark done</button></header><div class="qa-body">${full(s)}</div></article>`).join('')}</section>`).join('')}</div></div>`;
+          ${org ? '' : `<button type="button" class="qa-check" data-id="${id}" aria-pressed="false"><span>✓</span> Mark done</button>`}</header><div class="qa-body">${full(s)}</div></article>`).join('')}</section>`).join('')}</div></div>`;
   const wire = root => {
     const sync = () => {
       root.querySelectorAll('[data-id]').forEach(e => e.classList.toggle('done', done.has(e.dataset.id)));
       root.querySelectorAll('.qa-check').forEach(b => { const d = done.has(b.dataset.id); b.setAttribute('aria-pressed', d); b.lastChild.textContent = d ? ' Done' : ' Mark done'; });
+      if (org) return;
       root.querySelector('#qadone').textContent = done.size; root.querySelector('#qabar').style.width = (100 * done.size / Math.max(1, total)) + '%';
     };
     root.querySelectorAll('.qa-check').forEach(b => b.onclick = () => { done.has(b.dataset.id) ? done.delete(b.dataset.id) : done.add(b.dataset.id); localStorage.setItem(key, JSON.stringify([...done])); sync(); });
@@ -196,7 +199,7 @@ export const THEMES = {
 export function show(el, d, theme, opts = {}) {
   const P = parse(d);
   if (opts.noBanner) P.banner = null;
-  const { html, wire } = THEMES[theme][2](P, d.tier);
+  const { html, wire } = THEMES[theme][2](P, d.tier, opts);
   el.className = 'qt qt-' + theme + ' tier' + d.tier;
   el.innerHTML = html;
   wire(el);
