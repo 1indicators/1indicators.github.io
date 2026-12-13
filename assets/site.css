@@ -1004,13 +1004,17 @@ h1,h2,.h2{text-wrap:balance}
 .cko-form .btn:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(1)}
 .cko-form .note{margin-top:12px}
 @media(max-width:600px){.cko-pr{margin-left:0;text-align:left;flex-basis:100%}.cko-form{padding:18px}.cko-box{padding:14px;font-size:15px}}
-/* Menu: a glowing bar with a soft pool under each word (J's pick C, dimmer). Not on Log in / username / Join. Brighter on hover. */
+/* Menu: a glowing bar with a soft pool under each word (J's pick C, dimmer). Log in has it too; not Join. Signed in: the name gets a glow behind it that breathes in and out. Brighter on hover. */
 @media (min-width:861px){
- .menu a:not(.login):not(.btn){position:relative}
- .menu a:not(.login):not(.btn)::before,.menu a:not(.login):not(.btn)::after{content:"";position:absolute;pointer-events:none;transition:opacity .18s,transform .18s,box-shadow .18s,background .18s}
- .menu a:not(.login):not(.btn)::before{left:0;right:0;bottom:-8px;height:2px;border-radius:2px;background:#39ff14;opacity:.6;box-shadow:0 0 6px rgba(57,255,20,.7)}
- .menu a:not(.login):not(.btn)::after{left:-8px;right:-8px;bottom:-20px;height:14px;border-radius:50%;background:#39ff14;filter:blur(9px);opacity:.3}
- .menu a:not(.login):not(.btn):hover{text-shadow:0 0 14px rgba(57,255,20,.8)}
- .menu a:not(.login):not(.btn):hover::before{opacity:1;background:#b6ffa8;box-shadow:0 0 14px 2px #39ff14,0 0 4px #eaffea}
- .menu a:not(.login):not(.btn):hover::after{opacity:.95;transform:scale(1.2,1.6)}
+ .menu a:not(.me):not(.btn){position:relative}
+ .menu a:not(.me):not(.btn)::before,.menu a:not(.me):not(.btn)::after{content:"";position:absolute;pointer-events:none;transition:opacity .18s,transform .18s,box-shadow .18s,background .18s}
+ .menu a:not(.me):not(.btn)::before{left:0;right:0;bottom:-8px;height:2px;border-radius:2px;background:#39ff14;opacity:.6;box-shadow:0 0 6px rgba(57,255,20,.7)}
+ .menu a:not(.me):not(.btn)::after{left:-8px;right:-8px;bottom:-20px;height:14px;border-radius:50%;background:#39ff14;filter:blur(9px);opacity:.3}
+ .menu a:not(.me):not(.btn):hover{text-shadow:0 0 14px rgba(57,255,20,.8)}
+ .menu a:not(.me):not(.btn):hover::before{opacity:1;background:#b6ffa8;box-shadow:0 0 14px 2px #39ff14,0 0 4px #eaffea}
+ .menu a:not(.me):not(.btn):hover::after{opacity:.95;transform:scale(1.2,1.6)}
+ .menu a.login.me{position:relative}
+ .menu a.login.me::after{content:"";position:absolute;inset:-6px -14px;border-radius:999px;background:radial-gradient(ellipse at center,rgba(57,255,20,.75),rgba(57,255,20,.35) 55%,transparent 80%);filter:blur(9px);z-index:-1;pointer-events:none;animation:meglow 3.6s ease-in-out infinite}
+ @keyframes meglow{0%,100%{opacity:.25;transform:scale(.82)}50%{opacity:.9;transform:scale(1.12)}}
+ @media (prefers-reduced-motion:reduce){.menu a.login.me::after{animation:none;opacity:.5}}
 }
