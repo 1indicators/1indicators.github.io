@@ -28,10 +28,10 @@
     document.querySelectorAll('.menu a[data-mem]').forEach(a => a.hidden = false); // Members zone once logged in
     login.textContent = '';
     const dot = document.createElement('span'); dot.className = 'me-dot'; dot.textContent = (r.firstName || '?')[0].toUpperCase();
-    if (r.level) { // Discord rank color on the profile pic + level number (J 3:05am ET 13 Dec)
+    if (r.level) { // the circle shows their Discord level in their rank color (J 3:07am ET 13 Dec)
+      dot.textContent = r.level.n; dot.classList.add('lv');
       dot.style.background = r.level.color; dot.style.boxShadow = '0 0 10px ' + r.level.color;
-      const lv = document.createElement('i'); lv.className = 'me-lv'; lv.textContent = r.level.n; lv.style.borderColor = r.level.color;
-      dot.append(lv); dot.title = 'Level ' + r.level.n + ' · ' + r.level.name;
+      dot.title = 'Level ' + r.level.n + ' · ' + r.level.name;
     }
     login.append(dot, document.createTextNode(r.firstName || 'My account'));
     login.href = '/account/'; login.title = 'Your account';
