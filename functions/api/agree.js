@@ -2,11 +2,15 @@
 // GET  /api/agree -> { signedIn, agreed, version } for the /checkout/ page.
 import { currentUser, sameOrigin, db, redirect, json, hasAgreed, TERMS_VERSION } from '../_lib.js';
 import { CODE_RE } from '../_referrals.js';
+import { accessFor } from '../_access.js';
 
 export async function onRequestGet(context) {
   const user = await currentUser(context);
   if (!user) return json({ signedIn: false, version: TERMS_VERSION });
-  return json({ signedIn: true, email: user.email, firstName: user.first_name || null, agreed: await hasAgreed(context.env, user.id), version: TERMS_VERSION });
+  // Members who already pay elsewhere (Discord / Whop) are told so before they pay twice.
+  let access = { tier: 0, source: null };
+  try { access = await accessFor(context.env, user); } catch { /* billing or Discord down: the page just shows no notice */ }
+  return json({ signedIn: true, email: user.email, firstName: user.first_name || null, agreed: await hasAgreed(context.env, user.id), version: TERMS_VERSION, access, discordLinked: !!user.discord_id });
 }
 
 export async function onRequestPost(context) {

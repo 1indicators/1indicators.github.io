@@ -1100,3 +1100,7 @@ h1,h2,.h2{text-wrap:balance}
 @media(max-width:600px){.ctc2{grid-template-columns:1fr}.ctcf{padding:16px}}
 /* Members zone bull sits centered between the menu and the Customize button (J 13 Dec) */
 @media(min-width:701px){.pagehead>.dbull{top:max(-22px,calc(190px - clamp(320px,36vw,620px)*.375))}}
+
+/* members billed outside the website (Discord / Whop) */
+.medrop .md-plan .md-ext{color:#c9d3c9;font-weight:500;margin-top:6px}
+.cko-ext{max-width:760px;margin:0 0 18px;padding:18px 20px;border:1px solid rgba(57,255,20,.35);border-radius:14px;background:rgba(57,255,20,.06)}.cko-ext b{font-size:17px}.cko-ext p{margin:6px 0 14px;color:#c9d3c9}.cko-ext.soft{border-color:var(--line);background:#070a08;color:#c9d3c9;font-size:14.5px;padding:14px 18px}.cko-ext a:not(.btn){color:var(--g)}

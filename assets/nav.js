@@ -71,9 +71,10 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       const tn = tier === 2 ? 'ALL-ACCESS' : tier === 1 ? 'INDICATORS' : 'No membership';
       let sub = tier ? 'Active' : 'Join to unlock the Members zone';
       if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); if (plan.cancelAtPeriodEnd) sub = 'Ends ' + d; } // no renewal date (J 3:18pm ET 13 Dec)
-      else if (tier && me.access.source === 'discord') sub = 'Through Discord';
-      const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a>') : tier ? '' : '<a href="/pricing/">See plans</a>';
-      let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
+      else if (tier && me.access.source === 'discord') sub = 'Active · External processor';
+      const ext = !plan && tier && me.access.source === 'discord';
+      const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a>') : tier ? '' : (u.discord ? '' : '<a href="/auth/discord">Already a member? Link Discord</a>') + '<a href="/pricing/">See plans</a>';
+      let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${ext ? '<span class="md-ext">Billed outside the website. Nothing to pay here.</span>' : ''}${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
       const lv = me.level, lvs = me.levels || [];
       if (lv) {
         const cur = lv.exact || lv.level, nx = lvs.find(x => x.level > cur), base = (lvs.filter(x => x.level <= cur).pop() || { level: 0 }).level;

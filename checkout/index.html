@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=111">
+<link rel="stylesheet" href="../assets/site.css?v=112">
 </head>
 <body>
 <header class="top">
@@ -62,6 +62,17 @@
   try { st = await (await fetch('/api/agree', { credentials: 'same-origin' })).json(); } catch { return; }
   // Account first: nobody reaches this step without one.
   if (!st.signedIn) { location.replace('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent(here)); return; }
+  const ac = st.access || {}, form = $('ckoForm');
+  if (ac.source === 'discord' && ac.tier) {
+    const n = document.createElement('div'); n.className = 'cko-ext';
+    const nm = ac.tier === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS';
+    if (ac.tier >= tier) { n.innerHTML = '<b>You already have ' + nm + '.</b><p>Your membership is billed through an external processor (Discord or Whop), so there is nothing to pay here.</p><a class="btn" href="/members/">Go to the Members zone</a>'; form.hidden = true; }
+    else n.innerHTML = '<b>You already have ' + nm + ' through an external processor.</b><p>Upgrading here starts a new website plan. Cancel the old one where you bought it so you are not billed twice.</p>';
+    form.parentNode.insertBefore(n, form);
+  } else if (!ac.tier && !st.discordLinked) {
+    const n = document.createElement('p'); n.className = 'cko-ext soft'; n.innerHTML = 'Already a member in the Discord? <a href="/auth/discord">Link your Discord</a> instead. Your tier and level come with you and there is nothing to pay.';
+    form.parentNode.insertBefore(n, form);
+  }
   const w = $('ckoWho'); w.textContent = 'Signed in as ' + (st.firstName ? st.firstName + ' · ' : '') + st.email; w.hidden = false;
 })();
 </script>
@@ -76,6 +87,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=15" defer></script>
+<script src="/assets/nav.js?v=16" defer></script>
 </body>
 </html>

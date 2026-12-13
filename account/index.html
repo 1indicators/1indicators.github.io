@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=111">
+<link rel="stylesheet" href="../assets/site.css?v=112">
 </head>
 <body>
 <header class="top">
@@ -153,8 +153,13 @@
       <p class="status">${p.status === 'past_due' ? '⚠️ Payment failed. Update your card to keep access.' : p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' + dt + '.' : 'Active. Renews ' + dt + '.'}</p>
       <div class="ctas"><a class="btn" href="/api/portal">Manage plan</a></div>
       <p class="note">Manage plan lets you upgrade, update your card or cancel.</p>`;
+  } else if (me.access && me.access.tier && me.access.source === 'discord') {
+    body = `<span class="tname t${me.access.tier}c">${names[me.access.tier]}</span>
+      <p class="status">Active · External processor</p>
+      <p class="note">You pay for this membership outside the website (Discord or Whop), so there is nothing to pay here. Your tier and level come from your linked Discord and stay as long as that membership is active. To change or cancel it, use the place you bought it.</p>
+      <div class="ctas"><a class="btn" href="/members/">Go to the Members zone</a></div>`;
   } else {
-    body = `<p class="status">No website plan yet. Bought through Whop or the Discord Server Shop? Manage it there; your access is the same.</p>
+    body = `<p class="status">No website plan yet. Already a member through Discord or Whop? Link your Discord below and your tier and level come with you. Nothing more to pay.</p>
       <div class="ctas"><a class="btn" href="../pricing/">Purchase membership here</a></div>`;
   }
   let disc;
@@ -187,6 +192,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=15" defer></script>
+<script src="/assets/nav.js?v=16" defer></script>
 </body>
 </html>
