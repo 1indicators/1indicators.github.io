@@ -1098,3 +1098,5 @@ h1,h2,.h2{text-wrap:balance}
 .ctcf input:focus,.ctcf textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(57,255,20,.18)}.ctcf textarea{resize:vertical;min-height:130px}
 .ctchp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}.ctcrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ctcmsg{margin:0;font-size:14px;font-weight:600}.ctcmsg.ok{color:var(--g)}.ctcmsg.bad{color:#ff6b5e}
 @media(max-width:600px){.ctc2{grid-template-columns:1fr}.ctcf{padding:16px}}
+/* Members zone bull sits centered between the menu and the Customize button (J 13 Dec) */
+@media(min-width:701px){.pagehead>.dbull{top:max(-22px,calc(190px - clamp(320px,36vw,620px)*.375))}}
