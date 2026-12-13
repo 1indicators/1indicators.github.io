@@ -802,3 +802,4 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 .ps-y{color:#39ff14;font-weight:900;font-size:17px}.ps-t td:nth-child(2) .ps-y{color:#ffd60a}.ps-n{color:#ffffff40}
 .ps-g td{color:var(--muted);font-size:11px;letter-spacing:2px;font-weight:800;padding-top:24px}
 @media(max-width:760px){.ps-cards{grid-template-columns:1fr}.ps-k.t2{order:-1}.ps-t{font-size:13px}.ps-t th,.ps-t td{padding:10px 8px}}
+@media(max-width:760px){.ps-t{min-width:0}.ps-t td:first-child{width:auto}.ps-hn{font-size:13px}.ps-hp{font-size:20px}.ps-t thead th{padding:10px 4px 14px}.ps-b.sm{padding:6px 10px;font-size:12px}}
