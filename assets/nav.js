@@ -71,7 +71,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       let sub = tier ? 'Active' : 'Join to unlock the Members zone';
       if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); sub = (plan.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + d; }
       else if (tier && me.access.source === 'discord') sub = 'Through Discord';
-      const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a><a href="/api/portal">Cancel</a>') : tier ? '' : '<a href="/pricing/">See plans</a>';
+      const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a>') : tier ? '' : '<a href="/pricing/">See plans</a>';
       let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
       const lv = me.level, lvs = me.levels || [];
       if (lv) {
@@ -81,7 +81,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       }
       // J 3:03pm ET 13 Dec: everything from the old Account tab lives here now.
       h += '<nav>' + (u.discord ? `<a href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Discord <em class="md-val">@${esc(u.discord.username || u.discord.name || 'linked')}</em></a>` : '<a class="md-up" href="/auth/discord">Link your Discord</a>')
-        + '<a href="/account/">Account settings</a>' + (u.admin ? '<a href="/admin/">Admin</a>' : '')
+        + (u.admin ? '<a href="/admin/">Admin</a>' : '')
         + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
     };
