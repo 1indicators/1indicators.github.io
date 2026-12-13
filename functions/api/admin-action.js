@@ -89,7 +89,7 @@ export async function onRequestPost(context) {
       case 'unlink': {
         const u = b.userId && await getUser(env, b.userId);
         if (!u) return json({ error: 'account not found' }, 400);
-        if (u.discord_id) await setTierRole(env, u.discord_id, 0);
+        if (u.discord_id && !b.keepRoles) await setTierRole(env, u.discord_id, 0); // keepRoles: only free the Discord link, leave their roles alone
         await updateUser(env, u.id, { discord_id: null, discord_name: null, discord_username: null, discord_avatar: null });
         if (u.stripe_customer) await stripe(env, 'POST', 'customers/' + u.stripe_customer, { metadata: { discord_id: '', discord_username: '' } });
         return json({ ok: true, message: 'Discord unlinked and roles removed. They can link again from their account page.' });
