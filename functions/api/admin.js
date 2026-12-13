@@ -24,11 +24,12 @@ export async function onRequestGet(context) {
     discordLinked: await n('SELECT COUNT(*) AS n FROM users WHERE discord_id IS NOT NULL'),
   };
   const users = {};
-  const rows = await d.prepare('SELECT email, stripe_customer, discord_id, discord_username, first_name FROM users WHERE stripe_customer IS NOT NULL').bind().all();
+  const rows = await d.prepare('SELECT id, email, stripe_customer, discord_id, discord_username, first_name FROM users WHERE stripe_customer IS NOT NULL').bind().all();
   for (const r of rows.results || []) users[r.stripe_customer] = r;
 
   // Subscriptions (Stripe)
-  const subs = (await stripe(env, 'GET', 'subscriptions?status=all&limit=100')).data || [];
+  const subs = (await stripe(env, 'GET', 'subscriptions?status=all&limit=100&expand[]=data.customer')).data || [];
+  const custId = c => typeof c === 'string' ? c : c?.id;
   const members = { tier1: 0, tier2: 0, pastDue: 0, cancelling: 0, mrr: 0 };
   for (const s of subs) {
     if (!['active', 'trialing', 'past_due'].includes(s.status)) continue;
@@ -39,6 +40,13 @@ export async function onRequestGet(context) {
     if (s.cancel_at_period_end) members.cancelling++;
     else members.mrr += (item.price.unit_amount || 0) * (item.quantity || 1);
   }
+  const list = subs.filter(s => s.status !== 'incomplete_expired').map(s => {
+    const item = s.items.data[0], c = typeof s.customer === 'object' ? s.customer : {}, u = users[custId(s.customer)] || {};
+    return { id: s.id, status: s.status, tier: tierOfPrice(env, item.price.id), cancelAtPeriodEnd: !!s.cancel_at_period_end,
+      periodEnd: item.current_period_end || s.current_period_end, started: s.start_date, endedAt: s.ended_at || null,
+      name: c.name || u.first_name || '', email: c.email || u.email || '', userId: u.id || null,
+      discordId: u.discord_id || (c.metadata || {}).discord_id || null, discord: u.discord_username || (c.metadata || {}).discord_username || null };
+  });
   const cancelled30 = subs.filter(s => s.status === 'canceled' && (s.ended_at || s.canceled_at || 0) > now - 30 * DAY).length;
 
   // Paid invoices = money in (Stripe)
@@ -48,17 +56,29 @@ export async function onRequestGet(context) {
   const monthKey = t => new Date(t * 1000).toISOString().slice(0, 7);
   const byMonth = {};
   const sales = [];
+  const piOf = {}, refunded = {};
+  try {
+    for (const p of (await stripe(env, 'GET', 'invoice_payments?limit=100')).data || []) {
+      const pi = p.payment?.payment_intent; if (pi && p.invoice) piOf[typeof p.invoice === 'string' ? p.invoice : p.invoice.id] = typeof pi === 'string' ? pi : pi.id;
+    }
+    for (const rf of (await stripe(env, 'GET', 'refunds?limit=100')).data || []) {
+      if (rf.status !== 'failed' && rf.status !== 'canceled' && rf.payment_intent) refunded[rf.payment_intent] = (refunded[rf.payment_intent] || 0) + rf.amount;
+    }
+  } catch { /* refund info is extra */ }
   for (const i of inv) {
     const paidAt = i.status_transitions?.paid_at || i.created;
-    revenue.allTime += i.amount_paid;
-    if (paidAt > now - 30 * DAY) revenue.last30 += i.amount_paid;
-    if (paidAt >= startOfMonth) revenue.thisMonth += i.amount_paid;
-    byMonth[monthKey(paidAt)] = (byMonth[monthKey(paidAt)] || 0) + i.amount_paid;
+    const pi0 = piOf[i.id] || (typeof i.payment_intent === 'string' ? i.payment_intent : null);
+    const net = i.amount_paid - ((pi0 && refunded[pi0]) || 0);
+    revenue.allTime += net;
+    if (paidAt > now - 30 * DAY) revenue.last30 += net;
+    if (paidAt >= startOfMonth) revenue.thisMonth += net;
+    byMonth[monthKey(paidAt)] = (byMonth[monthKey(paidAt)] || 0) + net;
     const line = i.lines?.data?.[0];
     const codes = (i.discounts || []).map(x => x && typeof x === 'object' ? (x.promotion_code && (x.promotion_code.code || x.promotion_code)) || x.coupon?.name : null).filter(Boolean);
     const u = users[typeof i.customer === 'string' ? i.customer : i.customer?.id] || {};
+    const pi = piOf[i.id] || (typeof i.payment_intent === 'string' ? i.payment_intent : null);
     sales.push({
-      at: paidAt, name: i.customer_name || u.first_name || '', email: i.customer_email || u.email || '',
+      id: i.id, refunded: (pi && refunded[pi]) || 0, at: paidAt, name: i.customer_name || u.first_name || '', email: i.customer_email || u.email || '',
       tier: tierOfPrice(env, priceOf(line)), amount: i.amount_paid, currency: i.currency,
       kind: i.billing_reason === 'subscription_create' ? 'new' : i.billing_reason === 'subscription_cycle' ? 'renewal' : i.billing_reason === 'subscription_update' ? 'change' : 'other',
       promo: codes.join(', '), discord: u.discord_username || null,
@@ -72,7 +92,7 @@ export async function onRequestGet(context) {
 
   return json({
     mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test',
-    accounts, members: { ...members, cancelled30 }, revenue, sales: sales.slice(0, 50),
+    accounts, members: { ...members, cancelled30 }, list, revenue, sales: sales.slice(0, 50),
     capped: inv.length === 100,
   });
 }

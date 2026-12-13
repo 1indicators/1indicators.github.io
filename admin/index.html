@@ -47,7 +47,20 @@
   const tn = t => t === 1 ? '<span class="t1c">Tier 1</span>' : t === 2 ? '<span class="t2c">Tier 2</span>' : '?';
   const rows = d.sales.map(s => `<tr><td>${new Date(s.at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
     <td><b>${esc(s.name || '—')}</b><br><small>${esc(s.email)}</small></td><td>${tn(s.tier)}</td><td>${esc(s.kind)}</td>
-    <td class="num">${money(s.amount)}</td><td>${esc(s.promo || '')}</td><td>${s.discord ? '@' + esc(s.discord) : '<span class="warnc">not linked</span>'}</td></tr>`).join('');
+    <td class="num">${money(s.amount)}${s.refunded ? `<br><small class="warnc">−${money(s.refunded)} refunded</small>` : ''}</td><td>${esc(s.promo || '')}</td><td>${s.discord ? '@' + esc(s.discord) : '<span class="warnc">not linked</span>'}</td>
+    <td>${s.refunded >= s.amount || !s.amount ? '' : `<button class="act" data-a="refund" data-invoice="${esc(s.id)}" data-max="${s.amount - s.refunded}" data-who="${esc(s.name || s.email)}">Refund</button>`}</td></tr>`).join('');
+  const st = x => x.status === 'active' && x.cancelAtPeriodEnd ? '<span class="warnc">cancelling</span>' : x.status === 'active' ? '<span class="t2c">active</span>' : x.status === 'past_due' ? '<span class="warnc">payment failed</span>' : esc(x.status);
+  const dt = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  const live = x => ['active', 'trialing', 'past_due'].includes(x.status);
+  const btn = (a, label, x, extra = '') => `<button class="act" data-a="${a}" data-sub="${esc(x.id)}" data-discord="${esc(x.discordId || '')}" data-user="${esc(x.userId || '')}" data-who="${esc(x.name || x.email)}" ${extra}>${label}</button>`;
+  const mrows = d.list.map(x => `<tr class="${live(x) ? '' : 'dim'}"><td><b>${esc(x.name || '—')}</b><br><small>${esc(x.email)}</small></td><td>${tn(x.tier)}</td><td>${st(x)}</td>
+    <td>${live(x) ? (x.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + dt(x.periodEnd) : 'Ended ' + dt(x.endedAt)}</td>
+    <td>${x.discord ? '@' + esc(x.discord) : '<span class="warnc">not linked</span>'}</td>
+    <td class="acts">${live(x) ? [
+      x.tier === 2 ? btn('switch', 'Move to Tier 1', x, 'data-tier="1"') : btn('switch', 'Move to Tier 2', x, 'data-tier="2"'),
+      x.cancelAtPeriodEnd ? btn('resume', 'Undo cancel', x) : btn('cancel_end', 'Cancel at period end', x),
+      btn('cancel_now', 'Cancel now', x),
+    ].join('') : ''}${x.discordId ? btn('sync_role', 'Re-sync role', x) + btn('unlink', 'Unlink Discord', x) : ''}</td></tr>`).join('');
   el.innerHTML = `
     <h3>Money</h3>
     <div class="tiles">
@@ -71,11 +84,37 @@
       ${tile('Discord linked', a.discordLinked)}
       ${tile('Made an account, never paid', Math.max(0, a.total - a.paid))}
     </div>
+    <h3>Memberships</h3>
+    ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
+    <div id="toast" class="lock" hidden></div>
     <h3>Revenue by month</h3>
     <div class="bars">${bars}</div>
     <h3>Recent payments</h3>
-    ${rows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Date</th><th>Buyer</th><th>Plan</th><th>Type</th><th class="num">Paid</th><th>Promo</th><th>Discord</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">No payments yet.</p>'}
-    <p class="note">Whop and Discord Server Shop sales aren't included. Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
+    ${rows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Date</th><th>Buyer</th><th>Plan</th><th>Type</th><th class="num">Paid</th><th>Promo</th><th>Discord</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">No payments yet.</p>'}
+    <p class="note">Revenue numbers are after refunds. Whop and Discord Server Shop sales aren't included. Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
+
+  const ask = {
+    refund: b => `Refund ${b.dataset.who} ${money(+b.dataset.max)}? This sends the money back to their card and can't be undone. Their membership stays on unless you also cancel it.`,
+    cancel_now: b => `Cancel ${b.dataset.who}'s membership right now? Their Discord role is removed immediately and they are not refunded.`,
+    cancel_end: b => `Cancel ${b.dataset.who}'s membership at the end of the period they already paid for?`,
+    resume: b => `Undo the cancellation for ${b.dataset.who}? They will be charged again at renewal.`,
+    switch: b => `Move ${b.dataset.who} to Tier ${b.dataset.tier}? Stripe charges or credits the difference for the rest of this month, and their Discord role changes.`,
+    sync_role: b => `Re-check ${b.dataset.who}'s Discord role against their plan?`,
+    unlink: b => `Unlink ${b.dataset.who}'s Discord and remove their tier roles?`,
+  };
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('button.act'); if (!b) return;
+    if (!confirm(ask[b.dataset.a](b))) return;
+    const body = { action: b.dataset.a, sub: b.dataset.sub, invoice: b.dataset.invoice, tier: +b.dataset.tier || undefined, discordId: b.dataset.discord, userId: b.dataset.user };
+    b.disabled = true; b.textContent = 'Working…';
+    let res;
+    try { res = await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
+    catch { res = { error: 'network error' }; }
+    const t = document.getElementById('toast');
+    t.textContent = res.ok ? '✅ ' + res.message : '⚠️ ' + (res.error || 'Something went wrong');
+    t.hidden = false; t.scrollIntoView({ block: 'center' });
+    if (res.ok) setTimeout(() => location.reload(), 1800); else { b.disabled = false; b.textContent = 'Try again'; }
+  });
 })();
 </script>
 

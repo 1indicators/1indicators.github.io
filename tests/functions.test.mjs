@@ -12,6 +12,7 @@ import { onRequestGet as callback } from '../functions/auth/callback.js';
 import { onRequestPost as forgot } from '../functions/auth/forgot.js';
 import { onRequestPost as reset } from '../functions/auth/reset.js';
 import { onRequestGet as admin } from '../functions/api/admin.js';
+import { onRequestPost as adminAct } from '../functions/api/admin-action.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -168,3 +169,43 @@ assert(A.sales[0].name === 'Jordan Paul' && A.sales[0].tier === 2 && A.sales[0].
 assert(A.accounts.total === 1 && A.accounts.paid === 1 && A.accounts.discordLinked === 1, 'account counts');
 const me2 = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: cookie } }), env })).json();
 assert(me2.user.admin === true, '/api/me flags the admin');
+
+// 8. Admin actions
+const act = (body, origin = 'https://1indicators.com', ck = cookie) => adminAct({ request: new Request('https://1indicators.com/api/admin-action', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', Origin: origin, Cookie: ck } }), env });
+r = await act({ action: 'cancel_now', sub: 'sub_1' }, 'https://evil.example');
+assert(r.status === 403, 'admin action blocked cross-site');
+r = await act({ action: 'cancel_now', sub: 'sub_1' }, 'https://1indicators.com', '');
+assert(r.status === 403, 'admin action blocked when logged out');
+calls = [];
+r = await act({ action: 'cancel_now', sub: 'sub_1' });
+assert((await r.json()).ok && calls.some(c => c[0] === 'DELETE' && c[1].endsWith('/v1/subscriptions/sub_1')), 'cancel now');
+calls = [];
+await act({ action: 'cancel_end', sub: 'sub_1' });
+assert(calls.some(c => c[0] === 'POST' && c[1].endsWith('/subscriptions/sub_1') && c[2].includes('cancel_at_period_end=true')), 'cancel at period end');
+calls = [];
+await act({ action: 'resume', sub: 'sub_1' });
+assert(calls.some(c => c[2] && c[2].includes('cancel_at_period_end=false')), 'undo cancel');
+globalThis.fetch = async (u, o = {}) => {
+  u = String(u); calls.push([o.method || 'GET', u, o.body]);
+  let body = { id: 'x', amount: 4499 };
+  if (u.includes('/v1/subscriptions/sub_1') && (o.method || 'GET') === 'GET') body = { id: 'sub_1', status: 'active', items: { data: [{ id: 'si_1', price: { id: 'p1' } }] } };
+  if (u.includes('invoice_payments?invoice=')) body = { data: [{ payment: { type: 'payment_intent', payment_intent: 'pi_9' } }] };
+  return new Response(JSON.stringify(body));
+};
+calls = [];
+await act({ action: 'switch', sub: 'sub_1', tier: 2 });
+const sw = calls.find(c => c[0] === 'POST' && c[1].endsWith('/subscriptions/sub_1'));
+assert(sw && decodeURIComponent(sw[2]).includes('items[0][id]=si_1') && decodeURIComponent(sw[2]).includes('items[0][price]=p2'), 'switch tier');
+calls = [];
+r = await act({ action: 'refund', invoice: 'in_1' });
+const rf = calls.find(c => c[1].endsWith('/v1/refunds'));
+assert((await r.json()).message === 'Refunded $44.99.' && rf && rf[2].includes('payment_intent=pi_9'), 'refund');
+calls = [];
+await act({ action: 'sync_role', sub: 'sub_1', discordId: '123456' });
+assert(calls.some(c => c[0] === 'PUT' && c[1].endsWith('/members/123456/roles/R1')), 're-sync role');
+globalThis.fetch = realFetch;
+calls = [];
+r = await act({ action: 'unlink', userId: user.id });
+assert((await r.json()).ok && !(await L.getUser(env, user.id)).discord_id && calls.filter(c => c[0] === 'DELETE').length === 2, 'unlink Discord');
+r = await act({ action: 'nope' });
+assert(r.status === 400, 'unknown action rejected');

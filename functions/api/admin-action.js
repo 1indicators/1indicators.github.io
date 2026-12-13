@@ -1,0 +1,82 @@
+// POST /api/admin-action  JSON {action, ...} -> changes a membership. Admin accounts only.
+import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sameOrigin, json } from '../_lib.js';
+import { isAdmin } from './admin.js';
+
+async function paymentIntentOf(env, invoiceId) {
+  try {
+    const p = (await stripe(env, 'GET', 'invoice_payments?invoice=' + encodeURIComponent(invoiceId))).data || [];
+    const pi = p.find(x => x.payment?.payment_intent)?.payment.payment_intent;
+    if (pi) return typeof pi === 'string' ? pi : pi.id;
+  } catch { /* older API shape below */ }
+  const inv = await stripe(env, 'GET', 'invoices/' + encodeURIComponent(invoiceId));
+  return typeof inv.payment_intent === 'string' ? inv.payment_intent : inv.payment_intent?.id;
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  if (!sameOrigin(request, env) || !request.headers.get('Origin')) return json({ error: 'forbidden' }, 403);
+  const user = await currentUser(context);
+  if (!isAdmin(env, user)) return json({ error: 'forbidden' }, 403);
+  let b;
+  try { b = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
+  const sub = b.sub && /^sub_\w+$/.test(b.sub) ? b.sub : null;
+  try {
+    switch (b.action) {
+      case 'refund': {
+        if (!/^in_\w+$/.test(b.invoice || '')) return json({ error: 'missing invoice' }, 400);
+        const pi = await paymentIntentOf(env, b.invoice);
+        if (!pi) return json({ error: 'no payment found for that invoice' }, 400);
+        const params = { payment_intent: pi, metadata: { by: 'admin page' } };
+        if (b.amount) params.amount = String(Math.round(Number(b.amount)));
+        const rf = await stripe(env, 'POST', 'refunds', params);
+        return json({ ok: true, message: `Refunded $${(rf.amount / 100).toFixed(2)}.` });
+      }
+      case 'cancel_now':
+        if (!sub) break;
+        await stripe(env, 'DELETE', 'subscriptions/' + sub);
+        return json({ ok: true, message: 'Cancelled now. Their Discord role is being removed.' });
+      case 'cancel_end':
+        if (!sub) break;
+        await stripe(env, 'POST', 'subscriptions/' + sub, { cancel_at_period_end: 'true' });
+        return json({ ok: true, message: 'Set to cancel at the end of the paid period.' });
+      case 'resume':
+        if (!sub) break;
+        await stripe(env, 'POST', 'subscriptions/' + sub, { cancel_at_period_end: 'false' });
+        return json({ ok: true, message: 'Cancellation undone. They keep renewing.' });
+      case 'switch': {
+        if (!sub || ![1, 2].includes(Number(b.tier))) break;
+        const s = await stripe(env, 'GET', 'subscriptions/' + sub);
+        const price = Number(b.tier) === 1 ? env.STRIPE_PRICE_TIER1 : env.STRIPE_PRICE_TIER2;
+        await stripe(env, 'POST', 'subscriptions/' + sub, {
+          items: [{ id: s.items.data[0].id, price }], proration_behavior: b.prorate === false ? 'none' : 'create_prorations',
+        });
+        return json({ ok: true, message: `Switched to Tier ${b.tier}.` });
+      }
+      case 'sync_role': {
+        if (!/^\d{5,25}$/.test(b.discordId || '')) return json({ error: 'missing Discord id' }, 400);
+        let tier = 0;
+        if (sub) {
+          const s = await stripe(env, 'GET', 'subscriptions/' + sub);
+          if (['active', 'trialing', 'past_due'].includes(s.status)) tier = tierOfPrice(env, s.items.data[0].price.id);
+        }
+        await setTierRole(env, b.discordId, tier);
+        return json({ ok: true, message: tier ? `Discord role set to Tier ${tier}.` : 'Discord tier roles removed.' });
+      }
+      case 'remove_role':
+        if (!/^\d{5,25}$/.test(b.discordId || '')) return json({ error: 'missing Discord id' }, 400);
+        await setTierRole(env, b.discordId, 0);
+        return json({ ok: true, message: 'Discord tier roles removed.' });
+      case 'unlink': {
+        const u = b.userId && await getUser(env, b.userId);
+        if (!u) return json({ error: 'account not found' }, 400);
+        if (u.discord_id) await setTierRole(env, u.discord_id, 0);
+        await updateUser(env, u.id, { discord_id: null, discord_name: null, discord_username: null, discord_avatar: null });
+        if (u.stripe_customer) await stripe(env, 'POST', 'customers/' + u.stripe_customer, { metadata: { discord_id: '', discord_username: '' } });
+        return json({ ok: true, message: 'Discord unlinked and roles removed. They can link again from their account page.' });
+      }
+    }
+    return json({ error: 'unknown action' }, 400);
+  } catch (e) {
+    return json({ error: String(e.message || e) }, 500);
+  }
+}
