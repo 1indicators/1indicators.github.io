@@ -6,11 +6,11 @@
   const s = document.createElement('script');
   s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'; s.async = true;
   s.textContent = JSON.stringify({
+    // CME futures don't show in the free embed, so these are the matching cash/CFD prices.
     symbols: [
-      { proName: 'CME_MINI:ES1!', title: 'ES' }, { proName: 'CME_MINI:NQ1!', title: 'NQ' }, { proName: 'CBOT_MINI:YM1!', title: 'YM' },
-      { proName: 'CME_MINI:RTY1!', title: 'RTY' }, { proName: 'COMEX:GC1!', title: 'Gold' }, { proName: 'NYMEX:CL1!', title: 'Crude' },
-      { proName: 'CBOT:ZB1!', title: 'Bonds' }, { proName: 'TVC:DXY', title: 'Dollar' }, { proName: 'TVC:VIX', title: 'VIX' },
-      { proName: 'BITSTAMP:BTCUSD', title: 'Bitcoin' },
+      { proName: 'OANDA:SPX500USD', title: 'S&P 500' }, { proName: 'OANDA:NAS100USD', title: 'Nasdaq' }, { proName: 'OANDA:US30USD', title: 'Dow' },
+      { proName: 'FOREXCOM:US2000', title: 'Russell' }, { proName: 'OANDA:XAUUSD', title: 'Gold' }, { proName: 'TVC:USOIL', title: 'Oil' },
+      { proName: 'CAPITALCOM:DXY', title: 'Dollar' }, { proName: 'CAPITALCOM:VIX', title: 'VIX' }, { proName: 'BITSTAMP:BTCUSD', title: 'Bitcoin' },
     ],
     showSymbolLogo: false, isTransparent: true, displayMode: 'compact', colorTheme: 'dark', locale: 'en',
   });

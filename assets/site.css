@@ -307,5 +307,5 @@ h3{font-size:19px;margin-bottom:6px}
 .chip{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c);font-size:12px;font-weight:700;white-space:nowrap}
 .exgrid{display:grid;gap:8px}.ex{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:14px;color:#d0d7d2}.ex b{color:var(--g)}
 /* Ticker tape across the top */
-.tkr{height:40px;overflow:hidden;background:#000;border-bottom:1px solid var(--line)}
-.tkr .tradingview-widget-container{height:40px}
+.tkr{height:46px;overflow:hidden;background:#000;border-bottom:1px solid var(--line)}
+.tkr .tradingview-widget-container{height:46px}
