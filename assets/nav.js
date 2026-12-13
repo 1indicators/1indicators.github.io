@@ -10,6 +10,6 @@
     login.append(dot, document.createTextNode(r.firstName || 'My account'));
     login.href = '/account/'; login.title = 'Your account';
     login.classList.add('me');
-    if (r.member) { const j = document.querySelector('.menu a.btn.sm[href$="pricing/"]'); if (j) j.remove(); }
+    if (r.member) document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); });
   } catch { /* stays "Log in" */ }
 })();
