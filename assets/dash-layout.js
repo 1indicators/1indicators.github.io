@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v14';
+const KEY = 'oneind_dash_v15';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -12,8 +12,9 @@ export const DEFAULTS = [
   // J's layout (12 Dec): page 1 = news, schedule, fear & greed, alerts across the top; the day's chart with the
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
-  ['pdf1', 'L'], ['schedule', '3.5'], ['news', '4'], ['gauges', '1.5'], ['markets', '3'],
-  ['prevday', '9'], ['alerts', '3'], ['outlook', '12'],
+  // J 3:45am ET 13 Dec: Market Maker gets its own card in row 1, markets move down beside the chart, alerts narrower.
+  ['pdf1', 'L'], ['schedule', '3.5'], ['news', '4'], ['gauges', '1.5'], ['audio', '3'],
+  ['prevday', '7'], ['markets', '3'], ['alerts', '2'], ['outlook', '12'],
   ['gameplan', '8'], ['daily', '4'], ['h4', '4'], ['pdf2', 'L'],
 ]
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -51,7 +52,7 @@ export function mount(root, widgets, onShow) {
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
   // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
   // under it (no dead space, and a short card never stretches to match a tall neighbour).
-  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], FIT = ['h4', 'gameplan'], ALIGN = [['alerts', 'prevday'], ['h4', 'gameplan'], ['gameplan', 'h4']];  // only these grow (J 11:32pm ET 12-12)
+  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges', 'audio'], FIT = ['h4', 'gameplan'], ALIGN = [['alerts', 'prevday'], ['h4', 'gameplan'], ['gameplan', 'h4']];  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
     if (busy || !grid.offsetParent) return; busy = true;

@@ -803,3 +803,16 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 .ps-g td{color:var(--muted);font-size:11px;letter-spacing:2px;font-weight:800;padding-top:24px}
 @media(max-width:760px){.ps-cards{grid-template-columns:1fr}.ps-k.t2{order:-1}.ps-t{font-size:13px}.ps-t th,.ps-t td{padding:10px 8px}}
 @media(max-width:760px){.ps-t{min-width:0}.ps-t td:first-child{width:auto}.ps-hn{font-size:13px}.ps-hp{font-size:20px}.ps-t thead th{padding:10px 4px 14px}.ps-b.sm{padding:6px 10px;font-size:12px}}
+/* Market Maker card (desktop) */
+.mmbox{display:grid;gap:14px;height:100%;align-content:center}
+.mmbox .mm{flex-direction:column;align-items:center;text-align:center;border-radius:18px;padding:18px 14px;min-width:0;gap:12px;background:radial-gradient(circle at 50% 30%,#39ff1418,#070a07 70%)}
+.mmbox .mmplay{width:78px;height:78px;font-size:26px;box-shadow:0 0 0 6px #39ff1422,0 0 30px #39ff1477;animation:mmpulse 2.4s ease-in-out infinite}
+.mmbox .mm.on .mmplay{animation:none;box-shadow:0 0 0 6px #39ff1444,0 0 40px #39ff14}
+.mmbox .mmtxt{width:100%;align-items:center}.mmbox .mmtxt b{font-size:18px;font-family:Anton,Impact,sans-serif;letter-spacing:.5px}.mmbox .mmbar{width:100%}
+.mmbox .mm.off{background:#070a07}.mmbox .mm.off .mmplay{animation:none;box-shadow:none}
+.mmwave{display:flex;align-items:center;justify-content:center;gap:3px;height:28px}
+.mmwave i{width:3px;height:20%;background:#39ff1455;border-radius:2px}
+.mmbox:has(.mm.on) .mmwave i{background:var(--g);animation:wv 1s ease-in-out infinite}
+.mmwave i:nth-child(odd){animation-delay:.3s!important}.mmwave i:nth-child(3n){animation-delay:.6s!important}.mmwave i:nth-child(4n){animation-delay:.15s!important}
+@keyframes mmpulse{50%{box-shadow:0 0 0 10px #39ff1411,0 0 40px #39ff14aa}}
+@keyframes wv{50%{height:100%}}
