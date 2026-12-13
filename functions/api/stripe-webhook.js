@@ -27,7 +27,7 @@ async function handle({ request, env }) {
     const tier = Number((obj.metadata || {}).tier) || 2;
     const tv = ((obj.custom_fields || []).find(f => f.key === 'tradingview') || {}).text;
     const fname = firstName((obj.customer_details || {}).name);
-    if (user && fname) await updateUser(env, user.id, { first_name: fname });
+    if (user && fname && !user.first_name) await updateUser(env, user.id, { first_name: fname }); // the name they typed at sign-up wins
     if (discordId) await setTierRole(env, discordId, tier);
     if (user) await setCodeActive(env, user.id, true); // a returning member's code works again
     const promo = ((obj.discounts || [])[0] || {}).promotion_code;

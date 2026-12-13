@@ -85,6 +85,7 @@ export async function db(env) {
       discord_username TEXT, discord_avatar TEXT, first_name TEXT)`).run();
     // Older tables were made before first_name existed.
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN first_name TEXT').run(); } catch { /* already there */ }
+    try { await env.DB.prepare('ALTER TABLE users ADD COLUMN last_name TEXT').run(); } catch { /* already there */ }
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS logins (
       token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, next TEXT, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS resets (
@@ -121,6 +122,8 @@ export async function updateUser(env, id, fields) {
   await (await db(env)).prepare(`UPDATE users SET ${keys.map(k => k + ' = ?').join(', ')} WHERE id = ?`)
     .bind(...keys.map(k => fields[k]), id).run();
 }
+// A name the person typed: trimmed, single spaces, max 40.
+export const cleanName = n => String(n || '').trim().replace(/\s+/g, ' ').slice(0, 40);
 export const firstName = n => String(n || '').trim().split(/\s+/)[0].slice(0, 40) || null;
 export const sha256hex = async t => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t))));
 
@@ -135,17 +138,17 @@ export async function sendEmail(env, to, subject, html, text) {
   if (!r.ok) throw new Error('Resend ' + r.status + ': ' + (await r.text()).slice(0, 200));
 }
 // Find the account for a verified email, or make one (no password: they log in by link or Google).
-export async function findOrCreateUser(env, email, firstName) {
+export async function findOrCreateUser(env, email, firstName, lastName) {
   let user = await getUserByEmail(env, email);
   if (!user) {
     const id = crypto.randomUUID();
     try {
-      await (await db(env)).prepare('INSERT INTO users (id, email, pw_hash, pw_salt, created, first_name) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(id, email, '!', '', Math.floor(Date.now() / 1000), firstName || null).run();
+      await (await db(env)).prepare('INSERT INTO users (id, email, pw_hash, pw_salt, created, first_name, last_name) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, email, '!', '', Math.floor(Date.now() / 1000), firstName || null, lastName || null).run();
     } catch { /* made at the same moment by another request */ }
     user = await getUserByEmail(env, email);
   } else if (!user.first_name && firstName) {
-    await updateUser(env, user.id, { first_name: firstName });
+    await updateUser(env, user.id, lastName && !user.last_name ? { first_name: firstName, last_name: lastName } : { first_name: firstName });
   }
   return user;
 }

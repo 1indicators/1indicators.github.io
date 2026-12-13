@@ -46,6 +46,7 @@
     mailfail: 'We couldn\'t send the email just now. Try again in a minute.',
     badlink: 'That login link has expired or was already used. Send yourself a new one.',
     google: 'Google sign-in didn\'t go through. Please try again.',
+    name: 'Please enter your first and last name.',
     format: 'Codes are 3 to 15 letters or numbers, no spaces.',
     taken: 'That code is taken. Try another one.',
     have: 'You already have a code.',
@@ -58,6 +59,7 @@
   if (q.get('reset')) say('✅ Password changed. You\'re logged in.');
   if (q.get('linksent')) say('📧 Check your email (and spam) for your login link. It works once, for 15 minutes.');
   if (q.get('sent')) say('📧 If that email has an account, a reset link is on its way. Check your inbox (and spam). The link works for 1 hour.');
+  if (q.get('named')) say('✅ Name saved.');
   if (q.get('refmade')) say('🎟️ Your code is live. Share it and you earn on every payment it brings in.');
   if (q.get('already')) say('You already have a plan. Use Manage plan below to upgrade or change it.');
   let me;
@@ -117,6 +119,8 @@
         <div class="alts">${alt}</div>
         <form class="aform" method="post" action="/auth/${mode}">
           <input type="hidden" name="next" value="${esc(next)}">
+          ${up ? `<div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(q.get('first'))}"></div>
+            <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(q.get('last'))}"></div></div>` : ''}
           <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">
           <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : ''}">
           ${errFor(mode)}
@@ -137,7 +141,8 @@
   document.getElementById('hello').innerHTML = 'Hey, <em></em>';
   document.querySelector('#hello em').textContent = u.firstName || (d ? d.name : 'there');
   const p = me.plan, names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
-  const who = `<div class="who"><div><b>${esc(u.firstName || 'Your account')}</b><small>${esc(u.email)}</small></div>${u.admin ? '<a class="btn sm" href="/admin/">Admin</a>' : ''}<a class="out" href="/auth/logout">Log out</a></div>`;
+  const full = [u.firstName, u.lastName].filter(Boolean).join(' ');
+  const who = `<div class="who"><div><b>${esc(full || 'Your account')}</b><small>${esc(u.email)}</small></div>${u.admin ? '<a class="btn sm" href="/admin/">Admin</a>' : ''}<a class="out" href="/auth/logout">Log out</a></div>`;
   let body;
   if (p && p.tier) {
     const dt = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
@@ -194,7 +199,11 @@
         <p class="note">When you post your code, say that you earn from it (for example "#ad" or "I get a cut if you join").</p></div>`;
     }
   }
-  out.innerHTML = who + body + earn + disc;
+  const nameForm = u.firstName && u.lastName ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>What's your name?</h3>
+    <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
+    <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name"></div></div>
+    <button class="btn" type="submit">Save my name</button></form>`;
+  out.innerHTML = who + nameForm + body + earn + disc;
   out.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied ✓'; } catch { prompt('Copy your link:', b.dataset.copy); }
   });

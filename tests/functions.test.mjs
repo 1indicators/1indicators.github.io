@@ -19,6 +19,7 @@ import { onRequestGet as gStart } from '../functions/auth/google.js';
 import { onRequestGet as gBack } from '../functions/auth/google-callback.js';
 import { onRequestPost as makeCode } from '../functions/api/referral.js';
 import { onRequestPost as bankAct } from '../functions/api/bank.js';
+import { onRequestPost as profile } from '../functions/api/profile.js';
 import * as REF from '../functions/_referrals.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -70,9 +71,12 @@ assert(r.headers.get('Location').startsWith('/account/?mode=signup&tier=2&next='
 r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'short', next: '/api/checkout?tier=2' }), env });
 assert(r.headers.get('Location').includes('error=weak'), 'short password rejected');
 r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', next: '/api/checkout?tier=2' }), env });
+assert(r.headers.get('Location').includes('error=name'), 'sign-up needs first and last name');
+r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', first_name: ' Jordan ', last_name: 'Paul', next: '/api/checkout?tier=2' }), env });
 assert(r.headers.get('Location') === '/api/checkout?tier=2', 'signup continues to checkout');
 const cookie = sessCookie(r);
-r = await signup({ request: form('/auth/signup', { email: 'a@x.com', password: 'longenough1' }), env });
+assert((await L.getUserByEmail(env, 'a@x.com')).first_name === 'Jordan' && (await L.getUserByEmail(env, 'a@x.com')).last_name === 'Paul', 'name saved at sign-up');
+r = await signup({ request: form('/auth/signup', { email: 'a@x.com', password: 'longenough1', first_name: 'A', last_name: 'B' }), env });
 assert(r.headers.get('Location').includes('error=exists'), 'duplicate email rejected');
 r = await signin({ request: form('/auth/signin', { email: 'a@x.com', password: 'wrongpass1' }), env });
 assert(r.headers.get('Location').includes('error=badlogin'), 'bad login rejected');
@@ -399,4 +403,15 @@ globalThis.fetch = realFetch;
   assert(r.status === 400, 'no sample data in live mode');
   env.STRIPE_SECRET_KEY = 'sk';
   globalThis.fetch = realFetch;
+}
+
+// 12. Name on accounts made without one (login link)
+{
+  const nu2 = await L.getUserByEmail(env, 'new@yahoo.com');
+  const ck = 'oneind_session=' + encodeURIComponent(await L.signSession('s3cret', { uid: nu2.id, exp: Date.now() / 1000 + 600 }));
+  let r2 = await profile({ request: form('/api/profile', { first_name: 'Sam', last_name: '' }, ck), env });
+  assert(r2.headers.get('Location').includes('error=name'), 'profile needs both names');
+  r2 = await profile({ request: form('/api/profile', { first_name: 'Sam', last_name: 'Member' }, ck), env });
+  const m2 = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: ck } }), env })).json();
+  assert(r2.headers.get('Location') === '/account/?named=1' && m2.user.firstName === 'Sam' && m2.user.lastName === 'Member', 'name saved from account page');
 }

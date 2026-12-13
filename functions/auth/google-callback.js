@@ -1,5 +1,5 @@
 // GET /auth/google-callback  <- Google sends people back here
-import { getCookie, cookie, findOrCreateUser, normEmail, firstName, safeNext, startSession, redirect } from '../_lib.js';
+import { getCookie, cookie, findOrCreateUser, normEmail, firstName, cleanName, safeNext, startSession, redirect } from '../_lib.js';
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
   const info = await infoRes.json();
   const email = normEmail(info.email);
   if (!email || info.email_verified !== true) return fail();
-  const user = await findOrCreateUser(env, email, firstName(info.given_name || info.name));
+  const user = await findOrCreateUser(env, email, firstName(info.given_name || info.name), cleanName(info.family_name) || null);
   const next = safeNext(getCookie(request, 'oneind_next'));
   const h = await startSession(env, user.id, next);
   h.append('Set-Cookie', cookie('oneind_g', '', 0));

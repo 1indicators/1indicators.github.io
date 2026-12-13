@@ -214,3 +214,7 @@ h3{font-size:19px;margin-bottom:6px}
 .blist li{display:flex;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
 .blist li span{font-weight:800;min-width:80px}
 .blist li small{color:var(--muted)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.names{grid-template-columns:1fr}}
+.nameask{margin:0 0 22px;padding:18px;border:1px solid var(--line);border-radius:14px}
+.nameask h3{margin:0}
