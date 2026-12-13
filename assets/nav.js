@@ -69,7 +69,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       const tier = (me.access && me.access.tier) || 0, plan = me.plan, u = me.user || {};
       const tn = tier === 2 ? 'ALL-ACCESS' : tier === 1 ? 'INDICATORS' : 'No membership';
       let sub = tier ? 'Active' : 'Join to unlock the Members zone';
-      if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); sub = (plan.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + d; }
+      if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); if (plan.cancelAtPeriodEnd) sub = 'Ends ' + d; } // no renewal date (J 3:18pm ET 13 Dec)
       else if (tier && me.access.source === 'discord') sub = 'Through Discord';
       const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a>') : tier ? '' : '<a href="/pricing/">See plans</a>';
       let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
