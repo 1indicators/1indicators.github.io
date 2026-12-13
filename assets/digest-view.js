@@ -91,7 +91,9 @@ function candles(bars, levels, opts = {}) {
 let CLIPN = 0;
 // Zoomable chart: scroll to zoom, drag to pan, double-click (or ⟲) to reset. J 11:59pm ET 12-12.
 const ZC = {};
+const PHONE = { prevday: 600, gameplan: 560, daily: 300, h4: 300 };   // chart heights drawn for a phone-width (430) chart
 function zchart(key, bars, levels, opts) {
+  if (typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches) opts = { ...opts, w: 430, h: PHONE[key] || opts.h };
   ZC[key] = { bars, levels, opts, full: bars.length + (opts.ahead || 0) };
   return `<div class="zc" data-zc="${key}"><div class="zbtns"><button type="button" data-z="in" title="Zoom in">+</button><button type="button" data-z="out" title="Zoom out">−</button><button type="button" data-z="reset" title="Reset">⟲</button></div>${candles(bars, levels, opts)}</div>`;
 }
