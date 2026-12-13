@@ -104,9 +104,9 @@
     <aside class="dside"><div class="dcard alerts"><div class="dh"><b>🚨 Live alerts</b><small>RADAR · updates every minute</small></div><ul id="alist"><li class="note">Loading…</li></ul></div></aside></div>`;
   // ES red, NQ blue, YM purple, GC gold, CL white (same as the digest tiles)
   const symColor = sym => ({ ES: '#ff3b3b', MES: '#ff3b3b', NQ: '#4a9dff', MNQ: '#4a9dff', YM: '#b78cff', MYM: '#b78cff', GC: '#ffd400', MGC: '#ffd400', CL: '#ffffff', MCL: '#ffffff' })[String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '')] || '#e8eaf0';
-  const loadAlerts = async () => {
+  const loadAlerts = async (r) => {
     const ul = document.getElementById('alist'); if (!ul) return;
-    let r; try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { r = { error: 1 }; }
+    if (!r) try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { r = { error: 1 }; }
     if (r.error) { ul.innerHTML = '<li class="note">Alerts are not available right now.</li>'; return; }
     if (!r.alerts.length) { ul.innerHTML = '<li class="note">No alerts yet.</li>'; return; }
     const t = s => new Date(s).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
@@ -258,8 +258,33 @@
   
   };
 
+  // New RADAR alert -> a pop-up in the top right corner on every members page (J 2:31am ET 13 Dec).
+  // First check only remembers the newest alert; after that each new one pops up (max 3 at once, none older than 15 min).
+  const AKEY = 'oneind_alert_last';
+  const toastBox = () => document.getElementById('atoasts') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'atoasts', className: 'atoasts' }));
+  const toast = x => {
+    const box = toastBox(), el = document.createElement('a'); el.href = '/members/'; el.className = 'atoast ' + (x.dir || '');
+    const tm = new Date(x.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+    const lab = String(x.label || x.raw || '').replace(/[\u{1F7E2}\u{1F534}\u2B06\u2B07\uFE0F]/gu, '').trim();
+    el.innerHTML = `<small>🚨 RADAR ALERT · ${tm}</small><div class="at-row"><span class="asym" style="--sc:${symColor(x.sym)}">${esc(x.sym)}</span><span class="adir">${x.dir === 'up' ? '▲' : x.dir === 'down' ? '▼' : '•'}</span><b>${esc(lab)}</b><span class="apx">${esc(x.price)}</span></div><button class="at-x" aria-label="Close">✕</button><i class="at-bar"></i>`;
+    const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+    el.querySelector('.at-x').onclick = e => { e.preventDefault(); e.stopPropagation(); bye(); };
+    box.prepend(el); setTimeout(bye, 15000);
+    while (box.children.length > 3) box.lastElementChild.remove();
+  };
+  const pollAlerts = async () => {
+    let r; try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { return; }
+    if (r.error || !r.alerts) { loadAlerts(r); return; }
+    const newest = r.alerts.reduce((m, x) => x.at > m ? x.at : m, ''), last = localStorage.getItem(AKEY);
+    if (last) r.alerts.filter(x => x.at > last && Date.now() - new Date(x.at) < 15 * 60000).slice(0, 3).reverse().forEach(toast);
+    if (newest && (!last || newest > last)) localStorage.setItem(AKEY, newest);
+    loadAlerts(r);
+  };
+  if (A.tier >= 1) { pollAlerts(); setInterval(pollAlerts, 30000); }
+  if (q.get('alerttest')) setTimeout(() => toast({ at: new Date().toISOString(), sym: 'ES', dir: 'down', label: 'FBO sweep', price: '7084.50' }), 1200);
+
   const renderPage = (PAGE, out) => {
-  if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); setInterval(loadAlerts, 60000); }
+  if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
