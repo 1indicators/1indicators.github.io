@@ -181,6 +181,20 @@ export function digestSections(w) {
 
 
 // The digest as separate dashboard widgets: [{id, title, sub, html}]
+// News text with the digest's NEWS_LINKS phrases turned into links to the source article (first match per line)
+function linked(text, links) {
+  const hits = [];
+  let t = String(text ?? '');
+  (links || []).forEach(l => {
+    if (!l || !l.text || !/^https:\/\//.test(l.url || '')) return;
+    const at = t.indexOf(l.text);
+    if (at < 0) return;
+    t = t.slice(0, at) + `\u0001${hits.length}\u0001` + t.slice(at + l.text.length);
+    hits.push(l);
+  });
+  return rich(t).replace(/\u0001(\d+)\u0001/g, (_, i) => `<a class="nlink" href="${esc(hits[i].url)}" target="_blank" rel="noopener nofollow">${rich(hits[i].text)}</a>`);
+}
+
 export function digestWidgets(w) {
   const t = w.tickers || [], liveOf = Object.fromEntries(LIVE);
   // The PDF's ticker tile (close price, change, area spark, note). data-k lets a live feed update price/change/spark in place.
@@ -199,7 +213,8 @@ export function digestWidgets(w) {
     { id: 'markets', title: 'Markets at the close', sub: w.head || '',
       html: `<div class="rail wrail">${tiles}</div>` },
     { id: 'news', title: 'News of the day', sub: 'why it moved',
-      html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${rich(n.title)}</b> ${rich(n.body)}</div>`).join('')}</div>` },
+      html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${linked(n.title, w.newsLinks)}</b> ${linked(n.body, w.newsLinks)}</div>`).join('')}</div>`
+        + ((w.sources || []).length ? `<details class="nsrc"><summary>Sources</summary>${w.sources.filter(x => /^https:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${esc(x.title)}</a>`).join('')}</details>` : '') },
     { id: 'gauges', title: 'Fear & Greed · VIX', sub: 'sentiment at the close',
       html: `<div class="p1g wg2"><div class="gbox">${gauge(fg.value, fg.label, fg.asof)}</div>
         <div class="gbox">${vixGauge(vix.value)}<div class="gv">${num(vix.value)}</div><div class="gl ${vix.change < 0 ? 'up' : 'dn'}">${vix.change > 0 ? '+' : ''}${num(vix.change)}</div>

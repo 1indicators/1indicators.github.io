@@ -508,3 +508,5 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 .editing .wg.locked .wgt::after{content:'🔒';font-size:12px;margin-left:4px}
 .wg[data-id=markets][data-size=XS] .wgt small{display:none}
 .wg[data-id=markets][data-size=XS] .rtv{flex-wrap:wrap}
+.nlink{color:inherit;text-decoration:underline;text-decoration-color:#39ff1488;text-underline-offset:3px}.nlink:hover{color:var(--g)}
+.nsrc{margin-top:10px;font-size:12px;color:var(--muted)}.nsrc summary{cursor:pointer}.nsrc a{display:block;color:#9fb3a5;margin:5px 0 0;text-decoration:none}.nsrc a:hover{color:var(--g)}

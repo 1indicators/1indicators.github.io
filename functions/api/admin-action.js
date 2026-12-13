@@ -30,7 +30,13 @@ export async function onRequestPost(context) {
         // Keyed by the PDF's date (the plan day in the file name), sent as b.date
         const day = b.date || w?.date;
         if (!w || w.v !== 1 || !/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return json({ error: 'not digest web data' }, 400);
-        const txt = JSON.stringify(w);
+        let full = w;
+        if (b.patch) { // merge new keys into the stored data for that day
+          const cur = (await (await db(env)).prepare('SELECT v FROM settings WHERE k = ?').bind('digest_web:' + day).first())?.v;
+          if (!cur) return json({ error: 'nothing stored for ' + day }, 400);
+          full = { ...JSON.parse(cur), ...w, v: 1 };
+        }
+        const txt = JSON.stringify(full);
         if (txt.length > 300000) return json({ error: 'too big' }, 400);
         const d = await db(env);
         await d.prepare('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').bind('digest_web:' + day, txt).run();
