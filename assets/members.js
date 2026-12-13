@@ -70,7 +70,7 @@
       pdfjs.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.min.mjs';
       const doc = await pdfjs.getDocument({ url: '/api/daily?file=pdf', withCredentials: true }).promise;
       for (const [n, cv] of canvases) {
-        if (n > doc.numPages) { cv.closest('.dcard').remove(); continue; }
+        if (n > doc.numPages) { cv.closest('.wg, .dcard').remove(); continue; }
         const page = await doc.getPage(n), w = cv.parentElement.clientWidth, base = page.getViewport({ scale: 1 });
         const vp = page.getViewport({ scale: (w / base.width) * (window.devicePixelRatio || 1) });
         cv.width = vp.width; cv.height = vp.height; cv.style.width = '100%';
@@ -120,11 +120,26 @@
     }
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
-      try { const m = await import('/assets/digest-view.js?v=4'); web.innerHTML = m.digestSections(r.web) + pdfLink; m.wire(web); return; } catch (e) { console.error(e); }
+      try {
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=5'), import('/assets/dash-layout.js?v=1')]);
+        const ws = m.digestWidgets(r.web);
+        ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
+        document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
+        L.mount(web, ws, g => m.wire(g));
+        web.insertAdjacentHTML('beforeend', pdfLink);
+        loadAlerts(); return;
+      } catch (e) { console.error(e); }
     }
     if (D) {
-      web.innerHTML = `<div class="dcard"><div class="dh"><b>📰 The day at the close</b><small>news, markets, Fear &amp; Greed, and the day against its levels</small></div><p class="note">Loading…</p><canvas data-p="1"></canvas></div>
-      <div class="dcard"><div class="dh"><b>🎯 Tomorrow's game plan</b><small>ES outlook, levels and what to expect</small></div><p class="note">Loading…</p><canvas data-p="2"></canvas></div>` + pdfLink;
+      const ws = [
+        { id: 'pdf1', title: '📰 The day at the close', sub: 'news, markets, Fear & Greed, and the day against its levels', html: '<p class="note">Loading…</p><canvas data-p="1"></canvas>' },
+        { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
+        { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
+      try {
+        const L = await import('/assets/dash-layout.js?v=1');
+        document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
+        L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
+      } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
       renderPdf([...web.querySelectorAll('canvas[data-p]')].map(c => [+c.dataset.p, c]));
     }
   };

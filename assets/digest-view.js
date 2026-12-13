@@ -166,6 +166,52 @@ export function digestSections(w) {
   </section>`;
 }
 
+
+// The digest as separate dashboard widgets: [{id, title, sub, html}]
+export function digestWidgets(w) {
+  const t = w.tickers || [], liveOf = Object.fromEntries(LIVE);
+  const tiles = t.map(x => {
+    const up = x.pts >= 0, d = dec(x.k), last = x.k === 'ZB' ? zb(x.last) : num(x.last, d), prev = x.last - x.pts;
+    return `<div class="rt" style="--c:${x.color}"><div class="rth"><b>${esc(x.k)}</b><small>${esc(x.title)}</small><em>${esc(x.bias)}</em></div>
+      <div class="rtv"><span>${last}</span><span class="${up ? 'up' : 'dn'}">${up ? '+' : ''}${x.pct.toFixed(2)}% <small>${up ? '+' : ''}${x.k === 'ZB' ? (x.pts * 32).toFixed(0) + '/32' : num(x.pts, d)}</small></span></div>
+      ${areaSpark(x.spark, x.color, prev)}<p>${rich(x.note)}</p>
+      ${liveOf[x.k] ? `<div class="rtl"><small><i class="livedot"></i>LIVE${x.k === 'ZB' ? ' · TLT' : ' · cash'}</small><div class="lq" data-sym="${liveOf[x.k]}"></div></div>` : ''}</div>`;
+  }).join('');
+  const vix = w.vix || {}, prev = w.prev || {}, fg = w.fearGreed || {}, lv = w.levels || [];
+  const prevLv = (prev.levels || []).map(l => ({ ...l })).concat(prev.longLine ? [{ price: prev.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close', dash: true }] : []);
+  const planLv = lv.map(l => ({ price: l.price, role: l.role, label: l.tag || (ROLE[l.role] || [])[0] }))
+    .concat([{ price: w.longLine, role: 'CLOSE', color: '#e8eaf0', label: 'close · long line', dash: true }]);
+  const pday = (w.planDay || '').split(' ')[0];
+  const out = [
+    { id: 'markets', title: 'Markets at the close', sub: (w.head || '') + ' · live quotes while the market is open',
+      html: `<div class="rail wrail">${tiles}</div>` },
+    { id: 'news', title: 'News of the day', sub: 'why it moved',
+      html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${rich(n.title)}</b> ${rich(n.body)}</div>`).join('')}</div>` },
+    { id: 'gauges', title: 'Fear & Greed · VIX', sub: 'sentiment at the close',
+      html: `<div class="p1g wg2"><div class="gbox">${gauge(fg.value, fg.label, fg.asof)}</div>
+        <div class="gbox">${vixGauge(vix.value)}<div class="gv">${num(vix.value)}</div><div class="gl ${vix.change < 0 ? 'up' : 'dn'}">${vix.change > 0 ? '+' : ''}${num(vix.change)}</div>
+        <small class="note">VIX ${vix.value >= 20 ? 'above 20: wider ranges.' : 'under 20: calmer ranges.'}</small></div></div>` },
+    { id: 'schedule', title: "Tomorrow's schedule", sub: w.scheduleDay || '',
+      html: `<div class="scs">${(w.schedule || []).map(s => `<div class="sci" style="--c:${TONE[s.tone] || '#8a948c'}"><small><i></i>${esc(s.when)}</small><b>${esc(s.what)}</b><span>${esc(s.note)}</span></div>`).join('')}</div>` },
+  ];
+  if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15-minute candles · volume profile · plan levels',
+    html: candles(prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
+  out.push({ id: 'outlook', title: 'ES outlook for tomorrow', sub: 'what we are looking for',
+    html: `<div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${rich(o.text)}</p></div>`).join('')}</div>` });
+  if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
+    html: candles(w.h1.bars, planLv, { ahead: 12, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels' })
+      + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>` });
+  out.push({ id: 'plan', title: 'The plan', sub: pday,
+    html: (w.plan || []).map(p => `<p class="plp"><b>${esc(p.k)}.</b> ${rich(p.text)}</p>`).join('') + (w.targets ? `<p class="plp"><b>Targets.</b> ${w.targets.join(' → ')}</p>` : '') });
+  if (w.daily) out.push({ id: 'daily', title: 'Daily chart', sub: `${w.daily.bars.length} sessions · EMAs + gaps`,
+    html: candles(w.daily.bars, [], { emas: w.daily.emas, gaps: w.daily.gaps, h: 250, w: 520, label: 'Daily chart' }) + tfNote(w.daily, 'Daily') });
+  if (w.h4) out.push({ id: 'h4', title: '4-hour chart', sub: `${w.h4.sessions.length} sessions · EMAs + gaps`,
+    html: candles(w.h4.bars, [], { emas: w.h4.emas, gaps: w.h4.gaps, h: 250, w: 520, label: '4-hour chart' }) + tfNote(w.h4, '4-hour') });
+  out.push({ id: 'expect', title: 'What to expect', sub: pday,
+    html: `<div class="exs">${(w.expect || []).map(e => `<div class="exi"><small>${esc(e.k)}</small><span>${rich(e.text)}</span></div>`).join('')}</div>` });
+  return out;
+}
+
 // Tabs for the plan (call after the HTML is on the page)
 export function wire(root) {
   root.querySelectorAll('.lq[data-sym]').forEach(el => {

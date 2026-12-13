@@ -1,0 +1,108 @@
+// Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
+const KEY = 'oneind_dash_v1';
+export const SIZES = { S: 4, M: 6, L: 8, F: 12 };
+const SIZE_NAMES = { S: 'Small', M: 'Half', L: 'Large', F: 'Full width' };
+export const DEFAULTS = [
+  ['pdf1', 'L'], ['markets', 'F'], ['news', 'L'], ['gauges', 'S'], ['prevday', 'L'], ['alerts', 'S'],
+  ['schedule', 'F'], ['outlook', 'F'], ['gameplan', 'L'], ['plan', 'S'], ['daily', 'M'], ['h4', 'M'], ['expect', 'F'], ['pdf2', 'L'],
+];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
+function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
+
+// Merge saved state with the widgets that exist today (new widgets go in at their default spot)
+export function resolve(ids, saved) {
+  const def = DEFAULTS.filter(([id]) => ids.includes(id)).concat(ids.filter(id => !DEFAULTS.some(d => d[0] === id)).map(id => [id, 'M']));
+  if (!saved || !Array.isArray(saved.order)) return { order: def.map(d => d[0]), size: Object.fromEntries(def), hidden: [] };
+  const order = saved.order.filter(id => ids.includes(id));
+  def.forEach(([id], i) => { if (!order.includes(id)) { const after = def.slice(0, i).map(d => d[0]).filter(x => order.includes(x)).pop(); order.splice(after ? order.indexOf(after) + 1 : 0, 0, id); } });
+  const size = Object.fromEntries(def.map(([id, s]) => [id, SIZES[saved.size?.[id]] ? saved.size[id] : s]));
+  return { order, size, hidden: (saved.hidden || []).filter(id => ids.includes(id)) };
+}
+
+export function mount(root, widgets, onShow) {
+  const byId = Object.fromEntries(widgets.map(w => [w.id, w]));
+  let st = resolve(widgets.map(w => w.id), load());
+  root.innerHTML = `<div class="wgbar"><button class="wgbtn" id="wgedit" type="button">✥ <span>Customize layout</span></button>
+      <div class="wgtools" hidden><span class="note">Drag a card by its top bar. Pick a size, or ✕ to hide it.</span>
+        <div class="wgadd" id="wgadd"></div><button class="wgbtn ghost" id="wgreset" type="button">Reset layout</button></div></div>
+    <div class="wgrid" id="wgrid">${widgets.map(w => `<section class="wg" data-id="${w.id}">
+      <header class="wgh"><span class="wgrip" aria-hidden="true">⠿</span><div class="wgt"><b>${esc(w.title)}</b><small>${esc(w.sub || '')}</small></div>
+        <div class="wgctl">${Object.keys(SIZES).map(k => `<button type="button" data-sz="${k}" title="${SIZE_NAMES[k]}">${k}</button>`).join('')}<button type="button" class="wgx" title="Hide this card" aria-label="Hide ${esc(w.title)}">✕</button></div></header>
+      <div class="wgb">${w.html}</div></section>`).join('')}</div>`;
+  const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
+  const ROW = 4, GAP = 16;
+  const fit = w => { w.style.gridRowEnd = `span ${Math.ceil((w.getBoundingClientRect().height + GAP) / ROW)}`; };
+  const ro = new ResizeObserver(es => es.forEach(e => fit(e.target)));
+
+  const apply = () => {
+    st.order.forEach(id => grid.append(el(id)));
+    grid.querySelectorAll('.wg').forEach(w => {
+      const id = w.dataset.id, s = st.size[id] || 'M';
+      w.dataset.size = s; w.hidden = st.hidden.includes(id);
+      w.querySelectorAll('[data-sz]').forEach(b => b.classList.toggle('on', b.dataset.sz === s));
+    });
+    root.querySelector('#wgadd').innerHTML = st.hidden.length ? '<span class="note">Hidden:</span>' + st.hidden.map(id => `<button type="button" class="wgchip" data-show="${id}">+ ${esc(byId[id].title)}</button>`).join('') : '';
+    grid.querySelectorAll('.wg').forEach(fit);
+  };
+  const commit = () => { save(st); apply(); };
+  grid.querySelectorAll('.wg').forEach(w => ro.observe(w));
+  apply();
+  onShow && onShow(grid);
+
+  // Edit mode
+  const eb = root.querySelector('#wgedit');
+  eb.onclick = () => {
+    const on = !root.classList.contains('editing');
+    root.classList.toggle('editing', on);
+    root.querySelector('.wgtools').hidden = !on;
+    eb.querySelector('span').textContent = on ? 'Done' : 'Customize layout';
+    eb.classList.toggle('on', on);
+  };
+  root.querySelector('#wgreset').onclick = () => { st = resolve(widgets.map(w => w.id), null); commit(); };
+  root.addEventListener('click', e => {
+    const sz = e.target.closest('[data-sz]'), x = e.target.closest('.wgx'), show = e.target.closest('[data-show]');
+    if (sz) { st.size[sz.closest('.wg').dataset.id] = sz.dataset.sz; commit(); }
+    if (x) { st.hidden.push(x.closest('.wg').dataset.id); commit(); }
+    if (show) { st.hidden = st.hidden.filter(id => id !== show.dataset.show); commit(); }
+  });
+
+  // Drag to reorder (mouse, pen and touch)
+  let drag = null;
+  grid.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.wgh');
+    if (!h || !root.classList.contains('editing') || e.target.closest('button')) return;
+    const w = h.closest('.wg');
+    e.preventDefault();
+    const ghost = document.createElement('div');
+    ghost.className = 'wgghost'; ghost.textContent = w.querySelector('.wgt b').textContent;
+    document.body.append(ghost);
+    drag = { w, ghost, id: e.pointerId };
+    w.classList.add('dragging'); document.body.classList.add('wgdragging');
+    h.setPointerCapture(e.pointerId);
+    move(e);
+  });
+  const move = e => {
+    if (!drag) return;
+    drag.ghost.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 12}px)`;
+    const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.wg');
+    if (t && t !== drag.w && grid.contains(t)) {
+      const r = t.getBoundingClientRect();
+      const before = e.clientY < r.top + r.height / 2 && (e.clientX < r.left + r.width / 2 || e.clientY < r.top + r.height / 4);
+      const ref = before ? t : t.nextElementSibling;
+      if (ref !== drag.w && drag.w.nextElementSibling !== ref) grid.insertBefore(drag.w, ref);
+    }
+    // Scroll the page when dragging near the top or bottom edge
+    if (e.clientY < 70) window.scrollBy(0, -14); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 14);
+  };
+  grid.addEventListener('pointermove', move);
+  const end = () => {
+    if (!drag) return;
+    drag.w.classList.remove('dragging'); drag.ghost.remove(); document.body.classList.remove('wgdragging');
+    st.order = [...grid.querySelectorAll('.wg')].map(w => w.dataset.id);
+    drag = null; commit();
+  };
+  grid.addEventListener('pointerup', end); grid.addEventListener('pointercancel', end);
+  return { get state() { return st; } };
+}
