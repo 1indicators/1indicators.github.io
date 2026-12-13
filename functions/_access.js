@@ -40,7 +40,7 @@ export async function accessFor(env, user, known) {
   // Where this member pays, so the site can send them there to change or cancel.
   const manage = via === 'discord'
     ? { via: 'discord', label: 'Manage on Discord', url: `https://discord.com/channels/${env.GUILD_ID}/shop`, how: 'In Discord: User Settings, then Subscriptions.' }
-    : { via: 'whop', label: 'Manage on Whop', url: env.WHOP_MANAGE_URL || 'https://whop.com/orders/', how: 'On Whop: your profile, then Orders.' };
+    : { via: 'whop', label: 'Manage on Whop', url: env.WHOP_MANAGE_URL || 'https://whop.com/@me/settings/orders/', how: 'On Whop: Settings, then Orders, then the ... next to the membership.' };
   return { tier, source, manage };
 }
 
