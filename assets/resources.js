@@ -1,5 +1,5 @@
 // Resources tab: a picker (pills on desktop, a dropdown on phones) for the Discord quickstart and each course.
-import { COURSES } from '/assets/courses.js?v=2';
+import { COURSES } from '/assets/courses.js?v=3';
 import { show as showQS } from '/assets/qs-themes.js?v=10';
 
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,7 +56,8 @@ function course(view, c, n, go) {
       <article class="cx-part">
         ${G ? `<a class="cx-back" href="#${c.id}" data-back>← All lessons</a>` : ''}<p class="cx-kick">${G ? 'LESSON' : `PART ${n} OF ${P.length}`}</p><h3>${esc(P[n - 1][0])}</h3>
         <div class="cx-video"><div><span>▶</span><b>Video coming soon</b><small>This lesson's video will play right here.</small></div></div>
-        <h4>In this part</h4><ul class="cx-pts">${P[n - 1][1].map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+        <div class="cx-notes"><div class="cx-nh"><h4>${G ? 'Lesson notes' : 'In this part'}</h4><span>${P[n - 1][1].length} key ${P[n - 1][1].length === 1 ? 'point' : 'points'}</span></div>
+          <ol class="cx-pts">${P[n - 1][1].map((b, i) => `<li${i === 0 ? ' class="cx-key"' : ''} style="--d:${i * 60}ms"><span class="cx-num">${String(i + 1).padStart(2, '0')}</span><p>${esc(b)}</p></li>`).join('')}</ol></div>
         <nav class="cx-nav">${G ? `<button type="button" class="btn ghost" data-back>← All lessons</button>` : n > 1 ? `<button type="button" class="btn ghost" data-go="${n - 1}">← Part ${n - 1}</button>` : '<span></span>'}${n < P.length ? `<button type="button" class="btn" data-go="${n + 1}">Part ${n + 1}: ${esc(P[n][0])} →</button>` : ''}</nav>
       </article></div></div>`;
   const side = view.querySelector('.cx-side'), dropB = side.querySelector('.qa-drop');
@@ -75,6 +76,6 @@ function grid(view, c, go) {
     <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${n} ${n === 1 ? 'LESSON' : 'LESSONS'} · WATCH IN ANY ORDER</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div></header>
     <div class="cx-cards">${P.map(([t, pts, f], i) => f === 'soon'
       ? `<div class="cx-card soon"><div class="cx-thumb"><span>＋</span></div><div class="cx-cb"><p class="cx-kick">COMING SOON</p><h3>${esc(t)}</h3><p class="note">${esc(pts[0])}</p></div></div>`
-      : `<a class="cx-card" href="#${c.id}/${i + 1}" data-p="${i + 1}"><div class="cx-thumb"><span>▶</span><small>Video coming soon</small></div><div class="cx-cb"><p class="cx-kick">LESSON</p><h3>${esc(t)}</h3><ul>${pts.slice(0, 3).map(b => `<li>${esc(b)}</li>`).join('')}</ul><b class="cx-open">Open lesson →</b></div></a>`).join('')}</div></div>`;
+      : `<a class="cx-card" href="#${c.id}/${i + 1}" data-p="${i + 1}"><div class="cx-thumb"><span>▶</span><small>Video coming soon</small></div><div class="cx-cb"><p class="cx-kick">LESSON</p><h3>${esc(t)}</h3><p class="cx-teaser">${esc(pts[0])}</p><div class="cx-meta"><span>${pts.length} key ${pts.length === 1 ? 'point' : 'points'}</span><b class="cx-open">Open lesson →</b></div></div></a>`).join('')}</div></div>`;
   view.querySelectorAll('[data-p]').forEach(a => a.onclick = e => { e.preventDefault(); go(c.id, a.dataset.p); view.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }

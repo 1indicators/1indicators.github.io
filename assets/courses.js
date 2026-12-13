@@ -28,7 +28,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'toolkit', icon: '🟡', color: '#ffd60a', name: 'Trading Toolkit', tag: 'Tips, tools and confluences for sharper trades',
+    id: 'toolkit', layout: 'grid', icon: '🟡', color: '#ffd60a', name: 'Trading Toolkit', tag: 'Tips, tools and confluences for sharper trades',
     about: 'Standalone lessons on tools and techniques that add to the core setup. Each one stands on its own, so open whichever one you need. New topics are added as they come.',
     parts: [
       ['Using volume as confluence', ['Volume areas of interest to stack with your levels', 'Reading volume around a sweep and reclaim', 'When volume makes a level stronger, and when it does not']],
