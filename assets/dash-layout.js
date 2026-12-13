@@ -1,5 +1,5 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v6';
+const KEY = 'oneind_dash_v7';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
@@ -13,7 +13,7 @@ export const DEFAULTS = [
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
   ['pdf1', 'L'], ['news', '4'], ['schedule', '3'], ['gauges', '3'], ['markets', '2'],
-  ['prevday', '10'], ['alerts', '2'], ['outlook', '5'], ['expect', '5'],
+  ['prevday', '10'], ['alerts', '2'], ['expect', '2'], ['outlook', '10'],
   ['gameplan', '9'], ['plan', '3'], ['daily', '6'], ['h4', '6'], ['pdf2', 'L'],
 ]
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

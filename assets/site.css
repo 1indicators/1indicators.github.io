@@ -549,3 +549,7 @@ body.wgdragging,body.wgdragging *{cursor:grabbing!important;user-select:none}
 .wg[data-id=gauges] .gbox .gauge{max-width:none;width:min(100cqw,calc((100cqh - 96px) * 1.9));height:auto;flex:none}
 .wg[data-id=gauges] .gbox .gv{font-size:clamp(26px,12cqh,52px);line-height:1}
 .wg[data-id=gauges] .gbox .gl{font-size:clamp(14px,5cqh,20px)}
+.wg[data-size=XS] .exs{grid-template-columns:1fr;gap:12px}
+.wg[data-id=outlook] .ol4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1000px){.wg[data-id=outlook] .ol4{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.wg[data-id=outlook] .ol4{grid-template-columns:1fr}}
