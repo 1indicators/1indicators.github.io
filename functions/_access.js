@@ -61,5 +61,36 @@ export async function discordLevel(env, discordId) {
   const names = (await guildRoles(env)).filter(x => mine.has(x.id)).map(x => norm(x.name));
   let best = null;
   LEVELS.forEach(([level, name, color], index) => { if (names.some(n => n.includes(norm(name)))) best = { level, name, color, index }; });
+  // Exact level: the leveling bot (Arcane) posts "<@id> just hit level **N**" in #member-level-ups.
+  let exact = null; try { exact = (await exactLevels(env))[discordId] || null; } catch { /* ranks only */ }
+  if (exact && (!best || exact >= best.level)) {
+    let idx = -1; LEVELS.forEach(([lv], i) => { if (exact >= lv) idx = i; });
+    if (!best && idx >= 0) best = { level: LEVELS[idx][0], name: LEVELS[idx][1], color: LEVELS[idx][2], index: idx };
+    if (best) best.exact = exact;
+  }
   return best;
+}
+// { discordId: highest level posted } from the level-up channel, newest 1,000 posts, cached 5 minutes.
+const LEVELUPS = '1578340176294453348';
+export function parseLevelUps(msgs, out = {}) {
+  for (const m of msgs) {
+    const text = [m.content, ...(m.embeds || []).flatMap(e => [e.title, e.description])].filter(Boolean).join(' ');
+    const re = /<@!?(\d+)>[^<]*?level\s*\**\s*(\d+)/gi; let x;
+    while ((x = re.exec(text))) { const lv = +x[2]; if (!out[x[1]] || lv > out[x[1]]) out[x[1]] = lv; }
+  }
+  return out;
+}
+export async function exactLevels(env) {
+  const ch = env.LEVELUPS_CHANNEL_ID || LEVELUPS;
+  const key = new Request(`https://cache.1indicators/levelups/${ch}`), cache = typeof caches !== 'undefined' ? caches.default : null;
+  if (cache) { const hit = await cache.match(key); if (hit) return hit.json(); }
+  const out = {}; let before = '';
+  for (let page = 0; page < 10; page++) {
+    const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages?limit=100${before ? '&before=' + before : ''}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
+    if (!r.ok) { if (page === 0) throw new Error('levelups ' + r.status); break; }
+    const msgs = await r.json(); parseLevelUps(msgs, out);
+    if (msgs.length < 100) break; before = msgs[msgs.length - 1].id;
+  }
+  if (cache) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=300' } }));
+  return out;
 }

@@ -740,3 +740,5 @@ html{scrollbar-color:#39ff14 #000}
   .at-x{top:3px;right:3px;font-size:12px}
 }
 .menu a{font-weight:800}
+.me-dot{position:relative}
+.me-lv{position:absolute;right:-9px;bottom:-6px;min-width:17px;height:17px;padding:0 3px;border-radius:9px;background:#000;border:1.5px solid #39ff14;color:#fff;font:800 9.5px/14px system-ui,sans-serif;font-style:normal;text-align:center}
