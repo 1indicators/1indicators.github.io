@@ -94,10 +94,13 @@
       <div class="dtop2">
         <div class="dtitle"><small>FUTURES DAILY DIGEST</small><h2>${D ? 'Plan for ' + day(D.date) : 'No digest yet'}</h2></div>
         <div class="dctl">
+          <div class="dbull" aria-hidden="true"><img src="/hero.jpg" alt="" width="1200" height="900"><svg viewBox="0 0 1200 900"><defs><radialGradient id="bhg"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#bhg)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#bhg)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>
+          <div class="dbtns">
           ${A ? `<div class="mm" id="mm"><button class="mmplay" id="mmb" aria-label="Play the Market Maker audio"><span class="ico">▶</span></button>
             <div class="mmtxt"><b>Market Maker</b><small id="mmt">90-second briefing${A.date ? ' · ' + day(A.date).split(',')[0] : ''}</small><i class="mmbar"><i id="mmp"></i></i></div>
             <audio id="mma" preload="none" src="/api/daily?file=audio"></audio></div>` : '<div class="mm off"><span class="mmplay">🎧</span><div class="mmtxt"><b>Market Maker</b><small>posts around 7pm ET</small></div></div>'}
           ${I ? `<button class="cpy" id="cpy" title="Copy the inputs for ${esc(day(I.date))}">📋 <span>Copy inputs</span></button>` : ''}
+          </div>
         </div>
       </div>
       ${I ? `<textarea id="cpyt" class="cpyt" readonly hidden>${esc(I.block)}</textarea>` : ''}
@@ -121,7 +124,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=11'), import('/assets/dash-layout.js?v=5')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=11'), import('/assets/dash-layout.js?v=6')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
@@ -136,7 +139,7 @@
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
         { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=5');
+        const L = await import('/assets/dash-layout.js?v=6');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
