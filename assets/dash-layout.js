@@ -1,19 +1,19 @@
 // Customizable dashboard: drag to reorder, pick a size, hide/show, reset. Saved per browser.
-const KEY = 'oneind_dash_v8';
+const KEY = 'oneind_dash_v9';
 // Cards that stay where the default puts them (no drag, size or hide)
 export const LOCKED = ['markets'];
 export const SIZES = { XS: 2, S: 4, M: 6, L: 8, F: 12 };
 // A size is a button name above or a column count (2-12) used by the default layout
-export const span = s => SIZES[s] || Math.max(2, Math.min(12, parseInt(s, 10) || 6));
+export const span = s => SIZES[s] || Math.max(2, Math.min(12, Math.round((parseFloat(s) || 6) * 2) / 2));
 const bucket = n => n <= 2 ? 'XS' : n <= 4 ? 'S' : n <= 6 ? 'M' : n <= 10 ? 'L' : 'F';
-const okSize = s => !!SIZES[s] || (/^\d+$/.test(String(s)) && +s >= 2 && +s <= 12);
+const okSize = s => !!SIZES[s] || (/^\d+(\.5)?$/.test(String(s)) && +s >= 2 && +s <= 12);
 const SIZE_NAMES = { XS: 'Narrow', S: 'Small', M: 'Half', L: 'Large', F: 'Full width' };
 export const DEFAULTS = [
   // J's layout (12 Dec): page 1 = news, schedule, fear & greed, alerts across the top; the day's chart with the
   // market tiles locked down the right; outlook and what to expect under the chart. Page 2 = game plan + the plan,
   // then daily and 4-hour side by side.
-  ['pdf1', 'L'], ['news', '4'], ['schedule', '3'], ['gauges', '3'], ['markets', '2'],
-  ['prevday', '10'], ['alerts', '2'], ['outlook', '10'], ['expect', '2'],
+  ['pdf1', 'L'], ['news', '4'], ['schedule', '2.5'], ['gauges', '2.5'], ['markets', '3'],
+  ['prevday', '9'], ['alerts', '3'], ['outlook', '9'], ['expect', '3'],
   ['gameplan', '9'], ['plan', '3'], ['daily', '6'], ['h4', '6'], ['pdf2', 'L'],
 ]
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -99,7 +99,7 @@ export function mount(root, widgets, onShow) {
     st.order.forEach(id => grid.append(el(id)));
     grid.querySelectorAll('.wg').forEach(w => {
       const id = w.dataset.id, s = st.size[id] || 'M';
-      w.dataset.size = bucket(span(s)); w.style.gridColumn = `span ${span(s)}`; w.hidden = st.hidden.includes(id);
+      w.dataset.size = bucket(span(s)); w.style.gridColumn = `span ${span(s) * 2}`; w.hidden = st.hidden.includes(id);
       w.querySelectorAll('[data-sz]').forEach(b => b.classList.toggle('on', b.dataset.sz === s));
     });
     root.querySelector('#wgadd').innerHTML = st.hidden.length ? '<span class="note">Hidden:</span>' + st.hidden.map(id => `<button type="button" class="wgchip" data-show="${id}">+ ${esc(byId[id].title)}</button>`).join('') : '';
