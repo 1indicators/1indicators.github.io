@@ -484,3 +484,52 @@ a.cx-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 1
 .nst-15 .cx-pts li::after{content:'';position:absolute;right:-10px;bottom:-14px;width:48px;height:14px;background:#e9dcb0cc;transform:rotate(-35deg)}
 .nst-15 .cx-pts li.cx-key,.nst-15 .cx-pts li.cx-key:nth-child(n){background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 40%,#000),#111)!important}
 @media(max-width:800px){:is(.nst-11,.nst-12,.nst-13,.nst-14,.nst-15) .cx-pts{grid-template-columns:1fr!important}:is(.nst-11,.nst-12,.nst-13,.nst-14,.nst-15) .cx-pts li{grid-column:auto!important}}
+/* 16 · Swipe slides (scroll-snap carousel) */
+.nst-16 .cx-pts{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px!important;padding-bottom:14px!important;scrollbar-width:thin}
+.nst-16 .cx-pts li{flex:0 0 min(300px,80%)!important;scroll-snap-align:start;flex-direction:column!important;justify-content:space-between;min-height:220px;padding:22px!important;border-radius:22px!important;background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 22%,#000),#050605 65%)!important;border:1px solid color-mix(in srgb,var(--cc) 35%,#000)!important}
+.nst-16 .cx-pts li::before{display:none}
+.nst-16 .cx-num{font-size:64px!important;color:var(--cc)!important;-webkit-text-stroke:0!important;opacity:.9;padding:0!important;line-height:.9}
+.nst-16 .cx-num::after{content:' / 07';font-size:16px;opacity:.5;font-family:inherit}
+.nst-16 .cx-pts li p{font-size:18px!important;font-weight:700;color:#fff!important}
+.nst-16 .cx-pts li.cx-key{flex-basis:min(420px,90%)!important;background:var(--cc)!important}.nst-16 .cx-pts li.cx-key p,.nst-16 .cx-pts li.cx-key .cx-num{color:#000!important;text-shadow:none!important}.nst-16 .cx-pts li.cx-key .cx-num{font-size:64px!important}
+.nst-16 .cx-nh span::after{content:'  ·  swipe →';color:var(--cc)}
+/* 17 · Split: big key idea + list */
+.nst-17 .cx-pts{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)!important;grid-auto-flow:row dense;gap:0 26px!important}
+.nst-17 .cx-pts li{grid-column:2;background:none!important;border:0!important;border-radius:0!important;border-bottom:1px solid #1d251d!important;padding:12px 0!important;align-items:center!important;transform:none!important}
+.nst-17 .cx-pts li::before{display:none}
+.nst-17 .cx-num{font-size:13px!important;font-family:inherit!important;font-weight:800;-webkit-text-stroke:0!important;color:#000!important;background:var(--cc);border-radius:50%;width:30px;height:30px;min-width:30px!important;display:grid;place-items:center;padding:0!important}
+.nst-17 .cx-pts li.cx-key{grid-column:1;grid-row:1/span 7;align-self:start;position:sticky;top:90px;flex-direction:column!important;align-items:flex-start!important;gap:16px!important;padding:26px!important;border:0!important;border-radius:20px!important;background:radial-gradient(300px 200px at 0 0,color-mix(in srgb,var(--cc) 35%,transparent),transparent),#070907!important}
+.nst-17 .cx-pts li.cx-key .cx-num{width:auto;height:auto;background:none;color:var(--cc)!important;font-size:12px!important;letter-spacing:3px;border-radius:0;text-shadow:none!important}.nst-17 .cx-pts li.cx-key .cx-num::after{content:' · BIG IDEA'}
+.nst-17 .cx-pts li.cx-key p{font-family:Anton,Impact,sans-serif;font-weight:400!important;font-size:34px!important;line-height:1.08;text-transform:uppercase;color:#fff!important}
+/* 18 · Trading cards (holo) */
+.nst-18 .cx-pts{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+.nst-18 .cx-pts li{flex-direction:column!important;aspect-ratio:3/4;padding:12px!important;gap:10px!important;border-radius:14px!important;border:2px solid transparent!important;background:linear-gradient(#0a0c0a,#0a0c0a) padding-box,linear-gradient(135deg,var(--cc),#3cf,#ff5fd2,var(--cc)) border-box!important}
+.nst-18 .cx-pts li::before{display:none}
+.nst-18 .cx-num{width:100%;flex:1;display:grid;place-items:center;border-radius:10px;font-size:46px!important;-webkit-text-stroke:0!important;color:#fff!important;padding:0!important;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 50%,#000),#111 60%),repeating-linear-gradient(45deg,#ffffff10 0 2px,transparent 2px 8px);text-shadow:0 2px 12px #000}
+.nst-18 .cx-pts li p{font-size:13px!important;line-height:1.35!important;min-height:3.9em}
+.nst-18 .cx-pts li.cx-key{grid-column:span 2;grid-row:span 2;aspect-ratio:auto;background:linear-gradient(#0a0c0a,#0a0c0a) padding-box,conic-gradient(from 0deg,var(--cc),#3cf,#ff5fd2,#ffe14d,var(--cc)) border-box!important;box-shadow:0 0 30px color-mix(in srgb,var(--cc) 35%,transparent)}
+.nst-18 .cx-pts li.cx-key .cx-num{font-size:90px!important;background:linear-gradient(135deg,var(--cc),#3cf 40%,#ff5fd2 70%,var(--cc))}
+.nst-18 .cx-pts li.cx-key p{font-size:18px!important;font-weight:800;color:#fff!important}
+/* 19 · Icon tiles */
+.nst-19 .cx-pts{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;counter-reset:ic}
+.nst-19 .cx-pts li{flex-direction:column!important;gap:10px!important;padding:18px!important;border-radius:18px!important;background:#090b09!important;border:1px solid #1b231b!important}
+.nst-19 .cx-pts li::before{display:none}
+.nst-19 .cx-num{font-size:0!important;padding:0!important;width:46px;height:46px;min-width:0!important;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 18%,#000);border:1px solid color-mix(in srgb,var(--cc) 40%,transparent)}
+.nst-19 .cx-num::before{font-size:22px;-webkit-text-stroke:0}
+.nst-19 li:nth-child(1) .cx-num::before{content:'🎯'}.nst-19 li:nth-child(2) .cx-num::before{content:'📊'}.nst-19 li:nth-child(3) .cx-num::before{content:'🚫'}.nst-19 li:nth-child(4) .cx-num::before{content:'📍'}.nst-19 li:nth-child(5) .cx-num::before{content:'⬇️'}.nst-19 li:nth-child(6) .cx-num::before{content:'🔁'}.nst-19 li:nth-child(7) .cx-num::before{content:'❓'}.nst-19 li:nth-child(8) .cx-num::before{content:'💡'}.nst-19 li:nth-child(9) .cx-num::before{content:'⚡'}
+.nst-19 .cx-pts li.cx-key{grid-column:1/-1;flex-direction:row!important;align-items:center!important;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 20%,#000),#090b09)!important}
+.nst-19 .cx-pts li.cx-key .cx-num{width:64px;height:64px;font-size:0!important}.nst-19 .cx-pts li.cx-key .cx-num::before{font-size:32px}
+.nst-19 .cx-pts li.cx-key p{font-size:20px!important;font-weight:800}
+/* 20 · Chalkboard */
+.nst-20 .cx-notes{background:radial-gradient(600px 300px at 30% 20%,#ffffff0d,transparent),#1d2a22!important;border:12px solid #5a3d24!important;border-radius:8px!important;padding:20px 24px!important;box-shadow:inset 0 0 50px #0008,0 10px 30px #000a}
+.nst-20 .cx-nh{border-color:#ffffff30!important}.nst-20 .cx-nh h4,.nst-20 .cx-nh span{color:#f4f1e6!important;font-family:Caveat,cursive;font-size:22px!important;letter-spacing:1px!important;text-transform:none!important}
+.nst-20 .cx-pts{grid-template-columns:1fr!important;gap:4px!important}
+.nst-20 .cx-pts li{background:none!important;border:0!important;padding:4px 0!important;align-items:baseline!important;transform:none!important}
+.nst-20 .cx-pts li::before{display:none}
+.nst-20 .cx-num{font-family:Caveat,cursive!important;font-size:28px!important;-webkit-text-stroke:0!important;color:#ffe680!important;padding:0!important;min-width:44px!important}
+.nst-20 .cx-num::after{content:'.'}
+.nst-20 .cx-pts li p{font-family:Caveat,cursive!important;font-size:26px!important;line-height:1.2!important;color:#f4f1e6!important;text-shadow:0 0 1px #fff8}
+.nst-20 .cx-pts li.cx-key p{font-size:32px!important;color:#fff!important;text-decoration:underline wavy color-mix(in srgb,var(--cc) 80%,#fff);text-underline-offset:6px}
+.nst-20 .cx-pts li.cx-key .cx-num{font-size:28px!important;text-shadow:none!important;color:#ffe680!important}
+@media(max-width:800px){.nst-17 .cx-pts,.nst-18 .cx-pts,.nst-19 .cx-pts{grid-template-columns:1fr!important}.nst-17 .cx-pts li,.nst-17 .cx-pts li.cx-key{grid-column:auto;grid-row:auto;position:static}.nst-18 .cx-pts li{aspect-ratio:auto;grid-column:auto!important;grid-row:auto!important}}
+.nst-19 .cx-num{color:#fff!important}.nst-19 .cx-num::before{color:#fff}.nst-17 .cx-pts li.cx-key .cx-num{display:block!important;white-space:nowrap}
