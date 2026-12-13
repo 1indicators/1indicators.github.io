@@ -976,3 +976,31 @@ h1,h2,.h2{text-wrap:balance}
 .nwi .nup,.nwi b .nup{color:#39ff14;font-weight:800}.nwi .ndn,.nwi b .ndn{color:#ff4d4d;font-weight:800}
 .lvc{color:var(--lc);font-weight:800}b .lvc{color:var(--lc)}
 .lgp{margin-top:6px;align-items:center}.lgp b{color:#fff;font-size:12px;margin-right:4px}.lgp i{background:none!important;width:22px!important;height:0!important;border-top:2px dashed var(--c);border-radius:0!important}.lgp small{color:#7f8a82;font-size:11px;margin-left:auto}
+
+/* Legal pages + review step before payment */
+.legalnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.legalnav a{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:#c7d1c7;text-decoration:none}
+.legalnav a:hover{border-color:var(--g);color:var(--g)}
+.legaltext ul{margin:8px 0 0 22px;color:#c0cac0}.legaltext li{margin:6px 0}
+.legaltext a,.short a,.cko a{color:var(--g)}
+.cko-steps{list-style:none;display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0;padding:0}
+.cko-steps li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;font-weight:700;font-size:13px;color:#8d978d}
+.cko-steps b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#1a1f1a;font-size:12px}
+.cko-steps .done{color:#c7d1c7}.cko-steps .done b{background:rgba(57,255,20,.18);color:var(--g)}
+.cko-steps .on{border-color:var(--g);color:#fff}.cko-steps .on b{background:var(--g);color:#000}
+.cko{padding-top:8px}.cko>*{max-width:760px}
+.cko-plan{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid rgba(57,255,20,.45);border-radius:18px;padding:18px 22px}
+.cko-plan.t1{border-color:rgba(255,200,60,.5)}
+.cko-tn{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--g)}.cko-plan.t1 .cko-tn{color:#ffc83c}
+.cko-name{font-family:Anton,Impact,sans-serif;font-size:26px;letter-spacing:.02em}
+.cko-pr{margin-left:auto;text-align:right}.cko-pr b{display:block;font-size:26px}.cko-pr small{color:#8d978d;font-size:12px}
+.cko-chg{flex-basis:100%;font-size:13px;font-weight:700}
+.cko-who{margin-top:12px;color:#8d978d;font-size:14px}
+.cko-form{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.cko-box{display:flex;gap:14px;align-items:flex-start;margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:14px;cursor:pointer;color:#c7d1c7;line-height:1.5}
+.cko-box:has(input:checked){border-color:rgba(57,255,20,.6);background:rgba(57,255,20,.05)}
+.cko-box input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:#39ff14;cursor:pointer}
+.cko-form .btn{width:100%;margin-top:20px;border:0;font:inherit;font-weight:800;cursor:pointer}
+.cko-form .btn:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(1)}
+.cko-form .note{margin-top:12px}
+@media(max-width:600px){.cko-pr{margin-left:0;text-align:left;flex-basis:100%}.cko-form{padding:18px}.cko-box{padding:14px;font-size:15px}}

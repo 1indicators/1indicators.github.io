@@ -109,9 +109,19 @@ export async function db(env) {
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS bank_moves (
       id TEXT PRIMARY KEY, uid TEXT NOT NULL, kind TEXT NOT NULL, amount_cents INTEGER NOT NULL, status TEXT NOT NULL,
       method TEXT, note TEXT, created INTEGER NOT NULL, done_at INTEGER)`).run();
+    // Proof that a buyer ticked the legal boxes before paying (one row per account per version of the documents).
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS agreements (
+      uid TEXT NOT NULL, version TEXT NOT NULL, tier INTEGER, at INTEGER NOT NULL, ip TEXT, ua TEXT,
+      PRIMARY KEY (uid, version))`).run();
     schemaReady = true;
   }
   return env.DB;
+}
+// Version of the legal documents (/terms/, /refund-policy/, /privacy/, /disclaimer/). Change it whenever their
+// wording changes in a way buyers should agree to again: everyone is then asked to tick the boxes before their next purchase.
+export const TERMS_VERSION = '2026-12-13';
+export async function hasAgreed(env, uid) {
+  return !!(await (await db(env)).prepare('SELECT 1 AS ok FROM agreements WHERE uid = ? AND version = ?').bind(uid, TERMS_VERSION).first());
 }
 export async function getUser(env, id) {
   return (await db(env)).prepare('SELECT * FROM users WHERE id = ?').bind(id).first();

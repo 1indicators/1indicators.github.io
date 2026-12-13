@@ -20,6 +20,7 @@ import { onRequestGet as gBack } from '../functions/auth/google-callback.js';
 import { onRequestPost as makeCode } from '../functions/api/referral.js';
 import { onRequestPost as bankAct } from '../functions/api/bank.js';
 import { onRequestPost as profile } from '../functions/api/profile.js';
+import { onRequestPost as agree, onRequestGet as agreeState } from '../functions/api/agree.js';
 import * as REF from '../functions/_referrals.js';
 
 const assert = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -67,7 +68,7 @@ const sessCookie = res => res.headers.get('Set-Cookie').split(';')[0];
 
 // 1. Join now while signed out -> create account
 let r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=2'), env });
-assert(r.headers.get('Location').startsWith('/account/?mode=signup&tier=2&next='), 'checkout sends new buyers to create an account');
+assert(r.headers.get('Location').startsWith('/account/?mode=signup&tier=2&next=' + encodeURIComponent('/checkout/?tier=2')), 'checkout sends new buyers to create an account, then the review step');
 r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'short', next: '/api/checkout?tier=2' }), env });
 assert(r.headers.get('Location').includes('error=weak'), 'short password rejected');
 r = await signup({ request: form('/auth/signup', { email: 'A@x.com', password: 'longenough1', next: '/api/checkout?tier=2' }), env });
@@ -87,6 +88,17 @@ assert(r.status === 403, 'cross-site form post blocked');
 
 // 2. Checkout with account
 calls = [];
+r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=1', { headers: { Cookie: cookie } }), env });
+assert(r.headers.get('Location') === '/checkout/?tier=1' && !calls.some(x => x[1].includes('checkout/sessions')), 'no payment page before the legal boxes are ticked');
+r = await agree({ request: form('/api/agree', { tier: '1', terms: 'yes', risk: 'yes' }, cookie), env });
+assert(r.headers.get('Location') === '/checkout/?tier=1&error=boxes', 'a missing box sends them back');
+assert((await (await agreeState({ request: new Request('https://1indicators.com/api/agree', { headers: { Cookie: cookie } }), env })).json()).agreed === false, 'not recorded with a box missing');
+r = await agree({ request: form('/api/agree', { tier: '1', terms: 'yes', risk: 'yes', billing: 'yes' }), env });
+assert(r.headers.get('Location').startsWith('/account/?mode=signup&tier=1'), 'agreeing needs an account first');
+r = await agree({ request: form('/api/agree', { tier: '1', terms: 'yes', risk: 'yes', billing: 'yes' }, cookie), env });
+assert(r.headers.get('Location') === '/api/checkout?tier=1', 'all boxes ticked -> on to payment');
+const agr = await env.DB.prepare('SELECT * FROM agreements').first();
+assert(agr && agr.version === L.TERMS_VERSION && agr.tier === 1 && agr.at > 0, 'agreement saved with version and time');
 r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=1', { headers: { Cookie: cookie } }), env });
 assert(r.headers.get('Location') === 'https://checkout.stripe.com/x', 'checkout redirects to stripe');
 const cs = calls.find(x => x[1].includes('checkout/sessions'));
@@ -310,6 +322,9 @@ globalThis.fetch = realFetch;
 
   // Share link fills the code in at checkout; your own code does not apply to you
   S.subs = [];
+  for (const c of [buyerCookie, ownerCookie]) await agree({ request: form('/api/agree', { tier: '2', terms: 'yes', risk: 'yes', billing: 'yes' }, c), env });
+  r = await agree({ request: form('/api/agree', { tier: '2', code: 'jp20', terms: 'yes', risk: 'yes', billing: 'yes' }, buyerCookie), env });
+  assert(r.headers.get('Location') === '/api/checkout?tier=2&code=JP20', 'code survives the review step');
   refCalls = [];
   await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=2&code=jp20', { headers: { Cookie: buyerCookie } }), env });
   let cs2 = decodeURIComponent(refCalls.find(c => c[1].includes('checkout/sessions'))[2]);
@@ -323,7 +338,7 @@ globalThis.fetch = realFetch;
   cs2 = decodeURIComponent(refCalls.find(c => c[1].includes('checkout/sessions'))[2]);
   assert(!cs2.includes('promotion_code]') && cs2.includes('allow_promotion_codes=true'), 'own code not applied to yourself');
   r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=1&code=JP20'), env });
-  assert(decodeURIComponent(r.headers.get('Location')).includes('/api/checkout?tier=1&code=JP20'), 'code survives the sign-up step');
+  assert(decodeURIComponent(r.headers.get('Location')).includes('/checkout/?tier=1&code=JP20'), 'code survives the sign-up step');
 
   // Payments: 20% of the first, 10% after
   const paid = (id, cust, amt, reason, promo) => ({ type: 'invoice.paid', data: { object: { id, customer: cust, amount_paid: amt, billing_reason: reason, status_transitions: { paid_at: Math.floor(Date.now() / 1000) }, discounts: promo ? [{ promotion_code: promo }] : [] } } });

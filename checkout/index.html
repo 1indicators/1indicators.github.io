@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Review & agree | #1 Indicators</title>
+<meta name="description" content="Review your plan and agree to the terms before paying.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Review & agree | #1 Indicators">
+<meta property="og:description" content="Review your plan and agree to the terms before paying.">
+<meta property="og:image" content="https://1indicators.com/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css?v=94">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
+  <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem hidden>Members zone</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
+</header>
+
+<section class="wrap sec pagehead">
+  <p class="kicker">ALMOST THERE</p>
+  <h1>Review <em>&amp;</em> agree</h1>
+  <ol class="cko-steps"><li class="done"><b>1</b><span>Your account</span></li><li class="on"><b>2</b><span>Review &amp; agree</span></li><li><b>3</b><span>Pay</span></li></ol>
+</section>
+<section class="wrap sec cko">
+  <div class="cko-plan t2" id="ckoPlan">
+    <img src="../assets/emblem-green.png" alt="" width="56" height="56" id="ckoImg">
+    <div><div class="cko-tn" id="ckoTn">TIER 2</div><div class="cko-name" id="ckoName">ALL-ACCESS</div></div>
+    <div class="cko-pr"><b id="ckoPr">$89.99</b><small>per month, renews until you cancel</small></div>
+    <a class="cko-chg" href="/pricing/">Change plan</a>
+  </div>
+  <p class="cko-who" id="ckoWho" hidden></p>
+  <form class="cko-form" method="post" action="/api/agree" id="ckoForm">
+    <input type="hidden" name="tier" value="2" id="ckoTier"><input type="hidden" name="code" value="" id="ckoCode">
+    <h3>Before you pay, please read and tick each box</h3>
+    <p class="err" id="ckoErr" hidden>Please tick all three boxes to continue.</p>
+    <label class="cko-box"><input type="checkbox" name="terms" value="yes" required><span>I have read and agree to the <a href="/terms/" target="_blank">Terms &amp; Conditions</a> and the <a href="/privacy/" target="_blank">Privacy Policy</a>. My membership is for me only, and I will not share, resell, copy or repost the indicators, alerts, levels, digests or courses.</span></label>
+    <label class="cko-box"><input type="checkbox" name="risk" value="yes" required><span>I have read the <a href="/disclaimer/" target="_blank">Risk Disclosure &amp; Disclaimer</a>. I understand this is education, not financial advice, that trading futures can lose money, and that I alone am responsible for my trades.</span></label>
+    <label class="cko-box"><input type="checkbox" name="billing" value="yes" required><span>I have read the <a href="/refund-policy/" target="_blank">Refund &amp; Cancellation Policy</a>. I understand this is a monthly subscription that renews automatically until I cancel, and that payments are final and non-refundable.</span></label>
+    <button class="btn" type="submit" id="ckoGo" disabled>Agree &amp; continue to payment</button>
+    <p class="note">Next: secure card payment with Stripe, where you also enter your TradingView username. You must be 18 or older.</p>
+  </form>
+</section>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), tier = q.get('tier') === '1' ? 1 : 2;
+  const code = /^[A-Z0-9]{3,15}$/.test((q.get('code') || '').toUpperCase()) ? q.get('code').toUpperCase() : '';
+  const $ = id => document.getElementById(id);
+  $('ckoTier').value = tier; $('ckoCode').value = code;
+  if (tier === 1) { $('ckoPlan').className = 'cko-plan t1'; $('ckoImg').src = '../assets/emblem-gold.png'; $('ckoTn').textContent = 'TIER 1'; $('ckoName').textContent = 'INDICATORS'; $('ckoPr').textContent = '$49.99'; }
+  if (q.get('error') === 'boxes') $('ckoErr').hidden = false;
+  const boxes = [...document.querySelectorAll('.cko-box input')], go = $('ckoGo');
+  const sync = () => { go.disabled = !boxes.every(b => b.checked); };
+  boxes.forEach(b => b.addEventListener('change', sync)); sync();
+  const here = '/checkout/?tier=' + tier + (code ? '&code=' + code : '');
+  let st;
+  try { st = await (await fetch('/api/agree', { credentials: 'same-origin' })).json(); } catch { return; }
+  // Account first: nobody reaches this step without one.
+  if (!st.signedIn) { location.replace('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent(here)); return; }
+  const w = $('ckoWho'); w.textContent = 'Signed in as ' + (st.firstName ? st.firstName + ' · ' : '') + st.email; w.hidden = false;
+})();
+</script>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div><h4>Site</h4><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="../links/">All links</a></div>
+      <div><h4>Follow</h4><a href="https://www.youtube.com/@1indicators" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@1indicators" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/1indicators/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/JPEEZY_TRADES" target="_blank" rel="noopener">X @JPEEZY_TRADES</a><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a></div>
+      <div><h4>Legal</h4><a href="/terms/">Terms &amp; conditions</a><a href="/refund-policy/">Refunds &amp; cancelling</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Risk disclosure</a></div>
+    </div>
+    <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
+  </div>
+</footer>
+<script src="/assets/nav.js?v=6" defer></script>
+</body>
+</html>

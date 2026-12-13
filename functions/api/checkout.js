@@ -1,5 +1,5 @@
-// GET /api/checkout?tier=1|2 -> Stripe Checkout. Needs a site account first.
-import { currentUser, customerSubs, stripe, updateUser, redirect, getCookie, db } from '../_lib.js';
+// GET /api/checkout?tier=1|2 -> Stripe Checkout. Needs a site account first, then the legal boxes ticked on /checkout/.
+import { currentUser, customerSubs, stripe, updateUser, redirect, getCookie, db, hasAgreed, TERMS_VERSION } from '../_lib.js';
 import { CODE_RE } from '../_referrals.js';
 
 export async function onRequestGet(context) {
@@ -10,13 +10,16 @@ export async function onRequestGet(context) {
   const rawCode = String(q.get('code') || getCookie(request, 'oneind_ref') || '').toUpperCase();
   const refCode = CODE_RE.test(rawCode) ? rawCode : null;
   const user = await currentUser(context);
-  if (!user) return redirect('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent('/api/checkout?tier=' + tier + (refCode ? '&code=' + refCode : '')));
+  const review = '/checkout/?tier=' + tier + (refCode ? '&code=' + refCode : '');
+  if (!user) return redirect('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent(review));
 
   let customer = user.stripe_customer;
   if (customer && (await customerSubs(env, customer)).length) {
     // Already subscribed: send them to manage/upgrade instead of paying twice.
     return redirect('/account/?already=1');
   }
+  // No payment page until they have ticked the boxes for the current documents.
+  if (!(await hasAgreed(env, user.id))) return redirect(review);
   if (!customer) {
     const meta = { user_id: user.id };
     if (user.discord_id) Object.assign(meta, { discord_id: user.discord_id, discord_username: user.discord_username });
@@ -28,11 +31,12 @@ export async function onRequestGet(context) {
     customer,
     client_reference_id: user.id,
     line_items: { 0: { price: tier === 2 ? env.STRIPE_PRICE_TIER2 : env.STRIPE_PRICE_TIER1, quantity: 1 } },
-    subscription_data: { metadata: { user_id: user.id, tier: String(tier) } },
-    metadata: { user_id: user.id, tier: String(tier) },
+    subscription_data: { metadata: { user_id: user.id, tier: String(tier), terms_version: TERMS_VERSION } },
+    metadata: { user_id: user.id, tier: String(tier), terms_version: TERMS_VERSION },
     custom_fields: {
       0: { key: 'tradingview', label: { type: 'custom', custom: 'TradingView username' }, type: 'text', optional: 'false' },
     },
+    custom_text: { submit: { message: `You agreed to the [Terms](${env.SITE_URL}/terms/), [Refund policy](${env.SITE_URL}/refund-policy/) and [Risk disclosure](${env.SITE_URL}/disclaimer/). Renews monthly until you cancel.` } },
     allow_promotion_codes: 'true',
     success_url: env.SITE_URL + '/account/?welcome=1',
     cancel_url: env.SITE_URL + '/pricing/',
