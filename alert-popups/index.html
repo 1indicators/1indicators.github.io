@@ -51,6 +51,36 @@ h1{font-family:Anton,Impact,sans-serif;font-size:42px;margin:0 0 6px}
 .F .b{flex:1;min-width:0}.F .h{font:400 15px Anton,Impact,sans-serif;letter-spacing:1px;color:#39ff14}
 .F .r{display:flex;gap:8px;align-items:center;margin-top:3px;font-size:15px}.F .r .px{margin-left:auto}
 .F .s{font-size:12px;color:#9aa89a;margin-top:4px}.F .s b{color:#fff}
+/* G: phone push */
+.G{display:flex;gap:10px;padding:11px 12px;border-radius:20px;background:rgba(40,44,42,.78);backdrop-filter:blur(16px);box-shadow:0 12px 30px rgba(0,0,0,.55);font-size:14px;color:#fff}
+.G img{width:38px;height:38px;border-radius:9px;flex:none}.G .b{flex:1;min-width:0}
+.G .gt{display:flex;justify-content:space-between;font-size:12px;color:#b9c0bb;letter-spacing:.3px}.G .gt b{color:#fff;letter-spacing:1px}
+.G .r{display:flex;gap:8px;align-items:center;margin-top:3px;font-size:15px}.G .r .px{margin-left:auto}
+/* H: radar ping */
+.H{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:#040704;border:1px solid #1f3a1f;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.H .rad{position:relative;width:46px;height:46px;flex:none;border-radius:50%;border:1px solid #39ff14;background:repeating-radial-gradient(circle,transparent 0 9px,rgba(57,255,20,.25) 9px 10px)}
+.H .rad::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(57,255,20,.65),transparent 30%);animation:sw 1.6s linear infinite}
+.H .rad::after{content:"";position:absolute;left:62%;top:28%;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px #39ff14;animation:bl 1.6s infinite}
+@keyframes sw{to{transform:rotate(360deg)}}
+.H .b{flex:1;min-width:0}.H small{font-size:11px;letter-spacing:2px;font-weight:800;color:#39ff14}
+.H .r{display:flex;gap:8px;align-items:center;margin-top:3px;font-size:16px}.H .r .px{margin-left:auto}
+/* I: ticker tape strip */
+.I{border-radius:10px;overflow:hidden;border:1px solid #2a3a2a;background:#000;box-shadow:0 10px 26px rgba(0,0,0,.6)}
+.I .lab{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#39ff14;color:#000;font-weight:900;font-size:11px;letter-spacing:2px}
+.I .tape{white-space:nowrap;overflow:hidden;padding:9px 0;font-size:15px}
+.I .tape span.m{display:inline-flex;gap:18px;padding-left:100%;animation:mq 7s linear infinite}
+@keyframes mq{to{transform:translateX(-100%)}}
+/* J: price flash */
+.J{padding:14px 16px;border-radius:14px;background:#000;border:1px solid #333;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.J .t{display:flex;justify-content:space-between;align-items:baseline}
+.J .sym{font:400 28px/1 Anton,Impact,sans-serif}.J .px{font:400 28px/1 Anton,Impact,sans-serif;animation:fl 1.2s ease-out 2}
+@keyframes fl{0%{color:#000;background:#39ff14;box-shadow:0 0 18px #39ff14}100%{color:#fff;background:transparent}}
+.J .s{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#8a978a}.J .s b{color:#39ff14}
+/* K: neon outline giant ticker */
+.K{position:relative;padding:12px 16px 12px 88px;border-radius:14px;border:2px solid var(--sc);background:#030503;box-shadow:0 0 22px color-mix(in srgb,var(--sc) 45%,transparent),inset 0 0 18px color-mix(in srgb,var(--sc) 18%,transparent)}
+.K .big{position:absolute;left:14px;top:50%;transform:translateY(-50%);font:400 42px/1 Anton,Impact,sans-serif;color:transparent;-webkit-text-stroke:1.5px var(--sc);text-shadow:0 0 14px var(--sc)}
+.K small{font-size:11px;letter-spacing:2px;font-weight:800;color:#cfd8cf}
+.K .r{display:flex;gap:8px;align-items:center;margin-top:4px}.K .r .px{margin-left:auto;font-size:18px}
 </style></head><body><div class="wrap">
 <h1>ALERT POP-UP SAMPLES</h1><p class="note">For the home page. Everyone sees the ticker and the price. The setup name and direction are blurred (made-up text, the real one is never sent to the page). Pick one by letter. They slide in on their own every few seconds; Play replays one.</p>
 <div class="grid" id="g"></div></div>
@@ -63,6 +93,11 @@ const opts=[
 ['D','Slim pill','Small and quiet, top right.',`<div class="D"><i class="dot"></i><span class="sym" style="--sc:#ff3b3b">ES</span><span class="px">7084.50</span>${H}<span class="go">Join</span></div>`],
 ['E','Stack','New ones push older ones down (shows activity).',`<div class="E"><div class="c" style="--sc:#ff3b3b"><span class="sym">ES</span>${H}<span class="px">7084.50</span><time>2:32</time></div><div class="c" style="--sc:#b78cff"><span class="sym">YM</span>${H}<span class="px">48,120</span><time>2:18</time></div><div class="c" style="--sc:#4a9dff"><span class="sym">NQ</span>${H}<span class="px">25,410.25</span><time>2:05</time></div></div>`],
 ['F','Bull branded','Bull logo, "#1 ALERT" header, members line.',`<div class="F"><img src="/avatar.png" alt=""><div class="b"><div class="h">#1 RADAR ALERT</div><div class="r"><span class="sym" style="--sc:#ff3b3b">ES</span>${H}<span class="px">7084.50</span></div><div class="s">2:32 AM · <b>Members get the full setup</b></div></div></div>`],
+['G','Phone style','Looks like a phone push notification.',`<div class="G"><img src="/avatar.png" alt=""><div class="b"><div class="gt"><b>#1 INDICATORS</b><span>now</span></div><div class="r"><span class="sym" style="--sc:#ff3b3b">ES</span>${H}<span class="px">7084.50</span></div></div></div>`],
+['H','Radar ping','Spinning radar with a blip, "RADAR HIT" header.',`<div class="H"><div class="rad"></div><div class="b"><small>RADAR HIT · 2:32 AM</small><div class="r"><span class="sym" style="--sc:#4a9dff">NQ</span>${H}<span class="px">25,410.25</span></div></div></div>`],
+['I','Ticker tape','Green label bar with the alert scrolling across.',`<div class="I"><div class="lab"><span>● LIVE ALERT</span><span>JOIN →</span></div><div class="tape"><span class="m"><span><span class="sym" style="--sc:#ff3b3b">ES</span> <span class="px">7084.50</span></span>${H}<span>2:32 AM</span></span></div></div>`],
+['J','Price flash','Big ticker and price, the price flashes green when it lands.',`<div class="J"><div class="t"><span class="sym" style="--sc:#ffd400">GC</span><span class="px">4,312.40</span></div><div class="s">${H}<span>2:32 AM · <b>Join to see it</b></span></div></div>`],
+['K','Neon outline','Giant outlined ticker in its own color.',`<div class="K" style="--sc:#b78cff"><span class="big">YM</span><small>ALERT · 2:32 AM</small><div class="r">${H}<span class="px">48,120</span></div></div>`],
 ];
 const g=document.getElementById('g');
 g.innerHTML=opts.map(([k,n,d,h])=>`<div class="opt"><h2><b>${k}</b> · ${n}</h2><p>${d}</p><div class="screen"><div class="fake">#1 Indicators<small>THE HOME PAGE</small></div><div class="spot" data-h="${encodeURIComponent(h)}">${h}</div></div><button class="replay" data-k="${k}">▶ Play</button></div>`).join('');
