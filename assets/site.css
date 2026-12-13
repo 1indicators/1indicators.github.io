@@ -1127,3 +1127,7 @@ input,textarea{caret-color:var(--g)}
 /* Google button in Google's own dark style (dark fill, grey outline, light text) so it isn't bright white on the dark theme (J 13 Dec) */
 .btn.google{background:#131314;color:#e3e3e3!important;border:1px solid #8e918f;box-shadow:none}
 .btn.google:hover{background:#1f2020;border-color:#b0b3b1}
+
+/* King of the Break: gold crown slanted on the top-right of the level circle (J 4:06pm ET 13 Dec) */
+.me-dot.king{position:relative;overflow:visible}
+.me-dot .kcrown{position:absolute;top:-10px;right:-9px;transform:rotate(24deg);filter:drop-shadow(0 0 3px #ffd84a);pointer-events:none}

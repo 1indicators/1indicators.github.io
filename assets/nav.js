@@ -49,6 +49,10 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       dot.textContent = r.level.n; dot.classList.add('lv');
       dot.style.background = r.level.color; dot.style.boxShadow = '0 0 10px ' + r.level.color;
       dot.title = 'Level ' + r.level.n + ' · ' + r.level.name;
+      if (r.level.name === 'King of the Break' || r.level.n >= 100) { // only the top rank wears the crown (J 4:06pm ET 13 Dec)
+        dot.classList.add('king');
+        dot.insertAdjacentHTML('beforeend', '<svg class="kcrown" viewBox="0 0 24 20" width="19" height="16" aria-hidden="true"><path d="M3 15.5L1.5 4.5l5.8 4.3L12 1.5l4.7 7.3 5.8-4.3L21 15.5z" fill="#ffd84a" stroke="#3a2a00" stroke-width="1.3" stroke-linejoin="round"/><rect x="3" y="16.3" width="18" height="2.7" rx="1" fill="#ffb400" stroke="#3a2a00" stroke-width="1"/><circle cx="12" cy="11" r="1.6" fill="#39ff14"/></svg>');
+      }
       login.style.color = r.level.color; login.style.setProperty('--mc', r.level.color); // name in the rank colour (J 3:18pm ET 13 Dec)
     }
     login.append(dot, document.createTextNode(r.discordName || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
