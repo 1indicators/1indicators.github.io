@@ -67,6 +67,10 @@ function candles(bars, levels, opts = {}) {
     g += `<rect x="${x0}" y="${y(gp.hi)}" width="${W - padR - x0}" height="${Math.max(1, y(gp.lo) - y(gp.hi))}" fill="${gp.kind === 'bull' ? '#c9d1cb' : '#5b6560'}" fill-opacity="${gp.kind === 'bull' ? .14 : .22}"/>`; });
   (opts.sessions || []).forEach(s => { const x = padL + (s.i - va) * cw; if (x < padL - 1 || x > W - padR) return; g += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#1d2a20" stroke-dasharray="3 4"/><text x="${x + 4}" y="${H - 6}" fill="#6f7a74" font-size="10">${esc(s.label)}</text>`; });
   g += `<g clip-path="url(#${cid})">`;
+  // Earlier days' levels (J 8:55am ET 14 Dec): dimmed, no labels, drawn only across their own session
+  (opts.past || []).forEach(pd => { const x0 = Math.max(padL, X(pd.i) - cw / 2), x1 = Math.min(W - padR, X(pd.end) - cw / 2); if (x1 <= x0) return;
+    (pd.levels || []).forEach(l => { const yy = y(l.price); if (yy < padT || yy > H - padB) return;
+      g += `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${l.color || (ROLE[l.role] || [0, '#8a948c'])[1]}" stroke-opacity=".3" stroke-width="1" ${l.dash ? 'stroke-dasharray="4 4"' : ''}/>`; }); });
   bars.forEach((b, i) => {
     if (i < va - 1 || i > vb) return;
     const [o, h, l, c] = b, x = X(i), up = c >= o, col = up ? '#39ff14' : '#ff4d4d';
@@ -127,6 +131,7 @@ function tfMerge(bars, opts, k) {
     out.push([g[0][0], Math.max(...g.map(x => x[1])), Math.min(...g.map(x => x[2])), g[g.length - 1][3]]); a = b; }
   const o = { ...opts, ahead: opts.ahead ? Math.max(4, Math.ceil(opts.ahead / k)) : 0 };
   if (opts.sessions) o.sessions = opts.sessions.map(x => ({ ...x, i: pos(x.i) }));
+  if (opts.past) o.past = opts.past.map(x => ({ ...x, i: pos(x.i), end: pos(x.end) }));
   if (opts.gaps) o.gaps = opts.gaps.map(x => ({ ...x, i: x.i < 0 ? x.i : Math.floor(pos(x.i)) }));
   delete o.emas;   // the saved EMAs belong to the saved timeframe only
   return { bars: out, opts: o };
@@ -334,6 +339,15 @@ function lvcol(html, levels) {
 }
 // Possible paths for the game plan chart, read off the plan: the flush-and-recover long, the reclaim path on strength,
 // and the breakdown. The nightly export can send its own as w.paths = [{name, color, pts:[price…]}]; otherwise derived here.
+// Earlier sessions on the game plan chart with the levels that were in play that day.
+// w.past = [{session:'Fri Dec 11', levels:[{price, role}], longLine}] from the nightly export; without it, yesterday's levels (w.prev) go on the last session.
+function pastLevels(w) {
+  const ss = (w.h1 && w.h1.sessions) || [], n = w.h1 ? w.h1.bars.length : 0; if (!ss.length) return [];
+  const src = w.past || (w.prev && w.prev.levels ? [{ session: ss[ss.length - 1].label, levels: w.prev.levels, longLine: w.prev.longLine }] : []);
+  return src.map(pd => { const k = ss.findIndex(x => x.label === pd.session); if (k < 0) return null;
+    return { i: ss[k].i, end: k + 1 < ss.length ? ss[k + 1].i : n,
+      levels: (pd.levels || []).concat(pd.longLine ? [{ price: pd.longLine, color: '#e8eaf0', dash: true }] : []) }; }).filter(Boolean);
+}
 function planPaths(w) {
   if (Array.isArray(w.paths) && w.paths.length) return w.paths.filter(p => p && Array.isArray(p.pts) && p.pts.length > 1);
   const close = Number(w.longLine), L = (w.levels || []).map(l => ({ ...l, price: Number(l.price) })), a = w.aplus;
@@ -393,7 +407,7 @@ export function digestWidgets(w) {
     html: `<div class="opl"><div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${lvcol(rich(o.text), w.levels)}</p></div>`).join('')}</div>
       <div class="ol4 olplan">${(w.plan || []).map(p => `<div class="olp"><small>${esc(p.k)}</small><p>${lvcol(rich(p.text), w.levels)}</p></div>`).join('')}${w.targets ? `<div class="olp"><small>Targets</small><p>${w.targets.map(t => `<b>${lvcol(esc(t), w.levels)}</b>`).join(' → ')}</p></div>` : ''}</div></div>` });
   if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
-    html: (pp => zchart('gameplan', w.h1.bars, planLv, { ahead: pp.length ? 30 : 12, paths: pp, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels and possible paths' })
+    html: (pp => zchart('gameplan', w.h1.bars, planLv, { ahead: pp.length ? 30 : 12, paths: pp, past: pastLevels(w), sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels and possible paths' })
       + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>`
       + (pp.length ? `<div class="lgd lgp"><b>Possible paths</b>${pp.map(x => `<span><i style="--c:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('')}<small>Scenarios from the plan, not predictions.</small></div>` : ''))(planPaths(w)) });
   if (w.daily) out.push({ id: 'daily', title: 'Daily chart', sub: `${w.daily.bars.length} sessions · EMAs + gaps`,
