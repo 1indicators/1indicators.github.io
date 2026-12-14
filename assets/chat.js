@@ -56,7 +56,7 @@ export async function mount(root, opts = {}) {
         <div class="cx-rbar" hidden><span>↪ Replying to <b></b></span><button type="button" class="cx-x" aria-label="Cancel reply">✕</button></div>
         <div class="cx-prev" hidden><img alt=""><button type="button" class="cx-x" aria-label="Remove picture">✕</button></div>
         <div class="cx-row"><label class="cx-att" title="Add a picture"><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>＋</label>
-        <textarea rows="1" maxlength="2000" placeholder="Message"></textarea><button class="cx-send" type="submit">Send</button><a class="cx-xp" href="/members/level/" hidden title="Your member level"></a></div>
+        <textarea rows="1" maxlength="2000" placeholder=""></textarea><button class="cx-send" type="submit">Send</button><a class="cx-xp" href="/members/level/" hidden title="Your member level"></a></div>
         <p class="cx-note"></p>
       </form>
       <form class="cx-nameform" hidden><p>No Discord? Pick a website username to post. It shows in Discord as <b>yourname · web</b>.</p>
@@ -141,7 +141,7 @@ export async function mount(root, opts = {}) {
     cur = c; ls.set(LAST, c.id); history.replaceState(history.state, '', '#' + c.id);
     $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = c.topic || '';
     $('.cx-open').href = `https://discord.com/channels/${G}/${c.id}`;
-    ta.placeholder = c.canSend ? (opts.stack ? '' : `Message #${c.name}`) : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
+    ta.placeholder = c.canSend ? '' : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
     form.classList.toggle('ro', !c.canSend); ta.disabled = !c.canSend; form.querySelector('.cx-send').disabled = !c.canSend;
     form.querySelector('.cx-att').hidden = !c.canAttach;
     msgs = []; setReply(null); box.innerHTML = '<p class="note cx-none">Loading…</p>'; dots(); nameGate(); load(true);
