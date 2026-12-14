@@ -498,8 +498,11 @@
     // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
     const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
     const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17], heat: [0, 32, 24, 11] };
+    // Default 2 (J 2:46pm ET 14 Dec, his screenshot): stream over game plan on the left, alerts over news in the middle, chat on the right
+    const DEF2 = { stream: [0, 0, 11, 13], plan: [0, 13, 11, 19], alerts: [11, 0, 5, 15], news: [11, 15, 5, 17], chat: [16, 0, 8, 32], heat: [0, 32, 24, 11] };
+    const D2 = '__d2';
     const LY = { it: {}, rh: RH0 };
-    const lyDefault = () => { LY.it = {}; for (const k in DEF) { const [x, y, w, h] = DEF[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
+    const lyDefault = (D = DEF) => { LY.it = {}; for (const k in D) { const [x, y, w, h] = D[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
     lyDefault();
     // (J 1:51pm ET 14 Dec) the saved layout now comes from the member's active template, or our default; unsaved moves don't carry over
     const lyRows = () => Math.max(...Object.values(LY.it).map(q => q.y + q.h));
@@ -532,14 +535,15 @@
     const TPK = 'oneind_dash_tpl', sel = el.querySelector('#hxtsel'), tplBox = el.querySelector('.hxtpl'), nameBox = el.querySelector('.hxtname'), nameIn = nameBox.querySelector('input'), delB = el.querySelector('[data-z=tdel]');
     let TP = { active: null, templates: {} }, dirty = false;
     try { const c = JSON.parse(localStorage.getItem(TPK) || 'null'); if (c && c.templates) TP = c; } catch { /* none */ }
-    const tplUi = () => { sel.innerHTML = `<option value="">Default${!TP.active && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
-      sel.value = TP.active || ''; delB.hidden = !TP.active; };
+    const tplUi = () => { sel.innerHTML = `<option value="">Default 1${!TP.active && dirty ? ' (edited)' : ''}</option><option value="${D2}">Default 2${TP.active === D2 && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
+      sel.value = TP.active || ''; delB.hidden = !TP.active || TP.active === D2; };
     const markDirty = () => { if (!dirty) { dirty = true; tplUi(); } };
     lySave = markDirty;
-    const tplApply = () => { const t = TP.active && TP.templates[TP.active];
+    const tplApply = () => { const t = TP.active && TP.active !== D2 && TP.templates[TP.active];
       if (t) { lyDefault(); const miss = []; for (const k in DEF) { const q = t.it[k]; if (!q) miss.push(k); else LY.it[k] = { x: Math.max(0, Math.min(COLS - MINW, q.x)), y: Math.max(0, q.y), w: Math.max(MINW, Math.min(COLS, q.w)), h: Math.max(MINH, q.h) }; } // a box added after the template was saved (the heatmap) goes full width under everything
         miss.forEach(k => { const bot = Math.max(0, ...Object.keys(LY.it).filter(o => !miss.includes(o)).map(o => LY.it[o].y + LY.it[o].h)); LY.it[k] = { x: 0, y: bot, w: COLS, h: DEF[k][3] }; });
         LY.rh = t.rh || RH0; }
+      else if (TP.active === D2) lyDefault(DEF2);
       else { TP.active = null; lyDefault(); }
       dirty = false; zset(matchMedia('(min-width:1101px)').matches && t ? (t.z || 1) : 1); lyApply(); tplUi(); };
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
@@ -553,10 +557,10 @@
       if (k === 'edit') { const on = hx.classList.toggle('edit'); b.classList.toggle('on', on); b.textContent = on ? '✓ Done' : '✥ Edit layout'; return; }
       if (k === '1') { // Reset = back to our default dashboard: normal size + default box layout (J 1:50pm ET 14 Dec)
         hx.classList.remove('edit'); const eb = el.querySelector('[data-z=edit]'); if (eb) { eb.classList.remove('on'); eb.textContent = '✥ Edit layout'; }
-        TP.active = null; tplApply(); tplPut(); return; }
-      if (k === 'tsave') { nameBox.hidden = false; tplBox.hidden = true; nameIn.value = TP.active || ''; nameIn.focus(); nameIn.select(); return; }
+        if (TP.active !== D2) TP.active = null; tplApply(); tplPut(); return; }
+      if (k === 'tsave') { nameBox.hidden = false; tplBox.hidden = true; nameIn.value = TP.active && TP.active !== D2 ? TP.active : ''; nameIn.focus(); nameIn.select(); return; }
       if (k === 'tno') { nameBox.hidden = true; tplBox.hidden = false; return; }
-      if (k === 'tok') { const n = nameIn.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!n) { nameIn.focus(); return; }
+      if (k === 'tok') { const n = nameIn.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!n || n === D2 || /^default [12]$/i.test(n)) { nameIn.focus(); return; }
         if (!TP.templates[n] && Object.keys(TP.templates).length >= 12) { nameIn.value = ''; nameIn.placeholder = '12 templates max'; return; }
         TP.templates[n] = { it: JSON.parse(JSON.stringify(LY.it)), rh: LY.rh, z: +hx.dataset.z || 1 }; TP.active = n; dirty = false; nameBox.hidden = true; tplBox.hidden = false; tplUi(); tplPut(); return; }
       if (k === 'tdel') { if (!TP.active) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete? Click again'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 4000); return; }

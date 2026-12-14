@@ -13,7 +13,7 @@ function clean(x) {
     const it = {}; for (const [k, q] of Object.entries(v.it)) if (/^[a-z]{2,12}$/.test(k) && q && ['x', 'y', 'w', 'h'].every(p => Number.isFinite(q[p]))) it[k] = { x: q.x | 0, y: q.y | 0, w: q.w | 0, h: q.h | 0 };
     out.templates[n] = { it, rh: Number.isFinite(v.rh) ? Math.max(10, Math.min(60, v.rh | 0)) : 34, z: Number.isFinite(v.z) ? Math.max(.45, Math.min(1.4, +v.z)) : 1 };
   }
-  if (typeof x.active === 'string' && out.templates[x.active]) out.active = x.active;
+  if (typeof x.active === 'string' && (out.templates[x.active] || x.active === '__d2')) out.active = x.active; // '__d2' = our Default 2
   return out;
 }
 export async function onRequestGet(context) {
