@@ -20,7 +20,7 @@ export async function onRequestGet(context) {
     const d = await r.json(), out = {};
     for (const row of d.data || []) { const v = row.d && row.d[0]; out[row.s] = { v: typeof v === 'number' ? Math.round(v * 1000) / 1000 : null, word: ratingWord(v) }; }
     const res = json({ iv: iv in SUF ? iv : '1D', ratings: out, at: Date.now() });
-    res.headers.set('cache-control', 'public, max-age=30');
+    res.headers.set('cache-control', 'public, max-age=' + (suf === '|1' || suf === '|5' ? 8 : suf === '' ? 30 : 15)); // short timeframes stay fresh for the 10s poll
     context.waitUntil(cache.put(key, res.clone()));
     return res;
   } catch (e) { return json({ ratings: {}, error: 'unavailable' }); }

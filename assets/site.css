@@ -1707,7 +1707,7 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .hxga.rated .hxgi,.hxga.rated .gz{visibility:hidden}
 .hxga.rated .hxgs{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:2}
 .hxgs .tk line{stroke:#ffffff30;stroke-width:1}
-.hxgs .nd{transform-box:view-box;transform-origin:60px 58px;transition:transform .8s cubic-bezier(.3,1.3,.5,1),color .8s;color:#d7dcd7}
+.hxgs .nd{transform-box:view-box;transform-origin:60px 58px;transition:transform 1.6s cubic-bezier(.3,1.2,.5,1),color 1.6s;color:#d7dcd7}
 .hxgs .nd line{stroke:currentColor;stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 3px currentColor)}
 .hxgs .nd circle{fill:#000;stroke:currentColor;stroke-width:2}
-.hxgr{transition:color .8s}
+.hxgr{transition:color 1.6s,text-shadow 1.6s}

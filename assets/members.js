@@ -726,7 +726,10 @@
         ga.classList.toggle('rated', ok); [...ga.children].forEach((b, i) => { const x = R[SY[i][0]], w = b.querySelector('.hxgr'); if (!w) return; w.textContent = ok ? x.word : ''; w.className = 'hxgr' + (ok ? ' r-' + RC[x.word] : '');
           const v = ok && typeof x.v === 'number' ? x.v : 0, col = gcol(v), nd = b.querySelector('.hxgs .nd'); w.style.color = ok ? col : ''; w.style.textShadow = ok && Math.abs(v) > .5 ? `0 0 8px ${col}` : '';
           if (nd) { nd.style.transform = `rotate(${(v * 90).toFixed(1)}deg)`; nd.style.color = col; } });
-        rT = setTimeout(rate, 60000); };
+        rT = setTimeout(tick, POLL[iv] || 60000); };
+      // near-live (J 6:45pm ET 14 Dec): short timeframes re-read every 10s, the needle glides between readings; paused while the tab is hidden
+      const POLL = { '1m': 10000, '5m': 10000, '15m': 20000, '1h': 30000, '1D': 60000 };
+      const tick = () => { if (!ga.isConnected) return; if (document.hidden) { rT = setTimeout(tick, 5000); return; } rate(); };
       gb.querySelector('.hmh').addEventListener('click', e => { const b = e.target.closest('.hmseg button'); if (!b) return; iv = b.dataset.v; try { localStorage.setItem(GK, iv); } catch { /* private */ } draw(); });
       const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); draw(); } }, { rootMargin: '300px' }); io.observe(gb); }
     // Live news: the newest posts of #live-newsfeed, with an on/off switch that is remembered
