@@ -498,12 +498,12 @@
     // Free layout (J 11:55am 14 Dec): every box sits on a 24-column grid of short rows; in Edit mode drag a box to move it, drag its corner to resize.
     // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
     const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
-    const DEF = { chat: [0, 0, 8, 38], gauge: [8, 0, 16, 6], stream: [8, 6, 11, 13], plan: [8, 19, 11, 19], alerts: [19, 6, 5, 15], news: [19, 21, 5, 17], heat: [0, 38, 24, 16] };
+    const DEF = { gauge: [0, 0, 24, 6], plan: [0, 6, 12, 22], stream: [12, 6, 6, 11], alerts: [12, 17, 6, 11], chat: [18, 6, 6, 22], heat: [0, 28, 16, 16], news: [16, 28, 8, 16] }; // J 3:42pm ET 14 Dec: Trader layout is Default 1
     // Default 2 (J 2:46pm ET 14 Dec, his screenshot): stream over game plan on the left, alerts over news in the middle, chat on the right
     const DEF2 = { stream: [0, 0, 11, 13], plan: [0, 13, 11, 19], alerts: [11, 0, 5, 15], news: [11, 15, 5, 17], chat: [16, 0, 8, 32], heat: [0, 32, 16, 18], gauge: [16, 32, 8, 18] };
     // Default 3 "Trader" (Claude's example for J, 3:37pm ET 14 Dec): momentum strip on top, big game plan chart left,
     // stream over alerts in the middle, chat right, heatmap + news underneath
-    const DEF3 = { gauge: [0, 0, 24, 6], plan: [0, 6, 12, 22], stream: [12, 6, 6, 11], alerts: [12, 17, 6, 11], chat: [18, 6, 6, 22], heat: [0, 28, 16, 16], news: [16, 28, 8, 16] };
+    const DEF3 = { chat: [0, 0, 8, 38], gauge: [8, 0, 16, 6], stream: [8, 6, 11, 13], plan: [8, 19, 11, 19], alerts: [19, 6, 5, 15], news: [19, 21, 5, 17], heat: [0, 38, 24, 16] }; // the previous Default 1
     const D2 = '__d2', D3 = '__d3', BUILT = { [D2]: DEF2, [D3]: DEF3 };
     const LY = { it: {}, rh: RH0 };
     const lyDefault = (D = DEF) => { LY.it = {}; for (const k in D) { const [x, y, w, h] = D[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
@@ -566,7 +566,7 @@
     const TPK = 'oneind_dash_tpl', sel = el.querySelector('#hxtsel'), tplBox = el.querySelector('.hxtpl'), nameBox = el.querySelector('.hxtname'), nameIn = nameBox.querySelector('input'), delB = el.querySelector('[data-z=tdel]');
     let TP = { active: null, templates: {} }, dirty = false;
     try { const c = JSON.parse(localStorage.getItem(TPK) || 'null'); if (c && c.templates) TP = c; } catch { /* none */ }
-    const tplUi = () => { sel.innerHTML = `<option value="">Default 1${!TP.active && dirty ? ' (edited)' : ''}</option><option value="${D2}">Default 2${TP.active === D2 && dirty ? ' (edited)' : ''}</option><option value="${D3}">Default 3 · Trader${TP.active === D3 && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
+    const tplUi = () => { sel.innerHTML = `<option value="">Default 1 · Trader${!TP.active && dirty ? ' (edited)' : ''}</option><option value="${D2}">Default 2${TP.active === D2 && dirty ? ' (edited)' : ''}</option><option value="${D3}">Default 3${TP.active === D3 && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
       sel.value = TP.active || ''; delB.hidden = !TP.active || !!BUILT[TP.active]; };
     const markDirty = () => { if (!dirty) { dirty = true; tplUi(); } };
     lySave = markDirty;
