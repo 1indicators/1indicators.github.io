@@ -37,7 +37,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
         const w = document.createElement('span'); w.className = 'mewrap mz'; a.replaceWith(w);
         const d = document.createElement('div'); d.className = 'medrop';
         const LK = r.tier === 1 ? ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' : ''; // Tier 1: ALL-ACCESS pages show a lock (J 4:47pm ET 13 Dec)
-        d.innerHTML = `<div><a href="/members/">Dashboard</a><a href="/members/digest/">Market Digest${LK}</a><a href="/members/live/">Live${LK}</a><a href="/members/channels/">Channels</a><a href="/members/resources/">Resources</a></div>`;
+        d.innerHTML = `<div><a href="/members/">Dashboard</a><a href="/members/digest/">Market Digest${LK}</a><a href="/members/channels/">Channels</a><a href="/members/live/">Live${LK}</a><a href="/members/resources/">Resources</a></div>`;
         w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }
       a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
