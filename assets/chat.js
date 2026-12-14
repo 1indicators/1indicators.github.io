@@ -144,13 +144,16 @@ export async function mount(root, opts = {}) {
   };
   // Phones: Discord-style two screens (J 5:04pm ET 13 Dec). The list first; a channel opens a full-screen chat; back returns.
   const wrap = root.querySelector('.cx-wrap'), phone = () => matchMedia('(max-width:760px)').matches;
+  // opts.stack (Dashboard box, J 2:05pm ET 14 Dec): the same two screens on desktop, inside the box: list first, pick a channel, ‹ back
+  if (opts.stack) wrap.classList.add('stack');
   const openChat = push => {
+    if (opts.stack && !phone()) { wrap.classList.add('chat'); box.scrollTop = box.scrollHeight; return; }
     if (!phone()) return; wrap.classList.add('chat'); document.documentElement.classList.add('cx-lock');
     if (push && !(history.state && history.state.cxchat)) history.pushState({ ...(history.state || {}), cxchat: 1 }, '', location.href);
     box.scrollTop = box.scrollHeight;
   };
   const closeChat = () => { wrap.classList.remove('chat'); document.documentElement.classList.remove('cx-lock'); };
-  $('.cx-back').onclick = () => { if (history.state && history.state.cxchat) history.back(); else closeChat(); };
+  $('.cx-back').onclick = () => { if (!phone() && opts.stack) return closeChat(); if (history.state && history.state.cxchat) history.back(); else closeChat(); };
   addEventListener('popstate', () => { if (!(history.state && history.state.cxchat)) closeChat(); });
   addEventListener('mtab', () => { if (document.body.dataset.page !== 'channels') closeChat(); });
   root.querySelector('.cx-side').addEventListener('click', e => { const b = e.target.closest('.cx-ch'); if (b) { pick(chans.find(c => c.id === b.dataset.ch)); openChat(true); } });
