@@ -515,19 +515,46 @@
       bx.classList.remove('tight'); let want = bx.clientHeight - (ext() - sv.clientHeight) - 2;
       if (want < 170) { bx.classList.add('tight'); want = bx.clientHeight - (ext() - sv.clientHeight) - 2; }   // short box: drop the legend rows, keep the chart
       if (Math.abs(want - sv.clientHeight) > 3) zc.dispatchEvent(new CustomEvent('zsize', { detail: Math.max(110, want) })); };
-    let fitT = 0;
+    let fitT = 0, dragging = false;
     const lyApply = () => { mid.style.setProperty('--rh', LY.rh + 'px'); mid.querySelectorAll('[data-b]').forEach(b => { const q = LY.it[b.dataset.b]; if (!q) return; b.style.setProperty('--x', q.x); b.style.setProperty('--y', q.y); b.style.setProperty('--w', q.w); b.style.setProperty('--h', q.h); });
-      clearTimeout(fitT); fitT = setTimeout(() => { gpFit(); setTimeout(gpFit, 60); }, 40); };
+      clearTimeout(fitT); fitT = setTimeout(() => { if (dragging) return; gpFit(); setTimeout(gpFit, 60); }, 40); };
     mid.querySelectorAll('[data-b]').forEach(b => b.insertAdjacentHTML('beforeend', '<div class="hxh" aria-hidden="true"><span>✥ Drag to move</span><i class="hxr" title="Drag to resize"></i></div>'));
     lyApply(); addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(gpFit, 120); });
+    // Drag & drop v2 (J 3:23pm ET 14 Dec "a little clunky"): the box follows the mouse smoothly, a dashed outline shows where it will land,
+    // the other boxes slide out of the way (and back up into gaps), and the work only happens once per frame.
+    const compact = () => { const ks = Object.keys(LY.it).sort((a, b) => LY.it[a].y - LY.it[b].y || LY.it[a].x - LY.it[b].x);
+      ks.forEach(k => { const q = LY.it[k]; while (q.y > 0) { q.y--; if (ks.some(o => o !== k && hit(q, LY.it[o]))) { q.y++; break; } } }); };
+    const flip = (skip, fn) => { const z = +hx.dataset.z || 1, before = new Map();
+      mid.querySelectorAll('[data-b]').forEach(b => { if (b !== skip) before.set(b, b.getBoundingClientRect()); });
+      fn();
+      before.forEach((r, b) => { const n = b.getBoundingClientRect(), dx = (r.left - n.left) / z, dy = (r.top - n.top) / z; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        b.style.transition = 'none'; b.style.transform = `translate(${dx}px,${dy}px)`; void b.offsetWidth; b.style.transition = 'transform .2s cubic-bezier(.2,.7,.3,1)'; b.style.transform = '';
+        clearTimeout(b._ft); b._ft = setTimeout(() => { b.style.transition = ''; }, 260); }); };
     mid.addEventListener('pointerdown', e => { const h = e.target.closest('.hxh'); if (!h || !hx.classList.contains('edit') || e.button) return; e.preventDefault();
-      const k = h.parentNode.dataset.b, rs = !!e.target.closest('.hxr'), z = +hx.dataset.z || 1, cw = mid.clientWidth / COLS, snap = JSON.stringify(LY.it), o = { ...LY.it[k] }, sx = e.clientX, sy = e.clientY;
-      h.setPointerCapture(e.pointerId); h.parentNode.classList.add('moving');
-      const mv = ev => { const dx = Math.round((ev.clientX - sx) / z / cw), dy = Math.round((ev.clientY - sy) / z / LY.rh); LY.it = JSON.parse(snap); const q = LY.it[k];
+      const box = h.parentNode, k = box.dataset.b, rs = !!e.target.closest('.hxr'), z = +hx.dataset.z || 1, cw = mid.clientWidth / COLS, snap = JSON.stringify(LY.it), o = { ...LY.it[k] }, sx = e.clientX, sy = e.clientY + scrollY;
+      h.setPointerCapture(e.pointerId); box.classList.add('moving'); dragging = true;
+      const ph = document.createElement('div'); ph.className = 'hxph'; mid.append(ph);
+      const vars = (el2, q) => { el2.style.setProperty('--x', q.x); el2.style.setProperty('--y', q.y); el2.style.setProperty('--w', q.w); el2.style.setProperty('--h', q.h); };
+      vars(ph, o);
+      let ev = e, raf = 0, key = JSON.stringify(o);
+      const follow = () => { if (FL && FL._place) FL._place(); };
+      const frame = () => { raf = 0;
+        // near the top/bottom of the window the page scrolls by itself, so a box can go anywhere on a long dashboard
+        const edge = ev.clientY < 90 ? -1 : ev.clientY > innerHeight - 70 ? 1 : 0; if (edge) { scrollBy(0, edge * 14); raf = requestAnimationFrame(frame); }
+        const px = (ev.clientX - sx) / z, py = (ev.clientY + scrollY - sy) / z;
+        if (rs) { box.style.width = Math.max(MINW * cw - 16, o.w * cw - 16 + px) + 'px'; box.style.height = Math.max(MINH * LY.rh - 16, o.h * LY.rh - 16 + py) + 'px'; }
+        else box.style.transform = `translate(${px}px,${py}px)`;
+        const q = { ...o }, dx = Math.round(px / cw), dy = Math.round(py / LY.rh);
         if (rs) { q.w = Math.max(MINW, Math.min(COLS - o.x, o.w + dx)); q.h = Math.max(MINH, o.h + dy); } else { q.x = Math.max(0, Math.min(COLS - o.w, o.x + dx)); q.y = Math.max(0, o.y + dy); }
-        push(k, new Set()); lyApply(); };
-      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.parentNode.classList.remove('moving');
-        const top = Math.min(...Object.values(LY.it).map(q => q.y)); if (top > 0) Object.values(LY.it).forEach(q => q.y -= top); lyApply(); lySave(); };
+        const nk = JSON.stringify(q); if (nk !== key) { key = nk;
+          flip(box, () => { LY.it = JSON.parse(snap); LY.it[k] = q; push(k, new Set()); compact(); lyApply(); vars(box, o); vars(ph, LY.it[k]); }); }
+        follow(); };
+      const mv = ev2 => { ev = ev2; if (!raf) raf = requestAnimationFrame(frame); };
+      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); cancelAnimationFrame(raf);
+        dragging = false; ph.remove(); box.classList.remove('moving');
+        flip(null, () => { box.style.transform = ''; box.style.width = ''; box.style.height = ''; lyApply(); });
+        const t0 = performance.now(), tick = () => { follow(); if (performance.now() - t0 < 320) requestAnimationFrame(tick); }; tick();
+        lySave(); };
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); });
     // Fit = keep your layout, shorten the rows until the whole dashboard is on one screen
     const zfitNow = () => { const z = +hx.dataset.z || 1, r = mid.getBoundingClientRect(), room = (innerHeight - (r.top + scrollY) - 10) / z; LY.rh = Math.max(10, Math.min(60, Math.floor(room / lyRows()))); lyApply(); lySave(); };
