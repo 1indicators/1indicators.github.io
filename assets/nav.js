@@ -24,6 +24,15 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
   b.addEventListener('click', e => { e.preventDefault(); const on = w.classList.toggle('open'); b.setAttribute('aria-expanded', on); if (on && onOpen) onOpen(); });
   w.insertBefore(b, d);
 };
+// Check it out has a dropdown: the page itself + the two indicators (J 2:39pm ET 14 Dec)
+document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
+  const w = document.createElement('span'); w.className = 'mewrap mz cio'; a.replaceWith(w);
+  const d = document.createElement('div'); d.className = 'medrop';
+  const here = location.pathname;
+  if (here.startsWith('/indicators/')) a.classList.add('on');
+  d.innerHTML = '<div><a href="/what-you-get/">Look inside</a><a href="/indicators/1strat/" class="mdi">#1STRAT indicator</a><a href="/indicators/companion/" class="mdi">#1STRAT Companion</a></div>';
+  w.append(a, d); chev(w, d, 'Check it out pages');
+});
 // Top menu: when logged in, show the person's name instead of "Log in".
 (async () => {
   const login = document.querySelector('.menu a.login');

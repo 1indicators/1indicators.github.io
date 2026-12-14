@@ -1,0 +1,37 @@
+/* #1STRAT + Companion teaser pages (J 2:39pm ET 14 Dec): show the links, give little away */
+.ihero{position:relative;overflow-x:clip;padding:56px 0 36px;background:radial-gradient(50% 60% at 78% 40%,#39ff1420,transparent 70%)}
+.igrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:44px;align-items:center}
+.iname{display:block;font:400 22px/1 Anton,sans-serif;letter-spacing:.04em;color:var(--g);text-shadow:0 0 16px rgba(57,255,20,.6);margin-bottom:10px}
+.itx h1 em{font-style:normal;color:var(--g)}
+.icta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.btn.itv{display:inline-flex;align-items:center;gap:8px}
+.isub{margin-top:12px;font-size:13px}
+.iframe{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(57,255,20,.4);background:#030504;box-shadow:0 0 40px rgba(57,255,20,.15),0 20px 60px rgba(0,0,0,.6)}
+.ibar{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid #18221a;background:#070a07;font:700 12px/1 Inter,sans-serif;color:#cfd8cf}
+.ibar i{width:9px;height:9px;border-radius:50%;background:#253025}.ibar span{margin-left:8px}
+.ichart{display:block;width:100%;height:auto;background:linear-gradient(#ffffff08 1px,transparent 1px) 0 0/100% 40px}
+.ichart .ibl text{font:800 11px/1 Inter,sans-serif;fill:#031103}
+.ichart .ibl{filter:blur(3.5px)}
+.ichart .ilv{filter:drop-shadow(0 0 4px currentColor);animation:ilv 3.2s ease-in-out infinite}
+@keyframes ilv{50%{opacity:.55}}
+.ilock{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;max-width:250px;padding:10px 14px;border-radius:12px;background:rgba(4,8,5,.88);border:1px solid rgba(57,255,20,.45);backdrop-filter:blur(6px);color:var(--g)}
+.ilock b{color:#fff;font-size:14px}.ilock span{grid-column:2;color:var(--muted);font-size:12px}
+.isec{padding:18px 0 80px}
+.itiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.itile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px;transition:border-color .2s,transform .2s}
+.itile:hover{border-color:rgba(57,255,20,.5);transform:translateY(-2px)}
+.iic{width:30px;height:30px;fill:none;stroke:var(--g);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(57,255,20,.6));margin-bottom:12px}
+.itile b{display:block;font-size:16px;margin-bottom:6px}.itile p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.rx{filter:blur(4px);color:#cfd8cf;user-select:none}
+.ilink{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center;margin:46px 0 26px;padding:26px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(120deg,#0c120d,#070907)}
+.ilink h2{margin:0 0 6px}.ilink .kicker{margin-bottom:8px}
+.ilcard{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;border:1px solid rgba(57,255,20,.5);background:#050806;color:#fff;text-decoration:none;box-shadow:0 0 24px rgba(57,255,20,.12);transition:box-shadow .2s,transform .2s}
+.ilcard:hover{box-shadow:0 0 34px rgba(57,255,20,.3);transform:translateY(-2px)}
+.ilic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#131a14;color:#fff}.ilic svg{width:26px;height:26px}
+.ilcard span:nth-child(2){flex:1;min-width:0}.ilcard b{display:block;font-size:17px}.ilcard small{color:var(--muted)}
+.ilcard em{font-style:normal;font-weight:800;color:var(--g)}
+.iother{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:16px 20px;border-radius:14px;border:1px dashed #2a3a2b;color:#fff;text-decoration:none}
+.iother small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.iother b{font-size:18px}.iother span{grid-column:1;color:var(--muted);font-size:14px}
+.iother em{grid-row:1/4;grid-column:2;font-style:normal;font-size:30px;color:var(--g)}.iother:hover{border-color:var(--g)}
+@media(max-width:960px){.igrid{grid-template-columns:1fr;gap:28px}.itiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ilink{grid-template-columns:1fr}}
+@media(max-width:560px){.itiles{grid-template-columns:1fr}.ilock{position:static;max-width:none;border-radius:0;border-width:1px 0 0}}
