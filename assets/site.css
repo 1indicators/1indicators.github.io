@@ -1680,3 +1680,5 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 /* gauges: TradingView draws the buy side blue; tint just that half green (J) */
 .hxgw::after{content:"";position:absolute;top:0;bottom:0;left:50%;right:0;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(1.3);backdrop-filter:hue-rotate(-105deg) saturate(1.3);pointer-events:none}
 .hx-gp .lgp small{display:none}
+/* phones (J 5:32pm ET 14 Dec): Livestream, chat, news | alerts, game plan, gauges, heatmap */
+@media(max-width:760px){.hx .hx-mid>.hx-lv{grid-row:1}.hx .hx-mid>.hx-chat{grid-row:2}.hx .hx-mid>.hx-news,.hx .hx-mid>.hx-al{grid-row:3}.hx .hx-mid>.hx-gp{grid-row:4}.hx .hx-mid>.hx-ga{grid-row:5}.hx .hx-mid>.hx-hm{grid-row:6}}
