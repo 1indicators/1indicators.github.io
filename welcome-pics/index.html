@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome card pictures: options | #1 Indicators</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/assets/site.css?v=158">
+<style>
+.wp{max-width:1500px;margin:0 auto;padding:30px 24px 80px}
+.wp h1{font:400 44px/1 Anton,sans-serif;text-transform:uppercase;margin:0 0 6px}
+.wp>p{color:var(--muted);margin:0 0 26px}
+.row{margin:0 0 40px}
+.row h2{font:400 28px/1 Anton,sans-serif;text-transform:uppercase;margin:0 0 4px;display:flex;gap:12px;align-items:baseline}
+.row h2 span{color:var(--g)}.row>p{color:var(--muted);margin:0 0 14px;font-size:14px}
+.row .wl-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.row .wl-app{min-height:0;padding:18px 12px;gap:14px}
+.row .wl-app b{font-size:22px}
+.pic{position:relative;display:block;width:100%;align-self:stretch;aspect-ratio:800/462;border-radius:12px;overflow:hidden;border:1px solid rgba(57,255,20,.45);background:#000;box-shadow:0 0 22px rgba(57,255,20,.12)}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+/* shared */
+.gridbg{background:radial-gradient(60% 80% at 50% 50%,rgba(57,255,20,.18),transparent 70%),linear-gradient(rgba(57,255,20,.07) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(57,255,20,.07) 1px,transparent 1px) 0 0/22px 22px,#020402}
+.neo{fill:none;stroke:#39ff14;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px #39ff14)}
+.neo2{fill:none;stroke:#39ff14;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+.fillg{fill:#39ff14;filter:drop-shadow(0 0 6px #39ff14)}
+@keyframes blink{50%{opacity:.25}}@keyframes pop{0%,10%{opacity:0;transform:translateY(8px)}20%,85%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes draw{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}@keyframes fill{from{width:8%}to{width:78%}}
+.blink{animation:blink 1.2s infinite}
+/* C living scenes */
+.sc .ln{stroke-dasharray:600;animation:draw 3s ease-out infinite alternate}
+.sc .b1,.sc .b2,.sc .b3{opacity:0;animation:pop 6s infinite}.sc .b2{animation-delay:1.2s}.sc .b3{animation-delay:2.4s}
+.sc .eqb{transform-box:fill-box;transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.sc .bob{animation:bob 2.4s ease-in-out infinite}
+/* D blurred real */
+.blur img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(3px) brightness(.35) saturate(1.2)}
+.blur .ic{position:absolute;inset:0;display:grid;place-items:center}
+.blur .ic svg{position:static;width:34%;height:auto}
+/* E big type */
+.bt{display:grid;place-items:center;background:radial-gradient(80% 100% at 50% 110%,rgba(57,255,20,.35),transparent 60%),#020402}
+.bt i{font:400 clamp(40px,5.2vw,86px)/1 Anton,sans-serif;font-style:normal;color:transparent;-webkit-text-stroke:2px #39ff14;text-shadow:0 0 24px rgba(57,255,20,.45);letter-spacing:.02em}
+.bt small{position:absolute;left:12px;bottom:9px;font:800 10px/1 system-ui;letter-spacing:.25em;color:#39ff14}
+.bt .dot{position:absolute;right:12px;top:10px;width:9px;height:9px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 10px #ff3b3b}
+/* F bull */
+.bl{background:radial-gradient(60% 80% at 50% 45%,rgba(57,255,20,.25),transparent 70%),#020402}
+.bl img{position:absolute;left:50%;top:50%;width:44%;transform:translate(-50%,-52%);filter:drop-shadow(0 0 14px rgba(57,255,20,.6))}
+.bl svg{z-index:2}
+@media(max-width:980px){.row .wl-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wp">
+<h1>Welcome card pictures</h1>
+<p>Six styles for the five Members zone cards. Pick a letter, or mix (for example "C but with the colours of E"). Preview page only; delete before launch.</p>
+<div id="rows"></div>
+</div>
+<script>
+const APPS=[['dashboard','Dashboard'],['digest','Market Digest'],['channels','Channels'],['live','Livestream'],['resources','Resources']];
+// big line icons (viewBox 0 0 100 100)
+const ICON={
+ dashboard:'<rect x="12" y="16" width="34" height="30" rx="4"/><rect x="54" y="16" width="34" height="18" rx="4"/><rect x="54" y="42" width="34" height="42" rx="4"/><rect x="12" y="54" width="34" height="30" rx="4"/><path d="M18 76l8-8 6 4 8-10"/>',
+ digest:'<path d="M24 10h38l16 16v64H24z"/><path d="M62 10v16h16"/><path d="M32 74l10-12 8 6 14-20"/><path d="M32 40h20M32 48h14"/>',
+ channels:'<path d="M12 20h46a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H32l-12 10V56h-2a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z"/><path d="M70 36h12a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6h-2v10L68 70H50a6 6 0 0 1-6-6v-2"/><path d="M24 34h26M24 42h18"/>',
+ live:'<rect x="10" y="20" width="80" height="54" rx="6"/><path d="M44 36v22l18-11z"/><path d="M34 84h32"/>',
+ resources:'<path d="M50 24L10 40l40 16 40-16z"/><path d="M24 46v18c0 6 12 12 26 12s26-6 26-12V46"/><path d="M90 40v22"/>'};
+const svg=(vb,inner)=>`<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${inner}</svg>`;
+const STY={
+ A:{t:'Neon icons',d:'One big glowing line icon per page on the green grid. Clean and matches the menu glow.',
+  f:k=>`<span class="pic gridbg">${svg('-60 -8 220 116',`<g class="neo">${ICON[k]}</g>`)}</span>`},
+ B:{t:'Neon blueprints',d:'A simple outline sketch of each page layout, so you can tell what is inside at a glance without real data.',
+  f:k=>{const W={
+   dashboard:'<rect x="20" y="22" width="120" height="190" rx="8"/><rect x="152" y="22" width="150" height="80" rx="8"/><rect x="152" y="114" width="150" height="98" rx="8"/><rect x="314" y="22" width="66" height="190" rx="8"/><path d="M164 190l26-30 22 16 30-44 30 20" class="ln"/><path d="M34 44h80M34 62h60M34 80h70" class="t"/><circle cx="347" cy="50" r="6" class="fillg blink"/>',
+   digest:'<rect x="20" y="22" width="360" height="40" rx="8"/><rect x="20" y="74" width="230" height="138" rx="8"/><rect x="262" y="74" width="118" height="64" rx="8"/><rect x="262" y="150" width="118" height="62" rx="8"/><path d="M34 112h200M34 150h200M34 186h200" style="stroke-dasharray:6 6"/><path d="M40 190l30-40 24 14 28-50 30 26 30-30 40 20"/>',
+   channels:'<rect x="20" y="22" width="100" height="190" rx="8"/><rect x="132" y="22" width="248" height="190" rx="8"/><path d="M34 46h66M34 70h56M34 94h70M34 118h50"/><rect x="146" y="40" width="150" height="26" rx="13"/><rect x="200" y="80" width="166" height="26" rx="13"/><rect x="146" y="120" width="120" height="26" rx="13"/><rect x="146" y="176" width="220" height="24" rx="12"/>',
+   live:'<rect x="20" y="22" width="260" height="190" rx="8"/><rect x="292" y="22" width="88" height="190" rx="8"/><path d="M134 92v42l36-21z"/><rect x="34" y="34" width="44" height="18" rx="4"/><path d="M304 50h60M304 74h48M304 98h64M304 122h40"/>',
+   resources:'<rect x="20" y="22" width="110" height="190" rx="8"/><rect x="142" y="22" width="238" height="120" rx="8"/><rect x="142" y="154" width="112" height="58" rx="8"/><rect x="268" y="154" width="112" height="58" rx="8"/><path d="M250 70v28l24-14z"/><path d="M34 46h70M34 70h60M34 94h76M34 118h56"/>'}[k];
+   return `<span class="pic gridbg">${svg('0 0 400 231',`<g class="neo2" style="opacity:.9;stroke-width:2">${W}</g>`)}</span>`}},
+ C:{t:'Living scenes (animated)',d:'Small moving scenes: candles drawing, chat bubbles popping in, a live equaliser, a course progress bar. Most eye-catching.',
+  f:k=>{const S={
+   dashboard:`<g class="neo2">${[...Array(9)].map((_,i)=>{const x=40+i*36,h=[30,44,26,60,38,70,52,84,64][i],up=i%3!==1;return `<path d="M${x} ${180-h-14}v${h+28}"/><rect x="${x-9}" y="${180-h}" width="18" height="${h}" rx="2" style="fill:${up?'#39ff1433':'#ff3b3b33'};stroke:${up?'#39ff14':'#ff3b3b'}"/>`}).join('')}</g><path class="neo ln" d="M30 160 C90 150 120 120 160 126 S240 80 270 90 S340 50 372 40"/><g class="bob"><rect x="286" y="20" width="96" height="30" rx="8" fill="#0b1a0b" stroke="#39ff14"/><circle cx="300" cy="35" r="5" fill="#ff3b3b" class="blink"/><text x="312" y="40" fill="#fff" font-size="13" font-weight="800" font-family="system-ui">ES ALERT</text></g>`,
+   digest:`<g class="neo2" style="stroke-dasharray:6 6"><path d="M20 60h360"/><path d="M20 120h360"/><path d="M20 180h360"/></g><text x="24" y="54" fill="#39ff14" font-size="12" font-family="system-ui" font-weight="800">TARGET</text><text x="24" y="114" fill="#5ab8ff" font-size="12" font-family="system-ui" font-weight="800">LONG LINE</text><text x="24" y="174" fill="#ff3b3b" font-size="12" font-family="system-ui" font-weight="800">FLUSH</text><path class="neo ln" d="M20 140 L80 170 L120 182 L150 150 L190 126 L230 118 L270 88 L320 64 L380 58"/>`,
+   channels:`<g font-family="system-ui" font-size="13"><g class="b1"><rect x="24" y="30" width="200" height="40" rx="14" fill="#0e1a0e" stroke="#39ff14"/><text x="40" y="55" fill="#fff">Long the flush at the line 🔥</text></g><g class="b2"><rect x="150" y="92" width="226" height="40" rx="14" fill="#11161d" stroke="#5865f2"/><text x="166" y="117" fill="#fff">Targets hit. +12 pts</text></g><g class="b3"><rect x="24" y="154" width="170" height="40" rx="14" fill="#0e1a0e" stroke="#39ff14"/><text x="40" y="179" fill="#fff">Who's in for the open?</text></g></g>`,
+   live:`<rect x="24" y="26" width="64" height="26" rx="6" fill="#ff3b3b"/><text x="36" y="44" fill="#fff" font-size="14" font-weight="900" font-family="system-ui" class="blink">● LIVE</text><g fill="#39ff14" style="filter:drop-shadow(0 0 6px #39ff14)">${[...Array(16)].map((_,i)=>`<rect class="eqb" x="${70+i*17}" y="${80}" width="10" height="110" rx="4" style="animation-delay:${(i*.13%1).toFixed(2)}s"/>`).join('')}</g>`,
+   resources:`<g font-family="system-ui"><text x="30" y="52" fill="#fff" font-size="20" font-weight="800">#1STRAT · Part 3</text><rect x="30" y="72" width="340" height="14" rx="7" fill="#ffffff14"/></g><foreignObject x="30" y="72" width="340" height="14"><div xmlns="http://www.w3.org/1999/xhtml" style="height:14px;border-radius:7px;background:#39ff14;box-shadow:0 0 12px #39ff14;animation:fill 4s ease-in-out infinite alternate"></div></foreignObject><g class="neo2" style="opacity:.9">${[0,1,2,3,4].map(i=>`<circle cx="${50+i*75}" cy="150" r="20" ${i<3?'style="fill:#39ff1433;stroke:#39ff14"':''}/>`).join('')}<path d="M70 150h35M145 150h35M220 150h35M295 150h35"/></g>${[0,1,2].map(i=>`<path d="M${42+i*75} 150l6 6 12-12" class="neo" style="stroke-width:2.5"/>`).join('')}`}[k];
+   return `<span class="pic gridbg sc">${svg('0 0 400 231',S)}</span>`}},
+ D:{t:'Real page, blurred + icon',d:'The real page picture, blurred and darkened, with the neon icon on top. Shows the page is real without reading the details.',
+  f:k=>`<span class="pic blur"><img src="/assets/welcome/${k}.jpg?v=1" alt=""><span class="ic">${svg('0 0 100 100',`<g class="neo">${ICON[k]}</g>`)}</span></span>`},
+ E:{t:'Big type posters',d:'One huge outlined word or symbol per card, like a poster. Bold and simple.',
+  f:k=>{const T={dashboard:['ALL-IN-1','ONE SCREEN'],digest:['ES','THE DAILY PLAN'],channels:['#','THE CHATS'],live:['LIVE','STREAMS'],resources:['101','COURSES']}[k];
+   return `<span class="pic bt"><i>${T[0]}</i><small>${T[1]}</small>${k==='live'?'<span class="dot blink"></span>':''}</span>`}},
+ F:{t:'Bull + prop',d:'The neon bull emblem in every card with a prop for the page: chart, levels, chat bubble, LIVE tag, graduation cap.',
+  f:k=>{const P={dashboard:'<g class="neo" style="stroke-width:2.5"><rect x="292" y="40" width="80" height="60" rx="6"/><path d="M302 88l14-16 12 8 16-22 18 10"/></g>',
+   digest:'<g class="neo2" style="opacity:.9;stroke-dasharray:5 5"><path d="M10 70h380M10 170h380"/></g><text x="16" y="64" fill="#39ff14" font-size="12" font-weight="800" font-family="system-ui">7,120.25</text><text x="16" y="164" fill="#ff3b3b" font-size="12" font-weight="800" font-family="system-ui">7,061.50</text>',
+   channels:'<g class="bob"><path class="neo" style="stroke-width:2.5" d="M282 40h86a8 8 0 0 1 8 8v34a8 8 0 0 1-8 8h-50l-16 14V90h-20a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8z"/><path d="M298 58h56M298 72h36" class="neo2" style="opacity:1"/></g>',
+   live:'<rect x="292" y="34" width="80" height="30" rx="7" fill="#ff3b3b"/><text x="305" y="55" fill="#fff" font-size="16" font-weight="900" font-family="system-ui" class="blink">● LIVE</text>',
+   resources:'<g class="neo" style="stroke-width:2.5"><path d="M330 34l-44 16 44 16 44-16z"/><path d="M302 56v14c0 5 12 10 28 10s28-5 28-10V56"/></g>'}[k];
+   return `<span class="pic bl"><img src="/assets/emblem-green.png" alt="">${svg('0 0 400 231',P)}</span>`}}};
+document.getElementById('rows').innerHTML=Object.entries(STY).map(([L,s])=>`<section class="row"><h2><span>${L}</span>${s.t}</h2><p>${s.d}</p><div class="wl-grid">${APPS.map(([k,n])=>`<div class="wl-app"><b>${n}</b>${s.f(k)}</div>`).join('')}</div></section>`).join('');
+</script>
+</body>
+</html>
