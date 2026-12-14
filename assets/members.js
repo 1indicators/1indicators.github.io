@@ -574,7 +574,12 @@
         LY.rh = t.rh || RH0; }
       else if (BUILT[TP.active]) lyDefault(BUILT[TP.active]);
       else { TP.active = null; lyDefault(); }
-      dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : .7) : 1); lyApply(); tplUi(); }; // Default 1 opens at 70%, the zoom J saved in his "YEP" template (5:04pm ET 14 Dec)
+      autoZ = !t; dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : zAuto()) : 1); lyApply(); tplUi(); };
+    // Default 1 scales itself to the screen (J 6:46pm ET 14 Dec): J's "YEP" layout was set at 70% on a ~1470px Mac window, so the zoom is the
+    // dashboard's width over that same logical width; every screen sees the same picture, just bigger or smaller. A saved template keeps its own zoom.
+    // Pressing the zoom buttons turns auto off until the page is reloaded or Default 1 is picked again.
+    let autoZ = true, W0 = 0; const zAuto = () => zclamp(el.clientWidth / (W0 || 2040));
+    addEventListener('resize', () => { if (!autoZ || document.body.classList.contains('hxfull') || !matchMedia('(min-width:1101px)').matches) return; const z = zAuto(); if (Math.abs(z - (+hx.dataset.z || 1)) > .01) { zset(z); lyApply(); } });
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
     sel.onchange = () => { TP.active = sel.value || null; tplApply(); tplPut(); };
@@ -625,7 +630,7 @@
         TP.templates[n] = { it: JSON.parse(JSON.stringify(LY.it)), rh: LY.rh, z: +hx.dataset.z || 1 }; TP.active = n; dirty = false; nameBox.hidden = true; tplBox.hidden = false; tplUi(); tplPut(); return; }
       if (k === 'tdel') { if (!TP.active) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete? Click again'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 4000); return; }
         b.dataset.sure = ''; b.textContent = 'Delete'; delete TP.templates[TP.active]; TP.active = null; tplApply(); tplPut(); return; }
-      if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { markDirty(); zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
+      if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { autoZ = false; markDirty(); zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
     const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
     const $ = id => el.querySelector('#' + id);
     // Daily quote: same counting as the Discord bot (weekdays from the start date, New York time; weekends keep Friday's)
