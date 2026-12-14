@@ -460,7 +460,7 @@
     const t2 = A.tier >= 2 || u.admin;
     const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
-    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to normal size">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><button type="button" data-z="lreset" class="hxzr" title="Put every box back where it started">Default layout</button></div><div class="hx">
+    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button></div><div class="hx">
       <div class="hx-top">
         <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
@@ -517,8 +517,10 @@
     if (matchMedia('(min-width:1101px)').matches && +zsaved) zset(+zsaved);
     el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
       if (k === 'edit') { const on = hx.classList.toggle('edit'); b.classList.toggle('on', on); b.textContent = on ? '✓ Done' : '✥ Edit layout'; return; }
-      if (k === 'lreset') { lyDefault(); lyApply(); lySave(); return; }
-      if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { if (k === '1') { LY.rh = RH0; lySave(); } zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
+      if (k === '1') { // Reset = back to our default dashboard: normal size + default box layout (J 1:50pm ET 14 Dec)
+        lyDefault(); lySave(); hx.classList.remove('edit'); const eb = el.querySelector('[data-z=edit]'); if (eb) { eb.classList.remove('on'); eb.textContent = '✥ Edit layout'; }
+        zset(1, true); lyApply(); return; }
+      if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
     const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
     const $ = id => el.querySelector('#' + id);
     // Daily quote: same counting as the Discord bot (weekdays from the start date, New York time; weekends keep Friday's)
