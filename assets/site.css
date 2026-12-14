@@ -1581,3 +1581,10 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 @media(max-width:600px){.cx-xp{min-width:0;padding:4px 8px}.cx-xp small{display:none}}
 .cx-del{font:600 12px Inter,system-ui,sans-serif;background:#0c120d;border:1px solid #263327;border-radius:8px;padding:3px 9px;color:#b7c2b7;cursor:pointer}.cx-del:hover,.cx-del[data-sure="1"]{color:#ff3b3b;border-color:#ff3b3b}
 @media(max-width:760px){.cx-del{font-size:11px;padding:2px 8px}}
+/* dashboard templates (J 1:51pm ET 14 Dec) */
+.hxtpl,.hxtname{display:flex;align-items:center;gap:6px}.hxtpl[hidden],.hxtname[hidden]{display:none}
+.hxz select{height:32px;max-width:190px;padding:0 28px 0 10px;border-radius:9px;border:1px solid #233025;background:#0a0f0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2339ff14'/%3E%3C/svg%3E") no-repeat right 10px center;color:#e8eaf0;font:700 13px/1 Inter,system-ui,sans-serif;appearance:none;cursor:pointer}
+.hxz select:hover,.hxz select:focus{border-color:var(--g);outline:none}
+.hxtname input{height:32px;width:170px;padding:0 10px;border-radius:9px;border:1px solid var(--g);background:#020302;color:#fff;font:600 13px Inter,system-ui,sans-serif}
+.hxtname input:focus{outline:none}
+.hxz [data-z=tdel][data-sure="1"]{color:#ff3b3b;border-color:#ff3b3b}

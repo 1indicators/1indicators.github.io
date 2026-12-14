@@ -460,7 +460,7 @@
     const t2 = A.tier >= 2 || u.admin;
     const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
-    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button></div><div class="hx">
+    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><i class="hxzsep"></i><span class="hxtpl"><select id="hxtsel" aria-label="Dashboard template" title="Your saved templates"><option value="">Default</option></select><button type="button" data-z="tsave" title="Save this layout and size as a template">Save template</button><button type="button" data-z="tdel" title="Delete this template" hidden>Delete</button></span><span class="hxtname" hidden><input maxlength="30" placeholder="Template name" aria-label="Template name"><button type="button" data-z="tok">Save</button><button type="button" data-z="tno" aria-label="Cancel">✕</button></span></div><div class="hx">
       <div class="hx-top">
         <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
@@ -487,9 +487,9 @@
     const LY = { it: {}, rh: RH0 };
     const lyDefault = () => { LY.it = {}; for (const k in DEF) { const [x, y, w, h] = DEF[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
     lyDefault();
-    try { const sv = JSON.parse(localStorage.getItem(LK) || 'null'); if (sv && sv.it) { for (const k in DEF) { const q = sv.it[k]; if (q && [q.x, q.y, q.w, q.h].every(Number.isFinite)) LY.it[k] = { x: Math.max(0, Math.min(COLS - MINW, q.x | 0)), y: Math.max(0, q.y | 0), w: Math.max(MINW, Math.min(COLS, q.w | 0)), h: Math.max(MINH, q.h | 0) }; } if (sv.rh >= 10 && sv.rh <= 60) LY.rh = sv.rh; } } catch { /* default */ }
+    // (J 1:51pm ET 14 Dec) the saved layout now comes from the member's active template, or our default; unsaved moves don't carry over
     const lyRows = () => Math.max(...Object.values(LY.it).map(q => q.y + q.h));
-    const lySave = () => { try { localStorage.setItem(LK, JSON.stringify(LY)); } catch { /* private */ } };
+    let lySave = () => {}; // set below: marks the template as edited
     const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     const push = (k, done) => { const a = LY.it[k]; done.add(k); Object.keys(LY.it).filter(o => !done.has(o) && hit(a, LY.it[o])).sort((p, q) => LY.it[p].y - LY.it[q].y).forEach(o => { LY.it[o].y = a.y + a.h; push(o, new Set(done)); }); };
     const gpFit = () => { const bx = el.querySelector('#hxgp'), zc = bx && bx.querySelector('.zc'), sv = zc && zc.querySelector('svg'); if (!sv || !matchMedia('(min-width:1101px)').matches) return;
@@ -513,14 +513,39 @@
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); });
     // Fit = keep your layout, shorten the rows until the whole dashboard is on one screen
     const zfitNow = () => { const z = +hx.dataset.z || 1, r = mid.getBoundingClientRect(), room = (innerHeight - (r.top + scrollY) - 10) / z; LY.rh = Math.max(10, Math.min(60, Math.floor(room / lyRows()))); lyApply(); lySave(); };
-    const zsaved = (() => { try { return localStorage.getItem(ZK); } catch { return null; } })();
-    if (matchMedia('(min-width:1101px)').matches && +zsaved) zset(+zsaved);
+    // TEMPLATES (J 1:51pm ET 14 Dec): save the layout + size as a named template, pick one from the dropdown. The picked template
+    // (or our Default) is what the member sees next time, on any device (saved on the account via /api/prefs; this browser keeps a copy).
+    const TPK = 'oneind_dash_tpl', sel = el.querySelector('#hxtsel'), tplBox = el.querySelector('.hxtpl'), nameBox = el.querySelector('.hxtname'), nameIn = nameBox.querySelector('input'), delB = el.querySelector('[data-z=tdel]');
+    let TP = { active: null, templates: {} }, dirty = false;
+    try { const c = JSON.parse(localStorage.getItem(TPK) || 'null'); if (c && c.templates) TP = c; } catch { /* none */ }
+    const tplUi = () => { sel.innerHTML = `<option value="">Default${!TP.active && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
+      sel.value = TP.active || ''; delB.hidden = !TP.active; };
+    const markDirty = () => { if (!dirty) { dirty = true; tplUi(); } };
+    lySave = markDirty;
+    const tplApply = () => { const t = TP.active && TP.templates[TP.active];
+      if (t) { lyDefault(); for (const k in DEF) { const q = t.it[k]; if (q) LY.it[k] = { x: Math.max(0, Math.min(COLS - MINW, q.x)), y: Math.max(0, q.y), w: Math.max(MINW, Math.min(COLS, q.w)), h: Math.max(MINH, q.h) }; } LY.rh = t.rh || RH0; }
+      else { TP.active = null; lyDefault(); }
+      dirty = false; zset(matchMedia('(min-width:1101px)').matches && t ? (t.z || 1) : 1); lyApply(); tplUi(); };
+    const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
+      fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
+    sel.onchange = () => { TP.active = sel.value || null; tplApply(); tplPut(); };
+    nameIn.onkeydown = e => { if (e.key === 'Enter') el.querySelector('[data-z=tok]').click(); if (e.key === 'Escape') el.querySelector('[data-z=tno]').click(); };
+    tplApply();
+    fetch('/api/prefs', { credentials: 'same-origin' }).then(r => r.json()).then(r => { if (!r || !r.dash || dirty) return;
+      const same = JSON.stringify(r.dash) === JSON.stringify(TP); TP = r.dash; try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ } if (!same) tplApply(); }).catch(() => {});
     el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
       if (k === 'edit') { const on = hx.classList.toggle('edit'); b.classList.toggle('on', on); b.textContent = on ? '✓ Done' : '✥ Edit layout'; return; }
       if (k === '1') { // Reset = back to our default dashboard: normal size + default box layout (J 1:50pm ET 14 Dec)
-        lyDefault(); lySave(); hx.classList.remove('edit'); const eb = el.querySelector('[data-z=edit]'); if (eb) { eb.classList.remove('on'); eb.textContent = '✥ Edit layout'; }
-        zset(1, true); lyApply(); return; }
-      if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
+        hx.classList.remove('edit'); const eb = el.querySelector('[data-z=edit]'); if (eb) { eb.classList.remove('on'); eb.textContent = '✥ Edit layout'; }
+        TP.active = null; tplApply(); tplPut(); return; }
+      if (k === 'tsave') { nameBox.hidden = false; tplBox.hidden = true; nameIn.value = TP.active || ''; nameIn.focus(); nameIn.select(); return; }
+      if (k === 'tno') { nameBox.hidden = true; tplBox.hidden = false; return; }
+      if (k === 'tok') { const n = nameIn.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!n) { nameIn.focus(); return; }
+        if (!TP.templates[n] && Object.keys(TP.templates).length >= 12) { nameIn.value = ''; nameIn.placeholder = '12 templates max'; return; }
+        TP.templates[n] = { it: JSON.parse(JSON.stringify(LY.it)), rh: LY.rh, z: +hx.dataset.z || 1 }; TP.active = n; dirty = false; nameBox.hidden = true; tplBox.hidden = false; tplUi(); tplPut(); return; }
+      if (k === 'tdel') { if (!TP.active) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete? Click again'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 4000); return; }
+        b.dataset.sure = ''; b.textContent = 'Delete'; delete TP.templates[TP.active]; TP.active = null; tplApply(); tplPut(); return; }
+      if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { markDirty(); zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
     const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
     const $ = id => el.querySelector('#' + id);
     // Daily quote: same counting as the Discord bot (weekdays from the start date, New York time; weekends keep Friday's)
