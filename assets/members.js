@@ -576,7 +576,7 @@
         LY.rh = t.rh || RH0; }
       else if (BUILT[TP.active]) lyDefault(BUILT[TP.active]);
       else { TP.active = null; lyDefault(); }
-      dirty = false; zset(matchMedia('(min-width:1101px)').matches && t ? (t.z || 1) : 1); lyApply(); tplUi(); };
+      dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : .8) : 1); lyApply(); tplUi(); }; // built-in defaults open at 80% (J 4:10pm ET 14 Dec)
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
     sel.onchange = () => { TP.active = sel.value || null; tplApply(); tplPut(); };
