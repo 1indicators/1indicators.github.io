@@ -121,12 +121,22 @@
     <aside class="dside"><div class="dcard alerts"><div class="dh"><b>🚨 Live alerts</b><small>RADAR · updates every minute</small></div><ul id="alist"><li class="note">Loading…</li></ul></div></aside></div>`;
   // ES red, NQ blue, YM purple, GC gold, CL white (same as the digest tiles)
   const symColor = sym => ({ ES: '#ff3b3b', MES: '#ff3b3b', NQ: '#4a9dff', MNQ: '#4a9dff', YM: '#b78cff', MYM: '#b78cff', GC: '#ffd400', MGC: '#ffd400', CL: '#ffffff', MCL: '#ffffff' })[String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '')] || '#e8eaf0';
+  const symRoot = sym => String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '').replace(/^M(ES|NQ|YM|GC|CL)$/, '$1');
+  const alHidden = () => { try { const h = JSON.parse(localStorage.getItem('oneind_alert_hide') || '[]'); return Array.isArray(h) ? h : []; } catch { return []; } };
+  const AL = { last: null };
   const loadAlerts = async (r) => {
     const uls = [...document.querySelectorAll('#alist, .halist')]; if (!uls.length) return;
     const ul = { set innerHTML(h) { uls.forEach(x => x.innerHTML = h); } };   // the digest card and the home card show the same list
     if (!r) try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { r = { error: 1 }; }
     if (r.error) { ul.innerHTML = '<li class="note">Alerts are not available right now.</li>'; return; }
-    if (!r.alerts.length) { ul.innerHTML = '<li class="note">No alerts yet.</li>'; return; }
+    AL.last = r;
+    // ticker filter (J 14 Dec): a tick box per ticker above the list; unticked ones are hidden here and get no pop-up
+    const hid = alHidden(), syms = [...new Set(['ES', 'NQ', 'YM', 'GC', 'CL'].concat(r.alerts.map(x => symRoot(x.sym)), hid))].filter(Boolean);
+    uls.forEach(u => { let f = u.previousElementSibling; if (!f || !f.classList.contains('afilt')) { f = document.createElement('div'); f.className = 'afilt'; u.before(f);
+        f.addEventListener('change', e => { const s = e.target.value; let h = alHidden().filter(x => x !== s); if (!e.target.checked) h.push(s); try { localStorage.setItem('oneind_alert_hide', JSON.stringify(h)); } catch { /* private */ } loadAlerts(AL.last); }); }
+      f.innerHTML = syms.map(s => `<label style="--sc:${symColor(s)}"><input type="checkbox" value="${esc(s)}"${hid.includes(s) ? '' : ' checked'}><i></i>${esc(s)}</label>`).join(''); u.style.setProperty('--af', (f.offsetHeight + 10) + 'px'); });
+    r = { alerts: r.alerts.filter(x => !hid.includes(symRoot(x.sym))) };
+    if (!r.alerts.length) { ul.innerHTML = `<li class="note">${hid.length ? 'No alerts for the tickers you ticked.' : 'No alerts yet.'}</li>`; return; }
     const t = s => new Date(s).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
     const dd = s => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
     let last = '';
@@ -307,7 +317,7 @@
     let r; try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { return; }
     if (r.error || !r.alerts) { loadAlerts(r); return; }
     const newest = r.alerts.reduce((m, x) => x.at > m ? x.at : m, ''), last = localStorage.getItem(AKEY);
-    if (last) r.alerts.filter(x => x.at > last && Date.now() - new Date(x.at) < 15 * 60000).slice(0, 3).reverse().forEach(toast);
+    if (last) r.alerts.filter(x => x.at > last && !alHidden().includes(symRoot(x.sym)) && Date.now() - new Date(x.at) < 15 * 60000).slice(0, 3).reverse().forEach(toast);
     if (newest && (!last || newest > last)) localStorage.setItem(AKEY, newest);
     loadAlerts(r);
   };
