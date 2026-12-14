@@ -33,6 +33,23 @@ const dateFromDigest = name => {
   const iso = /(\d{4}-\d{2}-\d{2})/.exec(name); return iso ? iso[1] : null;
 };
 
+// digest/web/#1DAILY_DIGEST_<Month>-<D>-<YYYY>.json in the voice-bot repo (env DIGEST_REPO overrides), cached 5 min at the edge.
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+async function repoDigest(env, date) {
+  const [y, m, d] = date.split('-').map(Number);
+  const file = `#1DAILY_DIGEST_${MONTHS[m - 1]}-${d}-${y}.json`;
+  const repo = env.DIGEST_REPO || 'jpeezy4197/voice-bot';
+  const url = `https://api.github.com/repos/${repo}/contents/digest/web/${encodeURIComponent(file)}?ref=main`;
+  const key = new Request('https://cache.local/digest-web/' + date);
+  const hit = await caches.default.match(key);
+  if (hit) return hit.json();
+  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + env.GITHUB_TOKEN, Accept: 'application/vnd.github.raw+json', 'User-Agent': '1indicators-site' } });
+  if (!r.ok) return null;
+  const txt = await r.text();
+  await caches.default.put(key, new Response(txt, { headers: { 'Cache-Control': 'max-age=300' } }));
+  return JSON.parse(txt);
+}
+
 // Newest digest PDF, audio file and inputs. withInputs: also open the inputs (Tier 2 only).
 export async function daily(env, withInputs) {
   const ch = channels(env), out = { digest: null, audio: null, inputs: null };
@@ -42,12 +59,16 @@ export async function daily(env, withInputs) {
     const a = pdfMsg.attachments.find(x => /\.pdf$/i.test(x.filename));
     out.digest = { name: a.filename, date: dateFromDigest(a.filename), posted: pdfMsg.timestamp, url: a.url };
   }
-  // The same digest as data (export_web.py), posted as a .json next to the PDF: the dashboard lays it out itself.
+  // The same digest as data (export_web.py), once posted as a .json next to the PDF (older days): the dashboard lays it out itself.
   if (withInputs) {
     const jm = dm.find(m => (m.attachments || []).some(a => /DIGEST.*\.json$/i.test(a.filename)));
     const ja = jm && jm.attachments.find(x => /DIGEST.*\.json$/i.test(x.filename));
     if (ja && (!out.digest || dateFromDigest(ja.filename) === out.digest.date)) {
       try { const w = await (await fetch(ja.url)).json(); if (w && w.v === 1) out.web = w; } catch { /* PDF view stays */ }
+    }
+    // Or the copy the digest routine commits to the private voice-bot repo (digest/web/), read with env.GITHUB_TOKEN
+    if (!out.web && out.digest?.date && env.GITHUB_TOKEN) {
+      try { const w = await repoDigest(env, out.digest.date); if (w && w.v === 1) out.web = w; } catch { /* next fallback */ }
     }
     // Or one an admin loaded on the site (admin action digest_web), kept in D1 settings as digest_web:<date>
     if (!out.web && out.digest?.date && env.DB) {
