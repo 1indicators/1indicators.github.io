@@ -1711,3 +1711,5 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .hxgs .nd line{stroke:currentColor;stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 3px currentColor)}
 .hxgs .nd circle{fill:#000;stroke:currentColor;stroke-width:2}
 .hxgr{transition:color 1.6s,text-shadow 1.6s}
+/* Dashboard uses the whole screen width on big monitors; Default 1 then scales its text and boxes up to match (J 6:53pm ET 14 Dec) */
+@media (min-width:1101px){body[data-page=home] .wrap.wide{max-width:none}}
