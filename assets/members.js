@@ -105,26 +105,35 @@
       ${!locked && i === LVS.length - 1 ? '<path d="M38 18 L34 2 L47 10 L60 0 L73 10 L86 2 L82 18 Z" fill="#ffd84a" stroke="#3a2a00" stroke-width="1.5" stroke-linejoin="round"/>' : ''}
     </svg>`;
   }
-  // Your level page (J 12:52pm 14 Dec, "something new for the member level"): the emblem with an XP ring, next-rank countdown, the rank collection, how to earn XP
+  // Your level page = M1 game HUD on top + M5 leaderboard under it (J 1:22pm 14 Dec, from /level-mocks/)
   const levelPage = () => {
     const i = LV ? LV.index : -1, ex = LV ? (LV.exact || LV.level) : 0, nx = i < LVS.length - 1 ? LVS[i + 1] : null, base = i >= 0 ? LVS[i].level : 0;
-    const pct = nx ? Math.max(3, Math.min(100, Math.round((ex - base) / (nx.level - base) * 100))) : 100, C = 2 * Math.PI * 118;
+    const pct = nx ? Math.max(3, Math.min(100, Math.round((ex - base) / (nx.level - base) * 100))) : 100;
+    const who = u.discord ? '@' + esc(u.discord.username || u.discord.name || '') : esc(u.firstName || 'member');
     return `<div class="lvp" style="--lc:${LV ? LV.color : '#6b7a6b'}">
-      <div class="lvp-hero"><div class="lvp-ring"><svg viewBox="0 0 260 260" class="lvp-arc" aria-hidden="true"><circle cx="130" cy="130" r="118" stroke="#ffffff12" stroke-width="10" fill="none"/>
-          <circle cx="130" cy="130" r="118" stroke="var(--lc)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 130 130)" style="filter:drop-shadow(0 0 6px var(--lc))"/></svg>
-          <div class="lvp-em">${emblem(i, 150)}</div></div>
-        <div class="lvp-tx"><p class="wl-k">YOUR DISCORD LEVEL</p><h1 class="lvp-h">${LV ? 'LVL ' + ex : u.discord ? 'NO RANK YET' : 'NOT LINKED'}</h1>
-          <p class="lvp-rank">${LV ? esc(LV.name) : u.discord ? 'Your first rank is Paper Hands' : 'Link your Discord to see your rank'}</p>
-          ${nx ? `<div class="lvp-next"><b>${nx.level - ex}</b><span>level${nx.level - ex === 1 ? '' : 's'} to <em style="color:${nx.color}">${esc(nx.name)}</em></span></div><div class="lvp-bar"><i style="width:${pct}%"></i></div><small class="note">${pct}% of the way from level ${base} to ${nx.level}</small>`
-            : LV ? '<div class="lvp-next"><b>👑</b><span>Top rank. You are the King of the Break.</span></div>' : ''}
-          <p class="ac-btns">${u.discord ? (LV ? '<button class="btn sm" data-share>Save share image</button>' : '') + `<a class="btn ghost sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>` : '<a class="btn discord sm" href="/auth/discord">Link Discord</a>'}</p></div></div>
-      <h2 class="lvp-sec">The ranks</h2>
-      <div class="lvp-grid">${LVS.map((x, k) => { const on = LV && k <= i, cur = LV && k === i;
-        return `<div class="lvp-card${on ? ' on' : ''}${cur ? ' cur' : ''}" style="--c:${x.color}">${cur ? '<span class="lvp-you">YOU</span>' : ''}${emblem(k, 92, !on)}<b>${esc(x.name)}</b><small>${on ? (cur ? 'Current rank' : 'Unlocked') : 'Reach level ' + x.level}</small></div>`; }).join('')}</div>
-      <h2 class="lvp-sec">How to earn XP</h2>
-      <div class="lvp-tips"><div><b>💬 Chat</b><span>Talking in the Discord earns XP.</span></div><div><b>📈 Post your trades</b><span>+50% XP in the PnL chat.</span></div><div><b>🎉 Rank up</b><span>New ranks show here with a share image.</span></div></div>
+      <div class="hud"><div class="hud-em">${emblem(i, 180)}</div><div class="hud-tx"><small class="note hud-k">PLAYER · ${who}</small>
+        <div class="hud-n">${LV ? 'LVL ' + ex : u.discord ? 'LVL 0' : 'NOT LINKED'}</div><div class="hud-r">${LV ? esc(LV.name) : u.discord ? 'No rank yet' : 'Link your Discord to see your level'}</div>
+        ${nx ? `<div class="hud-xp"><i style="width:${pct}%"></i><b>${pct}% → ${esc(nx.name)} (LVL ${nx.level})</b></div>` : LV ? '<div class="hud-xp"><i style="width:100%"></i><b>👑 Top rank</b></div>' : ''}
+        <div class="hud-st"><div><small>RANK</small><b>${i + 1} of ${LVS.length}</b></div><div><small>NEXT RANK IN</small><b>${nx ? (nx.level - ex) + ' level' + (nx.level - ex === 1 ? '' : 's') : '—'}</b></div><div><small>SERVER SPOT</small><b id="lvspot">…</b></div>
+          ${u.discord ? (LV ? '<button class="btn sm" data-share>Save share image</button>' : '') : '<a class="btn discord sm" href="/auth/discord">Link Discord</a>'}</div></div></div>
+      <div class="hud-q"><div><b>💬 Daily chat</b><span>Talking in the Discord earns XP.</span></div><div><b>📈 Post a trade</b><span>+50% XP in the PnL chat.</span></div><div><b>🎯 Next unlock</b><span>${nx ? esc(nx.name) + ' at level ' + nx.level + '.' : 'You hold the top rank.'}</span></div></div>
+      <h2 class="lvp-sec">Leaderboard</h2>
+      <div class="lb" id="lvboard"><p class="note">Loading the leaderboard…</p></div>
     </div>`;
   };
+  async function loadBoard(el) {
+    const box = el.querySelector('#lvboard'), spot = el.querySelector('#lvspot');
+    let d; try { d = await (await fetch('/api/leaderboard', { credentials: 'same-origin' })).json(); } catch { d = { error: 'net' }; }
+    if (!d || d.error || !d.top) { box.innerHTML = '<p class="note">The leaderboard didn\'t load. Refresh to try again.</p>'; if (spot) spot.textContent = '—'; return; }
+    if (spot) spot.textContent = d.me ? '#' + d.me.pos + (d.total ? ' of ' + d.total : '') : '—';
+    const col = r => (LVS[r] || {}).color || '#93a093', nm = r => esc((LVS[r] || {}).name || '');
+    const av = x => x.avatar ? `<img src="${esc(x.avatar)}" alt="" width="30" height="30" loading="lazy">` : esc((x.name || '?')[0].toUpperCase());
+    const P = d.top.slice(0, 3) /* top 5 only (J 1:24pm) */, podium = [[P[1], 'p2', '🥈'], [P[0], 'p1', '👑'], [P[2], 'p3', '🥉']].filter(x => x[0]);
+    const row = x => `<li class="${x.me ? 'me' : ''}"><span class="rk">#${x.pos}</span><span class="av">${av(x)}</span><span>${x.me ? '<b>You</b> · ' : ''}${esc(x.name)}<br><small style="color:${col(x.rank)}">${nm(x.rank)}</small></span><span class="lvl" style="color:${col(x.rank)}">LVL ${x.level}</span></li>`;
+    const rest = d.top.slice(3, 5), meOut = d.me && d.me.pos > 5;
+    box.innerHTML = `<div class="pod">${podium.map(([x, c, md]) => `<div class="${c}${x.me ? ' me' : ''}" style="--c:${col(x.rank)}"><span class="medal">${md}</span><span class="pav">${av(x)}</span><b>${esc(x.name)}</b><small>LVL ${x.level}</small></div>`).join('')}</div>
+      <ol class="lbl">${rest.map(row).join('')}${meOut ? '<li class="gap">…</li>' + row(d.me) : ''}</ol>`;
+  }
   const account = () => {
     const src = A.source === 'website' ? (p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' : 'Renews ') + new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
       : A.source === 'admin' ? 'Access given by #1 Indicators' : 'Membership through Discord or Whop';
@@ -575,7 +584,7 @@
       <div class="wl-grid">${APPS.map(([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     // moving pictures (J's picks 1:15pm 14 Dec): assets/welcome-art.js
-    import('/assets/welcome-art.js?v=1').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});
+    import('/assets/welcome-art.js?v=2').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
   };
@@ -601,7 +610,7 @@
     });
   }
   if (PAGE === 'account') { out.innerHTML = account(); out.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } }); }
-  if (PAGE === 'level') { out.innerHTML = levelPage(); const sb = out.querySelector('[data-share]'); if (sb && LV) sb.onclick = () => shareImg(LV, LV.exact || LV.level); }
+  if (PAGE === 'level') { out.innerHTML = levelPage(); loadBoard(out); const sb = out.querySelector('[data-share]'); if (sb && LV) sb.onclick = () => shareImg(LV, LV.exact || LV.level); }
   if (PAGE === 'bank') {
     const m = document.getElementById('mmsg'), say = t => { m.textContent = t; m.hidden = false; };
     if (q.get('refmade')) say('🎟️ Your code is live. Share it and you earn on every payment it brings in.');

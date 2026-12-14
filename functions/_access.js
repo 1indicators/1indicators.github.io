@@ -81,25 +81,35 @@ export async function discordLevel(env, discordId) {
 }
 // { discordId: highest level posted } from the level-up channel, newest 1,000 posts, cached 5 minutes.
 const LEVELUPS = '1578340176294453348';
-export function parseLevelUps(msgs, out = {}) {
+export function parseLevelUps(msgs, out = {}, people = null) {
   for (const m of msgs) {
     const text = [m.content, ...(m.embeds || []).flatMap(e => [e.title, e.description])].filter(Boolean).join(' ');
     const re = /<@!?(\d+)>[^<]*?level\s*\**\s*(\d+)/gi; let x;
     while ((x = re.exec(text))) { const lv = +x[2]; if (!out[x[1]] || lv > out[x[1]]) out[x[1]] = lv; }
+    // names for the leaderboard come from the post's mention list (newest post wins)
+    if (people) for (const u of m.mentions || []) if (u && u.id && !people[u.id]) people[u.id] = { name: u.global_name || u.username || 'member', avatar: u.avatar || null };
   }
   return out;
 }
-export async function exactLevels(env) {
+async function levelUpData(env) {
   const ch = env.LEVELUPS_CHANNEL_ID || LEVELUPS;
-  const key = new Request(`https://cache.1indicators/levelups/${ch}`), cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = new Request(`https://cache.1indicators/levelups2/${ch}`), cache = typeof caches !== 'undefined' ? caches.default : null;
   if (cache) { const hit = await cache.match(key); if (hit) return hit.json(); }
-  const out = {}; let before = '';
+  const levels = {}, people = {}; let before = '';
   for (let page = 0; page < 10; page++) {
     const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages?limit=100${before ? '&before=' + before : ''}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
     if (!r.ok) { if (page === 0) throw new Error('levelups ' + r.status); break; }
-    const msgs = await r.json(); parseLevelUps(msgs, out);
+    const msgs = await r.json(); parseLevelUps(msgs, levels, people);
     if (msgs.length < 100) break; before = msgs[msgs.length - 1].id;
   }
-  if (cache) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=300' } }));
-  return out;
+  const data = { levels, people };
+  if (cache) await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Cache-Control': 'max-age=300' } }));
+  return data;
+}
+export async function exactLevels(env) { return (await levelUpData(env)).levels; }
+// Leaderboard (J 1:22pm ET 14 Dec): everyone with a level-up post, highest level first.
+export async function levelBoard(env) {
+  const { levels, people } = await levelUpData(env);
+  const rankOf = lv => { let i = -1; LEVELS.forEach(([l], k) => { if (lv >= l) i = k; }); return i; };
+  return Object.entries(levels).sort((a, b) => b[1] - a[1]).map(([id, lv], i) => ({ id, pos: i + 1, level: lv, rank: rankOf(lv), name: (people[id] || {}).name || 'member', avatar: (people[id] || {}).avatar || null }));
 }
