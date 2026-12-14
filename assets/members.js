@@ -483,7 +483,7 @@
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div></div>
-        <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><b>Momentum</b><small id="hxgas">buy / sell pressure</small><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
+        <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><b>Momentum</b><small id="hxgas">buy / sell pressure · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">by TradingView</a></small><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
         <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><small id="hxhms">live</small><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><div class="hmseg" data-k="src"><button type="button" data-v="SPX500">S&amp;P 500</button><button type="button" data-v="NASDAQ100">Nasdaq</button><button type="button" data-v="DJDJI">Dow</button><button type="button" data-v="ALL3">All</button></div><div class="hmseg sm" data-k="col" title="Colour by"><button type="button" data-v="change|60">1H</button><button type="button" data-v="change">Today</button><button type="button" data-v="premarket_change">Pre</button><button type="button" data-v="gap">Gap</button></div></div><div id="hxhm" class="hxhm locked"></div></div>
       </div>
     </div>`;
@@ -498,9 +498,9 @@
     // Free layout (J 11:55am 14 Dec): every box sits on a 24-column grid of short rows; in Edit mode drag a box to move it, drag its corner to resize.
     // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
     const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
-    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17], heat: [0, 32, 15, 22], gauge: [15, 32, 9, 22] };
+    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17], heat: [0, 32, 16, 18], gauge: [16, 32, 8, 18] };
     // Default 2 (J 2:46pm ET 14 Dec, his screenshot): stream over game plan on the left, alerts over news in the middle, chat on the right
-    const DEF2 = { stream: [0, 0, 11, 13], plan: [0, 13, 11, 19], alerts: [11, 0, 5, 15], news: [11, 15, 5, 17], chat: [16, 0, 8, 32], heat: [0, 32, 15, 22], gauge: [15, 32, 9, 22] };
+    const DEF2 = { stream: [0, 0, 11, 13], plan: [0, 13, 11, 19], alerts: [11, 0, 5, 15], news: [11, 15, 5, 17], chat: [16, 0, 8, 32], heat: [0, 32, 16, 18], gauge: [16, 32, 8, 18] };
     const D2 = '__d2';
     const LY = { it: {}, rh: RH0 };
     const lyDefault = (D = DEF) => { LY.it = {}; for (const k in D) { const [x, y, w, h] = D[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
@@ -636,10 +636,11 @@
     // Momentum gauges (J 3:02pm ET 14 Dec): TradingView's free technicals gauge (strong sell .. strong buy) for S&P, Nasdaq, Dow.
     // Index ETFs because CME futures (and the CFDs) don't show in this free embed. Timeframe remembered.
     { const GK = 'oneind_home_gauge', gb = el.querySelector('.hx-ga'), ga = $('hxga');
-      const SY = [['AMEX:SPY', 'S&P 500 · SPY'], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ'], ['AMEX:DIA', 'Dow 30 · DIA'], ['AMEX:GLD', 'Gold · GLD'], ['AMEX:USO', 'Oil · USO']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
+      const SY = [['AMEX:SPY', 'S&P 500 · SPY'], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ'], ['AMEX:DIA', 'Dow 30 · DIA'], ['AMEX:GLD', 'Gold · GLD'], ['AMEX:USO', 'Oil · USO'], ['AMEX:UUP', 'Dollar · UUP']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
       let iv = '5m'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ }
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
-        ga.innerHTML = SY.map(([, n]) => `<div class="hxgab"><span class="hxhmt">${n}</span><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div>`).join('');
+        // only the needle + its Buy / Neutral / Sell word: the widget is drawn at a fixed 240x420 and cropped to the gauge (J 3:10pm ET 14 Dec)
+        ga.innerHTML = SY.map(([, n]) => `<div class="hxgab"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div></div></div>`).join('');
         [...ga.children].forEach((b, i) => { const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js'; sc.async = true;
           sc.textContent = JSON.stringify({ interval: iv, width: '100%', height: '100%', isTransparent: true, symbol: SY[i][0], showIntervalTabs: false, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
           b.querySelector('.tradingview-widget-container').append(sc); }); };
