@@ -433,8 +433,7 @@
       el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
         <label class="lvmini-opt"><input type="checkbox"${mini ? ' checked' : ''}> Keep playing in the corner on other tabs</label>
         <a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
-        <div class="lvgrid"><div class="lvplayer lvslot"></div>
-        <div class="lvchat"><iframe src="https://www.youtube.com/live_chat?v=${v}&embed_domain=${host}" title="Live chat"></iframe></div></div>${admin}</div>`;
+        <div class="lvgrid solo"><div class="lvplayer lvslot"></div></div>${admin}</div>`; /* no YouTube chat on the site (J 2:15pm ET 14 Dec) */
       floatPlayer(v, el.querySelector('.lvslot'));
       el.querySelector('.lvmini-opt input').onchange = e => { try { localStorage.setItem('oneind_live_mini', e.target.checked ? '1' : '0'); } catch { /* private */ } };
     } else {
