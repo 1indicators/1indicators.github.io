@@ -57,7 +57,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       login.style.color = r.level.color; login.style.setProperty('--mc', r.level.color); // name in the rank colour (J 3:18pm ET 13 Dec)
     }
     login.append(dot, document.createTextNode(r.discordName || r.username || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
-    login.href = '/account/'; login.title = 'Your account';
+    login.href = r.member ? '/members/welcome/' : '/account/'; login.title = r.member ? 'Members zone' : 'Your account';   // J 12:35pm ET 14 Dec: the name opens the welcome page
     login.classList.add('me');
     // Hover the name: Account / Sign out
     const wrap = document.createElement('span'); wrap.className = 'mewrap';
@@ -124,6 +124,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       // J 3:03pm ET 13 Dec: everything from the old Account tab lives here now.
       h += '<nav>' + (u.discord ? `<a href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Discord <em class="md-val">@${esc(u.discord.username || u.discord.name || 'linked')}</em></a>` : '<a class="md-up" href="/auth/discord">Link your Discord</a>')
         + '<a href="/members/bank/">Member bank <em class="md-soon">SOON</em></a>' // moved here from the tabs (J 4:42pm ET 13 Dec)
+        + '<a href="/account/">Account settings</a>'
         + (u.admin ? '<a href="/admin/">Admin</a>' : '')
         + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
