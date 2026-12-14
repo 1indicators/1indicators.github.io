@@ -1390,3 +1390,10 @@ a.hmlock{text-decoration:none}.hmlock em{font-style:normal;font-weight:800;font-
 /* Fit: everything on one screen = stream and game plan side by side, then zoom to the window height */
 @media(min-width:1101px){.hx.fit .hx-mid{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,1.05fr) minmax(0,1.25fr);grid-template-rows:auto}
  .hx.fit .hx-chat,.hx.fit .hx-side{grid-row:1}.hx.fit .hx-lv{grid-column:3;grid-row:1}.hx.fit .hx-gp{grid-column:4;grid-row:1}}
+/* economic news = the week, today outlined (J 11:44am 14 Dec) */
+#hxeco{position:relative;display:grid;gap:10px;align-content:start;padding-right:2px}
+.hxday{border:1px solid #18211a;border-radius:11px;padding:9px 10px 6px}
+.hxday h4{margin:0 0 4px;display:flex;align-items:center;gap:8px;font:800 11px/1 inherit;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hxday h4 i{font-style:normal;font-size:9.5px;letter-spacing:.1em;padding:3px 7px;border-radius:999px;background:var(--g);color:#041006}
+.hxday.today{border-color:var(--g);background:rgba(57,255,20,.05);box-shadow:0 0 18px rgba(57,255,20,.18),inset 0 0 0 1px rgba(57,255,20,.25)}.hxday.today h4{color:var(--g)}
+.hxday.past{opacity:.45}

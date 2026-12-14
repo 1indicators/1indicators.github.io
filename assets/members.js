@@ -437,11 +437,16 @@
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
-      $('hxecoday').textContent = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' }).format(new Date());
-      const ev = ((w && w.schedule) || []).filter(x => String(x.when || '').split(' ')[0] === wd);
-      const TONE = { r: ['#ff4d4d', 'High impact'], a: ['#ffb020', 'Watch'], g: ['#39ff14', 'Quiet'] };
-      $('hxeco').innerHTML = ev.length ? `<ul class="hxev">${ev.map(x => { const [c, lab] = TONE[x.tone] || TONE.g, tm = String(x.when).split(' ').slice(1).join(' ').replace(/(am|pm)$/i, m => ' ' + m.toUpperCase()) || 'All day';
-        return `<li style="--c:${c}"><time>${esc(tm)}</time><div><b>${esc(x.what)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}</div><em>${lab}</em></li>`; }).join('')}</ul>` : `<p class="note">${w ? 'Nothing major on the calendar today.' : 'The calendar posts with the next digest.'}</p>`;
+      $('hxecoday').textContent = 'This week · today is ' + new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' }).format(new Date());
+      // the week's calendar from the digest, grouped by day; today's group is outlined (J 11:44am 14 Dec)
+      const TONE = { r: ['#ff4d4d', 'High impact'], a: ['#ffb020', 'Watch'], g: ['#39ff14', 'Quiet'] }, DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], FULL = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+      const days = []; ((w && w.schedule) || []).forEach(x => { const d = String(x.when || '').split(' ')[0]; let g = days.find(y => y.d === d); if (!g) days.push(g = { d, ev: [] }); g.ev.push(x); });
+      const ti = DOW.indexOf(wd), row = x => { const [c, lab] = TONE[x.tone] || TONE.g, tm = String(x.when).split(' ').slice(1).join(' ').replace(/(am|pm)$/i, m => ' ' + m.toUpperCase()) || 'All day';
+        return `<li style="--c:${c}"><time>${esc(tm)}</time><div><b>${esc(x.what)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}</div><em>${lab}</em></li>`; };
+      $('hxeco').innerHTML = days.length ? days.map(g => { const di = DOW.indexOf(g.d), cls = di === ti ? ' today' : di > -1 && di < ti ? ' past' : '';
+        return `<section class="hxday${cls}"><h4>${esc(FULL[g.d] || g.d)}${di === ti ? '<i>Today</i>' : ''}</h4><ul class="hxev">${g.ev.map(row).join('')}</ul></section>`; }).join('')
+        + (days.some(g => g.d === wd) ? '' : '<p class="note">Nothing major on the calendar today.</p>') : `<p class="note">${w ? 'Nothing on the calendar this week.' : 'The calendar posts with the next digest.'}</p>`;
+      ecoToday();
       // the day's game plan: lean + the chart from the digest
       const box = $('hxgp');
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
@@ -462,8 +467,9 @@
       const body = m => { const raw = m.text || ((m.embeds || [])[0] || {}).text || ((m.embeds || [])[0] || {}).title || ''; return HX.fmt ? HX.fmt(raw) : esc(raw); };
       const rows = r.messages.slice().reverse().slice(0, 25).map(m => ({ m, h: body(m) })).filter(x => x.h);
       ul.innerHTML = rows.length ? rows.map(({ m, h }) => `<li><time>${t(m.at)}</time><div>${h}</div></li>`).join('') : '<li class="note">No headlines yet.</li>'; };
+    const ecoToday = () => { const bx = $('hxeco'), td = bx && bx.querySelector('.hxday.today'); if (td && bx.offsetHeight) bx.scrollTop = Math.max(0, td.offsetTop - 4); };
     const nbox = el.querySelector('.hx-news'), seg = () => nbox.querySelectorAll('.hxseg button').forEach(b => { const on = b.dataset.m === nbox.dataset.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    seg(); nbox.querySelector('.hxseg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; nbox.dataset.mode = b.dataset.m; try { localStorage.setItem('oneind_home_newsmode', b.dataset.m); } catch { /* private */ } seg(); news(); };
+    seg(); nbox.querySelector('.hxseg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; nbox.dataset.mode = b.dataset.m; try { localStorage.setItem('oneind_home_newsmode', b.dataset.m); } catch { /* private */ } seg(); news(); ecoToday(); };
     setTimeout(news, 600); setInterval(() => { if (document.body.dataset.page === 'home' && !document.hidden) news(); }, 30000);
   };
   const renderPage = (PAGE, out) => {
