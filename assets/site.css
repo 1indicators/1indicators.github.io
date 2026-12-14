@@ -1696,3 +1696,8 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 /* J 5:55pm ET 14 Dec: the arc brightening wasn't the ask; back to TradingView's colours with only the buy side turned green */
 .hxgw .gz1,.hxgw .gz2{-webkit-backdrop-filter:none;backdrop-filter:none}
 .hxgw .gz3,.hxgw .gz4{-webkit-backdrop-filter:hue-rotate(-105deg);backdrop-filter:hue-rotate(-105deg)}
+/* gauge words in colour (J 6:03pm ET 14 Dec): crop off TradingView's white word, show ours */
+.hxgr{display:none}
+.hxga.rated .hxgw{height:calc(70px*var(--gk,1))}
+.hxga.rated .hxgr{display:block;margin:2px 0 3px;font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.01em}
+.hxgr.r-ss{color:#ff2a2a;text-shadow:0 0 8px #ff2a2a88}.hxgr.r-s{color:#ff7a7a}.hxgr.r-n{color:#9aa39a}.hxgr.r-b{color:#7dff8a}.hxgr.r-sb{color:#39ff14;text-shadow:0 0 8px #39ff1488}

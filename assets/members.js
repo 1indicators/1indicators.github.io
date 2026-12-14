@@ -702,10 +702,17 @@
       let iv = '1D'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ } // default 1D (J 5:36pm ET 14 Dec; new key so everyone starts on 1D)
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
         // only the needle + its Buy / Neutral / Sell word: the widget is drawn at a fixed 240x420 and cropped to the gauge (J 3:10pm ET 14 Dec)
-        ga.innerHTML = SY.map(([, n, c]) => `<div class="hxgab" style="--sc:${c}"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div><i class="gz gz1"></i><i class="gz gz2"></i><i class="gz gz3"></i><i class="gz gz4"></i></div></div>`).join('');
+        ga.innerHTML = SY.map(([, n, c]) => `<div class="hxgab" style="--sc:${c}"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div><i class="gz gz1"></i><i class="gz gz2"></i><i class="gz gz3"></i><i class="gz gz4"></i></div><b class="hxgr"></b></div>`).join(''); rate();
         [...ga.children].forEach((b, i) => { const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js'; sc.async = true;
           sc.textContent = JSON.stringify({ interval: iv, width: '100%', height: '100%', isTransparent: true, symbol: SY[i][0], showIntervalTabs: false, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
           b.querySelector('.tradingview-widget-container').append(sc); }); };
+      // the word under each gauge in colour (J 6:03pm ET 14 Dec): our own copy of TradingView's rating (/api/ratings, their public scanner),
+      // TradingView's white word cropped off. If the feed fails, their word stays and ours stays hidden.
+      const RC = { 'Strong sell': 'ss', Sell: 's', Neutral: 'n', Buy: 'b', 'Strong buy': 'sb' };
+      let rT = 0; const rate = async () => { clearTimeout(rT); const want = iv; let r; try { r = await (await fetch('/api/ratings?iv=' + encodeURIComponent(want), { credentials: 'same-origin' })).json(); } catch { r = null; }
+        if (want !== iv) return; const R = (r && r.ratings) || {}, ok = SY.every(([sy]) => R[sy] && R[sy].word);
+        ga.classList.toggle('rated', ok); [...ga.children].forEach((b, i) => { const x = R[SY[i][0]], w = b.querySelector('.hxgr'); if (!w) return; w.textContent = ok ? x.word : ''; w.className = 'hxgr' + (ok ? ' r-' + RC[x.word] : ''); });
+        rT = setTimeout(rate, 60000); };
       gb.querySelector('.hmh').addEventListener('click', e => { const b = e.target.closest('.hmseg button'); if (!b) return; iv = b.dataset.v; try { localStorage.setItem(GK, iv); } catch { /* private */ } draw(); });
       const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); draw(); } }, { rootMargin: '300px' }); io.observe(gb); }
     // Live news: the newest posts of #live-newsfeed, with an on/off switch that is remembered
