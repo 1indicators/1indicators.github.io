@@ -523,14 +523,16 @@
   // Welcome page after login (J 11:54am 14 Dec): "Welcome back, NAME" + a 2x2 of the apps to pick from
   const welcomeTab = el => {
     const t2 = A.tier >= 2 || u.admin, I = d => `<svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
+    // J's sketch 12:32pm 14 Dec: four tall cards in a row = title on top, a picture of the page, a short description under it.
+    // Pictures are assets/welcome/<key>.jpg (placeholders shot from the test site until J sends his own; same file names).
     const APPS = [
-      ['/members/', 'Dashboard', 'Everything on one screen: chat, alerts, stream, game plan and news.', I('<rect x="6" y="6" width="15" height="20" rx="3"/><rect x="27" y="6" width="15" height="11" rx="3"/><rect x="27" y="23" width="15" height="19" rx="3"/><rect x="6" y="32" width="15" height="10" rx="3"/>'), false],
-      ['/members/digest/', 'Market Digest', 'The daily plan: levels, charts, the news and the week ahead.', I('<path d="M6 40h36"/><path d="M12 34V22M12 18v-6M11 22h2v-4h-2zM24 30V16M24 12V8M23 16h2v-4h-2zM36 36V26M36 22v-8M35 26h2v-4h-2z"/>'), !t2],
-      ['/members/channels/', 'Channels', 'The Discord chats, right here. Read and reply without leaving.', I('<path d="M8 10h32a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H22l-9 8v-8H8a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z"/><path d="M14 19h20M14 25h12"/>'), false],
-      ['/members/live/', 'Live', 'Live streams with the team, with the chat beside it.', I('<rect x="5" y="10" width="38" height="26" rx="4"/><path d="M20 17v12l11-6z"/><path d="M16 42h16"/>'), !t2]];
+      ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: chat, alerts, the stream, the game plan and the news.', false],
+      ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
+      ['/members/channels/', 'Channels', 'channels', 'The Discord chats, right here. Read and reply without leaving the site.', false],
+      ['/members/live/', 'Live', 'live', 'Live streams with the team, with the chat beside it.', !t2]];
     const bull = document.querySelector('.dbull');
     el.innerHTML = `<div class="wl"><div class="wl-bull"></div><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p>
-      <div class="wl-grid">${APPS.map(([href, name, sub, ic, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><span class="wl-ic">${ic}</span><b>${name}${lk ? LOCKI : ''}</b><span>${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
+      <div class="wl-grid">${APPS.map(([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><b>${name}${lk ? LOCKI : ''}</b><span class="wl-pic"><img src="/assets/welcome/${key}.jpg?v=1" alt="" width="800" height="462" loading="lazy"></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });

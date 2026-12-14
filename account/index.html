@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=151">
+<link rel="stylesheet" href="../assets/site.css?v=152">
 </head>
 <body>
 <header class="top">
@@ -165,7 +165,7 @@
     body = `<span class="tname t${me.access.tier}c">${names[me.access.tier]}</span>
       <p class="status">Active · External processor</p>
       <p class="note">You pay for this membership ${mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website (Discord or Whop)'}, so there is nothing to pay here. Your tier and level come from your linked Discord and stay as long as that membership is active.</p>
-      <div class="ctas">${mg ? `<a class="btn" href="${esc(mg.url)}" target="_blank" rel="noopener">${esc(mg.label)}</a>` : ''}<a class="btn ghost" href="/members/">Go to the Members zone</a></div>
+      <div class="ctas">${mg ? `<a class="btn" href="${esc(mg.url)}" target="_blank" rel="noopener">${esc(mg.label)}</a>` : ''}<a class="btn ghost" href="/members/welcome/">Go to the Members zone</a></div>
       ${mg ? `<p class="note">To change or cancel: ${esc(mg.how)}</p>` : ''}`;
   } else {
     body = `<p class="status">No website plan yet. Already a member through Discord or Whop? Link your Discord below and your tier and level come with you. Nothing more to pay.</p>
@@ -182,7 +182,7 @@
       <a class="btn discord" href="/auth/discord">Link Discord</a></div>`;
   }
   const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Members zone</b><br><small class="note" style="margin:0">Your dashboard, the courses and your account.</small></div>
-    <a class="btn sm" style="margin-left:auto" href="/members/">Open</a></div>` : '';
+    <a class="btn sm" style="margin-left:auto" href="/members/welcome/">Open</a></div>` : '';
   const nameForm = u.firstName && u.lastName && u.username ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>${u.firstName && u.lastName ? 'Pick a username' : 'Finish your account'}</h3>
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
     <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(u.lastName)}"></div></div>
