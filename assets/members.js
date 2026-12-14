@@ -498,7 +498,7 @@
     // Free layout (J 11:55am 14 Dec): every box sits on a 24-column grid of short rows; in Edit mode drag a box to move it, drag its corner to resize.
     // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
     const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
-    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17], heat: [0, 32, 16, 18], gauge: [16, 32, 8, 18] };
+    const DEF = { chat: [0, 0, 8, 38], gauge: [8, 0, 16, 6], stream: [8, 6, 11, 13], plan: [8, 19, 11, 19], alerts: [19, 6, 5, 15], news: [19, 21, 5, 17], heat: [0, 38, 24, 16] };
     // Default 2 (J 2:46pm ET 14 Dec, his screenshot): stream over game plan on the left, alerts over news in the middle, chat on the right
     const DEF2 = { stream: [0, 0, 11, 13], plan: [0, 13, 11, 19], alerts: [11, 0, 5, 15], news: [11, 15, 5, 17], chat: [16, 0, 8, 32], heat: [0, 32, 16, 18], gauge: [16, 32, 8, 18] };
     const D2 = '__d2';
