@@ -22,7 +22,7 @@
   const u = me.user, A = me.access || { tier: 0 }, p = me.plan;
   const names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
   // Tier 1: the ALL-ACCESS tabs carry a lock (J 4:47pm ET 13 Dec)
-  if (A.tier === 1 && !u.admin) document.querySelectorAll('.subnav a[href="/members/"], .subnav a[href="/members/live/"]').forEach(a => { a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
+  if (A.tier === 1 && !u.admin) document.querySelectorAll('.subnav a[href="/members/digest/"], .subnav a[href="/members/live/"]').forEach(a => { a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
   // Discord XP rank: badge under the welcome line (the highest level role they hold)
   const LV = me.level, LVS = me.levels || [];
@@ -122,7 +122,8 @@
   // ES red, NQ blue, YM purple, GC gold, CL white (same as the digest tiles)
   const symColor = sym => ({ ES: '#ff3b3b', MES: '#ff3b3b', NQ: '#4a9dff', MNQ: '#4a9dff', YM: '#b78cff', MYM: '#b78cff', GC: '#ffd400', MGC: '#ffd400', CL: '#ffffff', MCL: '#ffffff' })[String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '')] || '#e8eaf0';
   const loadAlerts = async (r) => {
-    const ul = document.getElementById('alist'); if (!ul) return;
+    const uls = [...document.querySelectorAll('#alist, .halist')]; if (!uls.length) return;
+    const ul = { set innerHTML(h) { uls.forEach(x => x.innerHTML = h); } };   // the digest card and the home card show the same list
     if (!r) try { r = await (await fetch('/api/alerts', { credentials: 'same-origin' })).json(); } catch { r = { error: 1 }; }
     if (r.error) { ul.innerHTML = '<li class="note">Alerts are not available right now.</li>'; return; }
     if (!r.alerts.length) { ul.innerHTML = '<li class="note">No alerts yet.</li>'; return; }
@@ -293,7 +294,7 @@
   const AKEY = 'oneind_alert_last';
   const toastBox = () => document.getElementById('atoasts') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'atoasts', className: 'atoasts' }));
   const toast = x => {
-    const box = toastBox(), el = document.createElement('a'); el.href = '/members/'; el.className = 'atoast ' + (x.dir || '');
+    const box = toastBox(), el = document.createElement('a'); el.href = '/members/digest/'; el.className = 'atoast ' + (x.dir || '');
     const tm = new Date(x.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
     const lab = String(x.label || x.raw || '').replace(/[\u{1F7E2}\u{1F534}\u2B06\u2B07\uFE0F]/gu, '').trim();
     el.innerHTML = `<small>🚨 RADAR ALERT · ${tm}</small><div class="at-row"><span class="asym" style="--sc:${symColor(x.sym)}">${esc(x.sym)}</span><span class="adir">${x.dir === 'up' ? '▲' : x.dir === 'down' ? '▼' : '•'}</span><b>${esc(lab)}</b><span class="apx">${esc(x.price)}</span></div><button class="at-x" aria-label="Close">✕</button><i class="at-bar"></i>`;
@@ -369,7 +370,36 @@
       af.querySelector('[data-clear]')?.addEventListener('click', () => post(''));
     }
   };
+  // Home dashboard (J 9:26am ET 14 Dec: "make it simple": tomorrow's plan, live alerts, channels, live).
+  // Welcome back + the bull only show here; the other tabs start right at the top.
+  const LOCKI = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>';
+  const bold = t => esc(String(t || '')).replace(/&lt;(\/?)b&gt;/g, '<$1b>');
+  const homeTab = el => {
+    const t2 = A.tier >= 2 || u.admin;
+    const lockBody = what => `<div class="hmlock">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span></div>`;
+    el.innerHTML = `<div class="hm">
+      <a class="hmc plan${t2 ? '' : ' lk'}" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}><div class="hmh"><b>The plan</b><small id="hmday"></small></div><div class="hmb" id="hmplan">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><span class="hmgo">${t2 ? 'Open Market Digest' : 'Upgrade'} ›</span></a>
+      <div class="hmc alerts"><div class="hmh"><b>Live alerts</b><small>RADAR · updates every minute</small></div><ul class="halist"><li class="note">Loading…</li></ul></div>
+      <a class="hmc chan" href="/members/channels/" data-go><div class="hmh"><b>Channels</b><small>The Discord, right here</small></div><div class="hmb" id="hmchan"><p class="note">Loading…</p></div><span class="hmgo">Open Channels ›</span></a>
+      <a class="hmc live${t2 ? '' : ' lk'}" href="${t2 ? '/members/live/' : '/pricing/'}"${t2 ? ' data-go' : ''}><div class="hmh"><b>Live</b><small>Streams</small></div><div class="hmb" id="hmlive">${t2 ? '<p class="note">Checking…</p>' : lockBody('Live streams with the team.')}</div><span class="hmgo">${t2 ? 'Open Live' : 'Upgrade'} ›</span></a>
+    </div>`;
+    el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
+    const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
+    loadAlerts();
+    if (t2) J('/api/daily').then(r => { const w = r.web, box = el.querySelector('#hmplan'); if (!box) return;
+      if (!w) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
+      el.querySelector('#hmday').textContent = w.planDay || '';
+      const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0], n = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + `<div class="hmchips">${w.aplus && w.aplus.level ? `<span class="ap"><small>A+</small>${n(w.aplus.level)}</span>` : ''}${w.longLine ? `<span><small>Long line</small>${n(w.longLine)}</span>` : ''}${(w.targets || []).length ? `<span><small>Targets</small>${w.targets.map(n).join(' · ')}</span>` : ''}</div>`; });
+    J('/api/chat').then(r => { const box = el.querySelector('#hmchan'); if (!box) return;
+      const cs = (r.channels || []).filter(c => !c.locked).slice(0, 6);
+      box.innerHTML = cs.length ? `<ul class="hmchs">${cs.map(c => `<li><span>${esc(c.emoji || '#')}</span>${esc(c.name)}</li>`).join('')}</ul>` : '<p class="note">Chat with the other members without leaving the site.</p>'; });
+    if (t2) J('/api/live').then(r => { const box = el.querySelector('#hmlive'); if (!box) return;
+      box.innerHTML = r.live ? '<div class="hmlv on"><i></i><b>LIVE NOW</b><span>Tap to watch the stream.</span></div>' : r.upcoming ? '<div class="hmlv soon"><i></i><b>Starting soon</b><span>A stream is scheduled. Tap to open it.</span></div>' : '<div class="hmlv"><i></i><b>Offline</b><span>When a stream starts it shows up here.</span></div>'; });
+  };
   const renderPage = (PAGE, out) => {
+  if (PAGE === 'home') homeTab(out);
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); }
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
   if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
@@ -421,7 +451,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Live'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
+  const TABS = { '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Live'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
@@ -449,6 +479,7 @@
     const bull = document.querySelector('.pagehead>.dbull'), nav = document.querySelector('.subnav'), mout = document.getElementById('mout');
     if (!bull || !nav || !mout) return;
     nav.style.paddingRight = ''; mout.style.paddingTop = '';
+    if (!bull.offsetWidth) return;   // hidden off the home page
     if (getComputedStyle(bull).position !== 'absolute') return;
     const b = bull.getBoundingClientRect(), v = { l: b.left + b.width * .2, t: b.top + b.height * .02, b: b.bottom - b.height * .03 };
     const tabs = [...nav.children].map(a => a.getBoundingClientRect());

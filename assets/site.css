@@ -1291,3 +1291,24 @@ body.authpage .acct #out{margin-left:auto;margin-right:auto}
 body.authpage .pagehead>h1,body.authpage .pagehead>.kicker{max-width:none;text-align:center!important;justify-content:center;margin-left:auto;margin-right:auto}
 
 @media(max-width:700px){.pbull-img{width:100%;opacity:.3;background-position:38% center}}
+
+/* Home dashboard (J 9:26am ET 14 Dec): four simple cards. Welcome + bull only on the home tab. */
+body[data-page]:not([data-page=home]) .pagehead>:not(#mmsg){display:none}
+body[data-page]:not([data-page=home]) .pagehead{padding-top:26px;padding-bottom:0;min-height:0}
+@media(min-width:701px){body[data-page]:not([data-page=home]) .pagehead+.sec>.subnav{margin-top:0}}
+.hm{display:grid;gap:16px;grid-template-columns:1.5fr 1fr}
+.hmc{position:relative;display:flex;flex-direction:column;gap:10px;border:1px solid #1f2b21;border-radius:16px;background:#070a08;padding:18px 18px 16px;color:var(--text);text-decoration:none;min-width:0;transition:border-color .2s,box-shadow .2s}
+a.hmc:hover{border-color:var(--g);box-shadow:0 0 22px rgba(57,255,20,.14)}
+.hmc.plan{border-color:rgba(57,255,20,.4)}
+.hmh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.hmh b{font:400 26px/1 Anton,sans-serif;letter-spacing:.03em;text-transform:uppercase}.hmh small{color:var(--muted);font-size:12.5px}
+.hmb{flex:1;min-width:0}.hmb .note{margin:0}
+.hmgo{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--g)}
+.hmlean{margin:0 0 14px;font-size:16px;line-height:1.5;color:#dfe6df}.hmlean b{color:#fff}
+.hmchips{display:flex;flex-wrap:wrap;gap:8px}.hmchips span{border:1px solid #233025;border-radius:10px;padding:8px 12px;font-weight:800;font-size:16px;background:#0b100c}
+.hmchips small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px}.hmchips .ap{border-color:#00e0ef;color:#00e0ef}
+.hmc.alerts .halist{list-style:none;margin:0;padding:0;max-height:230px;overflow:auto}
+.hmchs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.hmchs li{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmchs span{margin-right:6px}
+.hmlv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}.hmlv i{width:11px;height:11px;border-radius:50%;background:#4a554c}.hmlv b{font-size:17px;letter-spacing:.06em}.hmlv span{grid-column:2;color:var(--muted);font-size:13.5px}
+.hmlv.on i{background:#ff3b3b;box-shadow:0 0 10px #ff3b3b;animation:cxp 1.6s infinite}.hmlv.on b{color:#ff5a5a}.hmlv.soon i{background:#ffd60a}
+.hmc.lk{border-color:#2a2a1c}.hmc.lk .hmgo{color:#ffd60a}.hmlock{display:grid;gap:4px;color:#ffd60a}.hmlock b{font-size:15px;letter-spacing:.06em}.hmlock span{color:var(--muted);font-size:13.5px}
+@media(max-width:860px){.hm{grid-template-columns:1fr}.hmh b{font-size:22px}}
