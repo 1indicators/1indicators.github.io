@@ -36,10 +36,14 @@ export const guildRolesFull = env => cached('groles', 300, () => get(env, `/guil
 export const guildMember = (env, id) => cached('mem/' + id, 30, () => get(env, `/guilds/${env.GUILD_ID}/members/${id}`).catch(() => null));
 
 // The chat channels, in order: fixed ones first, then the categories' text channels by position.
+export const isAnnounce = c => /announcement/i.test(String(c.name || '').replace(/[^a-z]/gi, ''));
 export function pickChannels(env, all) {
   const fixed = list(env.CHAT_CHANNELS, FIXED), cats = list(env.CHAT_CATEGORIES, CATS);
   const text = all.filter(c => c.type === 0 || c.type === 5);
   const out = fixed.map(id => text.find(c => c.id === id)).filter(Boolean);
+  // the server's announcements channel goes first, on its own (J 2:06pm ET 14 Dec); found by name, or env CHAT_ANNOUNCE = its id
+  const ann = text.find(c => env.CHAT_ANNOUNCE ? c.id === env.CHAT_ANNOUNCE : isAnnounce(c));
+  if (ann && !out.includes(ann)) out.unshift(ann);
   const catOrder = id => cats.indexOf(id);
   text.filter(c => cats.includes(c.parent_id) && !fixed.includes(c.id))
     .sort((a, b) => catOrder(a.parent_id) - catOrder(b.parent_id) || a.position - b.position)

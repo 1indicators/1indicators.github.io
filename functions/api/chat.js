@@ -5,7 +5,7 @@
 // POST /api/chat (form: action=name, name)  -> members without Discord pick a website username (shown as "name · web")
 import { currentUser, json, db, sameOrigin, updateUser } from '../_lib.js';
 import { accessFor, awardWebXp } from '../_access.js';
-import { P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, FIXED_GROUP, fixedIds, timedOut, readMessages, shapeMessage, webhookFor, hookName, replyLine, get as dget, bust, avatarUrl } from '../_chat.js';
+import { isAnnounce, P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, FIXED_GROUP, fixedIds, timedOut, readMessages, shapeMessage, webhookFor, hookName, replyLine, get as dget, bust, avatarUrl } from '../_chat.js';
 
 const MAX_FILE = 8 * 1024 * 1024, PER_MIN = 6;
 const cleanName = n => String(n || '').replace(/^[^\p{L}\p{N}]+[｜|]\s*/u, '');
@@ -50,10 +50,17 @@ export async function onRequestGet(context) {
       const fx = fixedIds(env);
       const cats = Object.fromEntries((await guildChannels(env)).filter(c => c.type === 4).map(c => [c.id, cleanName(c.name)]));
       const muted = timedOut(w.member) || !!w.user.chat_muted;
-      return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.filter(({ c }) => c.id !== NEWS_FEED).map(({ c, p }) => chans.some(x => x.c.id === c.id)
-        ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' ? '' : (cats[c.parent_id] || ''), topic: c.topic || '', last: c.last_message_id || null,
+      // unread COUNTS (J 2:06pm ET 14 Dec): ?seen=ch:lastSeenMsgId,… -> how many newer messages each of those channels has (max 50)
+      const counts = {};
+      const seenQ = new URL(request.url).searchParams.get('seen');
+      if (seenQ) {
+        const want = seenQ.split(',').slice(0, 30).map(x => x.split(':')).filter(([c, m]) => /^\d{5,25}$/.test(c) && /^\d{1,25}$/.test(m) && chans.some(y => y.c.id === c));
+        await Promise.all(want.map(async ([c, m]) => { try { const list = await readMessages(env, c); counts[c] = list.filter(x => BigInt(x.id) > BigInt(m) && (x.type === 0 || x.type === 19 || x.type === 20)).length; } catch { /* skip */ } }));
+      }
+      return json({ counts, guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.filter(({ c }) => c.id !== NEWS_FEED).map(({ c, p }) => chans.some(x => x.c.id === c.id)
+        ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' || isAnnounce(c) ? '' : (cats[c.parent_id] || ''), topic: c.topic || '', last: c.last_message_id || null,
           canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted }
-        : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' ? '' : (cats[c.parent_id] || ''), locked: true, canSend: false, canAttach: false }) });
+        : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' || isAnnounce(c) ? '' : (cats[c.parent_id] || ''), locked: true, canSend: false, canAttach: false }) });
     }
     if (!chans.some(x => x.c.id === ch)) return json({ error: 'nochannel' }, 403);
     const msgs = await readMessages(env, ch);

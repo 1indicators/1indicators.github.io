@@ -25,6 +25,8 @@
   if (A.tier === 1 && !u.admin) document.querySelectorAll('.subnav a[href="/members/digest/"], .subnav a[href="/members/live/"]').forEach(a => { a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
   // Discord XP rank: badge under the welcome line (the highest level role they hold)
+  // unread messages: total on the Channels tab (J 2:06pm ET 14 Dec), filled by chat.js while a chat is on screen
+  document.addEventListener('cxunread', e => { document.querySelectorAll('.subnav a[href="/members/channels/"]').forEach(a => { let b = a.querySelector('.tabn'); if (!b) { b = document.createElement('span'); b.className = 'tabn'; a.append(b); } b.textContent = e.detail > 99 ? '99+' : e.detail || ''; b.hidden = !e.detail; }); });
   const LV = me.level, LVS = me.levels || [];
   const RANKS = !!(u.discord || u.username); // site-only members rank from site XP (J 1:36pm ET 14 Dec)
   if (RANKS) {
@@ -560,7 +562,7 @@
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=11').then(C => { C.mount($('hxchat'), { stack: true, hide: ['1570863868090253554', NEWS_CH, '1578340176294453348'] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=12').then(C => { C.mount($('hxchat'), { stack: true, hide: ['1570863868090253554', NEWS_CH, '1578340176294453348'] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -626,7 +628,7 @@
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
   if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
     out.innerHTML = '<div id="cxout"></div>';
-    import('/assets/chat.js?v=11').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/chat.js?v=12').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();

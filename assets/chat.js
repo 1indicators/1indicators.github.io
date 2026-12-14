@@ -87,7 +87,13 @@ export async function mount(root, opts = {}) {
     else nf.querySelector('.cx-note').textContent = '⚠️ ' + ({ badname: 'Use 3 to 20 letters, numbers, _ or .', takenname: 'That username is taken. Try another.' }[r.error] || 'That didn\'t save. Try again.');
   };
 
-  const dots = () => root.querySelectorAll('.cx-ch').forEach(b => { const c = chans.find(x => x.id === b.dataset.ch); b.classList.toggle('on', c === cur); b.classList.toggle('unread', !c.locked && c !== cur && c.last && (!seen[c.id] || big(c.last, seen[c.id]))); });
+  // unread: a dot, and once the server has counted them, the NUMBER of new messages (J 2:06pm ET 14 Dec)
+  const counts = {};
+  const isUnread = c => !c.locked && c !== cur && c.last && (!seen[c.id] || big(c.last, seen[c.id]));
+  const dots = () => { let total = 0; root.querySelectorAll('.cx-ch').forEach(b => { const c = chans.find(x => x.id === b.dataset.ch), un = isUnread(c), d = b.querySelector('.cx-dot');
+    b.classList.toggle('on', c === cur); b.classList.toggle('unread', un);
+    const n = un && seen[c.id] ? counts[c.id] : 0; if (d) { d.textContent = n ? (n >= 50 ? '50+' : n) : ''; d.classList.toggle('n', !!n); } if (un) total += n || 1; });
+    document.dispatchEvent(new CustomEvent('cxunread', { detail: total })); };
   const msgHtml = (m, prev) => {
     const join = prev && prev.author.id === m.author.id && prev.author.name === m.author.name && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60e3 && !m.ref;
     const link = `https://discord.com/channels/${G}/${cur.id}/${m.id}`;
@@ -201,10 +207,12 @@ export async function mount(root, opts = {}) {
   const tick = () => { if (!document.hidden && root.offsetParent && !cur.locked) load(false); };
   const listTick = async () => {
     if (document.hidden || !root.offsetParent) return;
-    try { const r = await (await fetch('/api/chat', { credentials: 'same-origin' })).json(); (r.channels || []).forEach(n => { const c = chans.find(x => x.id === n.id); if (c) c.last = n.last; }); dots(); } catch { /* next time */ }
+    const q = chans.filter(isUnread).filter(c => seen[c.id]).map(c => c.id + ':' + seen[c.id]).join(',');
+    try { const r = await (await fetch('/api/chat' + (q ? '?seen=' + q : ''), { credentials: 'same-origin' })).json(); (r.channels || []).forEach(n => { const c = chans.find(x => x.id === n.id); if (c) c.last = n.last; });
+      for (const k in counts) delete counts[k]; Object.assign(counts, r.counts || {}); dots(); } catch { /* next time */ }
   };
   clearInterval(timer); clearInterval(listTimer);
-  timer = setInterval(tick, 8000); listTimer = setInterval(listTick, 30000);
+  timer = setInterval(tick, 8000); listTimer = setInterval(listTick, 30000); setTimeout(listTick, 1200);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   const deep = location.hash.slice(1) && chans.some(c => c.id === location.hash.slice(1));
   pick(cur); if (deep) openChat(true);

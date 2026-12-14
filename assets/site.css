@@ -1594,3 +1594,6 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 .hxtname input{height:32px;width:170px;padding:0 10px;border-radius:9px;border:1px solid var(--g);background:#020302;color:#fff;font:600 13px Inter,system-ui,sans-serif}
 .hxtname input:focus{outline:none}
 .hxz [data-z=tdel][data-sure="1"]{color:#ff3b3b;border-color:#ff3b3b}
+/* unread counts (J 2:06pm ET 14 Dec) */
+.cx-dot.n{width:auto!important;height:18px!important;min-width:18px;padding:0 5px;border-radius:9px;background:#f23f43!important;box-shadow:none!important;color:#fff;font:800 11px/18px Inter,system-ui,sans-serif;text-align:center}
+.tabn{display:inline-block;min-width:18px;height:18px;margin-left:7px;padding:0 5px;border-radius:9px;background:#f23f43;color:#fff;font:800 11px/18px Inter,system-ui,sans-serif;text-align:center;vertical-align:1px;letter-spacing:0}.tabn[hidden]{display:none}
