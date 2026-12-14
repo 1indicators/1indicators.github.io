@@ -585,7 +585,22 @@
     fetch('/api/prefs', { credentials: 'same-origin' }).then(r => r.json()).then(r => { if (!r || !r.dash || dirty) return;
       const same = JSON.stringify(r.dash) === JSON.stringify(TP); TP = r.dash; try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ } if (!same) tplApply(); }).catch(() => {});
     // FULL SCREEN (J 3:58pm ET 14 Dec): the dashboard takes over the screen; menu, ticker, tabs, quote and footer hide.
-    const fullSet = on => { document.body.classList.toggle('hxfull', on); el.querySelectorAll('.hxfb').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '✕ Exit full screen' : '⛶ Full screen'; }); dispatchEvent(new Event('resize')); };
+    // In full screen everything fits ONE screen (J 4:05pm ET 14 Dec, 1440x900 Mac): shorter rows first, then zoom out a little
+    // (never below 72%). Your saved size and layout come back when you leave; nothing is saved while full.
+    let fullPrev = null, fullT = 0;
+    let fitting = false;
+    const fitFull = () => { if (!document.body.classList.contains('hxfull')) return; fitting = true; scrollTo(0, 0); const rows = lyRows(), room = innerHeight - hx.getBoundingClientRect().top - 12, r1 = room / rows;
+      let z = 1; if (r1 < 26) z = Math.max(.72, r1 / 26); z = Math.round(z * 100) / 100;
+      zset(z, false); LY.rh = Math.max(10, Math.min(60, Math.floor(room / z / rows))); lyApply(); fitting = false; };
+    // the Momentum gauges can't shrink (fixed TradingView crop): give that box enough rows, push what's under it down, fit again
+    const fitFullAll = () => { if (!document.body.classList.contains('hxfull')) return; fitFull();
+      for (let i = 0; i < 3; i++) { const gb = mid.querySelector('[data-b=gauge]'), g = LY.it.gauge; if (!gb || !g) break;
+        const ga2 = gb.querySelector('.hxga'), need = Math.ceil((gb.clientHeight + (ga2 ? ga2.scrollHeight - ga2.clientHeight : 0) + 2) / LY.rh), d = need - g.h; if (d <= 0) break;
+        const bot = g.y + g.h; for (const k in LY.it) if (k !== 'gauge' && LY.it[k].y >= bot) LY.it[k].y += d; g.h = need; lyApply(); fitFull(); } };
+    addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
+    const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
+      if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
+      if (!on && was && fullPrev) { clearTimeout(fullT); zset(fullPrev.z, false); LY.rh = fullPrev.rh; LY.it = fullPrev.it; lyApply(); fullPrev = null; } el.querySelectorAll('.hxfb').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '✕ Exit full screen' : '⛶ Full screen'; }); };
     const fullTog = () => { const de = document.documentElement, on = !document.body.classList.contains('hxfull');
       if (on) { fullSet(true); if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); }
       else { fullSet(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };

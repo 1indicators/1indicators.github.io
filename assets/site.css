@@ -1659,3 +1659,6 @@ body.hxfull main,body.hxfull .sec{padding-top:6px!important;margin-top:0!importa
 body.hxfull .hxfx{display:block;position:fixed;bottom:14px;right:14px;z-index:60;height:30px;padding:0 12px;border-radius:9px;border:1px solid #233025;background:rgba(10,15,11,.9);color:#e8eaf0;font:800 12.5px/1 Inter,system-ui,sans-serif;cursor:pointer;opacity:.55}
 body.hxfull .hxfx:hover{opacity:1;box-shadow:0 6px 20px #000;border-color:var(--g);color:var(--g)}
 @media(max-width:1100px){.hxfx{display:none!important}}
+body.hxfull .hx-bot{display:none!important}
+body.hxfull .hx-mid{padding-bottom:0}
+body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!important;margin-bottom:0!important}
