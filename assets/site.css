@@ -1689,7 +1689,7 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
    Four tint zones laid over the gauge (it's TradingView's picture, so we tint what's behind); the ends are the outer arc segments */
 .hxgw::before,.hxgw::after{content:none}
 .hxgw .gz{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none}
-.hxgw .gz1{left:0;width:15%;-webkit-backdrop-filter:saturate(2.4) brightness(1.2);backdrop-filter:saturate(2.4) brightness(1.2)}
-.hxgw .gz2{left:15%;width:35%;-webkit-backdrop-filter:saturate(.55) brightness(.75);backdrop-filter:saturate(.55) brightness(.75)}
-.hxgw .gz3{left:50%;width:35%;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(.6) brightness(.75);backdrop-filter:hue-rotate(-105deg) saturate(.6) brightness(.75)}
-.hxgw .gz4{left:85%;right:0;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(2.6) brightness(1.2);backdrop-filter:hue-rotate(-105deg) saturate(2.6) brightness(1.2)}
+.hxgw .gz1{left:0;width:24%;-webkit-backdrop-filter:saturate(2.4) brightness(1.2);backdrop-filter:saturate(2.4) brightness(1.2)}
+.hxgw .gz2{left:24%;width:26%;-webkit-backdrop-filter:saturate(.45);backdrop-filter:saturate(.45)}
+.hxgw .gz3{left:50%;width:26%;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(.5);backdrop-filter:hue-rotate(-105deg) saturate(.5)}
+.hxgw .gz4{left:76%;right:0;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(2.6) brightness(1.2);backdrop-filter:hue-rotate(-105deg) saturate(2.6) brightness(1.2)}
