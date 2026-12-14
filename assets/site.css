@@ -1611,5 +1611,5 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
  .hx-mid>.hx-news .hxev{gap:4px}.hx-mid>.hx-news .hxev li{padding:4px 0 4px 7px;border-left-width:2px}
  .hx-mid>.hx-news .hxev time{font-size:11px}.hx-mid>.hx-news .hxev b{font-size:12.5px;line-height:1.25}.hx-mid>.hx-news .hxev span{font-size:11px;line-height:1.3}
 }
-.lvfloat .lvframe{position:relative}.lvsnd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;padding:10px 16px;border-radius:999px;border:1px solid var(--g);background:rgba(4,10,5,.88);color:#fff;font:800 14px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 0 18px rgba(57,255,20,.35)}
+.lvsnd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;padding:10px 16px;border-radius:999px;border:1px solid var(--g);background:rgba(4,10,5,.88);color:#fff;font:800 14px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 0 18px rgba(57,255,20,.35)}
 .lvfloat.mini .lvsnd{padding:7px 11px;font-size:12px}
