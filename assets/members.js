@@ -124,6 +124,7 @@
   const symRoot = sym => String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '').replace(/^M(ES|NQ|YM|GC|CL)$/, '$1');
   const alHidden = () => { try { const h = JSON.parse(localStorage.getItem('oneind_alert_hide') || '[]'); return Array.isArray(h) ? h : []; } catch { return []; } };
   const AL = { last: null };
+  document.addEventListener('click', e => document.querySelectorAll('details.afilt[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
   const loadAlerts = async (r) => {
     const uls = [...document.querySelectorAll('#alist, .halist')]; if (!uls.length) return;
     const ul = { set innerHTML(h) { uls.forEach(x => x.innerHTML = h); } };   // the digest card and the home card show the same list
@@ -132,9 +133,12 @@
     AL.last = r;
     // ticker filter (J 14 Dec): a tick box per ticker above the list; unticked ones are hidden here and get no pop-up
     const hid = alHidden(), syms = [...new Set(['ES', 'NQ', 'YM', 'GC', 'CL'].concat(r.alerts.map(x => symRoot(x.sym)), hid))].filter(Boolean);
-    uls.forEach(u => { let f = u.previousElementSibling; if (!f || !f.classList.contains('afilt')) { f = document.createElement('div'); f.className = 'afilt'; u.before(f);
+    const shown = syms.filter(x => !hid.includes(x));
+    uls.forEach(u => { let f = u.previousElementSibling; if (!f || !f.classList.contains('afilt')) { f = document.createElement('details'); f.className = 'afilt'; f.innerHTML = '<summary></summary><div class="afm"></div>'; u.before(f);
         f.addEventListener('change', e => { const s = e.target.value; let h = alHidden().filter(x => x !== s); if (!e.target.checked) h.push(s); try { localStorage.setItem('oneind_alert_hide', JSON.stringify(h)); } catch { /* private */ } loadAlerts(AL.last); }); }
-      f.innerHTML = syms.map(s => `<label style="--sc:${symColor(s)}"><input type="checkbox" value="${esc(s)}"${hid.includes(s) ? '' : ' checked'}><i></i>${esc(s)}</label>`).join(''); u.style.setProperty('--af', (f.offsetHeight + 10) + 'px'); });
+      f.firstChild.innerHTML = `<span>Tickers</span><b>${!hid.length ? 'All' : shown.length ? shown.map(esc).join(' · ') : 'None'}</b>`;
+      f.lastChild.innerHTML = syms.map(s => `<label style="--sc:${symColor(s)}"><input type="checkbox" value="${esc(s)}"${hid.includes(s) ? '' : ' checked'}><i></i>${esc(s)}</label>`).join('');
+      u.style.setProperty('--af', (f.firstChild.offsetHeight + 10) + 'px'); });
     r = { alerts: r.alerts.filter(x => !hid.includes(symRoot(x.sym))) };
     if (!r.alerts.length) { ul.innerHTML = `<li class="note">${hid.length ? 'No alerts for the tickers you ticked.' : 'No alerts yet.'}</li>`; return; }
     const t = s => new Date(s).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
@@ -398,11 +402,13 @@
       </div>
       <div class="hx-mid">
         <div class="hx-chat"><div id="hxchat"></div></div>
-        <div class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
+        <div class="hx-side">
+          <div class="hmc hx-news${newsOn ? '' : ' off'}"><div class="hmh"><b>Live news</b><label class="hxsw"><input type="checkbox"${newsOn ? ' checked' : ''}><i></i><span>${newsOn ? 'On' : 'Off'}</span></label></div><small class="hxsrc">FinancialJuice · updates every 30 seconds</small><ul id="hxnews"><li class="note">Loading…</li></ul></div>
+          <div class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
+        </div>
         <div class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div></div>
       </div>
-      <div class="hmc hx-news${newsOn ? '' : ' off'}"><div class="hmh"><b>Live news</b><small>FinancialJuice · updates every 30 seconds</small><label class="hxsw"><input type="checkbox"${newsOn ? ' checked' : ''}><i></i><span>${newsOn ? 'On' : 'Off'}</span></label></div><ul id="hxnews"><li class="note">Loading…</li></ul></div>
     </div>`;
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
