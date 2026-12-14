@@ -1397,3 +1397,7 @@ a.hmlock{text-decoration:none}.hmlock em{font-style:normal;font-weight:800;font-
 .hxday h4 i{font-style:normal;font-size:9.5px;letter-spacing:.1em;padding:3px 7px;border-radius:999px;background:var(--g);color:#041006}
 .hxday.today{border-color:var(--g);background:rgba(57,255,20,.05);box-shadow:0 0 18px rgba(57,255,20,.18),inset 0 0 0 1px rgba(57,255,20,.25)}.hxday.today h4{color:var(--g)}
 .hxday.past{opacity:.45}
+/* J 11:46am 14 Dec: alerts (top) + news (bottom) column sits on the RIGHT; stream + game plan in the middle */
+.hx-side>.hx-al{order:1}.hx-side>.hx-news{order:2}
+@media(min-width:1101px){.hx-mid{grid-template-columns:minmax(0,1.1fr) minmax(0,1.55fr) minmax(0,.72fr)}.hx-side{grid-column:3}.hx-lv,.hx-gp{grid-column:2}
+ .hx.fit .hx-mid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.7fr)}.hx.fit .hx-lv{grid-column:2}.hx.fit .hx-gp{grid-column:3}.hx.fit .hx-side{grid-column:4}}
