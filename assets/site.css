@@ -1682,3 +1682,6 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .hx-gp .lgp small{display:none}
 /* phones (J 5:32pm ET 14 Dec): Livestream, chat, news | alerts, game plan, gauges, heatmap */
 @media(max-width:760px){.hx .hx-mid>.hx-lv{grid-row:1}.hx .hx-mid>.hx-chat{grid-row:2}.hx .hx-mid>.hx-news,.hx .hx-mid>.hx-al{grid-row:3}.hx .hx-mid>.hx-gp{grid-row:4}.hx .hx-mid>.hx-ga{grid-row:5}.hx .hx-mid>.hx-hm{grid-row:6}}
+/* J 5:34pm ET 14 Dec: bright red (strong sell) .. bright green (strong buy), neutral stays grey (saturate leaves grey alone) */
+.hxgw::before{content:"";position:absolute;top:0;bottom:0;left:0;right:50%;z-index:1;-webkit-backdrop-filter:saturate(2.2) brightness(1.15);backdrop-filter:saturate(2.2) brightness(1.15);pointer-events:none}
+.hxgw::after{z-index:1;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(2.4) brightness(1.15);backdrop-filter:hue-rotate(-105deg) saturate(2.4) brightness(1.15)}
