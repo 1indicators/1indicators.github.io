@@ -37,10 +37,15 @@ export async function onRequestGet(context) {
   const a = await accessFor(env, user);
   const adm = isAdmin(env, user);
   if (a.tier < 2 && !adm) return json({ error: 'tier', tier: a.tier }, 403);
-  const set = (await (await db(env)).prepare('SELECT v FROM settings WHERE k = ?').bind('live_video').first())?.v || null;
-  if (set) return json({ live: true, video: set, source: 'admin', admin: adm, channel: env.YOUTUBE_CHANNEL_ID || CHANNEL });
+  const d = await db(env), get = k => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
+  const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup';
+  const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL, extra = adm ? { set, mode } : {};
+  // pin = the admin's link plays no matter what. backup (J 2:35pm ET 14 Dec) = our own YouTube Live comes first;
+  // the admin's link plays whenever ours is off or has ended.
+  if (set && mode === 'pin') return json({ live: true, video: set, source: 'admin', admin: adm, channel: ch, ...extra });
   const l = await channelLive(env);
-  return json({ ...l, source: 'youtube', admin: adm, channel: env.YOUTUBE_CHANNEL_ID || CHANNEL });
+  if (set && !l.live) return json({ live: true, video: set, source: 'backup', admin: adm, channel: ch, ...extra });
+  return json({ ...l, source: 'youtube', admin: adm, channel: ch, ...extra });
 }
 
 export async function onRequestPost(context) {
@@ -50,6 +55,8 @@ export async function onRequestPost(context) {
   if (!isAdmin(env, user)) return json({ error: 'admin' }, 403);
   const body = await request.json().catch(() => ({}));
   const d = await db(env);
+  if (body.mode === 'pin' || body.mode === 'backup') await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_mode', body.mode).run();
+  if (!('video' in body)) return json({ ok: true });
   if (!body.video) { await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_video').run(); return json({ ok: true, video: null }); }
   const id = videoId(body.video);
   if (!id) return json({ error: 'badvideo' }, 400);

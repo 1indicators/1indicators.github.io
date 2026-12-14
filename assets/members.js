@@ -432,7 +432,10 @@
     if (L.error === 'tier') { el.innerHTML = `<div class="lvx lvlock"><div class="lkd-ic">🔒</div><h2>Live streams are ALL-ACCESS</h2><p class="note">Watch The Morning Breakdown and every live session right here with ALL-ACCESS.</p><a class="btn" href="/pricing/">Upgrade</a></div>`; return; }
     if (L.error) { el.innerHTML = '<p class="note">The live stream didn\'t load. Refresh to try again.</p>'; return; }
     const host = location.hostname, v = L.video;
-    const admin = L.admin ? `<form class="lvadmin"><b>Admin</b><input name="v" placeholder="YouTube link (for an unlisted stream)" value="${L.source === 'admin' ? 'https://youtu.be/' + v : ''}"><button class="btn sm" type="submit">Show this</button>${L.source === 'admin' ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}<small class="note">Leave empty and the page finds your public YouTube Live on its own.</small></form>` : '';
+    // admin: set a link for every ALL-ACCESS member; "Backup" = it only plays while our own YouTube Live is off (J 2:35pm ET 14 Dec)
+    const admin = L.admin ? `<form class="lvadmin"><b>Admin</b><input name="v" placeholder="YouTube link (unlisted stream or a backup stream)" value="${L.set ? 'https://youtu.be/' + L.set : ''}"><button class="btn sm" type="submit">Show this</button>${L.set ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}
+      <div class="lvmode"><label><input type="radio" name="mode" value="backup"${L.mode !== 'pin' ? ' checked' : ''}><span><b>Backup</b>: our own live stream comes first; this link plays when ours is off or ends</span></label><label><input type="radio" name="mode" value="pin"${L.mode === 'pin' ? ' checked' : ''}><span><b>Always</b>: this link plays even while we're live</span></label></div>
+      <small class="note">Goes out to every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player). ${L.set ? (L.source === 'youtube' ? 'Right now: our own stream is live, your link is waiting as backup.' : 'Right now: your link is playing.') : 'Empty = the page shows your public YouTube Live on its own.'}</small></form>` : '';
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
       el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
@@ -456,6 +459,7 @@
       const post = async video => { await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video }) }); liveTab(el); };
       af.onsubmit = e => { e.preventDefault(); post(af.v.value.trim()); };
       af.querySelector('[data-clear]')?.addEventListener('click', () => post(''));
+      af.querySelectorAll('[name=mode]').forEach(r => r.onchange = async () => { await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: r.value }) }); liveTab(el); });
     }
   };
   // Home dashboard (J 9:26am ET 14 Dec: "make it simple": tomorrow's plan, live alerts, channels, live).
