@@ -6,7 +6,7 @@
 <title>Welcome card pictures: options | #1 Indicators</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="stylesheet" href="/assets/site.css?v=163">
+<link rel="stylesheet" href="/assets/site.css?v=164">
 <style>
 .wp{max-width:1500px;margin:0 auto;padding:30px 24px 80px}
 .wp h1{font:400 44px/1 Anton,sans-serif;text-transform:uppercase;margin:0 0 6px}
@@ -204,9 +204,10 @@ const G5=[
  ['G5e Closing bell','The closing bell rings, then the market tiles light up with how each one finished.',
   `<g class="bell"><path class="neo" style="stroke-width:2.5" d="M70 40c-16 0-26 12-26 28v22l-8 12h68l-8-12V68c0-16-10-28-26-28z M62 108a8 8 0 0 0 16 0"/></g>${T(40,140,'4:00 PM','#39ff14',13)}${T(40,158,'THE CLOSE','#93a093',10)}
    ${['ES','NQ','YM','GC','CL','BTC'].map((t,i)=>`<g><rect class="flipc" x="${150+(i%3)*78}" y="${36+Math.floor(i/3)*86}" width="68" height="74" rx="8" stroke-width="2" style="animation-delay:${i*.3}s"/>${T(162+(i%3)*78,64+Math.floor(i/3)*86,t,'#fff',14)}</g>`).join('')}`]];
-document.getElementById('rows').insertAdjacentHTML('afterbegin',`<section class="row"><h2><span>G5</span>Market Digest: more market board versions</h2><p>G5 (original) is on the Welcome page for now. Pick the one you want.</p><div class="wl-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${G5.map(([t,d,svgIn])=>`<div class="wl-app"><b>${t}</b><span class="pic gridbg">${svg('0 0 400 231',svgIn)}</span><span class="wl-d">${d}</span></div>`).join('')}</div></section>`);
+document.getElementById('rows').insertAdjacentHTML('afterbegin',`<section class="row" id="g5row"><h2><span>G5</span>Market Digest: more market board versions</h2><p>G5 (original) is on the Welcome page for now. Pick the one you want.</p><div class="wl-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${G5.map(([t,d,svgIn])=>`<div class="wl-app"><b>${t}</b><span class="pic gridbg">${svg('0 0 400 231',svgIn)}</span><span class="wl-d">${d}</span></div>`).join('')}</div></section>`);
 const NAMES={dashboard:'Dashboard',digest:'Market Digest',resources:'Resources'};
 document.getElementById('rows').insertAdjacentHTML('afterbegin',`<section class="row"><h2><span>C2</span>New moving pictures</h2><p>J picked D1 (Dashboard) and R2 (Resources); they are live on the Welcome page with C Channels and C Livestream. Market Digest: three NEW ideas below (G4-G6).</p></section>`+Object.entries(NEW).map(([k,opts])=>`<section class="row"><h2>${NAMES[k]}</h2><div class="wl-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${opts.map(([t,d,svgIn])=>`<div class="wl-app"><b>${t}</b><span class="pic gridbg">${svg('0 0 400 231',svgIn)}</span><span class="wl-d">${d}</span></div>`).join('')}</div></section>`).join('')+'<hr style="border-color:#1e2a1f;margin:10px 0 30px">');
+document.getElementById('rows').prepend(document.getElementById('g5row'));
 </script>
 </body>
 </html>

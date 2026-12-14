@@ -81,11 +81,12 @@ export async function discordLevel(env, discordId) {
 }
 // { discordId: highest level posted } from the level-up channel, newest 1,000 posts, cached 5 minutes.
 const LEVELUPS = '1578340176294453348';
-export function parseLevelUps(msgs, out = {}, people = null) {
+export function parseLevelUps(msgs, out = {}, people = null, events = null) {
   for (const m of msgs) {
     const text = [m.content, ...(m.embeds || []).flatMap(e => [e.title, e.description])].filter(Boolean).join(' ');
     const re = /<@!?(\d+)>[^<]*?level\s*\**\s*(\d+)/gi; let x;
-    while ((x = re.exec(text))) { const lv = +x[2]; if (!out[x[1]] || lv > out[x[1]]) out[x[1]] = lv; }
+    const at = m.timestamp ? Date.parse(m.timestamp) : 0;
+    while ((x = re.exec(text))) { const lv = +x[2]; if (!out[x[1]] || lv > out[x[1]]) out[x[1]] = lv; if (events) events.push([x[1], lv, at]); }
     // names for the leaderboard come from the post's mention list (newest post wins)
     if (people) for (const u of m.mentions || []) if (u && u.id && !people[u.id]) people[u.id] = { name: u.global_name || u.username || 'member', avatar: u.avatar || null };
   }
@@ -93,16 +94,16 @@ export function parseLevelUps(msgs, out = {}, people = null) {
 }
 async function levelUpData(env) {
   const ch = env.LEVELUPS_CHANNEL_ID || LEVELUPS;
-  const key = new Request(`https://cache.1indicators/levelups2/${ch}`), cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = new Request(`https://cache.1indicators/levelups3/${ch}`), cache = typeof caches !== 'undefined' ? caches.default : null;
   if (cache) { const hit = await cache.match(key); if (hit) return hit.json(); }
-  const levels = {}, people = {}; let before = '';
+  const levels = {}, people = {}, events = []; let before = '';
   for (let page = 0; page < 10; page++) {
     const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages?limit=100${before ? '&before=' + before : ''}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
     if (!r.ok) { if (page === 0) throw new Error('levelups ' + r.status); break; }
-    const msgs = await r.json(); parseLevelUps(msgs, levels, people);
+    const msgs = await r.json(); parseLevelUps(msgs, levels, people, events);
     if (msgs.length < 100) break; before = msgs[msgs.length - 1].id;
   }
-  const data = { levels, people };
+  const data = { levels, people, events };
   if (cache) await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Cache-Control': 'max-age=300' } }));
   return data;
 }
@@ -113,3 +114,23 @@ export async function levelBoard(env) {
   const rankOf = lv => { let i = -1; LEVELS.forEach(([l], k) => { if (lv >= l) i = k; }); return i; };
   return Object.entries(levels).sort((a, b) => b[1] - a[1]).map(([id, lv], i) => ({ id, pos: i + 1, level: lv, rank: rankOf(lv), name: (people[id] || {}).name || 'member', avatar: (people[id] || {}).avatar || null }));
 }
+// XP it takes to go from level n to n+1 (Arcane's default curve, the same as MEE6's).
+export const xpToNext = n => 5 * n * n + 50 * n + 100;
+// Monday 00:00 New York time of the current week, as a UTC ms timestamp.
+export function weekStartNY(now = Date.now()) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23', weekday: 'short' });
+  const o = Object.fromEntries(f.formatToParts(new Date(now)).map(x => [x.type, x.value]));
+  const back = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(o.weekday);
+  const sinceMidnight = ((+o.hour * 60 + +o.minute) * 60 + +o.second) * 1000;
+  return Math.floor(now / 1000) * 1000 - sinceMidnight - back * 86400000; // DST shift inside the week moves it by an hour at most
+}
+// Weekly leaderboard (J 1:27pm ET 14 Dec): XP gained since Monday, counted from the level-ups posted this week.
+export function weeklyBoard({ levels, people, events }, since) {
+  const lvls = {}; // id -> set of levels reached this week
+  for (const [id, lv, at] of events || []) if (at >= since) (lvls[id] = lvls[id] || new Set()).add(lv);
+  const rankOf = lv => { let i = -1; LEVELS.forEach(([l], k) => { if (lv >= l) i = k; }); return i; };
+  return Object.entries(lvls).map(([id, set]) => ({ id, xp: [...set].reduce((t, lv) => t + xpToNext(lv - 1), 0), ups: set.size, level: levels[id] || Math.max(...set) }))
+    .sort((a, b) => b.xp - a.xp || b.level - a.level)
+    .map((x, i) => ({ ...x, pos: i + 1, rank: rankOf(x.level), name: (people[x.id] || {}).name || 'member', avatar: (people[x.id] || {}).avatar || null }));
+}
+export async function weekBoard(env) { return weeklyBoard(await levelUpData(env), weekStartNY()); }

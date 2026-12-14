@@ -1,5 +1,6 @@
-// GET /api/leaderboard -> top 5 members by Discord level + the signed-in member's own spot. Members only.
-import { accessFor, levelBoard } from '../_access.js';
+// GET /api/leaderboard -> top 5 members by XP gained this week (since Monday 00:00 New York) + the signed-in member's own spot. Members only.
+// XP is counted from the Arcane level-ups posted this week, so chat that hasn't produced a level-up yet doesn't show.
+import { accessFor, levelBoard, weekBoard, weekStartNY } from '../_access.js';
 import { currentUser, json } from '../_lib.js';
 
 export async function onRequestGet(context) {
@@ -7,9 +8,11 @@ export async function onRequestGet(context) {
   if (!user) return json({ error: 'signin' }, 401);
   const access = await accessFor(context.env, user, null);
   if (!access.tier) return json({ error: 'members' }, 403);
-  let board = [];
-  try { board = await levelBoard(context.env); } catch { return json({ error: 'discord' }, 502); }
-  const pub = x => ({ pos: x.pos, level: x.level, rank: x.rank, name: x.name, avatar: x.avatar ? `https://cdn.discordapp.com/avatars/${x.id}/${x.avatar}.png?size=64` : null, me: x.id === user.discord_id });
-  const mine = user.discord_id ? board.find(x => x.id === user.discord_id) : null;
-  return json({ top: board.slice(0, 5).map(pub), me: mine ? pub(mine) : null, total: board.length });
+  let board = [], week = [];
+  try { [board, week] = await Promise.all([levelBoard(context.env), weekBoard(context.env)]); } catch { return json({ error: 'discord' }, 502); }
+  const pub = x => ({ pos: x.pos, level: x.level, rank: x.rank, xp: x.xp || 0, name: x.name, avatar: x.avatar ? `https://cdn.discordapp.com/avatars/${x.id}/${x.avatar}.png?size=64` : null, me: x.id === user.discord_id });
+  const id = user.discord_id, all = id ? board.find(x => x.id === id) : null, wk = id ? week.find(x => x.id === id) : null;
+  // me: this week's spot; a member with no level-up this week gets xp 0 and no position
+  const me = wk ? pub(wk) : all ? { ...pub(all), pos: null, xp: 0 } : null;
+  return json({ top: week.slice(0, 5).map(pub), me, total: week.length, since: weekStartNY(), server: all ? { pos: all.pos, total: board.length } : null });
 }

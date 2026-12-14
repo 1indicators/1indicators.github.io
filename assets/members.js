@@ -117,7 +117,7 @@
         <div class="hud-st"><div><small>RANK</small><b>${i + 1} of ${LVS.length}</b></div><div><small>NEXT RANK IN</small><b>${nx ? (nx.level - ex) + ' level' + (nx.level - ex === 1 ? '' : 's') : '—'}</b></div><div><small>SERVER SPOT</small><b id="lvspot">…</b></div>
           ${u.discord ? (LV ? '<button class="btn sm" data-share>Save share image</button>' : '') : '<a class="btn discord sm" href="/auth/discord">Link Discord</a>'}</div></div></div>
       <div class="hud-q"><div><b>💬 Daily chat</b><span>Talking in the Discord earns XP.</span></div><div><b>📈 Post a trade</b><span>+50% XP in the PnL chat.</span></div><div><b>🎯 Next unlock</b><span>${nx ? esc(nx.name) + ' at level ' + nx.level + '.' : 'You hold the top rank.'}</span></div></div>
-      <h2 class="lvp-sec">Leaderboard</h2>
+      <h2 class="lvp-sec">This week's top XP</h2><p class="note lvwk">XP gained since Monday 12 AM ET, counted from Discord level-ups. Resets every Monday.</p>
       <div class="lb" id="lvboard"><p class="note">Loading the leaderboard…</p></div>
     </div>`;
   };
@@ -125,14 +125,17 @@
     const box = el.querySelector('#lvboard'), spot = el.querySelector('#lvspot');
     let d; try { d = await (await fetch('/api/leaderboard', { credentials: 'same-origin' })).json(); } catch { d = { error: 'net' }; }
     if (!d || d.error || !d.top) { box.innerHTML = '<p class="note">The leaderboard didn\'t load. Refresh to try again.</p>'; if (spot) spot.textContent = '—'; return; }
-    if (spot) spot.textContent = d.me ? '#' + d.me.pos + (d.total ? ' of ' + d.total : '') : '—';
+    if (spot) spot.textContent = d.server ? '#' + d.server.pos : '—'; /* J 1:28pm: just #N */
     const col = r => (LVS[r] || {}).color || '#93a093', nm = r => esc((LVS[r] || {}).name || '');
     const av = x => x.avatar ? `<img src="${esc(x.avatar)}" alt="" width="30" height="30" loading="lazy">` : esc((x.name || '?')[0].toUpperCase());
-    const P = d.top.slice(0, 3) /* top 5 only (J 1:24pm) */, podium = [[P[1], 'p2', '🥈'], [P[0], 'p1', '👑'], [P[2], 'p3', '🥉']].filter(x => x[0]);
-    const row = x => `<li class="${x.me ? 'me' : ''}"><span class="rk">#${x.pos}</span><span class="av">${av(x)}</span><span>${x.me ? '<b>You</b> · ' : ''}${esc(x.name)}<br><small style="color:${col(x.rank)}">${nm(x.rank)}</small></span><span class="lvl" style="color:${col(x.rank)}">LVL ${x.level}</span></li>`;
-    const rest = d.top.slice(3, 5), meOut = d.me && d.me.pos > 5;
-    box.innerHTML = `<div class="pod">${podium.map(([x, c, md]) => `<div class="${c}${x.me ? ' me' : ''}" style="--c:${col(x.rank)}"><span class="medal">${md}</span><span class="pav">${av(x)}</span><b>${esc(x.name)}</b><small>LVL ${x.level}</small></div>`).join('')}</div>
-      <ol class="lbl">${rest.map(row).join('')}${meOut ? '<li class="gap">…</li>' + row(d.me) : ''}</ol>`;
+    const xp = x => '+' + (x.xp || 0).toLocaleString() + ' XP';
+    // J 1:27pm ET 14 Dec: top 5 by XP gained this week, then the member's own row if they aren't in it
+    const P = d.top.slice(0, 3), podium = [[P[1], 'p2', '🥈'], [P[0], 'p1', '👑'], [P[2], 'p3', '🥉']].filter(x => x[0]);
+    const row = x => `<li class="${x.me ? 'me' : ''}"><span class="rk">${x.pos ? '#' + x.pos : '–'}</span><span class="av">${av(x)}</span><span>${x.me ? '<b>You</b> · ' : ''}${esc(x.name)}<br><small style="color:${col(x.rank)}">LVL ${x.level} · ${nm(x.rank)}</small></span><span class="lvl" style="color:${col(x.rank)}">${xp(x)}</span></li>`;
+    const rest = d.top.slice(3, 5), meOut = d.me && !d.top.some(x => x.me);
+    box.innerHTML = (d.top.length ? `<div class="pod">${podium.map(([x, c, md]) => `<div class="${c}${x.me ? ' me' : ''}" style="--c:${col(x.rank)}"><span class="medal">${md}</span><span class="pav">${av(x)}</span><b>${esc(x.name)}</b><small>${xp(x)}</small></div>`).join('')}</div>`
+      : '<p class="note">No level-ups yet this week. Chat in the Discord to take the top spot.</p>')
+      + `<ol class="lbl">${rest.map(row).join('')}${meOut ? (d.top.length ? '<li class="gap">…</li>' : '') + row(d.me) : ''}</ol>`;
   }
   const account = () => {
     const src = A.source === 'website' ? (p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' : 'Renews ') + new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
