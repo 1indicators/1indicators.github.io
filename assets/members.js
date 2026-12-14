@@ -214,7 +214,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=25'), import('/assets/dash-layout.js?v=28')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=26'), import('/assets/dash-layout.js?v=28')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
@@ -395,18 +395,16 @@
     const t2 = A.tier >= 2 || u.admin;
     const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
-    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to normal size">Reset</button></div><div class="hx">
+    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to normal size">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><button type="button" data-z="lreset" class="hxzr" title="Put every box back where it started">Default layout</button></div><div class="hx">
       <div class="hx-top">
         <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
       <div class="hx-mid">
-        <div class="hx-chat"><div id="hxchat"></div></div>
-        <div class="hx-side">
-          <div class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxpane" data-p="live"><small class="hxsrc">FinancialJuice · updates every 30 seconds</small><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
-          <div class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
-        </div>
-        <div class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
-        <div class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div></div>
+        <div data-b="chat" class="hx-chat"><div id="hxchat"></div></div>
+          <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxpane" data-p="live"><small class="hxsrc">FinancialJuice · updates every 30 seconds</small><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
+          <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
+        <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
+        <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div></div>
       </div>
     </div>`;
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -416,12 +414,46 @@
     { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); top.append(el.querySelector('.hxz')); if (bull) top.append(bull); }
     const hx = el.querySelector('.hx'), ZK = 'oneind_home_zoom', zclamp = v => Math.min(1.4, Math.max(.45, Math.round(v * 100) / 100));
     const zset = (v, save) => { v = zclamp(v); hx.style.zoom = v === 1 ? '' : v; el.querySelector('#hxzv').textContent = Math.round(v * 100) + '%'; hx.dataset.z = v; hx.style.setProperty('--z', v);
-      if (save) try { localStorage.setItem(ZK, save === 'fit' ? 'fit' : v); } catch { /* private */ } dispatchEvent(new Event('resize')); };
-    const zfitNow = () => { let v = +hx.dataset.z || 1; for (let i = 0; i < 8; i++) { const r = hx.getBoundingClientRect(), room = innerHeight - (r.top + scrollY) - 14, n = Math.min(1, zclamp(v * (1 + (room / r.height - 1) * .8))); if (Math.abs(n - v) < .01) break; v = n; hx.style.zoom = v; } zset(v, 'fit'); };
+      if (save) try { localStorage.setItem(ZK, v); } catch { /* private */ } dispatchEvent(new Event('resize')); };
+    // Free layout (J 11:55am 14 Dec): every box sits on a 24-column grid of short rows; in Edit mode drag a box to move it, drag its corner to resize.
+    // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
+    const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
+    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17] };
+    const LY = { it: {}, rh: RH0 };
+    const lyDefault = () => { LY.it = {}; for (const k in DEF) { const [x, y, w, h] = DEF[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
+    lyDefault();
+    try { const sv = JSON.parse(localStorage.getItem(LK) || 'null'); if (sv && sv.it) { for (const k in DEF) { const q = sv.it[k]; if (q && [q.x, q.y, q.w, q.h].every(Number.isFinite)) LY.it[k] = { x: Math.max(0, Math.min(COLS - MINW, q.x | 0)), y: Math.max(0, q.y | 0), w: Math.max(MINW, Math.min(COLS, q.w | 0)), h: Math.max(MINH, q.h | 0) }; } if (sv.rh >= 10 && sv.rh <= 60) LY.rh = sv.rh; } } catch { /* default */ }
+    const lyRows = () => Math.max(...Object.values(LY.it).map(q => q.y + q.h));
+    const lySave = () => { try { localStorage.setItem(LK, JSON.stringify(LY)); } catch { /* private */ } };
+    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const push = (k, done) => { const a = LY.it[k]; done.add(k); Object.keys(LY.it).filter(o => !done.has(o) && hit(a, LY.it[o])).sort((p, q) => LY.it[p].y - LY.it[q].y).forEach(o => { LY.it[o].y = a.y + a.h; push(o, new Set(done)); }); };
+    const gpFit = () => { const bx = el.querySelector('#hxgp'), zc = bx && bx.querySelector('.zc'), sv = zc && zc.querySelector('svg'); if (!sv || !matchMedia('(min-width:1101px)').matches) return;
+      const kids = [...bx.children], ext = () => { const v = kids.filter(k => k.offsetParent); return v.length ? v[v.length - 1].offsetTop + v[v.length - 1].offsetHeight - v[0].offsetTop : 0; };
+      bx.classList.remove('tight'); let want = bx.clientHeight - (ext() - sv.clientHeight) - 2;
+      if (want < 170) { bx.classList.add('tight'); want = bx.clientHeight - (ext() - sv.clientHeight) - 2; }   // short box: drop the legend rows, keep the chart
+      if (Math.abs(want - sv.clientHeight) > 3) zc.dispatchEvent(new CustomEvent('zsize', { detail: Math.max(110, want) })); };
+    let fitT = 0;
+    const lyApply = () => { mid.style.setProperty('--rh', LY.rh + 'px'); mid.querySelectorAll('[data-b]').forEach(b => { const q = LY.it[b.dataset.b]; if (!q) return; b.style.setProperty('--x', q.x); b.style.setProperty('--y', q.y); b.style.setProperty('--w', q.w); b.style.setProperty('--h', q.h); });
+      clearTimeout(fitT); fitT = setTimeout(() => { gpFit(); setTimeout(gpFit, 60); }, 40); };
+    mid.querySelectorAll('[data-b]').forEach(b => b.insertAdjacentHTML('beforeend', '<div class="hxh" aria-hidden="true"><span>✥ Drag to move</span><i class="hxr" title="Drag to resize"></i></div>'));
+    lyApply(); addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(gpFit, 120); });
+    mid.addEventListener('pointerdown', e => { const h = e.target.closest('.hxh'); if (!h || !hx.classList.contains('edit') || e.button) return; e.preventDefault();
+      const k = h.parentNode.dataset.b, rs = !!e.target.closest('.hxr'), z = +hx.dataset.z || 1, cw = mid.clientWidth / COLS, snap = JSON.stringify(LY.it), o = { ...LY.it[k] }, sx = e.clientX, sy = e.clientY;
+      h.setPointerCapture(e.pointerId); h.parentNode.classList.add('moving');
+      const mv = ev => { const dx = Math.round((ev.clientX - sx) / z / cw), dy = Math.round((ev.clientY - sy) / z / LY.rh); LY.it = JSON.parse(snap); const q = LY.it[k];
+        if (rs) { q.w = Math.max(MINW, Math.min(COLS - o.x, o.w + dx)); q.h = Math.max(MINH, o.h + dy); } else { q.x = Math.max(0, Math.min(COLS - o.w, o.x + dx)); q.y = Math.max(0, o.y + dy); }
+        push(k, new Set()); lyApply(); };
+      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.parentNode.classList.remove('moving');
+        const top = Math.min(...Object.values(LY.it).map(q => q.y)); if (top > 0) Object.values(LY.it).forEach(q => q.y -= top); lyApply(); lySave(); };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); });
+    // Fit = keep your layout, shorten the rows until the whole dashboard is on one screen
+    const zfitNow = () => { const z = +hx.dataset.z || 1, r = mid.getBoundingClientRect(), room = (innerHeight - (r.top + scrollY) - 10) / z; LY.rh = Math.max(10, Math.min(60, Math.floor(room / lyRows()))); lyApply(); lySave(); };
     const zsaved = (() => { try { return localStorage.getItem(ZK); } catch { return null; } })();
-    if (matchMedia('(min-width:1101px)').matches) { if (zsaved === 'fit') { hx.classList.add('fit'); [900, 2500, 5000].forEach(t => setTimeout(() => { if (document.body.dataset.page === 'home') zfitNow(); }, t)); } else if (+zsaved) zset(+zsaved); }
+    if (matchMedia('(min-width:1101px)').matches && +zsaved) zset(+zsaved);
     el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
-      if (k === 'fit') { scrollTo(0, 0); hx.classList.add('fit'); hx.style.zoom = ''; hx.dataset.z = 1; zfitNow(); } else { if (k === '1') hx.classList.remove('fit'); zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); } };
+      if (k === 'edit') { const on = hx.classList.toggle('edit'); b.classList.toggle('on', on); b.textContent = on ? '✓ Done' : '✥ Edit layout'; return; }
+      if (k === 'lreset') { lyDefault(); lyApply(); lySave(); return; }
+      if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { if (k === '1') { LY.rh = RH0; lySave(); } zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
     const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
     const $ = id => el.querySelector('#' + id);
     // Daily quote: same counting as the Discord bot (weekdays from the start date, New York time; weekends keep Friday's)
@@ -454,8 +486,8 @@
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
       $('hxgpt').textContent = ((w.planDay || '').split(' ')[0] || 'The') + (w.planDay ? "'s game plan" : ' game plan');
       const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0];
-      try { const m = await import('/assets/digest-view.js?v=25'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
-        box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); }
+      try { const m = await import('/assets/digest-view.js?v=26'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
+        box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     if (t2) J('/api/live').then(L => { const box = $('hxlv'); if (!box) return;
       if (L.video) { $('hxlvs').innerHTML = L.live ? '<span class="hxlive"><i></i>LIVE NOW</span>' : 'Starting soon';

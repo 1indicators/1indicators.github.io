@@ -1423,3 +1423,32 @@ body[data-page=welcome] .subnav{display:none}
 .wl-app>span:last-child{color:var(--muted);font-size:13.5px;line-height:1.4;align-self:start}
 .wl-app.lk{border-style:dashed}.wl-app.lk .wl-ic{background:rgba(255,212,0,.06);border-color:rgba(255,212,0,.4)}.wl-app.lk .wl-ic svg{stroke:#ffd400;filter:none}.wl-app.lk b{color:#ffd400}
 @media(max-width:600px){.wl-grid{gap:10px}.wl-app{grid-template-columns:1fr;padding:16px 14px;text-align:center;justify-items:center}.wl-ic{grid-row:auto;width:54px;height:54px}.wl-app b{font-size:19px}.wl-app>span:last-child{font-size:12px}}
+/* Charts start locked (J 11:56am 14 Dec) */
+.zc.locked{cursor:default}.zc.locked .zbtns>[data-z=in],.zc.locked .zbtns>[data-z=out],.zc.locked .zbtns>[data-z=reset]{opacity:.3;pointer-events:none}
+.zlock{font-size:12px!important}.zc:not(.locked) .zlock{border-color:var(--g)!important;box-shadow:0 0 10px rgba(57,255,20,.35)}
+/* Dashboard free layout (J 11:55am 14 Dec): five boxes on a 24-column grid, movable + resizable in Edit mode */
+.hxh{display:none}
+.hx .hx-mid>[data-b]{position:relative;min-width:0}
+.hx .hx-mid>.hmc{display:flex;flex-direction:column}
+.hx .hx-mid .hx-news #hxnews{flex:1;min-height:0;max-height:none;overflow:auto}.hx .hx-mid .hx-news li{grid-template-columns:1fr;gap:1px;font-size:13.5px}
+.hx .hx-mid .hxev li{grid-template-columns:1fr;gap:2px;padding:8px 0 8px 10px}.hx .hx-mid .hxev em{justify-self:start}
+@media(min-width:1101px){
+ .hx .hx-mid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:var(--rh,34px);gap:0;margin:-8px}
+ .hx .hx-mid>[data-b]{grid-column:calc(var(--x) + 1)/span var(--w);grid-row:calc(var(--y) + 1)/span var(--h);margin:8px;height:auto;min-height:0;max-height:none;overflow:hidden}
+ .hx .hx-mid>.hx-al{overflow:visible}.hx .hx-mid>.hx-al .halist{flex:1;min-height:0;max-height:none!important;overflow:auto}
+ .hx .hx-mid>.hx-lv #hxlv{flex:1;min-height:0;display:flex}.hx .hx-mid>.hx-lv .hxvid{flex:1;aspect-ratio:auto;min-height:0}.hx .hx-mid>.hx-lv .hmlock{flex:1}
+ .hx .hx-mid>.hx-gp #hxgp{flex:1;min-height:0;overflow:hidden}
+ .hx.edit .hxh{display:grid;place-items:center;position:absolute;inset:0;z-index:8;border-radius:inherit;background:rgba(4,10,5,.62);border:2px dashed var(--g);cursor:grab;touch-action:none;user-select:none}
+ .hx.edit .hxh span{padding:8px 14px;border-radius:999px;background:#041006;border:1px solid var(--g);color:var(--g);font:800 12px/1 inherit;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+ .hx.edit .moving{z-index:9}.hx.edit .moving .hxh{cursor:grabbing;background:rgba(57,255,20,.16)}
+ .hxr{position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--g) 50%);border-bottom-right-radius:inherit}
+ .hxz .hxzsep{width:1px;height:20px;background:#233025;margin:0 4px}.hxz .hxzr{display:none}.hx.edit .hxz .hxzr{display:inline-block}.hxz button.on{background:var(--g);color:#041006;border-color:var(--g)}
+}
+@media(max-width:1100px){.hx .hx-mid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .hx .hx-mid>.hx-lv{grid-column:1/-1;grid-row:1}.hx .hx-mid>.hx-gp{grid-column:1/-1;grid-row:2}.hx .hx-mid>.hx-chat{grid-column:1;grid-row:3/5;height:680px;min-height:0}
+ .hx .hx-mid>.hx-al{grid-column:2;grid-row:3;height:332px;min-height:0;overflow:visible}.hx .hx-mid>.hx-news{grid-column:2;grid-row:4;height:332px;min-height:0;overflow:hidden}
+ .hx .hx-mid>.hx-al .halist{flex:1;min-height:0;overflow:auto}}
+@media(max-width:760px){.hx .hx-mid{grid-template-columns:minmax(0,1fr)}
+ .hx .hx-mid>.hx-gp{grid-column:1;grid-row:1}.hx .hx-mid>.hx-al{grid-column:1;grid-row:2;height:auto;max-height:340px}.hx .hx-mid>.hx-news{grid-column:1;grid-row:3;height:auto;max-height:380px}
+ .hx .hx-mid>.hx-chat{grid-column:1;grid-row:4;height:auto}.hx .hx-mid>.hx-lv{grid-column:1;grid-row:5}.hx .hx-mid .hx-news #hxnews{max-height:260px}}
+@media(min-width:1101px){.hx .hx-mid>.hx-gp #hxgp{position:relative}.hx .hx-mid>.hx-gp #hxgp.tight>:not(.zc):not(.hmlean){display:none}.hx-top>.hxz{flex-wrap:nowrap;white-space:nowrap}}

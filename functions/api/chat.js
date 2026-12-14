@@ -37,6 +37,9 @@ async function visible(env, member) {
   return { names, chans: rows.filter(x => can(x.p)), list: rows.filter(x => can(x.p) || can(permsFor(env.GUILD_ID, roles, up, x.c))) };
 }
 
+// live-newsfeed is not a chat channel on the site (J 11:57am ET 14 Dec): the Dashboard news box still reads it with ?ch=, the channel list leaves it out.
+const NEWS_FEED = '1578239232860749904';
+
 export async function onRequestGet(context) {
   const { env, request } = context;
   const w = await who(context); if (w.err) return w.err;
@@ -47,7 +50,7 @@ export async function onRequestGet(context) {
       const fx = fixedIds(env);
       const cats = Object.fromEntries((await guildChannels(env)).filter(c => c.type === 4).map(c => [c.id, cleanName(c.name)]));
       const muted = timedOut(w.member) || !!w.user.chat_muted;
-      return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.map(({ c, p }) => chans.some(x => x.c.id === c.id)
+      return json({ guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.filter(({ c }) => c.id !== NEWS_FEED).map(({ c, p }) => chans.some(x => x.c.id === c.id)
         ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' ? '' : (cats[c.parent_id] || ''), topic: c.topic || '', last: c.last_message_id || null,
           canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted }
         : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' ? '' : (cats[c.parent_id] || ''), locked: true, canSend: false, canAttach: false }) });

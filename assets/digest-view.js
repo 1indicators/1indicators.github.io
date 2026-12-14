@@ -144,13 +144,14 @@ function zchart(key, bars, levels, opts) {
   const m = tfMerge(bars, opts, k);
   ZC[key] = { src: { bars, opts }, k, bars: m.bars, levels, opts: m.opts, full: m.bars.length + (m.opts.ahead || 0) };
   const tfb = tfs ? `<div class="ztf" role="group" aria-label="Timeframe">${tfs.map(t => `<button type="button" data-tf="${t[1]}"${t[1] === k ? ' class="on"' : ''}>${t[0]}</button>`).join('')}</div>` : '';
-  return `<div class="zc" data-zc="${key}"><div class="zbtns"><button type="button" data-z="in" title="Zoom in">+</button><button type="button" data-z="out" title="Zoom out">−</button><button type="button" data-z="reset" title="Reset">⟲</button>${tfb}</div>${candles(m.bars, levels, m.opts)}</div>`;
+  return `<div class="zc" data-zc="${key}"><div class="zbtns"><button type="button" data-z="lock" class="zlock" aria-pressed="true" title="Locked. Click to unlock and move the chart">🔒</button><button type="button" data-z="in" title="Zoom in">+</button><button type="button" data-z="out" title="Zoom out">−</button><button type="button" data-z="reset" title="Reset">⟲</button>${tfb}</div>${candles(m.bars, levels, m.opts)}</div>`;
 }
 function zwire(root) {
   root.querySelectorAll('.zc').forEach(box => {
     const c = ZC[box.dataset.zc]; if (!c || box.dataset.wired) return; box.dataset.wired = 1;
     // Home view: everything; on phones the last three sessions (older ones are a drag away)
     const home = () => { const ss = c.opts.sessions || []; return ss.length > 3 && (c.opts.w || 760) <= 430 ? [ss[ss.length - 3].i, c.full] : [0, c.full]; };
+    let locked = true; box.classList.add('locked');   // charts start locked: unlock to pan/zoom (J 11:56am 14 Dec)
     let v = home(), yr = null;   // yr: price range once it has been dragged by hand (null = fits the candles on screen)
     const draw = () => { const svg = box.querySelector('svg'); svg.outerHTML = candles(c.bars, c.levels, v[0] === 0 && v[1] === c.full && !yr ? c.opts : { ...c.opts, view: v, yr }); };
     const yNow = () => { const d = box.querySelector('svg').dataset; return [+d.lo, +d.hi]; };
@@ -161,10 +162,12 @@ function zwire(root) {
     const zoom = (f, at) => { const len = v[1] - v[0], nl = Math.max(8, Math.min(c.full * 1.2, len * f)), mid = v[0] + len * at;
       let a = mid - nl * at, b = a + nl; const lo = 4 - nl, hi = c.full - 4 + nl;
       if (a < lo) { b += lo - a; a = lo; } if (b > hi) { a -= b - hi; b = hi; } v = [a, b]; draw(); };
-    box.addEventListener('wheel', ev => { ev.preventDefault();
+    box.addEventListener('wheel', ev => { if (locked) return; ev.preventDefault();
       if (onAxis(ev)) { const [lo, hi] = yr || yNow(), m = (lo + hi) / 2, h = (hi - lo) / 2 * (ev.deltaY > 0 ? 1.12 : 1 / 1.12); yr = [m - h, m + h]; draw(); return; }   // wheel on the price scale stretches it
       zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, plotFrac(ev)); }, { passive: false });
-    box.addEventListener('dblclick', () => { v = home(); yr = null; draw(); });
+    box.addEventListener('dblclick', () => { if (locked) return; v = home(); yr = null; draw(); });
+    // A box asks its chart to be exactly this many px tall (dashboard free layout)
+    box.addEventListener('zsize', ev => { const W = c.opts.w || 760, cw = box.clientWidth; if (!cw) return; c.opts.h = Math.max(120, Math.round(ev.detail * W / cw)); draw(); });
     // Layout asks a chart to grow/shrink by px so its card lines up with the card beside it
     box.addEventListener('zfit', ev => { const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760;
       if (!r.width) return; c.opts.h = Math.max(c.base || (c.base = c.opts.h), Math.round(c.opts.h + ev.detail * W / r.width)); draw(); });
@@ -172,6 +175,8 @@ function zwire(root) {
       if (tf) { ev.stopPropagation(); const m = tfMerge(c.src.bars, c.src.opts, tf); c.k = tf; c.bars = m.bars; c.opts = { ...m.opts, h: c.opts.h, w: c.opts.w }; c.full = m.bars.length + (m.opts.ahead || 0); v = home(); yr = null; draw();
         box.querySelectorAll('.ztf button').forEach(b => b.classList.toggle('on', +b.dataset.tf === tf)); try { localStorage.setItem('oneind_tf_' + box.dataset.zc, tf); } catch { /* private mode */ } return; }
       const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
+      if (z === 'lock') { locked = !locked; box.classList.toggle('locked', locked); const b = ev.target; b.textContent = locked ? '🔒' : '🔓'; b.setAttribute('aria-pressed', locked); b.title = locked ? 'Locked. Click to unlock and move the chart' : 'Unlocked. Click to lock the chart'; return; }
+      if (locked) return;
       if (z === 'reset') { v = home(); yr = null; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
     let drag = null, tipFor = null;
     const tip = document.createElement('div'); tip.className = 'lvtip'; tip.hidden = true; box.appendChild(tip);
@@ -196,7 +201,7 @@ function zwire(root) {
     tip.addEventListener('pointerdown', ev => ev.stopPropagation());
     tip.addEventListener('click', ev => { if (ev.target.closest('.lvx')) { tip.hidden = true; tip.classList.remove('pin'); tipFor = null; } });
     box.addEventListener('pointerdown', ev => { if (ev.target.closest('.zbtns') || ev.target.closest('.lvtip')) return; drag = { x: ev.clientX, y: ev.clientY, v: v.slice(), lv: lvAt(ev), yr: yr || yNow(), axis: onAxis(ev), mouse: ev.pointerType !== 'touch', vert: !!yr }; box.setPointerCapture(ev.pointerId); box.classList.add('dragging'); });
-    box.addEventListener('pointermove', ev => { if (!drag) return; const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46;
+    box.addEventListener('pointermove', ev => { if (!drag || locked) return; const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46;
       const len = drag.v[1] - drag.v[0], d = -(ev.clientX - drag.x) / (r.width * (W - 8 - padR) / W) * len;
       // Free pan like a trading chart (J 8:58am ET 14 Dec): drag any direction; drag the price scale to stretch it.
       // Touch keeps to sideways so the page can still scroll up and down.
