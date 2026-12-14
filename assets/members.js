@@ -479,6 +479,7 @@
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div></div>
+        <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><small id="hxhms">live</small><span class="hmsp"></span><div class="hmseg" data-k="src"><button type="button" data-v="SPX500">S&amp;P 500</button><button type="button" data-v="NASDAQ100">Nasdaq</button><button type="button" data-v="DJDJI">Dow</button><button type="button" data-v="ALL3">All</button></div><div class="hmseg sm" data-k="col" title="Colour by"><button type="button" data-v="change|60">1H</button><button type="button" data-v="change">Today</button><button type="button" data-v="premarket_change">Pre</button><button type="button" data-v="gap">Gap</button></div></div><div id="hxhm" class="hxhm"></div></div>
       </div>
     </div>`;
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -492,7 +493,7 @@
     // Free layout (J 11:55am 14 Dec): every box sits on a 24-column grid of short rows; in Edit mode drag a box to move it, drag its corner to resize.
     // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
     const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
-    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17] };
+    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17], heat: [0, 32, 24, 11] };
     const LY = { it: {}, rh: RH0 };
     const lyDefault = () => { LY.it = {}; for (const k in DEF) { const [x, y, w, h] = DEF[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
     lyDefault();
@@ -532,7 +533,9 @@
     const markDirty = () => { if (!dirty) { dirty = true; tplUi(); } };
     lySave = markDirty;
     const tplApply = () => { const t = TP.active && TP.templates[TP.active];
-      if (t) { lyDefault(); for (const k in DEF) { const q = t.it[k]; if (q) LY.it[k] = { x: Math.max(0, Math.min(COLS - MINW, q.x)), y: Math.max(0, q.y), w: Math.max(MINW, Math.min(COLS, q.w)), h: Math.max(MINH, q.h) }; } LY.rh = t.rh || RH0; }
+      if (t) { lyDefault(); const miss = []; for (const k in DEF) { const q = t.it[k]; if (!q) miss.push(k); else LY.it[k] = { x: Math.max(0, Math.min(COLS - MINW, q.x)), y: Math.max(0, q.y), w: Math.max(MINW, Math.min(COLS, q.w)), h: Math.max(MINH, q.h) }; } // a box added after the template was saved (the heatmap) goes full width under everything
+        miss.forEach(k => { const bot = Math.max(0, ...Object.keys(LY.it).filter(o => !miss.includes(o)).map(o => LY.it[o].y + LY.it[o].h)); LY.it[k] = { x: 0, y: bot, w: COLS, h: DEF[k][3] }; });
+        LY.rh = t.rh || RH0; }
       else { TP.active = null; lyDefault(); }
       dirty = false; zset(matchMedia('(min-width:1101px)').matches && t ? (t.z || 1) : 1); lyApply(); tplUi(); };
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
@@ -604,6 +607,20 @@
       poll(); setInterval(() => { if (!document.hidden) poll(); }, 60000);
       addEventListener('mtab', () => setTimeout(() => { if (document.body.dataset.page === 'home') dashLive(); }, 0));
     }
+    // Market heatmap (J 2:31-2:34pm ET 14 Dec): live TradingView stock heatmap, a wide strip across the bottom.
+    // S&P 500 / Nasdaq 100 / Dow 30 / All (the three side by side); colour by last hour, today, pre-market or gap. Choices remembered.
+    { const HK = 'oneind_home_heat', hb = el.querySelector('.hx-hm'), hm = $('hxhm'), NM = { SPX500: 'S&P 500', NASDAQ100: 'Nasdaq 100', DJDJI: 'Dow 30' }, CN = { 'change|60': 'last hour', change: 'today', premarket_change: 'pre-market', gap: 'gap' };
+      let H = { src: 'SPX500', col: 'change' }; try { H = { ...H, ...JSON.parse(localStorage.getItem(HK) || '{}') }; } catch { /* none */ }
+      const tv = (box, src) => { box.innerHTML = (H.src === 'ALL3' ? `<span class="hxhmt">${NM[src]}</span>` : '') + '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
+        const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js'; sc.async = true;
+        sc.textContent = JSON.stringify({ exchanges: [], dataSource: src, grouping: 'sector', blockSize: 'market_cap_basic', blockColor: H.col, locale: 'en', symbolUrl: '', colorTheme: 'dark', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false, width: '100%', height: '100%' });
+        box.querySelector('.tradingview-widget-container').append(sc); };
+      const draw = () => { hb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === H[b.parentNode.dataset.k]));
+        const list = H.src === 'ALL3' ? ['SPX500', 'NASDAQ100', 'DJDJI'] : [H.src]; hm.className = 'hxhm n' + list.length; hm.innerHTML = list.map(() => '<div class="hxhmb"></div>').join('');
+        [...hm.children].forEach((b, i) => tv(b, list[i])); $('hxhms').textContent = 'live · coloured by ' + CN[H.col]; };
+      hb.querySelector('.hmh').addEventListener('click', e => { const b = e.target.closest('.hmseg button'); if (!b) return; H[b.parentNode.dataset.k] = b.dataset.v; try { localStorage.setItem(HK, JSON.stringify(H)); } catch { /* private */ } draw(); });
+      // load it only when it scrolls near the screen (TradingView maps are heavy)
+      const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); draw(); } }, { rootMargin: '300px' }); io.observe(hb); }
     // Live news: the newest posts of #live-newsfeed, with an on/off switch that is remembered
     const news = async () => { const ul = $('hxnews'); if (!ul || nbox.dataset.mode !== 'live') return;
       const r = await J('/api/chat?ch=' + NEWS_CH);
