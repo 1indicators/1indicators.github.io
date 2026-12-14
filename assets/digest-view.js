@@ -51,6 +51,7 @@ function candles(bars, levels, opts = {}) {
   if (opts.view) { const r = (hi - lo) || 1; levels.forEach(l => { if (l.price > lo - r * .08 && l.price < hi + r * .08) { lo = Math.min(lo, l.price); hi = Math.max(hi, l.price); } }); }
   (opts.gaps || []).forEach(g => { if (g.hi > lo - (hi - lo) * .15 && g.lo < hi + (hi - lo) * .15) { lo = Math.min(lo, g.lo); hi = Math.max(hi, g.hi); } });
   const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+  if (opts.yr) { lo = opts.yr[0]; hi = opts.yr[1]; }   // price range set by hand (dragged)
   const y = p => padT + (hi - p) / (hi - lo) * (H - padT - padB);
   const cw = (W - padL - padR) / slots, bw = Math.max(1.2, cw * 0.62), X = i => padL + (i - va) * cw + cw / 2;
   const cid = 'cc' + (++CLIPN);
@@ -101,7 +102,7 @@ function candles(bars, levels, opts = {}) {
     // Hover / tap a level (its line or its label) to read the plan's comment on it (J 4:15pm ET 13 Dec)
     if (l.note) g += `<g class="lvh" data-p="${esc(num(l.price, l.price % 1 ? 2 : 0))}" data-n="${esc(l.tag || name)}" data-r="${esc(name)}" data-c="${esc(l.color || col)}" data-note="${esc(l.note)}"><line x1="${x0}" x2="${W - padR + 6}" y1="${yy}" y2="${yy}" stroke="transparent" stroke-width="12"/><rect x="${W - padR + 6}" y="${ty - 11}" width="${padR - 8}" height="14" fill="transparent"/></g>`;
   });
-  return `<svg class="cchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'chart')}"><defs><clipPath id="${cid}"><rect x="${padL}" y="0" width="${W - padL - padR}" height="${H}"/></clipPath></defs>${g}</svg>`;
+  return `<svg class="cchart" viewBox="0 0 ${W} ${H}" data-lo="${lo}" data-hi="${hi}" role="img" aria-label="${esc(opts.label || 'chart')}"><defs><clipPath id="${cid}"><rect x="${padL}" y="0" width="${W - padL - padR}" height="${H}"/></clipPath></defs>${g}</svg>`;
 }
 let CLIPN = 0;
 // Zoomable chart: scroll to zoom, drag to pan, double-click (or ⟲) to reset. J 11:59pm ET 12-12.
@@ -148,23 +149,30 @@ function zchart(key, bars, levels, opts) {
 function zwire(root) {
   root.querySelectorAll('.zc').forEach(box => {
     const c = ZC[box.dataset.zc]; if (!c || box.dataset.wired) return; box.dataset.wired = 1;
-    let v = [0, c.full];
-    const draw = () => { const svg = box.querySelector('svg'); svg.outerHTML = candles(c.bars, c.levels, v[0] === 0 && v[1] === c.full ? c.opts : { ...c.opts, view: v }); };
+    // Home view: everything; on phones the last three sessions (older ones are a drag away)
+    const home = () => { const ss = c.opts.sessions || []; return ss.length > 3 && (c.opts.w || 760) <= 430 ? [ss[ss.length - 3].i, c.full] : [0, c.full]; };
+    let v = home(), yr = null;   // yr: price range once it has been dragged by hand (null = fits the candles on screen)
+    const draw = () => { const svg = box.querySelector('svg'); svg.outerHTML = candles(c.bars, c.levels, v[0] === 0 && v[1] === c.full && !yr ? c.opts : { ...c.opts, view: v, yr }); };
+    const yNow = () => { const d = box.querySelector('svg').dataset; return [+d.lo, +d.hi]; };
+    const onAxis = ev => { const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46; return (ev.clientX - r.left) / r.width * W > W - padR; };
+    if (v[0] !== 0) draw();
     const plotFrac = ev => { const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46;
       return Math.max(0, Math.min(1, ((ev.clientX - r.left) / r.width * W - 8) / (W - 8 - padR))); };
     const zoom = (f, at) => { const len = v[1] - v[0], nl = Math.max(8, Math.min(c.full * 1.2, len * f)), mid = v[0] + len * at;
-      let a = mid - nl * at, b = a + nl; const lo = -nl * .2, hi = c.full + nl * .3;
+      let a = mid - nl * at, b = a + nl; const lo = 4 - nl, hi = c.full - 4 + nl;
       if (a < lo) { b += lo - a; a = lo; } if (b > hi) { a -= b - hi; b = hi; } v = [a, b]; draw(); };
-    box.addEventListener('wheel', ev => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, plotFrac(ev)); }, { passive: false });
-    box.addEventListener('dblclick', () => { v = [0, c.full]; draw(); });
+    box.addEventListener('wheel', ev => { ev.preventDefault();
+      if (onAxis(ev)) { const [lo, hi] = yr || yNow(), m = (lo + hi) / 2, h = (hi - lo) / 2 * (ev.deltaY > 0 ? 1.12 : 1 / 1.12); yr = [m - h, m + h]; draw(); return; }   // wheel on the price scale stretches it
+      zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, plotFrac(ev)); }, { passive: false });
+    box.addEventListener('dblclick', () => { v = home(); yr = null; draw(); });
     // Layout asks a chart to grow/shrink by px so its card lines up with the card beside it
     box.addEventListener('zfit', ev => { const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760;
       if (!r.width) return; c.opts.h = Math.max(c.base || (c.base = c.opts.h), Math.round(c.opts.h + ev.detail * W / r.width)); draw(); });
     box.querySelector('.zbtns').addEventListener('click', ev => { const tf = +ev.target.dataset.tf;
-      if (tf) { ev.stopPropagation(); const m = tfMerge(c.src.bars, c.src.opts, tf); c.k = tf; c.bars = m.bars; c.opts = { ...m.opts, h: c.opts.h, w: c.opts.w }; c.full = m.bars.length + (m.opts.ahead || 0); v = [0, c.full]; draw();
+      if (tf) { ev.stopPropagation(); const m = tfMerge(c.src.bars, c.src.opts, tf); c.k = tf; c.bars = m.bars; c.opts = { ...m.opts, h: c.opts.h, w: c.opts.w }; c.full = m.bars.length + (m.opts.ahead || 0); v = home(); yr = null; draw();
         box.querySelectorAll('.ztf button').forEach(b => b.classList.toggle('on', +b.dataset.tf === tf)); try { localStorage.setItem('oneind_tf_' + box.dataset.zc, tf); } catch { /* private mode */ } return; }
       const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
-      if (z === 'reset') { v = [0, c.full]; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
+      if (z === 'reset') { v = home(); yr = null; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
     let drag = null, tipFor = null;
     const tip = document.createElement('div'); tip.className = 'lvtip'; tip.hidden = true; box.appendChild(tip);
     const showTip = (h, ev, pinned) => {
@@ -187,10 +195,15 @@ function zwire(root) {
     box.addEventListener('pointerleave', () => { if (!tip.classList.contains('pin')) tip.hidden = true; });
     tip.addEventListener('pointerdown', ev => ev.stopPropagation());
     tip.addEventListener('click', ev => { if (ev.target.closest('.lvx')) { tip.hidden = true; tip.classList.remove('pin'); tipFor = null; } });
-    box.addEventListener('pointerdown', ev => { if (ev.target.closest('.zbtns') || ev.target.closest('.lvtip')) return; drag = { x: ev.clientX, y: ev.clientY, v: v.slice(), lv: lvAt(ev) }; box.setPointerCapture(ev.pointerId); box.classList.add('dragging'); });
+    box.addEventListener('pointerdown', ev => { if (ev.target.closest('.zbtns') || ev.target.closest('.lvtip')) return; drag = { x: ev.clientX, y: ev.clientY, v: v.slice(), lv: lvAt(ev), yr: yr || yNow(), axis: onAxis(ev), mouse: ev.pointerType !== 'touch', vert: !!yr }; box.setPointerCapture(ev.pointerId); box.classList.add('dragging'); });
     box.addEventListener('pointermove', ev => { if (!drag) return; const r = box.querySelector('svg').getBoundingClientRect(), W = c.opts.w || 760, padR = c.levels.length ? 150 : 46;
       const len = drag.v[1] - drag.v[0], d = -(ev.clientX - drag.x) / (r.width * (W - 8 - padR) / W) * len;
-      let a = drag.v[0] + d; a = Math.max(-len * .2, Math.min(c.full + len * .3 - len, a)); v = [a, a + len]; draw(); });
+      // Free pan like a trading chart (J 8:58am ET 14 Dec): drag any direction; drag the price scale to stretch it.
+      // Touch keeps to sideways so the page can still scroll up and down.
+      const dy = ev.clientY - drag.y, H = c.opts.h || 360, ppx = r.height * (H - 30) / H, [l0, h0] = drag.yr;
+      if (drag.axis) { if (!drag.mouse) return; const m = (l0 + h0) / 2, hh = (h0 - l0) / 2 * Math.exp(dy / 220); yr = [m - hh, m + hh]; draw(); return; }
+      if (drag.mouse && (drag.vert || Math.abs(dy) > 6)) { drag.vert = true; const dp = dy / ppx * (h0 - l0); yr = [l0 + dp, h0 + dp]; }
+      let a = drag.v[0] + d; a = Math.max(4 - len, Math.min(c.full - 4, a)); v = [a, a + len]; draw(); });
     const end = ev => {
       // a tap (no real drag) on a level pins its comment; a tap elsewhere closes it
       if (drag && ev && ev.type === 'pointerup' && Math.abs(ev.clientX - drag.x) < 6 && Math.abs(ev.clientY - drag.y) < 6) {
