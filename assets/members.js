@@ -66,7 +66,7 @@
     x.fillStyle = '#39ff14'; x.font = '64px Anton,Impact,sans-serif'; x.fillText('#1NDICATORS', 540, 930);
     const a = document.createElement('a'); a.download = 'rank-up-lvl-' + n + '.png'; a.href = c.toDataURL('image/png'); a.click();
   }
-  const levelCard = () => !u.discord ? '' : `<div class="mcard mlad" id="level"><small class="note">DISCORD LEVEL</small>
+  const levelCard = () => !u.discord ? '' : `<div class="mcard mlad" id="level"><small class="note">MEMBER LEVEL</small>
       <span class="big" style="color:${LV ? LV.color : 'var(--muted)'}">${LV ? 'Level ' + (LV.exact || LV.level) + ' · ' + esc(LV.name) : 'No rank yet'}</span>
       <p class="note">${LV ? (LV.index < LVS.length - 1 ? 'Next up: <b>' + esc(LVS[LV.index + 1].name) + '</b> at level ' + LVS[LV.index + 1].level + '.' : 'Top rank. You are the King of the Break.') : 'Chat and post your trades in the Discord to earn XP. Your first rank is Paper Hands.'} Earn XP by chatting and posting trades; +50% XP in the PnL chat.</p>
       ${road()}</div>`;
@@ -117,7 +117,7 @@
         <div class="hud-st"><div><small>RANK</small><b>${i + 1} of ${LVS.length}</b></div><div><small>NEXT RANK IN</small><b>${nx ? (nx.level - ex) + ' level' + (nx.level - ex === 1 ? '' : 's') : '—'}</b></div><div><small>SERVER SPOT</small><b id="lvspot">…</b></div>
           ${u.discord ? (LV ? '<button class="btn sm" data-share>Save share image</button>' : '') : '<a class="btn discord sm" href="/auth/discord">Link Discord</a>'}</div></div></div>
       <div class="hud-q"><div><b>💬 Daily chat</b><span>Talking in the Discord earns XP.</span></div><div><b>📈 Post a trade</b><span>+50% XP in the PnL chat.</span></div><div><b>🎯 Next unlock</b><span>${nx ? esc(nx.name) + ' at level ' + nx.level + '.' : 'You hold the top rank.'}</span></div></div>
-      <h2 class="lvp-sec">This week's top XP</h2><p class="note lvwk">XP gained since Monday 12 AM ET, counted from Discord level-ups. Resets every Monday.</p>
+      <h2 class="lvp-sec">This week's top XP</h2><p class="note lvwk">XP gained since Monday 12 AM ET, counted from level-ups. Resets every Monday.</p>
       <div class="lb" id="lvboard"><p class="note">Loading the leaderboard…</p></div>
     </div>`;
   };
@@ -151,7 +151,7 @@
         <ul class="pc-perks">${(A.tier === 2 ? ['#1STRAT + every indicator', 'Daily digest, levels and game plan', 'Live alerts, courses and the full Discord'] : ['#1STRAT + every indicator', 'Indicator alerts and setup help', 'Courses and the members Discord']).map(x => `<li>${x}</li>`).join('')}</ul>
         <p class="note pc-src">${esc(src)}</p>
         ${A.source === 'website' ? '<a class="btn ghost sm" href="/api/portal">Manage plan</a>' : A.tier === 1 ? '<a class="btn ghost sm" href="/pricing/">Upgrade to ALL-ACCESS</a>' : ''}</div>
-      <a class="mcard acrank" href="/members/level/" data-go style="--lc:${LV ? LV.color : '#6b7a6b'}"><small class="note">DISCORD RANK</small>
+      <a class="mcard acrank" href="/members/level/" data-go style="--lc:${LV ? LV.color : '#6b7a6b'}"><small class="note">MEMBER RANK</small>
         <div class="acr-em">${emblem(LV ? LV.index : -1, 170)}</div>
         <b class="acr-n">${LV ? esc(LV.name) : u.discord ? 'No rank yet' : 'Link Discord to rank up'}</b>
         <span class="acr-l">${LV ? 'Level ' + lvn + (nx ? ' · ' + (nx.level - lvn) + ' to ' + esc(nx.name) : ' · Top rank') : 'Chat in the Discord to earn XP'}</span>
@@ -583,7 +583,7 @@
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, with the chat beside it.', !t2],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
-    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${u.discord && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your Discord level"><small>DISCORD LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
+    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${u.discord && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
       <div class="wl-grid">${APPS.map(([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     // moving pictures (J's picks 1:15pm 14 Dec): assets/welcome-art.js

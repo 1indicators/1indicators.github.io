@@ -208,6 +208,56 @@ document.getElementById('rows').insertAdjacentHTML('afterbegin',`<section class=
 const NAMES={dashboard:'Dashboard',digest:'Market Digest',resources:'Resources'};
 document.getElementById('rows').insertAdjacentHTML('afterbegin',`<section class="row"><h2><span>C2</span>New moving pictures</h2><p>J picked D1 (Dashboard) and R2 (Resources); they are live on the Welcome page with C Channels and C Livestream. Market Digest: three NEW ideas below (G4-G6).</p></section>`+Object.entries(NEW).map(([k,opts])=>`<section class="row"><h2>${NAMES[k]}</h2><div class="wl-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${opts.map(([t,d,svgIn])=>`<div class="wl-app"><b>${t}</b><span class="pic gridbg">${svg('0 0 400 231',svgIn)}</span><span class="wl-d">${d}</span></div>`).join('')}</div></section>`).join('')+'<hr style="border-color:#1e2a1f;margin:10px 0 30px">');
 document.getElementById('rows').prepend(document.getElementById('g5row'));
+// G5 v2 (J 1:30pm ET 14 Dec: "more like the market digest"). Made-up numbers, digest look.
+const dgCss=`<style>
+.dgp{stroke-dasharray:420;stroke-dashoffset:420;animation:dgdraw 6s ease-out infinite}
+.dgp2{animation-delay:.6s}.dgp3{animation-delay:1.2s}
+@keyframes dgdraw{0%,8%{stroke-dashoffset:420}45%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+.dgin{opacity:0;animation:dgin 6s infinite}@keyframes dgin{0%,6%{opacity:0;transform:translateY(6px)}16%,90%{opacity:1;transform:none}100%{opacity:0}}
+.dgc{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:dgc 6s infinite}@keyframes dgc{0%,4%{transform:scaleY(0)}12%,92%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+.dgmk{animation:dgmk 5s ease-in-out infinite}@keyframes dgmk{0%,100%{transform:translateX(0)}50%{transform:translateX(150px)}}
+.dgpx{animation:dgpx 6s ease-in-out infinite}@keyframes dgpx{0%,100%{transform:translateY(0)}30%{transform:translateY(46px)}60%{transform:translateY(-38px)}}
+.dghl{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:dghl 6s infinite}@keyframes dghl{0%,10%{transform:scaleX(0)}25%,90%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+.dgpg{animation:dgpg 9s infinite}@keyframes dgpg{0%,30%{transform:translateX(0)}33%,63%{transform:translateX(-400px)}66%,96%{transform:translateX(-800px)}100%{transform:translateX(0)}}
+</style>`;
+document.head.insertAdjacentHTML('beforeend',dgCss);
+const G='#39ff14',R='#ff3b3b',W='#e8f5e8',CY='#00e5ff',GO='#ffd400';
+const spark=(x,y,w,h,up,i)=>{const pts=[...Array(12)].map((_,k)=>{const t=k/11;const v=up?(.8-.6*t+.12*Math.sin(k*1.7+i)):(.25+.55*t+.12*Math.sin(k*1.9+i));return [x+t*w,y+v*h];});
+ const d='M'+pts.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join('L');const c=up?G:R;
+ return `<path d="${d}L${x+w} ${y+h}L${x} ${y+h}Z" fill="${c}" opacity=".16"/><path class="dgp" style="animation-delay:${i*.25}s" d="${d}" fill="none" stroke="${c}" stroke-width="2"/>`;};
+const tile=(x,y,w,h,s,p,ch,up,i)=>`<g class="dgin" style="animation-delay:${i*.2}s"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#0a110a" stroke="#ffffff1f"/>${T(x+8,y+15,s,'#93a093',9)}${T(x+8,y+31,p,'#fff',13)}${T(x+w-38,y+15,ch,up?G:R,9)}${spark(x+6,y+36,w-12,h-42,up,i)}</g>`;
+const candles=(x0,y0,n,step,seed)=>{let p=60,o='';for(let k=0;k<n;k++){const d=Math.sin(k*1.3+seed)*9+(k>n*.6?-3:2);const o2=p,c2=p+d,hi=Math.min(o2,c2)-4,lo=Math.max(o2,c2)+4;const col=c2<o2?G:R;o+=`<g class="dgc" style="animation-delay:${k*.06}s"><path d="M${x0+k*step} ${y0+hi}V${y0+lo}" stroke="${col}" stroke-width="1"/><rect x="${x0+k*step-step*.3}" y="${y0+Math.min(o2,c2)}" width="${step*.6}" height="${Math.max(2,Math.abs(d))}" fill="${col}"/></g>`;p=c2;}return o;};
+const head=(t)=>`<rect x="0" y="0" width="400" height="26" fill="#0a140a"/><circle cx="16" cy="13" r="5" fill="${G}"/>${T(28,17,t,'#fff',11)}${T(312,17,'TUE DEC 15','#93a093',9)}`;
+const G7=[
+ ['G7 Mini digest','The whole digest page in small: close tiles, news, fear and greed and the game plan chart all build in.',
+  `${head('FUTURES DAILY DIGEST')}${[['ES','6,9xx','+0.8%',1],['NQ','25,xxx','−0.4%',0],['GC','4,3xx','+1.2%',1],['CL','5x.xx','−2.1%',0]].map(([s,p,c,u],i)=>tile(10+i*96,34,88,62,s,p,c,u,i)).join('')}
+   <g class="dgin" style="animation-delay:.9s"><rect x="10" y="104" width="170" height="118" rx="6" fill="#0a110a" stroke="#ffffff1f"/>${T(18,120,'NEWS','#93a093',9)}${[0,1,2,3].map(k=>`<rect x="18" y="${130+k*22}" width="${[150,120,140,100][k]}" height="7" rx="3" fill="#ffffff22"/><rect class="dghl" style="animation-delay:${1.2+k*.3}s" x="18" y="${130+k*22}" width="${[60,44,70,38][k]}" height="7" rx="3" fill="${[G,R,G,GO][k]}88"/>`).join('')}
+   <rect x="18" y="206" width="154" height="6" rx="3" fill="url(#dgfg)"/><g class="dgmk"><path d="M30 202l4 8 4-8z" fill="#fff"/></g></g>
+   <g class="dgin" style="animation-delay:1.2s"><rect x="188" y="104" width="202" height="118" rx="6" fill="#0a110a" stroke="#ffffff1f"/>${T(196,120,'GAME PLAN','#93a093',9)}
+   ${[[140,G],[166,W],[196,R]].map(([y,c])=>`<path d="M196 ${y}H382" stroke="${c}" stroke-width="1" opacity=".5"/>`).join('')}${candles(202,92,12,9,1)}
+   <path class="dgp" d="M310 168C330 196 350 186 380 140" fill="none" stroke="${G}" stroke-width="1.6" stroke-dasharray="4 3"/><path class="dgp dgp2" d="M310 168C330 160 350 150 380 132" fill="none" stroke="${W}" stroke-width="1.6"/><path class="dgp dgp3" d="M310 168C330 186 350 200 380 212" fill="none" stroke="${R}" stroke-width="1.6"/></g>
+   <defs><linearGradient id="dgfg"><stop offset="0" stop-color="${R}"/><stop offset=".5" stop-color="${GO}"/><stop offset="1" stop-color="${G}"/></linearGradient></defs>`],
+ ['G8 At the close','The digest\'s close tiles: price, move and a coloured chart that draws in for each market.',
+  `${head('MARKETS AT THE CLOSE')}${[['ES','6,9xx','+0.8%',1],['NQ','25,xxx','−0.4%',0],['YM','48,xxx','+0.3%',1],['GC','4,3xx','+1.2%',1],['CL','5x.xx','−2.1%',0],['BTC','9x,xxx','+2.6%',1]].map(([s,p,c,u],i)=>tile(10+(i%3)*128,34+Math.floor(i/3)*98,120,90,s,p,c,u,i)).join('')}`],
+ ['G9 Game plan chart','Candles build, the levels light up, then the three possible paths draw out: flush and recover, on strength, breakdown.',
+  `${head('GAME PLAN')}<rect x="0" y="26" width="400" height="205" fill="#060b06"/>
+   ${[[70,CY,'A+'],[108,G,'LONG LINE'],[150,W,'PIVOT'],[196,R,'BREAKDOWN']].map(([y,c,t],i)=>`<g class="dgin" style="animation-delay:${.6+i*.2}s"><path d="M10 ${y}H330" stroke="${c}" stroke-width="1.2" stroke-dasharray="${i==1?'':'5 4'}" opacity=".8"/><rect x="332" y="${y-8}" width="62" height="16" rx="3" fill="${c}22" stroke="${c}"/>${T(337,y+4,t,c,8)}</g>`).join('')}
+   ${candles(20,62,20,9,2)}
+   <path class="dgp" d="M200 150C230 196 260 190 300 108L326 76" fill="none" stroke="${G}" stroke-width="2" stroke-dasharray="5 4"/>
+   <path class="dgp dgp2" d="M200 150C230 140 270 120 326 96" fill="none" stroke="${W}" stroke-width="2" stroke-dasharray="5 4"/>
+   <path class="dgp dgp3" d="M200 150C230 170 270 200 326 214" fill="none" stroke="${R}" stroke-width="2" stroke-dasharray="5 4"/>`],
+ ['G10 Levels ladder','The plan\'s price ladder: the price marker travels up and down and each level glows as it\'s touched.',
+  `${head('THE PLAN · LEVELS')}${[['TARGET 2',G],['TARGET 1',G],['A+',CY],['LONG LINE',G],['PIVOT',W],['SUPPORT',GO],['BREAKDOWN',R]].map(([t,c],i)=>`<g class="dgin" style="animation-delay:${i*.15}s"><rect x="40" y="${36+i*27}" width="250" height="22" rx="4" fill="${c}14" stroke="${c}66"/>${T(52,51+i*27,t,c,10)}${T(230,51+i*27,'x,xxx','#fff',10)}</g>`).join('')}
+   <g class="dgpx"><path d="M300 125h70" stroke="#fff" stroke-width="2"/><rect x="330" y="114" width="56" height="22" rx="4" fill="#fff"/>${T(338,129,'PRICE','#000',10)}<path d="M300 125l-8-6v12z" fill="#fff"/></g>`],
+ ['G11 News and mood','Headlines get highlighted green or red by what moved, fear and greed slides, VIX ticks.',
+  `${head('NEWS · MOOD')}${[0,1,2,3,4].map(k=>`<g class="dgin" style="animation-delay:${k*.25}s"><circle cx="22" cy="${48+k*26}" r="3" fill="#93a093"/><rect x="32" y="${44+k*26}" width="${[230,200,220,180,210][k]}" height="8" rx="4" fill="#ffffff22"/><rect class="dghl" style="animation-delay:${.6+k*.35}s" x="${32+[40,90,20,60,110][k]}" y="${44+k*26}" width="${[70,50,80,46,60][k]}" height="8" rx="4" fill="${[G,R,G,R,G][k]}aa"/></g>`).join('')}
+   <rect x="20" y="186" width="250" height="12" rx="6" fill="url(#dgfg2)"/><g class="dgmk"><path d="M40 182l5 10 5-10z" fill="#fff"/></g>${T(20,216,'FEAR · GREED','#93a093',9)}
+   <rect x="290" y="44" width="96" height="154" rx="8" fill="#0a110a" stroke="#ffffff1f"/>${T(304,64,'VIX','#93a093',10)}${T(304,96,'1x.x','#fff',22)}${spark(298,120,80,60,0,3)}
+   <defs><linearGradient id="dgfg2"><stop offset="0" stop-color="${R}"/><stop offset=".5" stop-color="${GO}"/><stop offset="1" stop-color="${G}"/></linearGradient></defs>`],
+ ['G12 Page flip','The digest flips through its pages: markets, news, then the game plan.',
+  `<g class="dgpg">${[0,1,2].map(pg=>`<g transform="translate(${pg*400} 0)">${head(['MARKETS AT THE CLOSE','TODAY\'S NEWS','TOMORROW\'S GAME PLAN'][pg])}${pg==0?[['ES',1],['NQ',0],['YM',1],['GC',1],['CL',0],['BTC',1]].map(([s,u],i)=>tile(10+(i%3)*128,34+Math.floor(i/3)*98,120,90,s,'x,xxx',u?'+0.8%':'−0.6%',u,i)).join(''):pg==1?[0,1,2,3,4,5].map(k=>`<rect x="20" y="${44+k*30}" width="${[330,300,320,280,310,260][k]}" height="10" rx="5" fill="#ffffff22"/><rect x="${20+[30,80,10,120,60,40][k]}" y="${44+k*30}" width="${[80,60,90,50,70,64][k]}" height="10" rx="5" fill="${[G,R,G,GO,R,G][k]}aa"/>`).join(''):`${[[90,G],[140,W],[190,R]].map(([y,c])=>`<path d="M10 ${y}H390" stroke="${c}" stroke-width="1" opacity=".5"/>`).join('')}${candles(20,70,24,9,4)}<path d="M240 150C280 196 320 180 380 96" fill="none" stroke="${G}" stroke-width="2" stroke-dasharray="5 4"/><path d="M240 150C290 170 330 200 380 216" fill="none" stroke="${R}" stroke-width="2" stroke-dasharray="5 4"/>`}</g>`).join('')}</g>
+   ${[0,1,2].map(k=>`<circle cx="${186+k*14}" cy="222" r="4" fill="#ffffff44"/>`).join('')}`]];
+document.getElementById('rows').insertAdjacentHTML('afterbegin',`<section class="row" id="g7row"><h2><span>G7-G12</span>Market Digest, digest-style versions</h2><p>New round built from what the digest actually shows: close tiles, news, fear and greed, levels and the game plan chart. Numbers are blanked (x,xxx) so no real prices show.</p><div class="wl-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${G7.map(([t,d,s])=>`<div class="wl-app"><b>${t}</b><span class="pic gridbg">${svg('0 0 400 231',s)}</span><span class="wl-d">${d}</span></div>`).join('')}</div></section>`);
 </script>
 </body>
 </html>
