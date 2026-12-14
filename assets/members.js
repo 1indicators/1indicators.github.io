@@ -28,7 +28,7 @@
   const LV = me.level, LVS = me.levels || [];
   if (u.discord) {
     const h1 = document.getElementById('mhello').closest('h1');
-    const b = document.createElement('a'); b.className = 'mlevel'; b.href = '/members/account/#level';
+    const b = document.createElement('a'); b.className = 'mlevel'; b.href = '/members/level/';
     b.style.setProperty('--lc', LV ? LV.color : '#6b7a6b');
     b.innerHTML = LV ? `<span class="mlv-n">LVL ${LV.exact || LV.level}</span><b>${esc(LV.name.toUpperCase())}</b>${LV.index === LVS.length - 1 ? '<i>👑</i>' : ''}` : '<span class="mlv-n">LVL 0</span><b>NO RANK YET</b>';
     h1.insertAdjacentElement('afterend', b);
@@ -89,26 +89,67 @@
     return;
   }
 
+  // Rank emblem (J 12:52pm 14 Dec): a shield in the rank colour, the rank number inside, one pip per rank, a crown for King.
+  // i = rank index (0-7), -1 = no rank. locked = grey silhouette.
+  function emblem(i, size, locked) {
+    const L = LVS[i] || { color: '#6b7a6b', level: 0, name: '' }, c = locked ? '#3a433b' : L.color, id = 'em' + Math.random().toString(36).slice(2, 7);
+    const pips = LVS.map((_, k) => { const ang = (-70 + k * (140 / Math.max(1, LVS.length - 1))) * Math.PI / 180;
+      return `<circle cx="${(60 + Math.sin(ang) * 47).toFixed(1)}" cy="${(64 - Math.cos(ang) * 47).toFixed(1)}" r="3.2" fill="${!locked && k <= i ? c : '#ffffff22'}"/>`; }).join('');
+    return `<svg class="emb${locked ? ' lk' : ''}" viewBox="0 0 120 136" width="${size}" height="${Math.round(size * 136 / 120)}" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></linearGradient></defs>
+      ${pips}
+      <path d="M60 20 L96 33 V70 C96 95 80 112 60 122 C40 112 24 95 24 70 V33 Z" fill="url(#${id})" stroke="${c}" stroke-width="3" stroke-linejoin="round"${locked ? '' : ` style="filter:drop-shadow(0 0 8px ${c})"`}/>
+      <path d="M60 29 L88 39 V70 C88 90 76 104 60 112 C44 104 32 90 32 70 V39 Z" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="1.4"/>
+      ${locked ? '<g transform="translate(48 56)" fill="none" stroke="#8a948b" stroke-width="3" stroke-linecap="round"><rect x="0" y="10" width="24" height="18" rx="3"/><path d="M5 10V6a7 7 0 0 1 14 0v4"/></g>'
+        : `<text x="60" y="${i < 0 ? 80 : 78}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${L.level >= 100 ? 30 : 36}" fill="#fff">${i < 0 ? '?' : L.level}</text><text x="60" y="96" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="8" letter-spacing="2" fill="${c}">RANK ${i + 1}</text>`}
+      ${!locked && i === LVS.length - 1 ? '<path d="M38 18 L34 2 L47 10 L60 0 L73 10 L86 2 L82 18 Z" fill="#ffd84a" stroke="#3a2a00" stroke-width="1.5" stroke-linejoin="round"/>' : ''}
+    </svg>`;
+  }
+  // Your level page (J 12:52pm 14 Dec, "something new for the member level"): the emblem with an XP ring, next-rank countdown, the rank collection, how to earn XP
+  const levelPage = () => {
+    const i = LV ? LV.index : -1, ex = LV ? (LV.exact || LV.level) : 0, nx = i < LVS.length - 1 ? LVS[i + 1] : null, base = i >= 0 ? LVS[i].level : 0;
+    const pct = nx ? Math.max(3, Math.min(100, Math.round((ex - base) / (nx.level - base) * 100))) : 100, C = 2 * Math.PI * 118;
+    return `<div class="lvp" style="--lc:${LV ? LV.color : '#6b7a6b'}">
+      <div class="lvp-hero"><div class="lvp-ring"><svg viewBox="0 0 260 260" class="lvp-arc" aria-hidden="true"><circle cx="130" cy="130" r="118" stroke="#ffffff12" stroke-width="10" fill="none"/>
+          <circle cx="130" cy="130" r="118" stroke="var(--lc)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 130 130)" style="filter:drop-shadow(0 0 6px var(--lc))"/></svg>
+          <div class="lvp-em">${emblem(i, 150)}</div></div>
+        <div class="lvp-tx"><p class="wl-k">YOUR DISCORD LEVEL</p><h1 class="lvp-h">${LV ? 'LVL ' + ex : u.discord ? 'NO RANK YET' : 'NOT LINKED'}</h1>
+          <p class="lvp-rank">${LV ? esc(LV.name) : u.discord ? 'Your first rank is Paper Hands' : 'Link your Discord to see your rank'}</p>
+          ${nx ? `<div class="lvp-next"><b>${nx.level - ex}</b><span>level${nx.level - ex === 1 ? '' : 's'} to <em style="color:${nx.color}">${esc(nx.name)}</em></span></div><div class="lvp-bar"><i style="width:${pct}%"></i></div><small class="note">${pct}% of the way from level ${base} to ${nx.level}</small>`
+            : LV ? '<div class="lvp-next"><b>👑</b><span>Top rank. You are the King of the Break.</span></div>' : ''}
+          <p class="ac-btns">${u.discord ? (LV ? '<button class="btn sm" data-share>Save share image</button>' : '') + `<a class="btn ghost sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>` : '<a class="btn discord sm" href="/auth/discord">Link Discord</a>'}</p></div></div>
+      <h2 class="lvp-sec">The ranks</h2>
+      <div class="lvp-grid">${LVS.map((x, k) => { const on = LV && k <= i, cur = LV && k === i;
+        return `<div class="lvp-card${on ? ' on' : ''}${cur ? ' cur' : ''}" style="--c:${x.color}">${cur ? '<span class="lvp-you">YOU</span>' : ''}${emblem(k, 92, !on)}<b>${esc(x.name)}</b><small>${on ? (cur ? 'Current rank' : 'Unlocked') : 'Reach level ' + x.level}</small></div>`; }).join('')}</div>
+      <h2 class="lvp-sec">How to earn XP</h2>
+      <div class="lvp-tips"><div><b>💬 Chat</b><span>Talking in the Discord earns XP.</span></div><div><b>📈 Post your trades</b><span>+50% XP in the PnL chat.</span></div><div><b>🎉 Rank up</b><span>New ranks show here with a share image.</span></div></div>
+    </div>`;
+  };
   const account = () => {
     const src = A.source === 'website' ? (p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' : 'Renews ') + new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
       : A.source === 'admin' ? 'Access given by #1 Indicators' : 'Membership through Discord or Whop';
     const start = A.tier === 2 ? GUILD + '/1579657754786795581' : GUILD + '/1581222653656698881';
     const rf = me.referral, B = rf && rf.bank;
-    return `<div class="mgrid two">
+    // J's sketch 12:52pm 14 Dec: 2x2 = Your plan | Discord rank emblem / Your account & Discord | Need help
+    const lvn = LV ? (LV.exact || LV.level) : 0, nx = LV && LV.index < LVS.length - 1 ? LVS[LV.index + 1] : (!LV ? LVS[0] : null);
+    return `<div class="acg">
       <div class="mcard plancard pc${A.tier}"><i class="pc-shine" aria-hidden="true"></i>
         <div class="pc-top"><small>YOUR PLAN</small><span class="pc-live"><i></i>ACTIVE</span></div>
         <div class="pc-tier"><span class="pc-num">TIER ${A.tier}</span><span class="pc-name">${A.tier === 2 ? 'ALL-ACCESS' : 'INDICATORS'}</span></div>
         <ul class="pc-perks">${(A.tier === 2 ? ['#1STRAT + every indicator', 'Daily digest, levels and game plan', 'Live alerts, courses and the full Discord'] : ['#1STRAT + every indicator', 'Indicator alerts and setup help', 'Courses and the members Discord']).map(x => `<li>${x}</li>`).join('')}</ul>
         <p class="note pc-src">${esc(src)}</p>
         ${A.source === 'website' ? '<a class="btn ghost sm" href="/api/portal">Manage plan</a>' : A.tier === 1 ? '<a class="btn ghost sm" href="/pricing/">Upgrade to ALL-ACCESS</a>' : ''}</div>
-      <div class="mcard"><small class="note">DISCORD</small>${u.discord ? `<span class="big">@${esc(u.discord.username)}</span><p class="note">Linked. Your role and channels are on.</p><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
-        : `<span class="big">Not linked</span><p class="note">Link it to get your role and member channels.</p><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div>
-    </div>
-    ${levelCard() ? `<div class="mgrid" style="margin-top:16px;grid-template-columns:1fr">${levelCard()}</div>` : ''}
-    <div class="mgrid" style="margin-top:16px">
-      <div class="mcard"><small class="note">YOUR ACCOUNT</small><span class="big">${esc([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Your account')}</span><p class="note">${esc(u.email)}</p>
-        <a class="btn ghost sm" href="/account/">Name, email &amp; password</a> ${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''} <a class="btn ghost sm" href="/auth/logout">Log out</a></div>
-      <div class="mcard"><h3>🛟 Need help?</h3><p class="note">Open a ticket in the Discord support channel and the team will sort it out.</p><a class="btn ghost sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a></div>
+      <a class="mcard acrank" href="/members/level/" data-go style="--lc:${LV ? LV.color : '#6b7a6b'}"><small class="note">DISCORD RANK</small>
+        <div class="acr-em">${emblem(LV ? LV.index : -1, 170)}</div>
+        <b class="acr-n">${LV ? esc(LV.name) : u.discord ? 'No rank yet' : 'Link Discord to rank up'}</b>
+        <span class="acr-l">${LV ? 'Level ' + lvn + (nx ? ' · ' + (nx.level - lvn) + ' to ' + esc(nx.name) : ' · Top rank') : 'Chat in the Discord to earn XP'}</span>
+        <em class="acr-go">See your level ›</em></a>
+      <div class="mcard acacc"><small class="note">YOUR ACCOUNT</small><span class="big">${esc([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Your account')}</span><p class="note">${esc(u.email)}</p>
+        <p class="ac-btns"><a class="btn ghost sm" href="/account/">Name, email &amp; password</a>${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''}<a class="btn ghost sm" href="/auth/logout">Log out</a></p>
+        <div class="acdc"><small class="note">DISCORD</small>${u.discord ? `<b>@${esc(u.discord.username)}</b><span class="note">Linked. Your role and channels are on.</span><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
+        : `<b>Not linked</b><span class="note">Link it to get your role and member channels.</span><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div></div>
+      <div class="mcard achelp"><h3>🛟 Need help?</h3><p class="note">Open a ticket in the Discord support channel and the team will sort it out, or send us a message.</p>
+        <p class="ac-btns"><a class="btn ghost sm" href="${GUILD}" target="_blank" rel="noopener">Open a ticket</a><a class="btn ghost sm" href="/faq/#contact">Contact form</a><a class="btn ghost sm" href="/faq/">FAQ</a></p></div>
     </div>`;
   };
 
@@ -527,9 +568,10 @@
       ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: chat, alerts, the stream, the game plan and the news.', false],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/channels/', 'Channels', 'channels', 'The Discord chats, right here. Read and reply without leaving the site.', false],
-      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, with the chat beside it.', !t2]];
+      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, with the chat beside it.', !t2],
+      ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
-    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${u.discord && LVS.length ? `<a class="wl-road" href="/members/account/#level" data-go title="Your Discord level"><small>DISCORD LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
+    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${u.discord && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your Discord level"><small>DISCORD LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
       <div class="wl-grid">${APPS.map(([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><b>${name}${lk ? LOCKI : ''}</b><span class="wl-pic"><img src="/assets/welcome/${key}.jpg?v=1" alt="" width="800" height="462" loading="lazy"></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -556,7 +598,8 @@
       });
     });
   }
-  if (PAGE === 'account') out.innerHTML = account();
+  if (PAGE === 'account') { out.innerHTML = account(); out.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } }); }
+  if (PAGE === 'level') { out.innerHTML = levelPage(); const sb = out.querySelector('[data-share]'); if (sb && LV) sb.onclick = () => shareImg(LV, LV.exact || LV.level); }
   if (PAGE === 'bank') {
     const m = document.getElementById('mmsg'), say = t => { m.textContent = t; m.hidden = false; };
     if (q.get('refmade')) say('🎟️ Your code is live. Share it and you earn on every payment it brings in.');
@@ -589,7 +632,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account settings'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {

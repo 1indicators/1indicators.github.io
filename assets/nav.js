@@ -38,6 +38,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
         const d = document.createElement('div'); d.className = 'medrop';
         const LK = r.tier === 1 ? ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' : ''; // Tier 1: ALL-ACCESS pages show a lock (J 4:47pm ET 13 Dec)
         d.innerHTML = `<div><a href="/members/">Dashboard</a><a href="/members/digest/">Market Digest${LK}</a><a href="/members/channels/">Channels</a><a href="/members/live/">Livestream${LK}</a><a href="/members/resources/">Resources</a></div>`;
+        a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Members zone opens the Welcome page; pick a card to get the tabs
         w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }
       a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
@@ -57,7 +58,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       login.style.color = r.level.color; login.style.setProperty('--mc', r.level.color); // name in the rank colour (J 3:18pm ET 13 Dec)
     }
     login.append(dot, document.createTextNode(r.discordName || r.username || r.firstName || 'My account')); // Discord name when linked (J 3:10am ET 13 Dec)
-    login.href = r.member ? '/members/welcome/' : '/account/'; login.title = r.member ? 'Members zone' : 'Your account';   // J 12:35pm ET 14 Dec: the name opens the welcome page
+    login.href = r.member ? '/members/account/' : '/account/'; login.title = 'Your account';   // J 12:52pm ET 14 Dec: the name opens your account (the 2x2 page)
     login.classList.add('me');
     // Hover the name: Account / Sign out
     const wrap = document.createElement('span'); wrap.className = 'mewrap';
@@ -119,7 +120,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       if (lv) {
         const cur = lv.exact || lv.level, nx = lvs.find(x => x.level > cur), base = (lvs.filter(x => x.level <= cur).pop() || { level: 0 }).level;
         const pct = nx ? Math.max(4, Math.min(100, Math.round((cur - base) / (nx.level - base) * 100))) : 100;
-        h += `<a class="md-rank" href="/members/account/" style="--lc:${esc(lv.color)}"><small>YOUR RANK</small><b>LV ${cur} · ${esc(lv.name)}</b><i><em style="width:${pct}%"></em></i><span>${nx ? 'Next: ' + esc(nx.name) + ' at level ' + nx.level : 'Top rank'}</span></a>`;
+        h += `<a class="md-rank" href="/members/level/" style="--lc:${esc(lv.color)}"><small>YOUR RANK</small><b>LV ${cur} · ${esc(lv.name)}</b><i><em style="width:${pct}%"></em></i><span>${nx ? 'Next: ' + esc(nx.name) + ' at level ' + nx.level : 'Top rank'}</span></a>`;
       }
       // Member bank = its own block, not grouped with anything else (J 12:44pm ET 14 Dec)
       if (tier) h += '<a class="md-bank" href="/members/bank/"><small>MEMBER BANK</small><b>Share your code, earn every month <em class="md-soon">SOON</em></b></a>';
