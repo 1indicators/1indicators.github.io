@@ -1452,3 +1452,7 @@ body[data-page=welcome] .subnav{display:none}
  .hx .hx-mid>.hx-gp{grid-column:1;grid-row:1}.hx .hx-mid>.hx-al{grid-column:1;grid-row:2;height:auto;max-height:340px}.hx .hx-mid>.hx-news{grid-column:1;grid-row:3;height:auto;max-height:380px}
  .hx .hx-mid>.hx-chat{grid-column:1;grid-row:4;height:auto}.hx .hx-mid>.hx-lv{grid-column:1;grid-row:5}.hx .hx-mid .hx-news #hxnews{max-height:260px}}
 @media(min-width:1101px){.hx .hx-mid>.hx-gp #hxgp{position:relative}.hx .hx-mid>.hx-gp #hxgp.tight>:not(.zc):not(.hmlean){display:none}.hx-top>.hxz{flex-wrap:nowrap;white-space:nowrap}}
+/* J 12:03pm 14 Dec: size + layout buttons bottom right of the Dashboard */
+.hx-top{grid-template-columns:minmax(0,1fr) auto}
+.hx-bot{display:none}
+@media(min-width:1101px){.hx-bot{display:flex;justify-content:flex-end;margin-top:4px}.hx-bot>.hxz{margin:0;height:auto;flex-wrap:nowrap;white-space:nowrap;zoom:calc(1/var(--z,1))}}

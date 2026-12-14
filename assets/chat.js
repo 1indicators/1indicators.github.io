@@ -26,11 +26,12 @@ const when = t => {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + tm;
 };
 
-export async function mount(root) {
+export async function mount(root, opts = {}) {
   root.innerHTML = '<div class="cx-wrap"><p class="note">Loading the channels…</p></div>';
   let info;
   try { const r = await fetch('/api/chat', { credentials: 'same-origin' }); info = await r.json(); }
   catch { info = { error: 'net' }; }
+  if (opts.hide && info.channels) info.channels = info.channels.filter(c => !opts.hide.includes(c.id));   // the Dashboard box leaves some channels out
   if (info.error) {
     const why = {
       link: ['Link your Discord to use the channels', 'The channels show what your Discord roles let you see, so your Discord needs to be linked first.', '<a class="btn" href="/auth/discord">Link Discord</a>'],
