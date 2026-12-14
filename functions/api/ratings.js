@@ -4,7 +4,7 @@
 import { json } from '../_lib.js';
 
 const SYMS = ['AMEX:SPY', 'NASDAQ:QQQ', 'AMEX:DIA', 'AMEX:GLD', 'AMEX:USO', 'AMEX:UUP'];
-const SUF = { '1m': '|1', '5m': '|5', '15m': '|15', '1H': '|60', '1D': '' };
+const SUF = { '1m': '|1', '5m': '|5', '15m': '|15', '1h': '|60', '1H': '|60', '1D': '' }; // the page sends 1h
 export const ratingWord = v => v == null || isNaN(v) ? null : v > 0.5 ? 'Strong buy' : v > 0.1 ? 'Buy' : v >= -0.1 ? 'Neutral' : v >= -0.5 ? 'Sell' : 'Strong sell';
 
 export async function onRequestGet(context) {

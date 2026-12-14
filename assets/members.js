@@ -702,16 +702,30 @@
       let iv = '1D'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ } // default 1D (J 5:36pm ET 14 Dec; new key so everyone starts on 1D)
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
         // only the needle + its Buy / Neutral / Sell word: the widget is drawn at a fixed 240x420 and cropped to the gauge (J 3:10pm ET 14 Dec)
-        ga.innerHTML = SY.map(([, n, c]) => `<div class="hxgab" style="--sc:${c}"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div><i class="gz gz1"></i><i class="gz gz2"></i><i class="gz gz3"></i><i class="gz gz4"></i></div><b class="hxgr"></b></div>`).join(''); rate();
+        ga.innerHTML = SY.map(([, n, c], i) => `<div class="hxgab" style="--sc:${c}"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div><i class="gz gz1"></i><i class="gz gz2"></i><i class="gz gz3"></i><i class="gz gz4"></i>${gaSvg(i)}</div><b class="hxgr"></b></div>`).join(''); rate();
         [...ga.children].forEach((b, i) => { const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js'; sc.async = true;
           sc.textContent = JSON.stringify({ interval: iv, width: '100%', height: '100%', isTransparent: true, symbol: SY[i][0], showIntervalTabs: false, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
           b.querySelector('.tradingview-widget-container').append(sc); }); };
       // the word under each gauge in colour (J 6:03pm ET 14 Dec): our own copy of TradingView's rating (/api/ratings, their public scanner),
       // TradingView's white word cropped off. If the feed fails, their word stays and ours stays hidden.
+      // ONE smooth arc (J 6:41pm ET 14 Dec): red fading lighter into a grey-white neutral at the top, then into green; the needle
+      // sits on the rating (-1..1) and the word takes the arc's colour right under the needle. Drawn by us when the feed answers;
+      // TradingView's own gauge stays underneath as the fallback.
+      const GS = [[0, [255, 31, 31]], [.25, [255, 118, 118]], [.5, [215, 220, 215]], [.75, [125, 255, 138]], [1, [57, 255, 20]]];
+      const gcol = v => { const t = Math.max(0, Math.min(1, (v + 1) / 2)); let k = 1; while (k < GS.length - 1 && t > GS[k][0]) k++;
+        const [t0, a] = GS[k - 1], [t1, b] = GS[k], f = (t - t0) / (t1 - t0 || 1); return 'rgb(' + a.map((x, j) => Math.round(x + (b[j] - x) * f)).join(',') + ')'; };
+      function gaSvg(i) { const id = 'hxgg' + i, st = GS.map(([o, c]) => `<stop offset="${o}" stop-color="rgb(${c})"/>`).join('');
+        const ticks = [...Array(11)].map((_, k) => { const a = Math.PI * (1 - k / 10), c = Math.cos(a), s2 = Math.sin(a);
+          return `<line x1="${(60 + 37 * c).toFixed(1)}" y1="${(58 - 37 * s2).toFixed(1)}" x2="${(60 + (k % 5 ? 40 : 42) * c).toFixed(1)}" y2="${(58 - (k % 5 ? 40 : 42) * s2).toFixed(1)}"/>`; }).join('');
+        return `<svg class="hxgs" viewBox="0 0 120 64" aria-hidden="true"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="110" y2="0">${st}</linearGradient></defs>`
+          + `<path d="M10 58 A50 50 0 0 1 110 58" fill="none" stroke="url(#${id})" stroke-width="8" stroke-linecap="round"/><g class="tk">${ticks}</g>`
+          + `<g class="nd"><line x1="60" y1="58" x2="60" y2="16"/><circle cx="60" cy="58" r="4.5"/></g></svg>`; }
       const RC = { 'Strong sell': 'ss', Sell: 's', Neutral: 'n', Buy: 'b', 'Strong buy': 'sb' };
       let rT = 0; const rate = async () => { clearTimeout(rT); const want = iv; let r; try { r = await (await fetch('/api/ratings?iv=' + encodeURIComponent(want), { credentials: 'same-origin' })).json(); } catch { r = null; }
         if (want !== iv) return; const R = (r && r.ratings) || {}, ok = SY.every(([sy]) => R[sy] && R[sy].word);
-        ga.classList.toggle('rated', ok); [...ga.children].forEach((b, i) => { const x = R[SY[i][0]], w = b.querySelector('.hxgr'); if (!w) return; w.textContent = ok ? x.word : ''; w.className = 'hxgr' + (ok ? ' r-' + RC[x.word] : ''); });
+        ga.classList.toggle('rated', ok); [...ga.children].forEach((b, i) => { const x = R[SY[i][0]], w = b.querySelector('.hxgr'); if (!w) return; w.textContent = ok ? x.word : ''; w.className = 'hxgr' + (ok ? ' r-' + RC[x.word] : '');
+          const v = ok && typeof x.v === 'number' ? x.v : 0, col = gcol(v), nd = b.querySelector('.hxgs .nd'); w.style.color = ok ? col : ''; w.style.textShadow = ok && Math.abs(v) > .5 ? `0 0 8px ${col}` : '';
+          if (nd) { nd.style.transform = `rotate(${(v * 90).toFixed(1)}deg)`; nd.style.color = col; } });
         rT = setTimeout(rate, 60000); };
       gb.querySelector('.hmh').addEventListener('click', e => { const b = e.target.closest('.hmseg button'); if (!b) return; iv = b.dataset.v; try { localStorage.setItem(GK, iv); } catch { /* private */ } draw(); });
       const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); draw(); } }, { rootMargin: '300px' }); io.observe(gb); }
