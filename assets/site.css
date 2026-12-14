@@ -1157,7 +1157,7 @@ input,textarea{caret-color:var(--g)}
 .medrop .md-note.red a{background:#ff3b3b;color:#fff!important}.medrop .md-note.amber a{background:#ffb020;color:#000!important}
 .burger{position:relative}.burger.has-note::after{content:"";position:absolute;top:-3px;right:-5px;width:9px;height:9px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 8px #ff3b3b}
 /* Members zone > Channels: Discord chats on the site (J 4:24pm ET 13 Dec) */
-.cx-wrap{display:grid;grid-template-columns:230px 1fr;border:1px solid rgba(57,255,20,.3);border-radius:16px;background:#050806;overflow:hidden;height:min(78vh,820px);min-height:520px}
+.cx-wrap{display:grid;grid-template-columns:230px 1fr;border:1px solid rgba(57,255,20,.3);border-radius:16px;background:#050806;overflow:hidden;height:calc(100vh - 130px);min-height:560px}
 .cx-side{border-right:1px solid #1b261c;overflow:auto;padding:10px 8px;background:#030504}
 .cx-grp{margin-bottom:12px}.cx-grp>small{display:block;font-size:10.5px;letter-spacing:.14em;color:#6f7a70;font-weight:800;text-transform:uppercase;padding:6px 8px}
 .cx-ch{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:8px;padding:7px 8px;color:#9aa59a;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
