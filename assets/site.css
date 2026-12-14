@@ -1693,3 +1693,6 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .hxgw .gz2{left:24%;width:26%;-webkit-backdrop-filter:saturate(.45);backdrop-filter:saturate(.45)}
 .hxgw .gz3{left:50%;width:26%;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(.5);backdrop-filter:hue-rotate(-105deg) saturate(.5)}
 .hxgw .gz4{left:76%;right:0;-webkit-backdrop-filter:hue-rotate(-105deg) saturate(2.6) brightness(1.2);backdrop-filter:hue-rotate(-105deg) saturate(2.6) brightness(1.2)}
+/* J 5:55pm ET 14 Dec: the arc brightening wasn't the ask; back to TradingView's colours with only the buy side turned green */
+.hxgw .gz1,.hxgw .gz2{-webkit-backdrop-filter:none;backdrop-filter:none}
+.hxgw .gz3,.hxgw .gz4{-webkit-backdrop-filter:hue-rotate(-105deg);backdrop-filter:hue-rotate(-105deg)}
