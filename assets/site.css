@@ -1652,3 +1652,4 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 .lvsnd{white-space:nowrap}
 .hxgab{border-color:color-mix(in srgb,var(--sc,#16201a) 45%,#000);box-shadow:inset 0 2px 0 var(--sc,transparent),0 0 14px color-mix(in srgb,var(--sc,transparent) 14%,transparent)}
 .hxgab .hxgn{color:var(--sc,#cfd8cf)}
+.hx .hmh b{font-size:18px}
