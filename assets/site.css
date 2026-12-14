@@ -1648,3 +1648,5 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 @media(min-width:1101px){.hx .hx-mid>.hxph{grid-column:calc(var(--x) + 1)/span var(--w);grid-row:calc(var(--y) + 1)/span var(--h);margin:8px;border:2px dashed var(--g);border-radius:16px;background:rgba(57,255,20,.07);box-shadow:inset 0 0 30px rgba(57,255,20,.12);pointer-events:none;z-index:0}
  .hx.edit .hx-mid>.moving{z-index:20;box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 0 2px var(--g),0 0 30px rgba(57,255,20,.35);opacity:.94;will-change:transform}
  .hx.edit .hx-mid>[data-b]{will-change:transform}}
+.cx-head b{min-width:0}.cx-head .cx-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cx-live,.cx-open{flex:none;white-space:nowrap}
+.lvsnd{white-space:nowrap}
