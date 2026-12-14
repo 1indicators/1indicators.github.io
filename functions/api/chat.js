@@ -57,7 +57,9 @@ export async function onRequestGet(context) {
     }
     if (!chans.some(x => x.c.id === ch)) return json({ error: 'nochannel' }, 403);
     const msgs = await readMessages(env, ch);
-    return json({ channel: ch, messages: msgs.filter(m => m.type === 0 || m.type === 19 || m.type === 20).map(m => shapeMessage(m, names)).reverse() });
+    // posts this member sent from the site can be deleted by them (J 1:42pm ET 14 Dec)
+    let mine = new Set(); try { mine = new Set(((await (await db(env)).prepare('SELECT msg_id FROM chat_posts WHERE uid = ? AND channel = ?').bind(w.user.id, ch).all()).results || []).map(r => r.msg_id)); } catch { /* no posts yet */ }
+    return json({ channel: ch, messages: msgs.filter(m => m.type === 0 || m.type === 19 || m.type === 20).map(m => { const x = shapeMessage(m, names); if (mine.has(m.id)) x.mine = true; return x; }).reverse() });
   } catch (e) { return json({ error: 'discord', detail: String(e.message || e) }, 502); }
 }
 
@@ -76,6 +78,20 @@ export async function onRequestPost(context) {
     if (taken) return json({ error: 'takenname' }, 400);
     await updateUser(env, w.user.id, { web_name: n });
     return json({ ok: true, webName: n });
+  }
+  if (f.get('action') === 'delete') { // delete your own site post (J 1:42pm ET 14 Dec)
+    const ch = String(f.get('ch') || ''), mid = String(f.get('msg') || '');
+    if (!/^\d{5,25}$/.test(ch) || !/^\d{5,25}$/.test(mid)) return json({ error: 'bad' }, 400);
+    const d = await db(env);
+    const row = await d.prepare('SELECT id FROM chat_posts WHERE uid = ? AND channel = ? AND msg_id = ?').bind(w.user.id, ch, mid).first().catch(() => null);
+    if (!row) return json({ error: 'notyours' }, 403);
+    const hook = await webhookFor(env, ch).catch(() => null);
+    let r = hook ? await fetch(`https://discord.com/api/v10/webhooks/${hook.id}/${hook.token}/messages/${mid}`, { method: 'DELETE' }) : null;
+    if (!r || (r.status !== 204 && r.status !== 404)) r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages/${mid}`, { method: 'DELETE', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } }); // older webhook was replaced
+    if (r.status !== 204 && r.status !== 404) return json({ error: 'discord', detail: 'delete ' + r.status }, 502);
+    await d.prepare('DELETE FROM chat_posts WHERE id = ?').bind(row.id).run();
+    await bust(`msgs/${ch}/50`);
+    return json({ ok: true });
   }
   if (w.user.chat_muted) return json({ error: 'muted' }, 403);
   if (w.web && !w.user.web_name) return json({ error: 'needname' }, 400);

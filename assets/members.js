@@ -533,7 +533,7 @@
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=8').then(C => { C.mount($('hxchat'), { hide: ['1570863868090253554', NEWS_CH, '1578340176294453348'] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=10').then(C => { C.mount($('hxchat'), { hide: ['1570863868090253554', NEWS_CH, '1578340176294453348'] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -599,7 +599,7 @@
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
   if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
     out.innerHTML = '<div id="cxout"></div>';
-    import('/assets/chat.js?v=8').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/chat.js?v=10').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();

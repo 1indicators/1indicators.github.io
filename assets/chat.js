@@ -56,7 +56,7 @@ export async function mount(root, opts = {}) {
         <div class="cx-rbar" hidden><span>↪ Replying to <b></b></span><button type="button" class="cx-x" aria-label="Cancel reply">✕</button></div>
         <div class="cx-prev" hidden><img alt=""><button type="button" class="cx-x" aria-label="Remove picture">✕</button></div>
         <div class="cx-row"><label class="cx-att" title="Add a picture"><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>＋</label>
-        <textarea rows="1" maxlength="2000" placeholder="Message"></textarea><button class="cx-send" type="submit">Send</button></div>
+        <textarea rows="1" maxlength="2000" placeholder="Message"></textarea><button class="cx-send" type="submit">Send</button><a class="cx-xp" href="/members/level/" hidden title="Your member level"></a></div>
         <p class="cx-note"></p>
       </form>
       <form class="cx-nameform" hidden><p>No Discord? Pick a website username to post. It shows in Discord as <b>yourname · web</b>.</p>
@@ -65,6 +65,16 @@ export async function mount(root, opts = {}) {
     </section></div>`;
   const $ = s => root.querySelector(s), box = $('.cx-msgs'), form = $('.cx-form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]');
   let file = null, replyTo = null, msgs = [], timer = null, listTimer = null, busy = false;
+  // member level chip beside the send button, for every member (J 1:40pm ET 14 Dec); site XP fills its bar
+  const xpChip = form.querySelector('.cx-xp');
+  const drawXp = async (gain) => {
+    let w; try { w = await (await fetch('/api/whoami', { credentials: 'same-origin' })).json(); } catch { return; }
+    const L = w && w.level; if (!L) { xpChip.hidden = !w || !w.signedIn; xpChip.style.removeProperty('--lc'); xpChip.innerHTML = '<b>LVL 0</b><small>Chat to earn XP</small>'; if (gain) xpChip.insertAdjacentHTML('beforeend', `<em>+${gain} XP</em>`); return; }
+    const pct = L.need ? Math.round(L.into / L.need * 100) : null;
+    xpChip.hidden = false; xpChip.style.setProperty('--lc', L.color);
+    xpChip.innerHTML = `<b>LVL ${L.n}</b><small>${L.need ? L.into + ' / ' + L.need + ' XP' : esc(L.name)}</small>${pct != null ? `<i><u style="width:${pct}%"></u></i>` : ''}${gain ? `<em>+${gain} XP</em>` : ''}`;
+  };
+  drawXp();
   const NOTE = () => info.web ? `Posts in Discord as ${info.webName || 'your username'} · web, with a small APP tag.` : 'Posts in Discord under your Discord name and picture, with a small APP tag.';
   form.querySelector('.cx-note').textContent = NOTE();
   // Members without Discord pick a website username first (J 4:34pm ET 13 Dec)
@@ -92,7 +102,7 @@ export async function mount(root, opts = {}) {
       ${join ? '' : `<div class="cx-who"><b>${esc(m.author.name)}</b>${tag}<time>${when(m.at)}</time></div>`}
       ${m.text ? `<div class="cx-text">${fmt(m.text)}${m.edited ? ' <small class="cx-ed">(edited)</small>' : ''}</div>` : ''}${m.stickers.length ? `<div class="cx-text note">[sticker: ${esc(m.stickers.join(', '))}]</div>` : ''}
       ${files}${embeds}${reacts}</div>
-      <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
+      <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}${m.mine ? '<button type="button" class="cx-del" title="Delete your post">🗑 Delete</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
   };
   const draw = keep => {
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -148,6 +158,14 @@ export async function mount(root, opts = {}) {
     const s = e.target.closest('.cspoil'); if (s) s.classList.add('show');
     const mm = e.target.closest('.cx-msg'); // phones: tap a message to show Reply / open in Discord
     if (mm && phone() && !e.target.closest('a,button,video,.cx-ref')) { const was = mm.classList.contains('sel'); box.querySelectorAll('.cx-msg.sel').forEach(x => x.classList.remove('sel')); if (!was) mm.classList.add('sel'); }
+    const db = e.target.closest('.cx-del');
+    if (db) { const el = db.closest('.cx-msg'), id = el.dataset.id;
+      if (db.dataset.sure !== '1') { db.dataset.sure = '1'; db.textContent = 'Delete? Tap again'; setTimeout(() => { db.dataset.sure = ''; db.textContent = '🗑 Delete'; }, 4000); return; }
+      db.disabled = true; db.textContent = 'Deleting…';
+      const fd = new FormData(); fd.append('action', 'delete'); fd.append('ch', cur.id); fd.append('msg', id);
+      fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' })).then(r => {
+        if (r.ok) { msgs = msgs.filter(x => x.id !== id); el.remove(); } else { db.disabled = false; db.dataset.sure = ''; db.textContent = '⚠️ Didn\'t delete'; }
+      }); return; }
     const rb = e.target.closest('.cx-rep'); if (rb) { const m = msgs.find(x => x.id === rb.closest('.cx-msg').dataset.id); if (m) setReply(m); }
     const to = e.target.closest('.cx-ref[data-to]'); if (to) { const el = box.querySelector(`.cx-msg[data-id="${to.dataset.to}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); } }
   });
@@ -171,8 +189,8 @@ export async function mount(root, opts = {}) {
     const fd = new FormData(); fd.append('ch', cur.id); fd.append('text', text); if (file) fd.append('file', file); if (replyTo) fd.append('reply', replyTo.id);
     let r; try { r = await (await fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); } catch { r = { error: 'net' }; }
     btn.disabled = false; btn.textContent = 'Send';
-    if (r.ok) { setReply(null); ta.value = ''; ta.style.height = ''; fileIn.value = ''; setFile(null); if (r.message && !msgs.some(m => m.id === r.message.id)) { msgs.push(r.message); draw(false); } setTimeout(() => load(false), 1500);
-      if (r.xp) { const n = form.querySelector('.cx-note'); n.textContent = '⭐ +' + r.xp + ' XP'; n.classList.add('xp'); setTimeout(() => { n.textContent = NOTE(); n.classList.remove('xp'); }, 3000); } }
+    if (r.ok) { setReply(null); ta.value = ''; ta.style.height = ''; fileIn.value = ''; setFile(null); if (r.message && !msgs.some(m => m.id === r.message.id)) { r.message.mine = true; msgs.push(r.message); draw(false); } setTimeout(() => load(false), 1500);
+      if (r.xp) drawXp(r.xp); }
     else { const n = form.querySelector('.cx-note'); n.textContent = '⚠️ ' + (ERR[r.error] || 'That didn\'t send. Try again.'); n.classList.add('err'); setTimeout(() => { n.textContent = NOTE(); n.classList.remove('err'); }, 5000); }
   };
 
