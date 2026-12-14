@@ -1285,3 +1285,7 @@ html.cx-lock,html.cx-lock body{overflow:hidden}
 @media(max-width:760px){.cx-acts{position:static;opacity:1;grid-column:1/-1;margin:4px 0 2px 43px}.cx-acts .cx-reply,.cx-rep{font-size:11px;padding:2px 8px}.cx-msg.join .cx-acts{display:none}}
 @media(max-width:760px){.cx-acts{display:none;justify-self:start}.cx-msg.sel{background:#0b120c}.cx-msg.sel .cx-acts{display:flex}.cx-msg.join.sel .cx-acts{display:flex}}
 @media(max-width:760px){.cx-acts{margin:4px 0 2px 43px;gap:6px}.cx-acts .cx-reply{margin:0}}
+/* Account: sign-in / create-account box in the middle of the page (J 7:52am ET 14 Dec) */
+body.authpage .pagehead{text-align:center}body.authpage .pagehead #msg{margin-left:auto;margin-right:auto;max-width:640px}
+body.authpage .acct #out{margin-left:auto;margin-right:auto}
+body.authpage .pagehead>h1,body.authpage .pagehead>.kicker{max-width:none;text-align:center!important;justify-content:center;margin-left:auto;margin-right:auto}

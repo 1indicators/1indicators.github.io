@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=129">
+<link rel="stylesheet" href="../assets/site.css?v=130">
 </head>
 <body>
 <header class="top">
@@ -70,6 +70,7 @@
     document.getElementById('mf').submit();
     return;
   }
+  if (!me.signedIn || q.get('mode') === 'reset' || q.get('finish')) document.body.classList.add('authpage'); // sign-in box centered (J 7:52am ET 14 Dec)
   if (!me.signedIn || q.get('mode') === 'reset') {
     if (q.get('token')) history.replaceState(null, '', location.pathname + '?mode=reset' + (q.get('error') ? '&error=' + encodeURIComponent(q.get('error')) : ''));
     const tier = q.get('tier'), next = q.get('next') || (tier ? '/account/' : '/go'); // log in → Members zone (J 3:15am ET 13 Dec)
