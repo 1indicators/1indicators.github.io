@@ -1374,3 +1374,19 @@ a.hmlock{text-decoration:none}.hmlock em{font-style:normal;font-weight:800;font-
 .hxsrc{display:block;color:var(--muted);font-size:11px;margin:-4px 0 8px}.hx-news.off .hxsrc{display:none}
 @media(max-width:1100px){.hx-side{grid-row:3;grid-column:2;height:640px;min-height:0}.hx-chat{height:640px}}
 @media(max-width:760px){.hx-chat{height:auto}.hx-side{grid-row:2;grid-column:1;height:auto}.hx-side>.hmc{flex:none}.hx-side #hxnews{max-height:260px}.hx-side .halist{max-height:300px!important}}
+/* Dashboard zoom control (J 11:41am 14 Dec): desktop only, tucked on the right of the tabs row */
+.hxz{display:none}
+@media(min-width:1101px){.hxz{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:-58px 0 22px;height:36px;position:relative;z-index:2;pointer-events:none}.hxz>*{pointer-events:auto}}
+.hxz button{height:32px;min-width:32px;padding:0 10px;border-radius:9px;border:1px solid #233025;background:#0a0f0b;color:#e8eaf0;font:800 13px/1 inherit;cursor:pointer}.hxz button:hover{border-color:var(--g);color:var(--g)}
+.hxz b{min-width:46px;text-align:center;font-size:12.5px;color:var(--muted)}
+/* one box, two views: live news / economic news (J 11:42am 14 Dec) */
+.hx-top{grid-template-columns:1fr}
+.hxseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #233025;border-radius:11px;background:#070b08;margin-bottom:10px;flex:none}
+.hxseg button{padding:8px 6px;border:0;border-radius:8px;background:none;color:var(--muted);font:800 12px/1.1 inherit;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.hxseg button.on{background:var(--g);color:#041006;box-shadow:0 0 14px rgba(57,255,20,.35)}.hxseg button:not(.on):hover{color:#fff}
+.hxpane{display:none;flex:1;min-height:0;flex-direction:column}.hx-news[data-mode=live] .hxpane[data-p=live],.hx-news[data-mode=eco] .hxpane[data-p=eco]{display:flex}
+.hxpane .hxsrc{margin:0 0 8px;flex:none}#hxeco{flex:1;min-height:0;overflow:auto}
+.hx-side .hxev li{grid-template-columns:1fr;gap:2px;padding:8px 0 8px 10px}.hx-side .hxev em{justify-self:start}
+/* Fit: everything on one screen = stream and game plan side by side, then zoom to the window height */
+@media(min-width:1101px){.hx.fit .hx-mid{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,1.05fr) minmax(0,1.25fr);grid-template-rows:auto}
+ .hx.fit .hx-chat,.hx.fit .hx-side{grid-row:1}.hx.fit .hx-lv{grid-column:3;grid-row:1}.hx.fit .hx-gp{grid-column:4;grid-row:1}}

@@ -394,16 +394,15 @@
   const homeTab = el => {
     const t2 = A.tier >= 2 || u.admin;
     const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
-    const newsOn = (() => { try { return localStorage.getItem('oneind_home_news') !== '0'; } catch { return true; } })();
-    el.innerHTML = `<div class="hx">
+    const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
+    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to normal size">Reset</button></div><div class="hx">
       <div class="hx-top">
         <div class="hx-q"><small>${u.firstName ? 'Welcome back, <b>' + esc(u.firstName) + '</b> · ' : ''}Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
-        <div class="hmc hx-eco"><div class="hmh"><b>Today's economic news</b><small id="hxecoday"></small></div><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div>
       </div>
       <div class="hx-mid">
         <div class="hx-chat"><div id="hxchat"></div></div>
         <div class="hx-side">
-          <div class="hmc hx-news${newsOn ? '' : ' off'}"><div class="hmh"><b>Live news</b><label class="hxsw"><input type="checkbox"${newsOn ? ' checked' : ''}><i></i><span>${newsOn ? 'On' : 'Off'}</span></label></div><small class="hxsrc">FinancialJuice · updates every 30 seconds</small><ul id="hxnews"><li class="note">Loading…</li></ul></div>
+          <div class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxpane" data-p="live"><small class="hxsrc">FinancialJuice · updates every 30 seconds</small><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         </div>
         <div class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
@@ -412,6 +411,15 @@
     </div>`;
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
+    // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
+    const hx = el.querySelector('.hx'), ZK = 'oneind_home_zoom', zclamp = v => Math.min(1.4, Math.max(.45, Math.round(v * 100) / 100));
+    const zset = (v, save) => { v = zclamp(v); hx.style.zoom = v === 1 ? '' : v; el.querySelector('#hxzv').textContent = Math.round(v * 100) + '%'; hx.dataset.z = v;
+      if (save) try { localStorage.setItem(ZK, save === 'fit' ? 'fit' : v); } catch { /* private */ } dispatchEvent(new Event('resize')); };
+    const zfitNow = () => { let v = +hx.dataset.z || 1; for (let i = 0; i < 8; i++) { const r = hx.getBoundingClientRect(), room = innerHeight - (r.top + scrollY) - 14, n = Math.min(1, zclamp(v * (1 + (room / r.height - 1) * .8))); if (Math.abs(n - v) < .01) break; v = n; hx.style.zoom = v; } zset(v, 'fit'); };
+    const zsaved = (() => { try { return localStorage.getItem(ZK); } catch { return null; } })();
+    if (matchMedia('(min-width:1101px)').matches) { if (zsaved === 'fit') { hx.classList.add('fit'); [900, 2500, 5000].forEach(t => setTimeout(() => { if (document.body.dataset.page === 'home') zfitNow(); }, t)); } else if (+zsaved) zset(+zsaved); }
+    el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
+      if (k === 'fit') { scrollTo(0, 0); hx.classList.add('fit'); hx.style.zoom = ''; hx.dataset.z = 1; zfitNow(); } else { if (k === '1') hx.classList.remove('fit'); zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); } };
     const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
     const $ = id => el.querySelector('#' + id);
     // Daily quote: same counting as the Discord bot (weekdays from the start date, New York time; weekends keep Friday's)
@@ -447,16 +455,15 @@
         box.innerHTML = `<div class="hxvid"><iframe src="https://www.youtube.com/embed/${encodeURIComponent(L.video)}?rel=0&modestbranding=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; }
       else { $('hxlvs').textContent = 'Offline'; box.innerHTML = '<div class="hxvid off"><span>No stream right now.<br>It switches on here by itself when one starts.</span></div>'; } });
     // Live news: the newest posts of #live-newsfeed, with an on/off switch that is remembered
-    const news = async () => { const ul = $('hxnews'); if (!ul || !sw.checked) return;
+    const news = async () => { const ul = $('hxnews'); if (!ul || nbox.dataset.mode !== 'live') return;
       const r = await J('/api/chat?ch=' + NEWS_CH);
       if (r.error || !r.messages) { ul.innerHTML = `<li class="note">${t2 ? 'The news feed isn\'t available right now.' : 'Live news is part of ALL-ACCESS.'}</li>`; return; }
       const t = x => new Date(x).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
       const body = m => { const raw = m.text || ((m.embeds || [])[0] || {}).text || ((m.embeds || [])[0] || {}).title || ''; return HX.fmt ? HX.fmt(raw) : esc(raw); };
       const rows = r.messages.slice().reverse().slice(0, 25).map(m => ({ m, h: body(m) })).filter(x => x.h);
       ul.innerHTML = rows.length ? rows.map(({ m, h }) => `<li><time>${t(m.at)}</time><div>${h}</div></li>`).join('') : '<li class="note">No headlines yet.</li>'; };
-    const sw = el.querySelector('.hxsw input');
-    sw.onchange = () => { try { localStorage.setItem('oneind_home_news', sw.checked ? '1' : '0'); } catch { /* private */ }
-      el.querySelector('.hx-news').classList.toggle('off', !sw.checked); el.querySelector('.hxsw span').textContent = sw.checked ? 'On' : 'Off'; if (sw.checked) news(); };
+    const nbox = el.querySelector('.hx-news'), seg = () => nbox.querySelectorAll('.hxseg button').forEach(b => { const on = b.dataset.m === nbox.dataset.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    seg(); nbox.querySelector('.hxseg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; nbox.dataset.mode = b.dataset.m; try { localStorage.setItem('oneind_home_newsmode', b.dataset.m); } catch { /* private */ } seg(); news(); };
     setTimeout(news, 600); setInterval(() => { if (document.body.dataset.page === 'home' && !document.hidden) news(); }, 30000);
   };
   const renderPage = (PAGE, out) => {
