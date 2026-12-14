@@ -634,9 +634,9 @@
       // load it only when it scrolls near the screen (TradingView maps are heavy)
       const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); draw(); } }, { rootMargin: '300px' }); io.observe(hb); }
     // Momentum gauges (J 3:02pm ET 14 Dec): TradingView's free technicals gauge (strong sell .. strong buy) for S&P, Nasdaq, Dow.
-    // Cash/CFD symbols because CME futures don't show in free embeds. Timeframe remembered.
+    // Index ETFs because CME futures (and the CFDs) don't show in this free embed. Timeframe remembered.
     { const GK = 'oneind_home_gauge', gb = el.querySelector('.hx-ga'), ga = $('hxga');
-      const SY = [['OANDA:SPX500USD', 'S&P 500'], ['OANDA:NAS100USD', 'Nasdaq 100'], ['OANDA:US30USD', 'Dow 30']];
+      const SY = [['AMEX:SPY', 'S&P 500 · SPY'], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ'], ['AMEX:DIA', 'Dow 30 · DIA']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
       let iv = '5m'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ }
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
         ga.innerHTML = SY.map(([, n]) => `<div class="hxgab"><span class="hxhmt">${n}</span><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div>`).join('');
