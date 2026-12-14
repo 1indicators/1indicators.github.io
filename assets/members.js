@@ -498,9 +498,9 @@
     // Free layout (J 11:55am 14 Dec): every box sits on a 24-column grid of short rows; in Edit mode drag a box to move it, drag its corner to resize.
     // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
     const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
-    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17], gauge: [0, 32, 24, 10], heat: [0, 42, 24, 11] };
+    const DEF = { chat: [0, 0, 8, 32], stream: [8, 0, 11, 13], plan: [8, 13, 11, 19], alerts: [19, 0, 5, 15], news: [19, 15, 5, 17], heat: [0, 32, 15, 22], gauge: [15, 32, 9, 22] };
     // Default 2 (J 2:46pm ET 14 Dec, his screenshot): stream over game plan on the left, alerts over news in the middle, chat on the right
-    const DEF2 = { stream: [0, 0, 11, 13], plan: [0, 13, 11, 19], alerts: [11, 0, 5, 15], news: [11, 15, 5, 17], chat: [16, 0, 8, 32], gauge: [0, 32, 24, 10], heat: [0, 42, 24, 11] };
+    const DEF2 = { stream: [0, 0, 11, 13], plan: [0, 13, 11, 19], alerts: [11, 0, 5, 15], news: [11, 15, 5, 17], chat: [16, 0, 8, 32], heat: [0, 32, 15, 22], gauge: [15, 32, 9, 22] };
     const D2 = '__d2';
     const LY = { it: {}, rh: RH0 };
     const lyDefault = (D = DEF) => { LY.it = {}; for (const k in D) { const [x, y, w, h] = D[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
@@ -636,7 +636,7 @@
     // Momentum gauges (J 3:02pm ET 14 Dec): TradingView's free technicals gauge (strong sell .. strong buy) for S&P, Nasdaq, Dow.
     // Index ETFs because CME futures (and the CFDs) don't show in this free embed. Timeframe remembered.
     { const GK = 'oneind_home_gauge', gb = el.querySelector('.hx-ga'), ga = $('hxga');
-      const SY = [['AMEX:SPY', 'S&P 500 · SPY'], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ'], ['AMEX:DIA', 'Dow 30 · DIA']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
+      const SY = [['AMEX:SPY', 'S&P 500 · SPY'], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ'], ['AMEX:DIA', 'Dow 30 · DIA'], ['AMEX:GLD', 'Gold · GLD'], ['AMEX:USO', 'Oil · USO']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
       let iv = '5m'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ }
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
         ga.innerHTML = SY.map(([, n]) => `<div class="hxgab"><span class="hxhmt">${n}</span><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div>`).join('');
