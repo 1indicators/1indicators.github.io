@@ -1588,3 +1588,52 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 .hxtname input{height:32px;width:170px;padding:0 10px;border-radius:9px;border:1px solid var(--g);background:#020302;color:#fff;font:600 13px Inter,system-ui,sans-serif}
 .hxtname input:focus{outline:none}
 .hxz [data-z=tdel][data-sure="1"]{color:#ff3b3b;border-color:#ff3b3b}
+/* Dashboard chat = Discord look (J 1:56pm ET 14 Dec): Discord's dark greys, channel list down the left like a server,
+   "# channel" header, roomy messages, one rounded message bar. Narrow boxes fold the channel list into a row on top. */
+.hx-chat{container-type:inline-size}
+.hx-chat .cx-wrap{--dc-side:#2b2d31;--dc-bg:#313338;--dc-hov:#2e3035;--dc-in:#383a40;--dc-tx:#dbdee1;--dc-mu:#949ba4;background:var(--dc-bg);border-color:#1e1f22;font-family:"gg sans","Noto Sans","Helvetica Neue",Inter,system-ui,sans-serif}
+.hx-chat .cx-side{background:var(--dc-side)!important;border-color:#1e1f22!important}
+.hx-chat .cx-grp>small{color:var(--dc-mu);font-size:11px;letter-spacing:.04em}
+.hx-chat .cx-ch{color:var(--dc-mu);border-radius:4px;font-weight:500;font-size:15px}
+.hx-chat .cx-ch::before{content:"#";color:#80848e;font-size:18px;font-weight:400;line-height:1;margin-right:-2px}
+.hx-chat .cx-ch:hover{background:#35373c;color:var(--dc-tx)}
+.hx-chat .cx-ch.on{background:#404249!important;color:#fff;border-color:transparent!important}
+.hx-chat .cx-ch.unread{color:#f2f3f5}
+.hx-chat .cx-head{background:var(--dc-bg);border-bottom:1px solid #26272b;box-shadow:0 1px 0 rgba(4,4,5,.2),0 2px 0 rgba(6,6,7,.05)}
+.hx-chat .cx-head b{font-size:16px;color:#f2f3f5}.hx-chat .cx-head b::before{content:"#";color:#80848e;font-size:22px;font-weight:400;line-height:.9;margin-right:2px}
+.hx-chat .cx-topic{color:var(--dc-mu)}
+.hx-chat .cx-open{color:var(--dc-mu)}
+.hx-chat .cx-msg{padding:4px 16px 4px;gap:16px}.hx-chat .cx-msg:not(.join){margin-top:14px}.hx-chat .cx-msg:hover{background:var(--dc-hov)}
+.hx-chat .cx-who b{color:#f2f3f5;font-weight:600;font-size:16px}.hx-chat .cx-who time{color:var(--dc-mu);font-size:12px}
+.hx-chat .cx-text{color:var(--dc-tx);font-size:15.5px;line-height:1.375}
+.hx-chat .cx-side-time{color:var(--dc-mu)}
+.hx-chat .cx-tag.app{background:#5865f2;color:#fff}
+.hx-chat .cx-acts .cx-rep,.hx-chat .cx-acts .cx-del,.hx-chat .cx-acts .cx-reply{background:var(--dc-bg);border-color:#26272b;color:var(--dc-mu)}
+.hx-chat .cx-form{border-top:0;padding:0 16px 14px;background:var(--dc-bg)}
+.hx-chat .cx-row{align-items:center;gap:8px}
+.hx-chat .cx-row .cx-att{order:0;width:24px;height:24px;border-radius:50%;background:#b5bac1;color:var(--dc-in);display:grid;place-items:center;font-weight:900;margin-left:4px;position:relative;z-index:1}
+.hx-chat .cx-row textarea{order:1;background:transparent;border:0;color:var(--dc-tx);padding:11px 4px;font-size:15.5px;caret-color:#f2f3f5}
+.hx-chat .cx-row textarea::placeholder{color:#6d6f78}
+.hx-chat .cx-row{background:var(--dc-in);border-radius:8px;padding:0 6px 0 10px}
+.hx-chat .cx-row:focus-within{box-shadow:none}
+.hx-chat .cx-send{order:2;background:transparent!important;color:var(--dc-mu)!important;border:0;box-shadow:none!important;font-size:0;width:34px;height:34px;padding:0;border-radius:6px}
+.hx-chat .cx-send::after{content:"➤";font-size:18px}.hx-chat .cx-send:hover{color:#f2f3f5!important;background:#ffffff0d!important}
+.hx-chat .cx-xp{order:3;height:32px;min-width:0;padding:2px 8px;border-radius:6px;background:#2b2d31;box-shadow:none}
+.hx-chat .cx-xp small{display:none}.hx-chat .cx-xp b{font-size:12px}
+.hx-chat .cx-note{color:var(--dc-mu);margin:6px 2px 0}.hx-chat .cx-note:not(.err):not(.xp){display:none}
+.hx-chat .cx-rbar{background:#2b2d31;border-radius:8px 8px 0 0;color:var(--dc-mu)}
+/* wide box: server-style channel list on the left */
+@container (min-width:520px){
+ .hx-chat .cx-wrap{grid-template-columns:minmax(150px,30%) 1fr!important;grid-template-rows:minmax(0,1fr)!important}
+ .hx-chat .cx-side{display:block!important;padding:12px 8px!important;border-right:0!important;border-bottom:0!important;overflow:auto}
+ .hx-chat .cx-grp{display:block!important;margin:0 0 14px!important}.hx-chat .cx-grp>small{display:block!important;padding:0 8px 4px;text-transform:uppercase}
+ .hx-chat .cx-ch{width:100%!important;border:0!important;border-radius:4px!important;padding:6px 8px!important;font-size:15px!important;white-space:nowrap;overflow:hidden}
+}
+/* narrow box: channels as a row of Discord-grey tabs on top */
+@container (max-width:519px){
+ .hx-chat .cx-side{padding:8px!important}
+ .hx-chat .cx-ch{border:0!important;background:#35373c;padding:5px 10px!important;font-size:13.5px!important;border-radius:4px!important}
+ .hx-chat .cx-ch::before{font-size:15px}
+}
+.hx-chat .cx-ch{gap:5px;justify-content:flex-start}.hx-chat .cx-ch .cx-nm{flex:0 1 auto}.hx-chat .cx-em:empty{display:none}
+.hx-chat .cx-head b{gap:4px;align-items:center}
