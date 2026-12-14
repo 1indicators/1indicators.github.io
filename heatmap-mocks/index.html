@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard heatmap: mocks | #1 Indicators</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/assets/site.css?v=179">
+<style>
+.wp{max-width:1500px;margin:0 auto;padding:30px 24px 80px}
+.wp h1{font:400 44px/1 Anton,sans-serif;text-transform:uppercase;margin:0 0 6px}
+.wp>p{color:var(--muted);margin:0 0 26px}
+.row{margin:0 0 46px}
+.row h2{font:400 28px/1 Anton,sans-serif;text-transform:uppercase;margin:0 0 4px;display:flex;gap:12px;align-items:baseline}
+.row h2 span{color:var(--g)}.row>p{color:var(--muted);margin:0 0 14px;font-size:14px}
+.hm{background:#0a0d0a;border:1px solid #1e2a1f;border-radius:16px;padding:14px 16px 16px}
+.hm .hmh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.hm .hmh b{font:400 24px/1 Anton,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.hm .hmh small{color:var(--muted);font-size:12px}
+.seg{display:inline-flex;border:1px solid #2a3a2b;border-radius:999px;padding:3px;gap:2px;background:#050705}
+.seg button{border:0;background:none;color:#cfd8cf;font:700 13px/1 Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--g);color:#031103}
+.seg.sm button{font-size:12px;padding:6px 10px}
+.lbl{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.sp{flex:1}
+.maps{display:grid;gap:10px}
+.maps.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.map{height:520px;border-radius:12px;overflow:hidden;border:1px solid #16201a;background:#000;position:relative}
+.map .tag{position:absolute;top:8px;left:10px;z-index:2;font:800 11px/1 Inter,sans-serif;color:#031103;background:var(--g);padding:5px 8px;border-radius:6px;pointer-events:none}
+.map .tradingview-widget-container,.map .tradingview-widget-container__widget{height:100%;width:100%}
+.d .map{height:400px}
+.tabs-under{display:flex;gap:8px;margin-top:10px}
+@media(max-width:900px){.maps.three{grid-template-columns:1fr}.map{height:420px}}
+</style>
+</head>
+<body>
+<div class="wp">
+<h1>Dashboard heatmap</h1>
+<p>Each box sits at the bottom of the Dashboard, full width, under everything else. The maps are live TradingView data. Click the buttons to switch the index. Pick a letter.</p>
+
+<div class="row"><h2><span>A</span> Tabs, one big map</h2><p>S&amp;P 500, Nasdaq 100, Dow 30, or All (every US stock in one map). Grouped by sector, coloured by today's change.</p>
+<div class="hm" data-mock="a"><div class="hmh"><b>Market heatmap</b><small>live · today's change</small><span class="sp"></span><div class="seg" data-k="src"><button data-v="SPX500" class="on">S&amp;P 500</button><button data-v="NASDAQ100">Nasdaq</button><button data-v="DJDJI">Dow</button><button data-v="AllUSA">All</button></div></div><div class="maps"></div></div></div>
+
+<div class="row"><h2><span>B</span> Tabs, All = three side by side</h2><p>Same tabs, but All shows the S&amp;P, Nasdaq and Dow maps next to each other so you can compare the three indexes at once.</p>
+<div class="hm" data-mock="b"><div class="hmh"><b>Market heatmap</b><small>live · today's change</small><span class="sp"></span><div class="seg" data-k="src"><button data-v="SPX500">S&amp;P 500</button><button data-v="NASDAQ100">Nasdaq</button><button data-v="DJDJI">Dow</button><button data-v="ALL3" class="on">All</button></div></div><div class="maps"></div></div></div>
+
+<div class="row"><h2><span>C</span> Trader controls</h2><p>Index tabs plus "Colour by" (last hour, today, pre-market, gap) and "Size by" (market cap or volume). Last hour shows what is moving right now. All = three side by side.</p>
+<div class="hm" data-mock="c"><div class="hmh"><b>Market heatmap</b><span class="sp"></span><div class="seg" data-k="src"><button data-v="SPX500" class="on">S&amp;P 500</button><button data-v="NASDAQ100">Nasdaq</button><button data-v="DJDJI">Dow</button><button data-v="ALL3">All</button></div></div>
+<div class="hmh"><span class="lbl">Colour by</span><div class="seg sm" data-k="col"><button data-v="change|60">Last hour</button><button data-v="change" class="on">Today</button><button data-v="premarket_change">Pre-market</button><button data-v="gap">Gap</button></div><span class="lbl" style="margin-left:14px">Size by</span><div class="seg sm" data-k="size"><button data-v="market_cap_basic" class="on">Market cap</button><button data-v="volume">Volume</button></div></div><div class="maps"></div></div></div>
+
+<div class="row d"><h2><span>D</span> Clean tiles</h2><p>No sector boxes, every stock the same size, so it reads like a scoreboard. Shorter box. All = three side by side.</p>
+<div class="hm" data-mock="d"><div class="hmh"><b>Heatmap</b><span class="sp"></span><div class="seg sm" data-k="src"><button data-v="SPX500">S&amp;P</button><button data-v="NASDAQ100" class="on">Nasdaq</button><button data-v="DJDJI">Dow</button><button data-v="ALL3">All</button></div></div><div class="maps"></div></div></div>
+</div>
+<script>
+const NAMES = { SPX500: 'S&P 500', NASDAQ100: 'Nasdaq 100', DJDJI: 'Dow 30', AllUSA: 'All US stocks' };
+function tv(el, cfg, tag) {
+  el.innerHTML = (tag ? '<span class="tag">' + tag + '</span>' : '') + '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
+  const s = document.createElement('script');
+  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js'; s.async = true;
+  s.textContent = JSON.stringify(Object.assign({ exchanges: [], grouping: 'sector', blockSize: 'market_cap_basic', blockColor: 'change', locale: 'en', symbolUrl: '', colorTheme: 'dark', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false, width: '100%', height: '100%' }, cfg));
+  el.querySelector('.tradingview-widget-container').appendChild(s);
+}
+const EXTRA = { d: { grouping: 'no_group', isMonoSize: true, isZoomEnabled: false } };
+function draw(box) {
+  const k = box.dataset.mock, maps = box.querySelector('.maps');
+  const v = n => { const b = box.querySelector('[data-k=' + n + '] .on'); return b && b.dataset.v; };
+  const cfg = Object.assign({}, EXTRA[k] || {});
+  if (v('col')) cfg.blockColor = v('col');
+  if (v('size')) cfg.blockSize = v('size');
+  const src = v('src'), list = src === 'ALL3' ? ['SPX500', 'NASDAQ100', 'DJDJI'] : [src];
+  maps.className = 'maps' + (list.length > 1 ? ' three' : '');
+  maps.innerHTML = list.map(() => '<div class="map"></div>').join('');
+  [...maps.children].forEach((m, i) => tv(m, Object.assign({ dataSource: list[i] }, cfg), list.length > 1 ? NAMES[list[i]] : ''));
+}
+document.querySelectorAll('.hm').forEach(box => {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('.seg button'); if (!b || b.classList.contains('on')) return;
+    b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(box);
+  });
+  draw(box);
+});
+</script>
+</body>
+</html>
