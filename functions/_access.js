@@ -134,3 +134,33 @@ export function weeklyBoard({ levels, people, events }, since) {
     .map((x, i) => ({ ...x, pos: i + 1, rank: rankOf(x.level), name: (people[x.id] || {}).name || 'member', avatar: (people[x.id] || {}).avatar || null }));
 }
 export async function weekBoard(env) { return weeklyBoard(await levelUpData(env), weekStartNY()); }
+
+// ---- Site XP (J 1:36pm ET 14 Dec): members with only a website username (no Discord linked) earn XP for posts
+// from the site's Channels tab, on the same curve and ranks as the Discord level bot. 15-25 XP a post, at most once a minute.
+export const XP_MIN = 15, XP_MAX = 25, XP_GAP = 60;
+export function levelFromXp(xp) { let n = 0, need = xpToNext(0), left = xp; while (left >= need && n < 200) { left -= need; n++; need = xpToNext(n); } return { n, into: left, need }; }
+export function rankFor(n) { let idx = -1; LEVELS.forEach(([lv], i) => { if (n >= lv) idx = i; }); return idx < 0 ? null : { level: LEVELS[idx][0], name: LEVELS[idx][1], color: LEVELS[idx][2], index: idx, exact: n }; }
+export async function webXpTable(d) { await d.prepare('CREATE TABLE IF NOT EXISTS web_xp (id TEXT PRIMARY KEY, uid TEXT, xp INTEGER, at INTEGER)').run(); }
+// Give XP for one site post (call after the post went through). Returns XP given (0 inside the one-minute gap).
+export async function awardWebXp(d, uid, now = Math.floor(Date.now() / 1000)) {
+  await webXpTable(d);
+  const last = await d.prepare('SELECT MAX(at) AS at FROM web_xp WHERE uid = ?').bind(uid).first();
+  if (last && last.at && now - last.at < XP_GAP) return 0;
+  const xp = XP_MIN + Math.floor(Math.random() * (XP_MAX - XP_MIN + 1));
+  await d.prepare('INSERT INTO web_xp (id, uid, xp, at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), uid, xp, now).run();
+  return xp;
+}
+// Level of a site-only member: same shape as discordLevel (+ xp, into, need), or null below level 1.
+export async function webLevel(d, uid) {
+  await webXpTable(d);
+  const r = await d.prepare('SELECT COALESCE(SUM(xp),0) AS xp FROM web_xp WHERE uid = ?').bind(uid).first();
+  const xp = r ? r.xp : 0, L = levelFromXp(xp), rk = rankFor(L.n);
+  return rk ? { ...rk, site: true, xp, into: L.into, need: L.need } : null;
+}
+// Site-only members for the leaderboards: [{ id:'w<uid>', level, xp (all time), week (since), name, avatar:null }]
+export async function webBoard(d, since) {
+  await webXpTable(d);
+  const rows = (await d.prepare(`SELECT x.uid AS uid, SUM(x.xp) AS xp, SUM(CASE WHEN x.at >= ? THEN x.xp ELSE 0 END) AS week, u.web_name AS name
+    FROM web_xp x JOIN users u ON u.id = x.uid WHERE u.discord_id IS NULL OR u.discord_id = '' GROUP BY x.uid`).bind(Math.floor(since / 1000)).all()).results || [];
+  return rows.map(r => ({ id: 'w' + r.uid, uid: r.uid, level: levelFromXp(r.xp).n, xp: r.xp, week: r.week, name: (r.name || 'member') + ' · web', avatar: null }));
+}

@@ -171,7 +171,8 @@ export async function mount(root, opts = {}) {
     const fd = new FormData(); fd.append('ch', cur.id); fd.append('text', text); if (file) fd.append('file', file); if (replyTo) fd.append('reply', replyTo.id);
     let r; try { r = await (await fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); } catch { r = { error: 'net' }; }
     btn.disabled = false; btn.textContent = 'Send';
-    if (r.ok) { setReply(null); ta.value = ''; ta.style.height = ''; fileIn.value = ''; setFile(null); if (r.message && !msgs.some(m => m.id === r.message.id)) { msgs.push(r.message); draw(false); } setTimeout(() => load(false), 1500); }
+    if (r.ok) { setReply(null); ta.value = ''; ta.style.height = ''; fileIn.value = ''; setFile(null); if (r.message && !msgs.some(m => m.id === r.message.id)) { msgs.push(r.message); draw(false); } setTimeout(() => load(false), 1500);
+      if (r.xp) { const n = form.querySelector('.cx-note'); n.textContent = '⭐ +' + r.xp + ' XP'; n.classList.add('xp'); setTimeout(() => { n.textContent = NOTE(); n.classList.remove('xp'); }, 3000); } }
     else { const n = form.querySelector('.cx-note'); n.textContent = '⚠️ ' + (ERR[r.error] || 'That didn\'t send. Try again.'); n.classList.add('err'); setTimeout(() => { n.textContent = NOTE(); n.classList.remove('err'); }, 5000); }
   };
 

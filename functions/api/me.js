@@ -1,8 +1,8 @@
 // GET /api/me -> the signed-in account, its linked Discord and its website plan
 import { isAdmin } from './admin.js';
 import { summary } from '../_referrals.js';
-import { accessFor, discordLevel, LEVELS } from '../_access.js';
-import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, json } from '../_lib.js';
+import { accessFor, discordLevel, webLevel, LEVELS } from '../_access.js';
+import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, json, db } from '../_lib.js';
 
 export async function onRequestGet(context) {
   const user = await currentUser(context);
@@ -47,6 +47,6 @@ export async function onRequestGet(context) {
 
   } catch { referral = null; }
   let level = null;
-  try { level = await discordLevel(context.env, user.discord_id); } catch { level = null; }
+  try { level = user.discord_id ? await discordLevel(context.env, user.discord_id) : await webLevel(await db(context.env), user.id); } catch { level = null; }
   return json({ signedIn: true, user: pub, plan, access, referral, level, levels: LEVELS.map(([l, n, c]) => ({ level: l, name: n, color: c })) });
 }

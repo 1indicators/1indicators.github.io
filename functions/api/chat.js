@@ -4,7 +4,7 @@
 // POST /api/chat (form: ch, text, file?) -> posts in Discord under the member's Discord name and picture
 // POST /api/chat (form: action=name, name)  -> members without Discord pick a website username (shown as "name · web")
 import { currentUser, json, db, sameOrigin, updateUser } from '../_lib.js';
-import { accessFor } from '../_access.js';
+import { accessFor, awardWebXp } from '../_access.js';
 import { P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, FIXED_GROUP, fixedIds, timedOut, readMessages, shapeMessage, webhookFor, hookName, replyLine, get as dget, bust, avatarUrl } from '../_chat.js';
 
 const MAX_FILE = 8 * 1024 * 1024, PER_MIN = 6;
@@ -129,5 +129,7 @@ export async function onRequestPost(context) {
   await d.prepare('INSERT INTO chat_posts (id, uid, discord_id, channel, msg_id, at, text, file) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), w.user.id, w.user.discord_id || null, ch, m.id, now, text.slice(0, 2000), hasFile ? String(file.name || 'image') : null).run();
   await bust(`msgs/${ch}/50`);
-  return json({ ok: true, message: shapeMessage(m) });
+  // site-only members (no Discord linked) earn site XP; the Discord level bot doesn't count webhook posts (J 1:36pm ET 14 Dec)
+  let xp = 0; if (!w.user.discord_id) { try { xp = await awardWebXp(d, w.user.id, now); } catch { /* XP is a bonus */ } }
+  return json({ ok: true, message: shapeMessage(m), xp });
 }
