@@ -1568,3 +1568,4 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 .medrop .md-accrow a.md-acct{position:static!important;flex:1;text-align:center;padding:7px 8px!important;font-size:11px!important;border:1px solid var(--g);border-radius:999px;color:var(--g)!important;background:rgba(57,255,20,.06);text-transform:uppercase;letter-spacing:.06em;font-weight:800}
 .medrop .md-plan.t1 .md-accrow a.md-acct{border-color:var(--gold);color:var(--gold)!important;background:rgba(255,214,10,.06)}
 .lvp .lvwk{margin:-6px 0 16px}
+.lvp .lbl .lvl{font-size:13px;white-space:nowrap}
