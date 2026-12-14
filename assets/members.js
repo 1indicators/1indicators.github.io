@@ -498,9 +498,9 @@
     // Free layout (J 11:55am 14 Dec): every box sits on a 24-column grid of short rows; in Edit mode drag a box to move it, drag its corner to resize.
     // A box that gets in the way is pushed down. Saved per browser. Desktop only (phones keep the stacked order).
     const mid = el.querySelector('.hx-mid'), LK = 'oneind_home_layout_v1', COLS = 24, RH0 = 34, MINW = 4, MINH = 5;
-    // Default 1 = J's own layout (his screenshot 4:29pm ET 14 Dec, at 80%): Momentum column left, Live alerts over news, chat in the
-    // middle, Live stream over the game plan on the right, heatmap along the bottom left. Defaults 2 and 3 were removed (J).
-    const DEF = { gauge: [0, 0, 4, 39], alerts: [4, 0, 4, 20], news: [4, 20, 4, 19], chat: [8, 0, 7, 39], stream: [15, 0, 9, 19], plan: [15, 19, 9, 33], heat: [0, 39, 15, 13] };
+    // Default 1 = J's own saved template "YEP" (5:04pm ET 14 Dec): stream over game plan left, Momentum strip top right, chat middle,
+    // Live alerts | news on the right with the heatmap under them. Opens at 70% (as saved). Defaults 2 and 3 were removed (J).
+    const DEF = { stream: [0, 0, 9, 18], plan: [0, 18, 9, 19], gauge: [9, 0, 15, 6], chat: [9, 6, 7, 31], alerts: [16, 6, 4, 18], news: [20, 6, 4, 18], heat: [16, 24, 8, 13] };
     const BUILT = {};
     const LY = { it: {}, rh: RH0 };
     const lyDefault = (D = DEF) => { LY.it = {}; for (const k in D) { const [x, y, w, h] = D[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
@@ -574,7 +574,7 @@
         LY.rh = t.rh || RH0; }
       else if (BUILT[TP.active]) lyDefault(BUILT[TP.active]);
       else { TP.active = null; lyDefault(); }
-      dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : .8) : 1); lyApply(); tplUi(); }; // built-in defaults open at 80% (J 4:10pm ET 14 Dec)
+      dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : .7) : 1); lyApply(); tplUi(); }; // Default 1 opens at 70%, the zoom J saved in his "YEP" template (5:04pm ET 14 Dec)
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
     sel.onchange = () => { TP.active = sel.value || null; tplApply(); tplPut(); };
@@ -590,10 +590,19 @@
     const fitFull = () => { if (!document.body.classList.contains('hxfull')) return; fitting = true; scrollTo(0, 0); const rows = lyRows(), room = innerHeight - hx.getBoundingClientRect().top - 12, r1 = room / rows;
       let z = 1; if (r1 < 26) z = Math.max(.72, r1 / 26); z = Math.round(z * 100) / 100;
       zset(z, false); LY.rh = Math.max(10, Math.min(60, Math.floor(room / z / rows * 10) / 10)); lyApply(); fitting = false; };
-    // the Momentum gauges are a fixed TradingView crop: if they don't fit their box in full screen, draw them smaller (--gk, not below 55%)
+    // the Momentum gauges are a fixed TradingView crop: in full screen draw them a bit smaller (--gk, down to 80%); if they still don't fit,
+    // give that box more rows and push the boxes under it (same columns) down, then fit again
     const fitFullAll = () => { if (!document.body.classList.contains('hxfull')) return; const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk'); fitFull();
-      const ga2 = gb && gb.querySelector('.hxga'); if (!ga2) return;
-      for (let i = 0, k = 1; i < 4 && ga2.scrollHeight > ga2.clientHeight + 1; i++) { k = Math.max(.55, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .55) break; } };
+      const ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) return;
+      const over = () => ga2.scrollHeight > ga2.clientHeight + 1;
+      for (let n = 0; n < 4 && over(); n++) {
+        let k = 1; for (let i = 0; i < 4 && over(); i++) { k = Math.max(.8, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .8) break; }
+        if (!over()) break;
+        const d = Math.max(1, Math.ceil((ga2.scrollHeight - ga2.clientHeight) / LY.rh)), bot = g.y + g.h;
+        for (const o in LY.it) { const q = LY.it[o]; if (o !== 'gauge' && q.y >= bot && q.x < g.x + g.w && q.x + q.w > g.x) q.y += d; }
+        for (const o in LY.it) { const q = LY.it[o]; if (o === 'gauge' || q.y >= bot + d) continue; // a box beside the gauge's bottom edge that a pushed box now overlaps moves too
+          for (const r in LY.it) { const w = LY.it[r]; if (r !== o && r !== 'gauge' && w.y >= bot + d && w.y < q.y + q.h && q.y < w.y + w.h && w.x < q.x + q.w && q.x < w.x + w.w) w.y = q.y + q.h; } }
+        g.h += d; gb.style.removeProperty('--gk'); lyApply(); fitFull(); } };
     addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
     const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
       if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
