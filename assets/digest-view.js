@@ -391,7 +391,7 @@ function linked(text, links) {
   return rich(t).replace(/\u0001(\d+)\u0001/g, (_, i) => `<a class="nlink" href="${esc(hits[i].url)}" target="_blank" rel="noopener nofollow">${rich(hits[i].text)}</a>`);
 }
 
-export function digestWidgets(w) {
+export function digestWidgets(w, o = {}) {
   const t = w.tickers || [], liveOf = Object.fromEntries(LIVE);
   // The PDF's ticker tile (close price, change, area spark, note). data-k lets a live feed update price/change/spark in place.
   const tiles = t.map(x => {
@@ -427,7 +427,7 @@ export function digestWidgets(w) {
   if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
     html: (pp => zchart('gameplan', w.h1.bars, planLv, { ahead: pp.length ? 30 : 12, paths: pp, past: pastLevels(w), sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels and possible paths' })
       + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>`
-      + (pp.length ? `<div class="lgd lgp"><b>Possible paths</b>${pp.map(x => `<span><i style="--c:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('')}<small>Scenarios from the plan, not predictions.</small></div>` : ''))(planPaths(w)) });
+      + (pp.length ? `<div class="lgd lgp"><b>Possible paths</b>${pp.map(x => `<span><i style="--c:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('')}<small>Scenarios from the plan, not predictions.</small></div>` : ''))(o.noPaths ? [] : planPaths(w)) });
   if (w.daily) out.push({ id: 'daily', title: 'Daily chart', sub: `${w.daily.bars.length} sessions · EMAs + gaps`,
     html: zchart('daily', w.daily.bars, [], { emas: w.daily.emas, gaps: w.daily.gaps, h: 250, w: 520, label: 'Daily chart' }) + tfNote(w.daily, 'Daily') });
   if (w.h4) out.push({ id: 'h4', title: '4-hour chart', sub: `${w.h4.sessions.length} sessions · EMAs + gaps`,

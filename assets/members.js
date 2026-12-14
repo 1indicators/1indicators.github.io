@@ -281,7 +281,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=26'), import('/assets/dash-layout.js?v=29')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=27'), import('/assets/dash-layout.js?v=29')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
@@ -482,9 +482,9 @@
           <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
-        <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Live price with today's levels drawn on it. Coming soon.</span></div></div></div>
+        <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Live price with today's levels drawn on it. Coming soon.</span></div></div></div>
         <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><b>Momentum</b><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
-        <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><small id="hxhms">live</small><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><div class="hmseg" data-k="src"><button type="button" data-v="SPX500">S&amp;P 500</button><button type="button" data-v="NASDAQ100">Nasdaq</button><button type="button" data-v="DJDJI">Dow</button><button type="button" data-v="ALL3">All</button></div><div class="hmseg sm" data-k="col" title="Colour by"><button type="button" data-v="change|60">1H</button><button type="button" data-v="change">Today</button><button type="button" data-v="premarket_change">Pre</button><button type="button" data-v="gap">Gap</button></div></div><div id="hxhm" class="hxhm locked"></div></div>
+        <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><select class="hxhmsel" aria-label="Heatmap market"><option value="SPX500">S&amp;P 500</option><option value="NASDAQ100">Nasdaq 100</option><option value="DJDJI">Dow 30</option><option value="ALL3">All three</option></select></div><div id="hxhm" class="hxhm locked"></div></div>
       </div>
     </div>`;
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -640,7 +640,7 @@
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=12').then(C => { C.mount($('hxchat'), { stack: true, hide: ['1570863868090253554', NEWS_CH, '1578340176294453348'] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=13').then(C => { C.mount($('hxchat'), { stack: true, hide: ['1570863868090253554', NEWS_CH, '1578340176294453348'] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -659,7 +659,7 @@
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
       $('hxgpt').textContent = ((w.planDay || '').split(' ')[0] || 'The') + (w.planDay ? "'s game plan" : ' game plan');
       const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0];
-      try { const m = await import('/assets/digest-view.js?v=26'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
+      try { const m = await import('/assets/digest-view.js?v=27'), g = m.digestWidgets(w, { noPaths: true }).find(x => x.id === 'gameplan'); // no scenario paths on the Dashboard (J 5:21pm ET 14 Dec)
         box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
@@ -679,13 +679,15 @@
     // S&P 500 / Nasdaq 100 / Dow 30 / All (the three side by side); colour by last hour, today, pre-market or gap. Choices remembered.
     { const HK = 'oneind_home_heat', hb = el.querySelector('.hx-hm'), hm = $('hxhm'), NM = { SPX500: 'S&P 500', NASDAQ100: 'Nasdaq 100', DJDJI: 'Dow 30' }, CN = { 'change|60': 'last hour', change: 'today', premarket_change: 'pre-market', gap: 'gap' };
       let H = { src: 'SPX500', col: 'change' }; try { H = { ...H, ...JSON.parse(localStorage.getItem(HK) || '{}') }; } catch { /* none */ }
+      H.col = 'change'; // always coloured by today (J 5:21pm ET 14 Dec: the 1H / Pre / Gap options are gone)
       const tv = (box, src) => { box.innerHTML = (H.src === 'ALL3' ? `<span class="hxhmt">${NM[src]}</span>` : '') + '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
         const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js'; sc.async = true;
         sc.textContent = JSON.stringify({ exchanges: [], dataSource: src, grouping: 'sector', blockSize: 'market_cap_basic', blockColor: H.col, locale: 'en', symbolUrl: '', colorTheme: 'dark', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false, width: '100%', height: '100%' });
         box.querySelector('.tradingview-widget-container').append(sc); };
-      const draw = () => { hb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === H[b.parentNode.dataset.k]));
+      const sel2 = hb.querySelector('.hxhmsel'); sel2.value = H.src; sel2.onchange = () => { H.src = sel2.value; try { localStorage.setItem(HK, JSON.stringify(H)); } catch { /* private */ } draw(); };
+      const draw = () => { sel2.value = H.src;
         const list = H.src === 'ALL3' ? ['SPX500', 'NASDAQ100', 'DJDJI'] : [H.src]; hm.className = 'hxhm n' + list.length + (hm._open ? '' : ' locked'); hm.innerHTML = list.map(() => '<div class="hxhmb"></div>').join('');
-        [...hm.children].forEach((b, i) => tv(b, list[i])); $('hxhms').textContent = 'live · coloured by ' + CN[H.col]; };
+        [...hm.children].forEach((b, i) => tv(b, list[i])); };
       hb.querySelector('.hmh').addEventListener('click', e => {
         const lk = e.target.closest('.hmlk'); // starts LOCKED on every load so scrolling the page never zooms the map (J 2:58pm ET 14 Dec)
         if (lk) { hm._open = !hm._open; hm.classList.toggle('locked', !hm._open); lk.textContent = hm._open ? '🔓' : '🔒'; lk.setAttribute('aria-pressed', !hm._open); lk.title = hm._open ? 'Unlocked. Click to lock' : 'Locked. Click to unlock and zoom or hover the map'; return; }
@@ -750,7 +752,7 @@
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
   if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
     out.innerHTML = '<div id="cxout"></div>';
-    import('/assets/chat.js?v=12').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/chat.js?v=13').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();

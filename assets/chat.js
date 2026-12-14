@@ -69,9 +69,9 @@ export async function mount(root, opts = {}) {
   const xpChip = form.querySelector('.cx-xp');
   const drawXp = async (gain) => {
     let w; try { w = await (await fetch('/api/whoami', { credentials: 'same-origin' })).json(); } catch { return; }
-    const L = w && w.level; if (!L) { xpChip.hidden = !w || !w.signedIn; xpChip.style.removeProperty('--lc'); xpChip.innerHTML = '<b>LVL 0</b><small>Chat to earn XP</small>'; if (gain) xpChip.insertAdjacentHTML('beforeend', `<em>+${gain} XP</em>`); return; }
+    const L = w && w.level; if (!L) { xpChip.hidden = !w || !w.signedIn; xpChip.style.removeProperty('--lc'); xpChip.dataset.n = 0; xpChip.innerHTML = '<b>LVL 0</b><small>Chat to earn XP</small>'; if (gain) xpChip.insertAdjacentHTML('beforeend', `<em>+${gain} XP</em>`); return; }
     const pct = L.need ? Math.round(L.into / L.need * 100) : null;
-    xpChip.hidden = false; xpChip.style.setProperty('--lc', L.color);
+    xpChip.hidden = false; xpChip.style.setProperty('--lc', L.color); xpChip.dataset.n = L.n; xpChip.title = `Member level ${L.n} · ${L.name || ''}`;
     xpChip.innerHTML = `<b>LVL ${L.n}</b><small>${L.need ? L.into + ' / ' + L.need + ' XP' : esc(L.name)}</small>${pct != null ? `<i><u style="width:${pct}%"></u></i>` : ''}${gain ? `<em>+${gain} XP</em>` : ''}`;
   };
   drawXp();
@@ -141,7 +141,7 @@ export async function mount(root, opts = {}) {
     cur = c; ls.set(LAST, c.id); history.replaceState(history.state, '', '#' + c.id);
     $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = c.topic || '';
     $('.cx-open').href = `https://discord.com/channels/${G}/${c.id}`;
-    ta.placeholder = c.canSend ? `Message #${c.name}` : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
+    ta.placeholder = c.canSend ? (opts.stack ? '' : `Message #${c.name}`) : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
     form.classList.toggle('ro', !c.canSend); ta.disabled = !c.canSend; form.querySelector('.cx-send').disabled = !c.canSend;
     form.querySelector('.cx-att').hidden = !c.canAttach;
     msgs = []; setReply(null); box.innerHTML = '<p class="note cx-none">Loading…</p>'; dots(); nameGate(); load(true);
