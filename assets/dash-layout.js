@@ -62,7 +62,8 @@ export function mount(root, widgets, onShow) {
     const cards = [...grid.querySelectorAll('.wg')].filter(w => !w.hidden);
     grid.classList.add('measure');
     cards.forEach(w => { w.style.gridRow = 'span 1'; });
-    const nat = cards.map(w => w.getBoundingClientRect().height);
+    const Z = +grid.style.zoom || 1;   // the digest size buttons zoom the grid: rects come back scaled, rows are in unscaled px
+    const nat = cards.map(w => w.getBoundingClientRect().height / Z);
     cards.forEach((w, i) => { w.style.gridRow = `span ${Math.ceil((nat[i] + GAP) / ROW)}`; });
     grid.classList.remove('measure');
     const spanOf = w => Number((w.style.gridRow.match(/\d+/) || [1])[0]);
@@ -75,11 +76,11 @@ export function mount(root, widgets, onShow) {
         if (!A || !B || A.hidden || B.hidden) return;
         const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
         if (ra.top > rb.bottom || rb.top > ra.bottom) return;   // not side by side
-        const add = Math.ceil((rb.bottom - ra.bottom - 1) / ROW);
+        const add = Math.ceil((rb.bottom - ra.bottom - 1) / Z / ROW);
         if (add <= 0) return;
         const zc = A.querySelector('.zc');
         if (zc && FIT.includes(a)) {   // grow the chart itself (no empty space); the redraw re-runs the layout
-          const px = rb.bottom - ra.bottom;
+          const px = (rb.bottom - ra.bottom) / Z;
           if (px > 6 && (A._fits = (A._fits || 0) + 1) < 6) zc.dispatchEvent(new CustomEvent('zfit', { detail: px }));
         }
         A.style.gridRow = `span ${spanOf(A) + add}`; moved = true;
@@ -92,7 +93,7 @@ export function mount(root, widgets, onShow) {
       let below = Infinity;
       r.forEach((o, j) => { if (j !== i && o.left < r[i].right - 2 && o.right > r[i].left + 2 && o.top >= r[i].bottom - 2) below = Math.min(below, o.top); });
       if (below === Infinity) return;
-      const extra = Math.floor((below - (r[i].bottom + GAP)) / ROW);
+      const extra = Math.floor(((below - r[i].bottom) / Z - GAP) / ROW);
       if (extra > 0) w.style.gridRow = `span ${spanOf(w) + extra}`;
     });
     grid.style.minHeight = ''; if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy);

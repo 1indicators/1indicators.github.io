@@ -125,6 +125,19 @@
   const alHidden = () => { try { const h = JSON.parse(localStorage.getItem('oneind_alert_hide') || '[]'); return Array.isArray(h) ? h : []; } catch { return []; } };
   const AL = { last: null };
   document.addEventListener('click', e => document.querySelectorAll('details.afilt[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+  // Market Digest extras (J 12:06pm 14 Dec): the bull top right, and the settings (size − / + plus Customize layout) in one bar at the BOTTOM right
+  const digestBar = web => {
+    const bar = web.querySelector('.wgbar'), grid = web.querySelector('#wgrid'); if (!bar || !grid) return;
+    bar.classList.add('bot'); web.append(bar);
+    const ZK = 'oneind_digest_zoom', clamp = v => Math.min(1.3, Math.max(.5, Math.round(v * 100) / 100));
+    bar.insertAdjacentHTML('afterbegin', '<div class="hxz dgz" role="group" aria-label="Digest size"><button type="button" data-z="-" aria-label="Smaller">−</button><b>100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="1" title="Back to normal size">Reset</button></div>');
+    const zb = bar.querySelector('.dgz'); let z = 1;
+    const set = (v, save) => { z = clamp(v); grid.style.zoom = z === 1 ? '' : z; zb.querySelector('b').textContent = Math.round(z * 100) + '%'; if (save) try { localStorage.setItem(ZK, z); } catch { /* private */ } dispatchEvent(new Event('wgrelayout')); };
+    zb.onclick = e => { const b = e.target.closest('[data-z]'); if (b) set(b.dataset.z === '1' ? 1 : z + (b.dataset.z === '+' ? .1 : -.1), true); };
+    try { const sv = +localStorage.getItem(ZK); if (sv && matchMedia('(min-width:1001px)').matches) set(sv); } catch { /* private */ }
+    const top = document.querySelector('.dtop2'), bull = document.querySelector('.dbull');
+    if (top && bull && !top.querySelector('.dbull')) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1dg'); const w = document.createElement('div'); w.className = 'dgbull'; w.append(c); top.append(w); }
+  };
   const loadAlerts = async (r) => {
     const uls = [...document.querySelectorAll('#alist, .halist')]; if (!uls.length) return;
     const ul = { set innerHTML(h) { uls.forEach(x => x.innerHTML = h); } };   // the digest card and the home card show the same list
@@ -214,7 +227,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=26'), import('/assets/dash-layout.js?v=28')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=26'), import('/assets/dash-layout.js?v=29')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
@@ -224,7 +237,7 @@
         L.mount(web, ws, g => m.wire(g));
         const slot = document.getElementById('mmslot'), mmEl = document.querySelector('.dbtns .mm');
         if (slot && mmEl) { slot.append(mmEl); slot.insertAdjacentHTML('beforeend', '<div class="mmwave" aria-hidden="true">' + '<i></i>'.repeat(16) + '</div>'); dispatchEvent(new Event('wgrelayout')); }
-        web.insertAdjacentHTML('beforeend', pdfLink);
+        web.insertAdjacentHTML('beforeend', pdfLink); digestBar(web);
         loadAlerts(); return;
       } catch (e) { console.error(e); }
     }
@@ -234,9 +247,9 @@
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
         { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=28');
+        const L = await import('/assets/dash-layout.js?v=29');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
-        L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); loadAlerts();
+        L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); digestBar(web); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
       renderPdf([...web.querySelectorAll('canvas[data-p]')].map(c => [+c.dataset.p, c]));
     }
