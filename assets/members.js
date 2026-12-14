@@ -666,11 +666,12 @@
     // Momentum gauges (J 3:02pm ET 14 Dec): TradingView's free technicals gauge (strong sell .. strong buy) for S&P, Nasdaq, Dow.
     // Index ETFs because CME futures (and the CFDs) don't show in this free embed. Timeframe remembered.
     { const GK = 'oneind_home_gauge', gb = el.querySelector('.hx-ga'), ga = $('hxga');
-      const SY = [['AMEX:SPY', 'S&P 500 · SPY'], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ'], ['AMEX:DIA', 'Dow 30 · DIA'], ['AMEX:GLD', 'Gold · GLD'], ['AMEX:USO', 'Oil · USO'], ['AMEX:UUP', 'Dollar · UUP']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
+      // each gauge wears its futures ticker's alert colour (J 3:41pm ET 14 Dec): ES red, NQ blue, YM purple, GC gold, CL white, dollar teal
+      const SY = [['AMEX:SPY', 'S&P 500 · SPY', symColor('ES')], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ', symColor('NQ')], ['AMEX:DIA', 'Dow 30 · DIA', symColor('YM')], ['AMEX:GLD', 'Gold · GLD', symColor('GC')], ['AMEX:USO', 'Oil · USO', symColor('CL')], ['AMEX:UUP', 'Dollar · UUP', '#2ee6c8']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
       let iv = '5m'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ }
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
         // only the needle + its Buy / Neutral / Sell word: the widget is drawn at a fixed 240x420 and cropped to the gauge (J 3:10pm ET 14 Dec)
-        ga.innerHTML = SY.map(([, n]) => `<div class="hxgab"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div></div></div>`).join('');
+        ga.innerHTML = SY.map(([, n, c]) => `<div class="hxgab" style="--sc:${c}"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div></div></div>`).join('');
         [...ga.children].forEach((b, i) => { const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js'; sc.async = true;
           sc.textContent = JSON.stringify({ interval: iv, width: '100%', height: '100%', isTransparent: true, symbol: SY[i][0], showIntervalTabs: false, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
           b.querySelector('.tradingview-widget-container').append(sc); }); };
