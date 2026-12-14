@@ -94,7 +94,7 @@
       : A.source === 'admin' ? 'Access given by #1 Indicators' : 'Membership through Discord or Whop';
     const start = A.tier === 2 ? GUILD + '/1579657754786795581' : GUILD + '/1581222653656698881';
     const rf = me.referral, B = rf && rf.bank;
-    return `<div class="mgrid">
+    return `<div class="mgrid two">
       <div class="mcard plancard pc${A.tier}"><i class="pc-shine" aria-hidden="true"></i>
         <div class="pc-top"><small>YOUR PLAN</small><span class="pc-live"><i></i>ACTIVE</span></div>
         <div class="pc-tier"><span class="pc-num">TIER ${A.tier}</span><span class="pc-name">${A.tier === 2 ? 'ALL-ACCESS' : 'INDICATORS'}</span></div>
@@ -103,13 +103,11 @@
         ${A.source === 'website' ? '<a class="btn ghost sm" href="/api/portal">Manage plan</a>' : A.tier === 1 ? '<a class="btn ghost sm" href="/pricing/">Upgrade to ALL-ACCESS</a>' : ''}</div>
       <div class="mcard"><small class="note">DISCORD</small>${u.discord ? `<span class="big">@${esc(u.discord.username)}</span><p class="note">Linked. Your role and channels are on.</p><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
         : `<span class="big">Not linked</span><p class="note">Link it to get your role and member channels.</p><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div>
-      <div class="mcard"><small class="note">MEMBER BANK</small>${BANK_SOON ? `<span class="big">🔒 Coming soon</span><p class="note">Share your own code and earn on every member it brings in.</p>` : `${B ? `<span class="big">${money(B.earned)}</span><p class="note">earned with your code ${esc(rf.code.code)}</p>`
-        : `<span class="big">Earn with a code</span><p class="note">Make your own code and earn on every member it brings in.</p>`}<a class="btn ghost sm" href="/members/bank/">Open member bank</a>`}</div>
     </div>
     ${levelCard() ? `<div class="mgrid" style="margin-top:16px;grid-template-columns:1fr">${levelCard()}</div>` : ''}
     <div class="mgrid" style="margin-top:16px">
       <div class="mcard"><small class="note">YOUR ACCOUNT</small><span class="big">${esc([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Your account')}</span><p class="note">${esc(u.email)}</p>
-        <a class="btn ghost sm" href="/account/">Account settings</a> ${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''} <a class="btn ghost sm" href="/auth/logout">Log out</a></div>
+        <a class="btn ghost sm" href="/account/">Name, email &amp; password</a> ${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''} <a class="btn ghost sm" href="/auth/logout">Log out</a></div>
       <div class="mcard"><h3>🛟 Need help?</h3><p class="note">Open a ticket in the Discord support channel and the team will sort it out.</p><a class="btn ghost sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a></div>
     </div>`;
   };
@@ -531,7 +529,7 @@
       ['/members/channels/', 'Channels', 'channels', 'The Discord chats, right here. Read and reply without leaving the site.', false],
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, with the chat beside it.', !t2]];
     const bull = document.querySelector('.dbull');
-    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>
+    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${u.discord && LVS.length ? `<a class="wl-road" href="/members/account/#level" data-go title="Your Discord level"><small>DISCORD LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
       <div class="wl-grid">${APPS.map(([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><b>${name}${lk ? LOCKI : ''}</b><span class="wl-pic"><img src="/assets/welcome/${key}.jpg?v=1" alt="" width="800" height="462" loading="lazy"></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -591,7 +589,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account settings'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
