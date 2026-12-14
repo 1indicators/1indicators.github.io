@@ -374,29 +374,74 @@
   // Welcome back + the bull only show here; the other tabs start right at the top.
   const LOCKI = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>';
   const bold = t => esc(String(t || '')).replace(/&lt;(\/?)b&gt;/g, '<$1b>');
+  // J's own layout (sketch 11:26am ET 14 Dec): quote + today's economic news on top; Discord channels | live alerts |
+  // stream over the day's game plan; live news (FinancialJuice, #live-newsfeed) along the bottom with an on/off switch.
+  const NEWS_CH = '1578239232860749904';
   const homeTab = el => {
     const t2 = A.tier >= 2 || u.admin;
-    const lockBody = what => `<div class="hmlock">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span></div>`;
-    el.innerHTML = `<div class="hm">
-      <a class="hmc plan${t2 ? '' : ' lk'}" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}><div class="hmh"><b>The plan</b><small id="hmday"></small></div><div class="hmb" id="hmplan">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><span class="hmgo">${t2 ? 'Open Market Digest' : 'Upgrade'} ›</span></a>
-      <div class="hmc alerts"><div class="hmh"><b>Live alerts</b><small>RADAR · updates every minute</small></div><ul class="halist"><li class="note">Loading…</li></ul></div>
-      <a class="hmc chan" href="/members/channels/" data-go><div class="hmh"><b>Channels</b><small>The Discord, right here</small></div><div class="hmb" id="hmchan"><p class="note">Loading…</p></div><span class="hmgo">Open Channels ›</span></a>
-      <a class="hmc live${t2 ? '' : ' lk'}" href="${t2 ? '/members/live/' : '/pricing/'}"${t2 ? ' data-go' : ''}><div class="hmh"><b>Live</b><small>Streams</small></div><div class="hmb" id="hmlive">${t2 ? '<p class="note">Checking…</p>' : lockBody('Live streams with the team.')}</div><span class="hmgo">${t2 ? 'Open Live' : 'Upgrade'} ›</span></a>
+    const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
+    const newsOn = (() => { try { return localStorage.getItem('oneind_home_news') !== '0'; } catch { return true; } })();
+    el.innerHTML = `<div class="hx">
+      <div class="hx-top">
+        <div class="hx-q"><small>${u.firstName ? 'Welcome back, <b>' + esc(u.firstName) + '</b> · ' : ''}Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
+        <div class="hmc hx-eco"><div class="hmh"><b>Today's economic news</b><small id="hxecoday"></small></div><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div>
+      </div>
+      <div class="hx-mid">
+        <div class="hx-chat"><div id="hxchat"></div></div>
+        <div class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
+        <div class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
+        <div class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div></div>
+      </div>
+      <div class="hmc hx-news${newsOn ? '' : ' off'}"><div class="hmh"><b>Live news</b><small>FinancialJuice · updates every 30 seconds</small><label class="hxsw"><input type="checkbox"${newsOn ? ' checked' : ''}><i></i><span>${newsOn ? 'On' : 'Off'}</span></label></div><ul id="hxnews"><li class="note">Loading…</li></ul></div>
     </div>`;
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
     const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
+    const $ = id => el.querySelector('#' + id);
+    // Daily quote: same counting as the Discord bot (weekdays from the start date, New York time; weekends keep Friday's)
+    fetch('/assets/quotes.json').then(r => r.json()).then(qs => {
+      const ny = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const day = x => Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)) / 864e5, start = day('2026-12-13'), today = day(ny);
+      let n = 0; for (let d = start; d < today; d++) { const w = new Date(d * 864e5).getUTCDay(); if (w && w < 6) n++; }
+      const w = new Date(today * 864e5).getUTCDay(); if (!w || w === 6) n = Math.max(0, n - 1);
+      const q = qs[((n % qs.length) + qs.length) % qs.length]; $('hxq').textContent = '“' + q[1] + '”'; $('hxqt').textContent = q[0];
+    }).catch(() => { $('hxq').textContent = ''; });
     loadAlerts();
-    if (t2) J('/api/daily').then(r => { const w = r.web, box = el.querySelector('#hmplan'); if (!box) return;
-      if (!w) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
-      el.querySelector('#hmday').textContent = w.planDay || '';
-      const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0], n = v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
-      box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + `<div class="hmchips">${w.aplus && w.aplus.level ? `<span class="ap"><small>A+</small>${n(w.aplus.level)}</span>` : ''}${w.longLine ? `<span><small>Long line</small>${n(w.longLine)}</span>` : ''}${(w.targets || []).length ? `<span><small>Targets</small>${w.targets.map(n).join(' · ')}</span>` : ''}</div>`; });
-    J('/api/chat').then(r => { const box = el.querySelector('#hmchan'); if (!box) return;
-      const cs = (r.channels || []).filter(c => !c.locked).slice(0, 6);
-      box.innerHTML = cs.length ? `<ul class="hmchs">${cs.map(c => `<li><span>${esc(c.emoji || '#')}</span>${esc(c.name)}</li>`).join('')}</ul>` : '<p class="note">Chat with the other members without leaving the site.</p>'; });
-    if (t2) J('/api/live').then(r => { const box = el.querySelector('#hmlive'); if (!box) return;
-      box.innerHTML = r.live ? '<div class="hmlv on"><i></i><b>LIVE NOW</b><span>Tap to watch the stream.</span></div>' : r.upcoming ? '<div class="hmlv soon"><i></i><b>Starting soon</b><span>A stream is scheduled. Tap to open it.</span></div>' : '<div class="hmlv"><i></i><b>Offline</b><span>When a stream starts it shows up here.</span></div>'; });
+    // Discord channels, the real thing in a box
+    const HX = { fmt: null, t: 0 };
+    import('/assets/chat.js?v=6').then(C => { C.mount($('hxchat')); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    if (t2) J('/api/daily').then(async r => { const w = r.web;
+      // today's events from the digest's week schedule
+      const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
+      $('hxecoday').textContent = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' }).format(new Date());
+      const ev = ((w && w.schedule) || []).filter(x => String(x.when || '').split(' ')[0] === wd);
+      const TONE = { r: ['#ff4d4d', 'High impact'], a: ['#ffb020', 'Watch'], g: ['#39ff14', 'Quiet'] };
+      $('hxeco').innerHTML = ev.length ? `<ul class="hxev">${ev.map(x => { const [c, lab] = TONE[x.tone] || TONE.g, tm = String(x.when).split(' ').slice(1).join(' ').replace(/(am|pm)$/i, m => ' ' + m.toUpperCase()) || 'All day';
+        return `<li style="--c:${c}"><time>${esc(tm)}</time><div><b>${esc(x.what)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}</div><em>${lab}</em></li>`; }).join('')}</ul>` : `<p class="note">${w ? 'Nothing major on the calendar today.' : 'The calendar posts with the next digest.'}</p>`;
+      // the day's game plan: lean + the chart from the digest
+      const box = $('hxgp');
+      if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
+      $('hxgpt').textContent = ((w.planDay || '').split(' ')[0] || 'The') + (w.planDay ? "'s game plan" : ' game plan');
+      const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0];
+      try { const m = await import('/assets/digest-view.js?v=25'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
+        box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); }
+      catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
+    if (t2) J('/api/live').then(L => { const box = $('hxlv'); if (!box) return;
+      if (L.video) { $('hxlvs').innerHTML = L.live ? '<span class="hxlive"><i></i>LIVE NOW</span>' : 'Starting soon';
+        box.innerHTML = `<div class="hxvid"><iframe src="https://www.youtube.com/embed/${encodeURIComponent(L.video)}?rel=0&modestbranding=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; }
+      else { $('hxlvs').textContent = 'Offline'; box.innerHTML = '<div class="hxvid off"><span>No stream right now.<br>It switches on here by itself when one starts.</span></div>'; } });
+    // Live news: the newest posts of #live-newsfeed, with an on/off switch that is remembered
+    const news = async () => { const ul = $('hxnews'); if (!ul || !sw.checked) return;
+      const r = await J('/api/chat?ch=' + NEWS_CH);
+      if (r.error || !r.messages) { ul.innerHTML = `<li class="note">${t2 ? 'The news feed isn\'t available right now.' : 'Live news is part of ALL-ACCESS.'}</li>`; return; }
+      const t = x => new Date(x).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+      const body = m => { const raw = m.text || ((m.embeds || [])[0] || {}).text || ((m.embeds || [])[0] || {}).title || ''; return HX.fmt ? HX.fmt(raw) : esc(raw); };
+      const rows = r.messages.slice().reverse().slice(0, 25).map(m => ({ m, h: body(m) })).filter(x => x.h);
+      ul.innerHTML = rows.length ? rows.map(({ m, h }) => `<li><time>${t(m.at)}</time><div>${h}</div></li>`).join('') : '<li class="note">No headlines yet.</li>'; };
+    const sw = el.querySelector('.hxsw input');
+    sw.onchange = () => { try { localStorage.setItem('oneind_home_news', sw.checked ? '1' : '0'); } catch { /* private */ }
+      el.querySelector('.hx-news').classList.toggle('off', !sw.checked); el.querySelector('.hxsw span').textContent = sw.checked ? 'On' : 'Off'; if (sw.checked) news(); };
+    setTimeout(news, 600); setInterval(() => { if (document.body.dataset.page === 'home' && !document.hidden) news(); }, 30000);
   };
   const renderPage = (PAGE, out) => {
   if (PAGE === 'home') homeTab(out);
