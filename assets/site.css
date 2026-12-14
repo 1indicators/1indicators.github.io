@@ -1653,3 +1653,9 @@ body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 .hxgab{border-color:color-mix(in srgb,var(--sc,#16201a) 45%,#000);box-shadow:inset 0 2px 0 var(--sc,transparent),0 0 14px color-mix(in srgb,var(--sc,transparent) 14%,transparent)}
 .hxgab .hxgn{color:var(--sc,#cfd8cf)}
 .hx .hmh b{font-size:18px}
+.hxfx{display:none}
+body.hxfull>header.top,body.hxfull .tkr,body.hxfull .subnav,body.hxfull .pagehead,body.hxfull footer.foot,body.hxfull .hx-top{display:none!important}
+body.hxfull main,body.hxfull .sec{padding-top:6px!important;margin-top:0!important}
+body.hxfull .hxfx{display:block;position:fixed;bottom:14px;right:14px;z-index:60;height:30px;padding:0 12px;border-radius:9px;border:1px solid #233025;background:rgba(10,15,11,.9);color:#e8eaf0;font:800 12.5px/1 Inter,system-ui,sans-serif;cursor:pointer;opacity:.55}
+body.hxfull .hxfx:hover{opacity:1;box-shadow:0 6px 20px #000;border-color:var(--g);color:var(--g)}
+@media(max-width:1100px){.hxfx{display:none!important}}
