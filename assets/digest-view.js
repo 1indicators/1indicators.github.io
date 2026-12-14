@@ -66,7 +66,7 @@ function candles(bars, levels, opts = {}) {
       g += `<rect x="${padL}" y="${y(p + 1)}" width="${Math.max(1.5, t * (W - padL - padR) * 0.31)}" height="${Math.max(0.6, y(p) - y(p + 1) + 0.4)}" fill="${heat(Math.pow(t, 0.6))}" shape-rendering="crispEdges"/>`; }); }
   (opts.gaps || []).forEach(gp => { const x0 = Math.max(padL, gp.i < 0 ? padL : X(gp.i) - cw / 2); if (x0 > W - padR) return;
     g += `<rect x="${x0}" y="${y(gp.hi)}" width="${W - padR - x0}" height="${Math.max(1, y(gp.lo) - y(gp.hi))}" fill="${gp.kind === 'bull' ? '#c9d1cb' : '#5b6560'}" fill-opacity="${gp.kind === 'bull' ? .14 : .22}"/>`; });
-  (opts.sessions || []).forEach(s => { const x = padL + (s.i - va) * cw; if (x < padL - 1 || x > W - padR) return; g += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#1d2a20" stroke-dasharray="3 4"/><text x="${x + 4}" y="${H - 6}" fill="#6f7a74" font-size="10">${esc(s.label)}</text>`; });
+  (opts.sessions || []).forEach(s => { const x = padL + (s.i - va) * cw; if (x < padL - 1 || x > W - padR) return; g += `<text x="${x + 4}" y="${H - 6}" fill="#6f7a74" font-size="10">${esc(s.label)}</text>`; });
   g += `<g clip-path="url(#${cid})">`;
   // Earlier days' levels (J 8:55am ET 14 Dec): dimmed, no labels, drawn only across their own session
   (opts.past || []).forEach(pd => { const x0 = Math.max(padL, X(pd.i) - cw / 2), x1 = Math.min(W - padR, X(pd.end) - cw / 2); if (x1 <= x0) return;
