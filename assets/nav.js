@@ -115,7 +115,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       const notes = notesFor(me), old = seen();
       let h = `<div class="md-notes"><small>NOTIFICATIONS</small>${notes.length ? notes.map(x => `<div class="md-note ${x.lvl}${old.includes(x.id) ? '' : ' new'}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span>${x.act ? `<a href="${esc(x.act[1])}">${esc(x.act[0])}</a>` : ''}</div>`).join('') : '<p class="md-none">You\'re all caught up.</p>'}</div>`;
       markSeen(notes);
-      h += `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${ext ? '<span class="md-ext">Billed ' + (mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website') + '. Nothing to pay here.</span>' : ''}${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
+      h += `<div class="md-plan t${tier}"><a class="md-acct" href="${tier ? '/members/account/' : '/account/'}">Your account ›</a><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${ext ? '<span class="md-ext">Billed ' + (mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website') + '. Nothing to pay here.</span>' : ''}${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
       const lv = me.level, lvs = me.levels || [];
       if (lv) {
         const cur = lv.exact || lv.level, nx = lvs.find(x => x.level > cur), base = (lvs.filter(x => x.level <= cur).pop() || { level: 0 }).level;
@@ -125,8 +125,8 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
       // Member bank = its own block, not grouped with anything else (J 12:44pm ET 14 Dec)
       if (tier) h += '<a class="md-bank" href="/members/bank/"><small>MEMBER BANK</small><b>Share your code, earn every month <em class="md-soon">SOON</em></b></a>';
       // J 3:03pm ET 13 Dec: everything from the old Account tab lives here now.
-      h += '<nav>' + (u.discord ? `<a href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Discord <em class="md-val">@${esc(u.discord.username || u.discord.name || 'linked')}</em></a>` : '<a class="md-up" href="/auth/discord">Link your Discord</a>')
-        + '<a href="/members/account/">Account settings</a>'
+      // J 1:16pm ET 14 Dec: no Discord / Account settings rows; the account lives inside the Your plan card
+      h += '<nav>' + (u.discord ? '' : '<a class="md-up" href="/auth/discord">Link your Discord</a>')
         + (u.admin ? '<a href="/admin/">Admin</a>' : '')
         + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
