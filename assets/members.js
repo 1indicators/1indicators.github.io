@@ -397,7 +397,7 @@
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
     el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to normal size">Reset</button></div><div class="hx">
       <div class="hx-top">
-        <div class="hx-q"><small>${u.firstName ? 'Welcome back, <b>' + esc(u.firstName) + '</b> · ' : ''}Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
+        <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
       <div class="hx-mid">
         <div class="hx-chat"><div id="hxchat"></div></div>
@@ -412,8 +412,10 @@
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
     // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
+    // the bull lives top right of the dashboard, the size buttons sit beside it at the bottom of that row (J 11:53am 14 Dec)
+    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); top.append(el.querySelector('.hxz')); if (bull) top.append(bull); }
     const hx = el.querySelector('.hx'), ZK = 'oneind_home_zoom', zclamp = v => Math.min(1.4, Math.max(.45, Math.round(v * 100) / 100));
-    const zset = (v, save) => { v = zclamp(v); hx.style.zoom = v === 1 ? '' : v; el.querySelector('#hxzv').textContent = Math.round(v * 100) + '%'; hx.dataset.z = v;
+    const zset = (v, save) => { v = zclamp(v); hx.style.zoom = v === 1 ? '' : v; el.querySelector('#hxzv').textContent = Math.round(v * 100) + '%'; hx.dataset.z = v; hx.style.setProperty('--z', v);
       if (save) try { localStorage.setItem(ZK, save === 'fit' ? 'fit' : v); } catch { /* private */ } dispatchEvent(new Event('resize')); };
     const zfitNow = () => { let v = +hx.dataset.z || 1; for (let i = 0; i < 8; i++) { const r = hx.getBoundingClientRect(), room = innerHeight - (r.top + scrollY) - 14, n = Math.min(1, zclamp(v * (1 + (room / r.height - 1) * .8))); if (Math.abs(n - v) < .01) break; v = n; hx.style.zoom = v; } zset(v, 'fit'); };
     const zsaved = (() => { try { return localStorage.getItem(ZK); } catch { return null; } })();
@@ -472,7 +474,23 @@
     seg(); nbox.querySelector('.hxseg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; nbox.dataset.mode = b.dataset.m; try { localStorage.setItem('oneind_home_newsmode', b.dataset.m); } catch { /* private */ } seg(); news(); ecoToday(); };
     setTimeout(news, 600); setInterval(() => { if (document.body.dataset.page === 'home' && !document.hidden) news(); }, 30000);
   };
+  // Welcome page after login (J 11:54am 14 Dec): "Welcome back, NAME" + a 2x2 of the apps to pick from
+  const welcomeTab = el => {
+    const t2 = A.tier >= 2 || u.admin, I = d => `<svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
+    const APPS = [
+      ['/members/', 'Dashboard', 'Everything on one screen: chat, alerts, stream, game plan and news.', I('<rect x="6" y="6" width="15" height="20" rx="3"/><rect x="27" y="6" width="15" height="11" rx="3"/><rect x="27" y="23" width="15" height="19" rx="3"/><rect x="6" y="32" width="15" height="10" rx="3"/>'), false],
+      ['/members/digest/', 'Market Digest', 'The daily plan: levels, charts, the news and the week ahead.', I('<path d="M6 40h36"/><path d="M12 34V22M12 18v-6M11 22h2v-4h-2zM24 30V16M24 12V8M23 16h2v-4h-2zM36 36V26M36 22v-8M35 26h2v-4h-2z"/>'), !t2],
+      ['/members/channels/', 'Channels', 'The Discord chats, right here. Read and reply without leaving.', I('<path d="M8 10h32a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H22l-9 8v-8H8a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z"/><path d="M14 19h20M14 25h12"/>'), false],
+      ['/members/live/', 'Live', 'Live streams with the team, with the chat beside it.', I('<rect x="5" y="10" width="38" height="26" rx="4"/><path d="M20 17v12l11-6z"/><path d="M16 42h16"/>'), !t2]];
+    const bull = document.querySelector('.dbull');
+    el.innerHTML = `<div class="wl"><div class="wl-bull"></div><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p>
+      <div class="wl-grid">${APPS.map(([href, name, sub, ic, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><span class="wl-ic">${ic}</span><b>${name}${lk ? LOCKI : ''}</b><span>${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
+    if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
+    el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
+  };
   const renderPage = (PAGE, out) => {
+  if (PAGE === 'welcome') welcomeTab(out);
   if (PAGE === 'home') homeTab(out);
   if (PAGE === 'dash') { out.innerHTML = dash(); loadDaily(); loadAlerts(); }
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
@@ -525,7 +543,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Live'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Live'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Account'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
