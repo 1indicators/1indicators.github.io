@@ -1492,3 +1492,5 @@ body[data-page=bank] .subnav{display:none}
 .medrop .md-bank small{display:block;font-size:10px;letter-spacing:.18em;color:#ffd60a;font-weight:800}.medrop .md-bank b{display:block;color:#fff;font-size:13px;margin-top:3px}
 .medrop .md-bank:hover{border-color:#ffd60a}
 .mgrid.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+/* Phones: the ticker at its natural size (no zoom; iPhone Safari doesn't scale the TradingView iframe cleanly) and flush to the top (J 12:45pm 14 Dec) */
+@media (max-width:700px){.tkr{min-height:0;margin:0;padding:0;line-height:0;overflow:hidden}.tkr .tradingview-widget-container{zoom:1;min-height:0;margin:0}.tkr iframe{display:block}}
