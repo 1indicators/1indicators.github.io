@@ -399,7 +399,8 @@
   // The player sits in one box on the page that never reloads: over its spot on the Live tab, or as a mini player
   // in the corner on the other tabs (J 4:41pm ET 13 Dec). Moving an iframe would restart the stream, so only the box moves.
   let FL = null;
-  const floatPlayer = (v, slot) => {
+  // one player for the whole Members zone: docked over the Livestream slot or the Dashboard stream box, else the corner (J 2:19pm ET 14 Dec)
+  const floatPlayer = (v, slot, page = 'live') => {
     if (!FL) {
       FL = document.createElement('div'); FL.className = 'lvfloat'; FL.hidden = true;
       FL.innerHTML = '<div class="lvfbar"><span class="lvdot"><i></i>LIVE</span><button type="button" data-back title="Back to Live">⤢</button><button type="button" data-x title="Close">✕</button></div><div class="lvframe"></div>';
@@ -407,7 +408,7 @@
       FL.querySelector('[data-x]').onclick = () => { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; };
       FL.querySelector('[data-back]').onclick = () => document.querySelector('.subnav a[href="/members/live/"]')?.click();
       const place = () => {
-        const sl = FL._slot, on = document.body.dataset.page === 'live' && sl && sl.offsetParent;
+        const sl = (FL._slots || {})[document.body.dataset.page], on = !!(sl && sl.isConnected && sl.offsetParent);
         const miniOk = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
         if (!FL.dataset.v) { FL.hidden = true; return; }
         if (on) { const r = sl.getBoundingClientRect(); FL.className = 'lvfloat docked'; Object.assign(FL.style, { top: r.top + scrollY + 'px', left: r.left + scrollX + 'px', width: r.width + 'px', height: r.height + 'px' }); FL.hidden = false; }
@@ -418,7 +419,7 @@
       addEventListener('resize', place); addEventListener('mtab', () => setTimeout(place, 0)); addEventListener('wgrelayout', place);
       if (window.ResizeObserver) FL._ro = new ResizeObserver(place);
     }
-    FL._slot = slot; FL._ro && (FL._ro.disconnect(), FL._ro.observe(slot), FL._ro.observe(document.body));
+    FL._slots = { ...(FL._slots || {}), [page]: slot }; FL._ro && (FL._ro.disconnect(), Object.values(FL._slots).forEach(x => x.isConnected && FL._ro.observe(x)), FL._ro.observe(document.body));
     if (FL.dataset.v !== v) { FL.dataset.v = v; FL.querySelector('.lvframe').innerHTML = `<iframe src="https://www.youtube.com/embed/${v}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; }
     FL._place();
   };
@@ -435,6 +436,7 @@
         <a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
         <div class="lvgrid solo"><div class="lvplayer lvslot"></div></div>${admin}</div>`; /* no YouTube chat on the site (J 2:15pm ET 14 Dec) */
       floatPlayer(v, el.querySelector('.lvslot'));
+      { const hb = document.querySelector('#hxlv'); if (hb && hb.querySelector('iframe')) { hb.innerHTML = '<div class="hxvid hxslot"></div>'; floatPlayer(v, hb.querySelector('.hxslot'), 'home'); floatPlayer(v, el.querySelector('.lvslot')); } } // stop the Dashboard's own copy: one player only
       el.querySelector('.lvmini-opt input').onchange = e => { try { localStorage.setItem('oneind_live_mini', e.target.checked ? '1' : '0'); } catch { /* private */ } };
     } else {
       if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
@@ -467,7 +469,7 @@
       </div>
       <div class="hx-mid">
         <div data-b="chat" class="hx-chat"><div id="hxchat"></div></div>
-          <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxpane" data-p="live"><small class="hxsrc">FinancialJuice · updates every 30 seconds</small><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
+          <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><small>from the Market Digest</small><a class="hmgo" href="${t2 ? '/members/digest/' : '/pricing/'}"${t2 ? ' data-go' : ''}>${t2 ? 'Open Market Digest' : 'Upgrade'} ›</a></div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div></div>
@@ -585,8 +587,12 @@
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     if (t2) J('/api/live').then(L => { const box = $('hxlv'); if (!box) return;
       if (L.video) { $('hxlvs').innerHTML = L.live ? '<span class="hxlive"><i></i>LIVE NOW</span>' : 'Starting soon';
-        box.innerHTML = `<div class="hxvid"><iframe src="https://www.youtube.com/embed/${encodeURIComponent(L.video)}?rel=0&modestbranding=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; }
+        // already playing (opened on the Livestream tab)? the same player docks into this box instead of a second copy (J 2:19pm ET 14 Dec)
+        if (FL && FL.dataset.v) { box.innerHTML = '<div class="hxvid hxslot"></div>'; floatPlayer(L.video, box.querySelector('.hxslot'), 'home'); }
+        else box.innerHTML = `<div class="hxvid"><iframe src="https://www.youtube.com/embed/${encodeURIComponent(L.video)}?rel=0&modestbranding=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; }
       else { $('hxlvs').textContent = 'Offline'; box.innerHTML = '<div class="hxvid off"><span>No stream right now.<br>It switches on here by itself when one starts.</span></div>'; } });
+    // back on the Dashboard while the Livestream player is going: put that player in this box (no second copy, no corner)
+    if (t2) addEventListener('mtab', () => setTimeout(() => { if (document.body.dataset.page !== 'home' || !FL || !FL.dataset.v) return; const box = $('hxlv'); if (box && !box.querySelector('.hxslot')) { box.innerHTML = '<div class="hxvid hxslot"></div>'; floatPlayer(FL.dataset.v, box.querySelector('.hxslot'), 'home'); } }, 0));
     // Live news: the newest posts of #live-newsfeed, with an on/off switch that is remembered
     const news = async () => { const ul = $('hxnews'); if (!ul || nbox.dataset.mode !== 'live') return;
       const r = await J('/api/chat?ch=' + NEWS_CH);
