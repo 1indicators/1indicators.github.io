@@ -65,6 +65,7 @@ export function mount(el) {
     // prop accounts from the prop tracker, so a trade can be tagged with the accounts that took it (J 9:57pm ET 14 Dec)
     let p; try { p = await (await fetch('/api/props', { credentials: 'same-origin' })).json(); } catch { p = null; }
     S.pa = p && p.entries ? propAccts(p.entries).filter(a => a.id != null) : [];
+    S.noprops = !!(p && p.error === 'tier'); // Tier 1: no prop tracker, so no prop account tags
     draw();
   };
   const setups = () => { let x = []; try { x = JSON.parse(LS('oneind_jr_setups') || '[]'); } catch { x = []; } return [...new Set([...SETUPS, ...x, ...S.trades.map(t => t.setup).filter(Boolean)])]; };
@@ -259,6 +260,7 @@ export function mount(el) {
   function paChips(t) {
     const A = (S.pa || []), cur = t.id ? Object.fromEntries((t.pa || []).map(id => [id, (t.pm && +t.pm[id]) || 1])) : paLast();
     const L = A.filter(a => a.stage !== 'blown');
+    if (S.noprops) return '';
     if (!L.length) return '<label>Prop accounts</label><p class="note jr-pa-none">Add your accounts in the <a href="/members/props/">Prop tracker</a> and you can tag which ones took each trade. Their progress bars fill from it.</p>';
     const keep = Object.keys(cur).filter(id => !L.some(a => String(a.id) === id)); // blown accounts already on this trade stay on it, unseen
     return `<label>Prop accounts <small class="note">which accounts took this trade · ×N if an account ran N times the contracts</small></label>

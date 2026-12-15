@@ -32,6 +32,7 @@ export function cleanEntry(e) {
 async function member(context) {
   const u = await currentUser(context); if (!u) return [null, json({ error: 'signin' }, 401)];
   const a = await accessFor(context.env, u, null); if (!a.tier && !isAdmin(context.env, u)) return [null, json({ error: 'members' }, 403)];
+  if (a.tier < 2 && !isAdmin(context.env, u)) return [null, json({ error: 'tier' }, 403)]; // prop tracker is ALL-ACCESS (J 2:35am ET 15 Dec)
   return [u, null];
 }
 export async function onRequestGet(context) {

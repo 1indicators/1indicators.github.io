@@ -2523,3 +2523,21 @@ html.tour-lock{overflow:hidden}
 .tour-invw .tour-bt{justify-content:center;gap:14px;margin-top:24px}.tour-invw .tour-bt>span{display:none}
 .tour-invw .tour-n{font-size:16px;padding:14px 24px;border-radius:12px}.tour-invw .tour-skip{font-size:15px}
 .tour-sm{margin:14px 0 0!important;color:#8f8566!important;font-size:12.5px!important}
+/* Locked pages for Tier 1 (J 2:35am ET 15 Dec): the page shows, blurred, only the titles stay sharp; an upgrade card floats over it (assets/lockpg.js) */
+.lkpg{user-select:none;min-height:520px}.lkpg>:not(.lkpg-cw){pointer-events:none}
+.lkpg-cw{position:sticky;top:26vh;height:0;z-index:30;display:flex;justify-content:center;pointer-events:none}
+.lkpg-card{pointer-events:auto;width:min(520px,92vw);height:max-content;text-align:center;background:linear-gradient(160deg,#0d140b,#020302 70%);border:1px solid #ffd40066;isolation:isolate;border-radius:20px;padding:26px 26px 24px;box-shadow:0 0 70px #ffd40026,0 24px 70px #000d}
+.lkpg-ic{color:#ffd400;filter:drop-shadow(0 0 12px #ffd40088);line-height:0}
+.lkpg-card small{display:block;margin-top:8px;color:#ffd400;letter-spacing:.16em;font-weight:800;font-size:11.5px}
+.lkpg-card h2{margin:6px 0 8px;font-size:26px}.lkpg-card .note{margin:0 0 16px}
+.lkpg:has(:is(h1,h2,h3,h4,.hmh,.lkt,.hxseg))>:not(:has(:is(h1,h2,h3,h4,.hmh,.lkt,.hxseg))):not(:is(h1,h2,h3,h4,.hmh,.lkt,.hxseg)):not(.lkpg-cw),
+.lkpg :not(.lkpg-cw,.lkpg-card):has(:is(h1,h2,h3,h4,.hmh,.lkt,.hxseg))>:not(:has(:is(h1,h2,h3,h4,.hmh,.lkt,.hxseg))):not(:is(h1,h2,h3,h4,.hmh,.lkt,.hxseg)){filter:blur(6px);opacity:.75}
+.lkpg :is(.hmh,.lkt) :is(button,a,input,select){filter:blur(4px)}
+.lkd-card>.lkt,.lkg-card>.lkt{margin:0;font-size:15px;color:#e8ffe0}
+.lkg-vid{aspect-ratio:16/9;border-radius:12px;background:radial-gradient(circle at 50% 50%,#39ff1430,#0000 60%),#0a0f0a;border:1px solid #1c251d}
+.lkg-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lkg-thumbs i{aspect-ratio:16/9;border-radius:10px;background:#ffffff14}
+.rxc-card.lk2 .rxc-t::after,.rxc-cv.lk2 .rxc-t::after{content:' 🔒';font-size:.8em}
+@media(max-width:700px){.lkpg-cw{top:18vh}.lkpg-card{padding:20px}.lkpg-card h2{font-size:22px}}
+.lkd.lkg{overflow:visible;display:grid;gap:14px;min-height:0}
+.lkd-tiles>.lkt{grid-column:1/-1}
+.subnav a.lktab.on{color:#000}.subnav a.lktab.on .lk{color:#000}

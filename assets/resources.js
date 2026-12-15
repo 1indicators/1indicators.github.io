@@ -1,3 +1,4 @@
+import { lockPage } from './lockpg.js?v=1';
 // Resources tab: cards for the Discord quickstart and each course (J 15 Dec); the old picker is kept hidden for its state.
 import { COURSES } from '/assets/courses.js?v=6';
 import { parse as parseQS } from '/assets/qs-themes.js?v=10';
@@ -18,10 +19,12 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 
 export function mount(out, opts = {}) {
   const tier = opts.qsTier || opts.tier || 2;
+  // Trading Psychology is ALL-ACCESS (J 2:36am ET 15 Dec): Tier 1 sees it locked, blurred, titles only
+  const lock2 = opts.qsTier ? opts.qsTier < 2 : opts.full === false;
   // Tier 1 sees its own quickstart plus a locked ALL-ACCESS one; Tier 2 sees only the ALL-ACCESS quickstart.
   const ITEMS = [{ id: 'quickstart', icon: QIC, color: '#ff8a1f', name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
     { id: 'tutorial', icon: TIC, color: '#ffd400', name: 'Website tutorial', tag: 'A click-through tour of everything on the site', tour: true },
-    ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: LIC, name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...CRS];
+    ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: LIC, name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...CRS.map(c => c.id === 'psych' && lock2 ? { ...c, lk2: true } : c)];
   const ns = +new URLSearchParams(location.search).get('notes') || 19; // lesson-note style: 19 icon tiles (J's pick 13 Dec); ?notes=N previews others
   out.innerHTML = `<div class="rx skin-${opts.skin || 1} tier${tier}${ns ? ' nst-' + ns : ''}">
     <div class="rx-pick">
@@ -41,7 +44,7 @@ export function mount(out, opts = {}) {
     view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
     // courses with a cover (J 2:00am ET 15 Dec: his 4 covers, all the same size, each card glowing in its own colour) sit in their own row under the quickstart cards
     const cv = it => { const vids = it.videos ? Object.keys(it.videos).length : 0, n = it.parts ? it.parts.filter(p => p[2] !== 'soon').length : 0, G = it.layout === 'grid';
-      return `<a class="rxc-cv" href="#${it.id}" data-card="${it.id}" style="--c:${it.color}">${it.series ? `<i class="rxc-flag">${it.series}</i>` : ''}<span class="rxc-img"><img src="${it.cover}" alt="${esc(it.name)}" loading="lazy"></span><span class="rxc-cb"><b class="rxc-t">${esc(it.name)}</b><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}</small><em>Open ›</em></span></span></a>`; };
+      return `<a class="rxc-cv${it.lk2 ? ' lk2' : ''}" href="#${it.id}" data-card="${it.id}" style="--c:${it.color}">${it.series ? `<i class="rxc-flag">${it.series}</i>` : ''}<span class="rxc-img"><img src="${it.cover}" alt="${esc(it.name)}" loading="lazy"></span><span class="rxc-cb"><b class="rxc-t">${esc(it.name)}</b><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}</small><em>${it.lk2 ? 'ALL-ACCESS · Look inside ›' : 'Open ›'}</em></span></span></a>`; };
     view.innerHTML = `<div class="rxc-head"><h2>Resources</h2><p class="note">Pick where to start. Each card opens its own page with the videos and key points.</p></div><div class="rxc rxc-setup">${ITEMS.filter(it => !it.cover).map(it => {
       const vids = it.videos ? Object.keys(it.videos).length : 0, n = it.parts ? it.parts.filter(p => p[2] !== 'soon').length : 0, G = it.layout === 'grid';
       const meta = it.tour ? `${window.__tour ? window.__tour.steps : 29} stops · about 2 minutes` : it.id === 'quickstart' ? 'Step by step setup' : it.locked ? 'ALL-ACCESS only' : `${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}`;
@@ -68,7 +71,8 @@ export function mount(out, opts = {}) {
         }
         quick(view, parseQS(qsData.d), tier, +part || 1, go);
       } catch (e) { console.error(e); el.innerHTML = '<p class="note">The quickstart could not load right now. It is also pinned at the top of #get-started-here in the Discord.</p>'; }
-    } else if (it.layout === 'grid' && !part) grid(view, it, go);
+    } else if (it.lk2) { grid(view, it, go); lockPage(view.querySelector('.cx'), { title: it.name, text: 'A new trading psychology lesson the first Sunday of every month, with the video and the key points. Part of ALL-ACCESS.' }); }
+    else if (it.layout === 'grid' && !part) grid(view, it, go);
     else course(view, it, Math.max(1, Math.min(it.parts.length, +part || 1)), go);
   };
   root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => go(b.dataset.r));

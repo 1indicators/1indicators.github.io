@@ -45,8 +45,8 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       if (r.signedIn && r.member) { // members: hover shows the tabs inside (J 3:02pm ET 13 Dec)
         const w = document.createElement('span'); w.className = 'mewrap mz'; a.replaceWith(w);
         const d = document.createElement('div'); d.className = 'medrop';
-        const LK = r.tier === 1 ? ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' : ''; // Tier 1: ALL-ACCESS pages show a lock (J 4:47pm ET 13 Dec)
-        d.innerHTML = `<div><a href="/members/">Dashboard</a><a href="/members/digest/">Market Digest${LK}</a><a href="/members/journal/">Journal</a><a href="/members/props/">Prop tracker</a><a href="/members/live/">Livestream${LK}</a><a href="/members/resources/">Resources</a></div>`;
+        const LK = r.tier === 1 ? ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' : ''; // Tier 1: ALL-ACCESS pages show a lock (J 4:47pm ET 13 Dec; Dashboard + Prop tracker too, J 15 Dec)
+        d.innerHTML = `<div><a href="/members/">Dashboard${LK}</a><a href="/members/digest/">Market Digest${LK}</a><a href="/members/journal/">Journal</a><a href="/members/props/">Prop tracker${LK}</a><a href="/members/live/">Livestream${LK}</a><a href="/members/resources/">Resources</a></div>`;
         a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Members zone opens the Welcome page; pick a card to get the tabs
         w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }

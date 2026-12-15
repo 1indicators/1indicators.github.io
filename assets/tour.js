@@ -6,7 +6,7 @@ import * as AP from '/assets/acct-prefs.js?v=2';
 
 const OR = '#ffd400';
 // [page path, selector(s) (first one on screen wins; none = centred), title, text, section]
-const STEPS = [
+const ALL = [
   ['/members/welcome/', '', 'Welcome to the Members zone 👋', 'This quick tour points at everything the site does. It takes about 2 minutes. Click Next to go on, or Skip and come back to it any time from Resources.', 'Start'],
   ['/members/welcome/', '.wl-grid', 'Your apps', 'Every part of the Members zone has a card here. Tap one to open it. This page is where you land after you log in.', 'Start'],
   ['/members/welcome/', '.top .mewrap:not(.mz), .top .login.me', 'Your account', 'Hover or tap your name for your plan, your Discord rank, linking Discord, help and sign out. A red number here means you have a notice.', 'Start'],
@@ -36,7 +36,9 @@ const STEPS = [
   ['/members/resources/', '.rxc-setup', 'Get set up', 'The Discord quickstart walks you through the Discord step by step. This tutorial lives here too if you want it again.', 'Resources'],
   ['/members/resources/', '.rxc-cvs', 'Courses', 'Futures 101, the #1STRAT course, the Trading Toolkit and the monthly Trading Psychology series. Each has the videos and key points.', 'Resources'],
   ['/members/resources/', '', 'You\'re all set ✅', 'That\'s the whole site. Replay this tour any time from the orange Website tutorial card here on Resources. Good trading.', 'Resources']];
-const SECS = [...new Set(STEPS.map(s => s[4]))];
+let STEPS = ALL, SECS = [...new Set(STEPS.map(s => s[4]))];
+// Tier 1 skips the ALL-ACCESS pages (window.__mLocked from members.js)
+const trim = () => { const L = window.__mLocked || []; STEPS = ALL.filter(s => !L.includes(s[0])); SECS = [...new Set(STEPS.map(s => s[4]))]; };
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let ui = null, cur = 0, seen = new Set(), tok = 0;
@@ -104,8 +106,8 @@ function finish(skipped) {
 }
 
 const demo = on => { window.__tourDemo = on; dispatchEvent(new Event('tourdemo')); };
-export function start(i = 0) { if (!ui) build(); seen = new Set(); demo(true); go(i); }
-window.__tour = { start, steps: STEPS.length };
+export function start(i = 0) { trim(); if (!ui) build(); seen = new Set(); demo(true); go(i); }
+window.__tour = { start, get steps() { trim(); return STEPS.length; } };
 // first time in with access (J 2:15am ET 15 Dec): a card slides in and ASKS them to take the tour; Skip is right there
 function invite() {
   if (document.querySelector('.tour-invw')) return;

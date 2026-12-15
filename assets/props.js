@@ -5,7 +5,7 @@ import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=8';
 import { accounts, progress } from '/assets/propcore.js?v=3';
-import { pnl } from '/assets/journal.js?v=62';
+import { pnl } from '/assets/journal.js?v=63';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -48,11 +48,13 @@ function sample() {
   return out;
 }
 
-export function mount(el) {
+export function mount(el, opts = {}) {
   const S = { lay: false, entries: [], trades: [], sample: false, y: new Date().getFullYear(), edit: null, kind: 'buy', firm: '' };
   el.innerHTML = '<div class="jr pt"><p class="note">Loading your prop tracker…</p></div>';
   const root = el.firstChild;
   const load = async () => {
+    // Tier 1 (J 2:35am ET 15 Dec): the prop tracker is ALL-ACCESS; it shows made-up accounts, blurred, under an upgrade card
+    if (opts.locked) { S.sample = 'lock'; S.entries = sample(); S.trades = []; draw(); return; }
     let r; try { r = await (await fetch('/api/props', { credentials: 'same-origin' })).json(); } catch { r = null; }
     if (!r || r.error) { root.innerHTML = `<p class="note">${r && r.error === 'signin' ? 'Sign in to use the prop tracker.' : 'The prop tracker didn\'t load. Refresh to try again.'}</p>`; return; }
     S.entries = r.entries || []; S.sample = !S.entries.length; if (S.sample) S.entries = sample(); else if (window.__tourDemo) { S._real = S.entries; S.sample = 'tour'; S.entries = sample(); }
@@ -340,7 +342,7 @@ export function mount(el) {
     const tile = (l, v, s, c = '') => `<div class="jr-st"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
     const b = Object.entries(fm).sort((x, y) => y[1] - x[1])[0];
     root.innerHTML = `<div class="jr-hd"><h2>Prop firm tracker</h2><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span>${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ New account</button></div>${LY.help(S.lay)}
-      ${S.sample ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
+      ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
         hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
         stats: `<div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg')}
