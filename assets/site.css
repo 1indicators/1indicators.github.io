@@ -2810,3 +2810,6 @@ span.bh-dc{cursor:default;opacity:.85}
 .lvprim{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px dashed #263327;margin-top:4px;padding-top:10px}.lvprim>b{font-size:14px}.lvprim>small{flex-basis:100%;margin:0}.lvprim .lvmsg{flex-basis:100%;margin:0}
 /* Members zone tabs: first letters capital, the rest lowercase (J 11:46am ET 15 Dec) */
 nav.subnav a{text-transform:capitalize;letter-spacing:.2px}
+/* Game plan box > Live: free TradingView chart + Open my TradingView (J 11:50am ET 15 Dec) */
+.hxtv{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}.hxtvb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hxtvb span{flex:1;min-width:180px;font-size:12.5px;color:var(--muted)}
+.hxtvc{flex:1;min-height:320px;border:1px solid #1b261c;border-radius:12px;overflow:hidden;background:#050806}.hxtvc iframe{display:block}
