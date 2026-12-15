@@ -22,7 +22,7 @@
   const u = me.user, A = me.access || { tier: 0 }, p = me.plan;
   const names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
   // admins can look at the Tier 1 view with ?t1=1
-  if (u.admin && new URLSearchParams(location.search).has('t1')) { u.admin = false; A.tier = 1; }
+  if (u.admin && (A.tier === 1 || new URLSearchParams(location.search).has('t1'))) { u.admin = false; A.tier = 1; } // an admin on Tier 1 sees exactly what Tier 1 sees (J 2:46am ET 15 Dec)
   // Tier 1: Dashboard, Market Digest, Livestream and the Prop tracker are ALL-ACCESS (J 2:35am ET 15 Dec). They still open, blurred, titles only.
   const LOCKED = A.tier === 1 && !u.admin ? ['/members/', '/members/digest/', '/members/live/', '/members/props/'] : [];
   window.__mLocked = LOCKED;
@@ -146,7 +146,8 @@
       + `<ol class="lbl">${rest.map(row).join('')}${meOut ? (d.top.length ? '<li class="gap">…</li>' : '') + row(d.me) : ''}</ol>`;
   }
   const account = () => {
-    const src = A.source === 'website' ? (p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' : 'Renews ') + new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
+    const pn = p && p.next, nd = pn && Math.max(1, Math.ceil((pn.at * 1000 - Date.now()) / 864e5));
+    const src = A.source === 'website' && pn ? `Switches to Tier ${pn.tier} in ${nd} day${nd === 1 ? '' : 's'} (${new Date(pn.at * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}). Tier ${p.tier} until then.` : A.source === 'website' ? (p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' : 'Renews ') + new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
       : A.source === 'admin' ? 'Access given by #1 Indicators' : 'Membership through Discord or Whop';
     const start = A.tier === 2 ? GUILD + '/1579657754786795581' : GUILD + '/1581222653656698881';
     const rf = me.referral, B = rf && rf.bank;
@@ -817,7 +818,10 @@
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
     el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
-      <div class="wl-grid">${APPS.map(([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${href}" data-go><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Tap to look inside.' : sub}</span></a>`).join('')}</div></div>`;
+      ${(() => { const card = ([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${href}" data-go><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Tap to look inside.' : sub}</span></a>`;
+        const open = APPS.filter(x => !x[4]), shut = APPS.filter(x => x[4]);
+        // Tier 1 (J 2:47am ET 15 Dec): only their open pages as big cards; the locked ones small, down the side
+        return shut.length ? `<div class="wl-split"><div class="wl-grid wl-main">${open.map(card).join('')}</div><aside class="wl-side"><p class="wl-sk">${LOCKI} ALL-ACCESS</p>${shut.map(card).join('')}<a class="btn sm wl-up" href="/pricing/">Upgrade</a></aside></div>` : `<div class="wl-grid">${APPS.map(card).join('')}</div>`; })()}</div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     // moving pictures (J's picks 1:15pm 14 Dec): assets/welcome-art.js
     import('/assets/welcome-art.js?v=5').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});

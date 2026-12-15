@@ -46,7 +46,10 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
         const w = document.createElement('span'); w.className = 'mewrap mz'; a.replaceWith(w);
         const d = document.createElement('div'); d.className = 'medrop';
         const LK = r.tier === 1 ? ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' : ''; // Tier 1: ALL-ACCESS pages show a lock (J 4:47pm ET 13 Dec; Dashboard + Prop tracker too, J 15 Dec)
-        d.innerHTML = `<div><a href="/members/">Dashboard${LK}</a><a href="/members/digest/">Market Digest${LK}</a><a href="/members/journal/">Journal</a><a href="/members/props/">Prop tracker${LK}</a><a href="/members/live/">Livestream${LK}</a><a href="/members/resources/">Resources</a></div>`;
+        // Tier 1 (J 2:48am ET 15 Dec): their open pages first, the locked ones under them
+        d.innerHTML = r.tier === 1
+          ? `<div><a href="/members/journal/">Journal</a><a href="/members/resources/">Resources</a><small class="medsep">ALL-ACCESS</small><a href="/members/" class="lkd2">Dashboard${LK}</a><a href="/members/digest/" class="lkd2">Market Digest${LK}</a><a href="/members/props/" class="lkd2">Prop tracker${LK}</a><a href="/members/live/" class="lkd2">Livestream${LK}</a></div>`
+          : `<div><a href="/members/">Dashboard</a><a href="/members/digest/">Market Digest</a><a href="/members/journal/">Journal</a><a href="/members/props/">Prop tracker</a><a href="/members/live/">Livestream</a><a href="/members/resources/">Resources</a></div>`;
         a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Members zone opens the Welcome page; pick a card to get the tabs
         w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }
@@ -118,6 +121,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       const tn = tier === 2 ? 'ALL-ACCESS' : tier === 1 ? 'INDICATORS' : 'No membership';
       let sub = tier ? 'Active' : 'Join to unlock the Members zone';
       if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); if (plan.cancelAtPeriodEnd) sub = 'Ends ' + d; } // no renewal date (J 3:18pm ET 13 Dec)
+      if (plan && plan.next) { const n = Math.max(1, Math.ceil((plan.next.at * 1000 - Date.now()) / 864e5)); sub = 'Switches to ' + (plan.next.tier === 2 ? 'ALL-ACCESS' : 'INDICATORS') + ' in ' + n + ' day' + (n === 1 ? '' : 's'); } // downgrade waits for the period end (J 2:46am ET 15 Dec)
       else if (tier && me.access.source === 'discord') sub = 'Active · External processor';
       const ext = !plan && tier && me.access.source === 'discord', mg = ext && me.access.manage;
       const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a>') : tier ? (mg ? '<a href="' + esc(mg.url) + '" target="_blank" rel="noopener">' + esc(mg.label) + '</a>' : '') : (u.discord ? '' : '<a href="/auth/discord">Already a member? Link Discord</a>') + '<a href="/pricing/">See plans</a>';

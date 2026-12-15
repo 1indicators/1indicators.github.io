@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=313">
+<link rel="stylesheet" href="../assets/site.css?v=316">
 </head>
 <body>
 <header class="top">
@@ -41,14 +41,7 @@
   document.getElementById('mode').innerHTML = d.mode === 'live' ? 'Live payments' : '<span class="pill warn">TEST MODE</span> These are test payments, not real money.';
   const m = d.members, a = d.accounts, rv = d.revenue;
   const tile = (label, value, sub) => `<div class="tile"><small>${label}</small><b>${value}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-  const max = Math.max(1, ...rv.months.map(x => x.amount));
-  const mname = k => new Date(k + '-15').toLocaleDateString(undefined, { month: 'short' });
-  const bars = rv.months.map(x => `<div class="bar" tabindex="0" title="${mname(x.month)}: ${money(x.amount)}"><i style="height:${Math.max(x.amount ? 4 : 0, x.amount / max * 100)}%"></i><em>${money(x.amount)}</em><small>${mname(x.month)}</small></div>`).join('');
   const tn = t => t === 1 ? '<span class="t1c">Tier 1</span>' : t === 2 ? '<span class="t2c">Tier 2</span>' : '?';
-  const rows = d.sales.map(s => `<tr><td>${new Date(s.at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
-    <td><b>${esc(s.name || '—')}</b><br><small>${esc(s.email)}</small></td><td>${tn(s.tier)}</td><td>${esc(s.kind)}</td>
-    <td class="num">${money(s.amount)}${s.refunded ? `<br><small class="warnc">−${money(s.refunded)} refunded</small>` : ''}</td><td>${esc(s.promo || '')}</td><td>${s.discord ? '@' + esc(s.discord) : '<span class="warnc">not linked</span>'}</td>
-    <td>${s.refunded >= s.amount || !s.amount ? '' : `<button class="act" data-a="refund" data-invoice="${esc(s.id)}" data-max="${s.amount - s.refunded}" data-who="${esc(s.name || s.email)}">Refund</button>`}</td></tr>`).join('');
   const st = x => x.status === 'active' && x.cancelAtPeriodEnd ? '<span class="warnc">cancelling</span>' : x.status === 'active' ? '<span class="t2c">active</span>' : x.status === 'past_due' ? '<span class="warnc">payment failed</span>' : esc(x.status);
   const dt = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const live = x => ['active', 'trialing', 'past_due'].includes(x.status);
@@ -72,28 +65,7 @@
     <td><b>${esc(w.first_name || '—')}</b><br><small>${esc(w.email || '')}${w.discord_username ? ' · @' + esc(w.discord_username) : ''}</small></td><td class="num">${money(w.amount_cents)}</td><td>${esc(w.method)}</td>
     <td class="acts"><button class="act" data-a="withdraw_paid" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Mark paid</button><button class="act" data-a="withdraw_reject" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Turn down</button></td></tr>`).join('');
   el.innerHTML = `
-    <h3>Money</h3>
-    <div class="tiles">
-      ${tile('Monthly recurring', money(m.mrr), 'what active plans bill each month')}
-      ${tile('This month', money(rv.thisMonth))}
-      ${tile('Last 30 days', money(rv.last30))}
-      ${tile('All time', money(rv.allTime), d.capped ? 'last 100 payments' : '')}
-    </div>
-    <h3>Members (website)</h3>
-    <div class="tiles">
-      ${tile('Tier 2 · ALL-ACCESS', m.tier2)}
-      ${tile('Tier 1 · INDICATORS', m.tier1)}
-      ${tile('Cancelling', m.cancelling, 'access ends at period end')}
-      ${tile('Cancelled (30 days)', m.cancelled30)}
-      ${m.pastDue ? tile('Payment failed', m.pastDue, 'card needs updating') : ''}
-    </div>
-    <h3>Accounts</h3>
-    <div class="tiles">
-      ${tile('Sign-ups', a.total, a.last7 + ' in the last 7 days')}
-      ${tile('Bought', a.paid)}
-      ${tile('Discord linked', a.discordLinked)}
-      ${tile('Made an account, never paid', Math.max(0, a.total - a.paid))}
-    </div>
+    <div id="sdash"><p class="note">Loading the sales dashboard…</p></div>
     <h3>Memberships</h3>
     ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
     <div id="toast" class="lock" hidden></div>
@@ -113,12 +85,9 @@
     ${refRows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Code</th><th>Member</th><th class="num">Buyers</th><th class="num">Sales</th><th class="num">Earned</th><th class="num">Ready</th><th class="num">On hold</th><th class="num">Paid out</th><th></th></tr></thead><tbody>${refRows}</tbody></table></div>` : '<p class="note">No member codes yet. Paying members can make one on their account page.</p>'}
     <form id="assign" class="assign"><b>Give an existing Stripe code to a member</b><input name="code" placeholder="Code, like MIKE20" required pattern="[A-Za-z0-9]{3,15}"><input name="email" type="email" placeholder="Their site account email" required><button class="btn sm" type="submit">Give code</button></form>
     ${d.mode === 'test' ? `<form id="sample" class="assign"><b>Test mode: fill an account with sample earnings (to preview the member bank)</b><input name="email" type="email" placeholder="Account email" required><button class="btn sm" type="submit" data-a="sample_fill">Fill sample data</button><button class="btn ghost sm" type="submit" data-a="sample_clear">Remove</button></form>` : ''}
-    <h3>Revenue by month</h3>
-    <div class="bars">${bars}</div>
-    <h3>Recent payments</h3>
-    ${rows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Date</th><th>Buyer</th><th>Plan</th><th>Type</th><th class="num">Paid</th><th>Promo</th><th>Discord</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">No payments yet.</p>'}
-    <p class="note">Revenue numbers are after refunds. Whop and Discord Server Shop sales aren't included. Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
 
+    <p class="note">Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
+  import('/assets/sales.js?v=1').then(S => S.mount(document.getElementById('sdash'), d, { money, esc })).catch(e => { console.error(e); document.getElementById('sdash').innerHTML = '<p class="note">The sales dashboard didn\'t load. Refresh to try again.</p>'; });
   const ask = {
     refund: b => `Refund ${b.dataset.who} ${money(+b.dataset.max)}? This sends the money back to their card and can't be undone. Their membership stays on unless you also cancel it.`,
     cancel_now: b => `Cancel ${b.dataset.who}'s membership right now? Their Discord role is removed immediately and they are not refunded.`,
@@ -203,6 +172,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=40" defer></script>
+<script src="/assets/nav.js?v=41" defer></script>
 </body>
 </html>

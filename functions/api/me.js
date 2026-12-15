@@ -34,6 +34,14 @@ export async function onRequestGet(context) {
         cancelAtPeriodEnd: sub.cancel_at_period_end,
         renews: item.current_period_end || sub.current_period_end,
       };
+      // a plan change waiting for the end of the period (a downgrade): keep the tier they paid for, say when it switches
+      if (sub.schedule) try {
+        const sc = await stripe(context.env, 'GET', 'subscription_schedules/' + (typeof sub.schedule === 'string' ? sub.schedule : sub.schedule.id));
+        const nowS = Date.now() / 1000, nx = (sc.phases || []).find(ph => ph.start_date > nowS);
+        const pr = nx && nx.items && nx.items[0] && (typeof nx.items[0].price === 'string' ? nx.items[0].price : nx.items[0].price.id);
+        const t = pr && tierOfPrice(context.env, pr);
+        if (t && t !== plan.tier) plan.next = { tier: t, at: nx.start_date };
+      } catch { /* extra info only */ }
     }
   } catch (e) {
     return json({ signedIn: true, user: pub, plan: null, error: 'billing' });
