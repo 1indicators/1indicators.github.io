@@ -703,7 +703,7 @@
     // Index ETFs because CME futures (and the CFDs) don't show in this free embed. Timeframe remembered.
     { const GK = 'oneind_home_gauge2', gb = el.querySelector('.hx-ga'), ga = $('hxga');
       // each gauge wears its futures ticker's alert colour (J 3:41pm ET 14 Dec): ES red, NQ blue, YM purple, GC gold, CL white, dollar teal
-      const SY = [['AMEX:SPY', 'S&P 500 · SPY', symColor('ES')], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ', symColor('NQ')], ['AMEX:DIA', 'Dow 30 · DIA', symColor('YM')], ['AMEX:GLD', 'Gold · GLD', symColor('GC')], ['AMEX:USO', 'Oil · USO', symColor('CL')], ['AMEX:UUP', 'Dollar · UUP', '#2ee6c8']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
+      const SY = [['AMEX:SPY', 'S&P 500 · SPY', symColor('ES')], ['NASDAQ:QQQ', 'Nasdaq 100 · QQQ', symColor('NQ')], ['AMEX:DIA', 'Dow 30 · DIA', symColor('YM')], ['AMEX:GLD', 'Gold · GLD', symColor('GC')], ['AMEX:USO', 'Oil · USO', symColor('CL')], ['AMEX:UUP', 'Dollar · UUP', '#39ff14']]; // OANDA CFDs are refused in this widget (J's screen 3:05pm); the index ETFs embed freely
       let iv = '1D'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ } // default 1D (J 5:36pm ET 14 Dec; new key so everyone starts on 1D)
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
         // only the needle + its Buy / Neutral / Sell word: the widget is drawn at a fixed 240x420 and cropped to the gauge (J 3:10pm ET 14 Dec)
