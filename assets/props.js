@@ -348,7 +348,12 @@ export function mount(el) {
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
-        return LY.html(B, S.lay) + `<details class="pt-more2" data-more${LS('oneind_prop_more') === '1' ? ' open' : ''}><summary><i>▾</i><b>Prop statistics</b><small>statistics · by firm · account timeline · summary &amp; taxes</small><span></span></summary><div class="pt-more2in">${statsBox(ys, accs, rc, inn, out)}<div class="pt-ft2">${firmCards(ys, accs)}${timeline(accs)}</div><div class="pt-tx2">${sh.sheet}${sh.side}</div></div></details>`; })()}
+        const OP = (LS('oneind_prop_secs') || '').split(',');
+        const sec = (k, n, sm, body) => `<details class="pt-more2" data-sec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
+        // each lower box is its own collapsible section, closed by default (J 12:20am ET 15 Dec)
+        return LY.html(B, S.lay) + sec('statsx', 'Statistics', 'rates · break-even race · by month', statsBox(ys, accs, rc, inn, out))
+          + `<div class="pt-ft2">${sec('firms', 'By firm', 'each firm, in and out', firmCards(ys, accs))}${sec('timeline', 'Account timeline', 'every account, start to end', timeline(accs))}</div>`
+          + sec('taxes', 'Summary &amp; taxes', 'year sheet · set aside · quarterly', `<div class="pt-tx2">${sh.sheet}${sh.side}</div>`); })()}
       ${report(accs)}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -569,7 +574,7 @@ export function mount(el) {
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
     root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { S.edit = null; S.fe = false; S.nd = null; S.jump = true; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
-    { const mr = root.querySelector('[data-more]'); if (mr) mr.ontoggle = () => LS('oneind_prop_more', mr.open ? '1' : '0'); }
+    root.querySelectorAll('[data-sec]').forEach(d => { d.ontoggle = () => LS('oneind_prop_secs', [...root.querySelectorAll('[data-sec][open]')].map(x => x.dataset.sec).join(',')); });
     { const rp = root.querySelector('[data-rep]'), A = accounts(S.entries); if (rp) { rp.ontoggle = () => { S.repOpen = rp.open; };
       rp.querySelectorAll('[data-rep-p]').forEach(b => b.onclick = () => { S.rep = b.dataset.repP; S.repOpen = true; draw(); });
       rp.querySelector('[data-rep-csv]').onclick = () => repCsv(A);

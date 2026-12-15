@@ -2282,4 +2282,5 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-more2>summary small{font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0}
 
 /* By firm + Account timeline side by side inside Prop statistics (J 12:20am ET 15 Dec) */
-.pt-ft2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}.pt-ft2>*{margin:0!important;min-width:0;overflow:auto;align-self:stretch}@media(max-width:1100px){.pt-ft2{grid-template-columns:minmax(0,1fr)}}
+.pt-ft2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}.pt-ft2{align-items:start;margin-top:12px}.pt-ft2>.pt-more2{margin:0;min-width:0}.pt-ft2 .pt-more2in>*{overflow:auto}@media(max-width:1100px){.pt-ft2{grid-template-columns:minmax(0,1fr)}}
+.pt-ft2:has(>.pt-more2[open]+.pt-more2[open]){align-items:stretch}.pt-ft2>.pt-more2[open]{display:flex;flex-direction:column}.pt-ft2>.pt-more2[open]>.pt-more2in{flex:1;grid-template-rows:1fr}.pt-ft2>.pt-more2[open]>.pt-more2in>*{box-sizing:border-box;margin:0}
