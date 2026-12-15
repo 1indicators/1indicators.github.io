@@ -1879,3 +1879,31 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .pt-rz{position:absolute;right:2px;bottom:2px;width:22px;height:22px;cursor:nwse-resize;z-index:3;border-radius:0 0 10px 0;touch-action:none;background:linear-gradient(135deg,transparent 50%,#ffd60a 50%,#ffd60a 58%,transparent 58%,transparent 70%,#ffd60a 70%,#ffd60a 78%,transparent 78%)}
 .pt-rz:hover{filter:drop-shadow(0 0 4px #ffd60a)}.pt-blk.sizing{outline:2px solid #ffd60a!important}
 .pt-rzt{position:absolute;right:28px;bottom:6px;z-index:4;background:#ffd60a;color:#000;font:800 11px system-ui;font-style:normal;padding:3px 8px;border-radius:6px;pointer-events:none}
+/* prop tracker firm editor + bulk buy (J 9:09pm ET 14 Dec) */
+.pt-fe h3{display:flex;align-items:center;justify-content:space-between}.pt-fe .note{font-size:12.5px;margin:2px 0 10px}
+.pt-fer{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}.pt-fer .pt-mono{flex:none}
+.pt-fer input[data-fn],.pt-fer input[data-fnew]{flex:1;min-width:0;background:#070a08;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:13.5px}
+.pt-fer input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:7px;background:none;cursor:pointer;flex:none}
+.pt-fer>button:not(.btn){font:inherit;font-size:12px;background:none;border:1px solid var(--line);border-radius:7px;color:var(--muted);padding:4px 8px;cursor:pointer;flex:none}.pt-fer>button[data-fx]:hover{color:var(--r);border-color:var(--r)}
+.pt-fer small{font-size:10.5px;color:var(--muted);flex:none}.pt-fer.add{border-bottom:0;margin-top:6px}
+.pt-fel{font:inherit;font-size:11px;background:none;border:0;color:var(--g);cursor:pointer;padding:0 0 0 4px;text-decoration:underline;text-transform:none;letter-spacing:0}
+.pt-bulk{align-items:end}.pt-tot{font-size:12px;margin:0 0 8px;color:var(--gold)}
+.jr-card h3 .jr-x[data-fe]{margin-left:auto}
+/* J 9:11pm ET 14 Dec: Add / Edit entry = one long box across the page when its section is wide */
+.pt .pt-blk{container-type:inline-size}
+@container (min-width:820px){
+  .pt .jr-form{display:grid;grid-template-columns:1.2fr .9fr .7fr 1fr 1.1fr 1.6fr auto;gap:0 10px;align-items:end}
+  .pt .jr-form>*{order:1;min-width:0}.pt .jr-form>.jr-r2,.pt .jr-form>.pt-bulk{display:contents}.pt .jr-form>.pt-bulk[hidden],.pt .jr-form>.pt-oth[hidden],.pt .jr-form label[hidden]{display:none}
+  .pt .jr-form>h3,.pt .jr-form>.pt-wl{display:none}
+  .pt .jr-form>.pt-kinds{grid-column:1/-1;order:0;margin-bottom:2px}
+  .pt .jr-form>.pt-hint,.pt .jr-form>.jr-err,.pt .jr-form .pt-tot{grid-column:1/-1;order:2;margin:6px 0 0}.pt .jr-form .pt-tot:empty{display:none}
+  .pt .jr-form>.jr-btns{margin:0;align-self:end}.pt .jr-form>.jr-btns .btn{white-space:nowrap;min-height:38px}
+  .pt .jr-form label{margin:8px 0 0}
+}
+/* J 9:11pm ET 14 Dec: add + edit entries = ONE long box, form on top, entries under it; tap a row to edit it */
+.pt-ebox{display:flex;flex-direction:column}.pt-ebox>.jr-right{display:block}
+.pt-ebox>.jr-right>.jr-card{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}
+.pt-ebox>.jr-list{margin-top:0!important;border-top:1px dashed var(--line);border-top-left-radius:0;border-top-right-radius:0}
+.pt-ebox tr[data-id]{cursor:pointer}.pt-ebox tr[data-id]:hover td{background:#0f1a10}.pt-ebox tr.on td{background:#ffd60a14;box-shadow:inset 0 1px 0 #ffd60a55,inset 0 -1px 0 #ffd60a55}
+.pt-tap{font-size:11.5px;margin:-4px 0 6px}
+.pt-blk.fixh>.pt-ebox,.pt-blk.fixh>.pt-blkin>.pt-ebox{flex:1;min-height:0}

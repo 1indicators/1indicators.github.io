@@ -46,6 +46,22 @@ export async function onRequestPost(context) {
     await d.prepare('DELETE FROM prop_entries WHERE uid = ? AND del IS NOT NULL AND del < ?').bind(u.id, now - TRASH_MS).run(); // gone for good after 30 days
     return json({ ok: true }); }
   if (x.action === 'restore') { await d.prepare('UPDATE prop_entries SET del = NULL WHERE id = ? AND uid = ?').bind(+x.id || 0, u.id).run(); return json({ ok: true }); }
+  // rename a firm on every one of this member's entries (firm editor, J 9:09pm ET 14 Dec)
+  if (x.action === 'renamefirm') {
+    const from = String(x.from || '').trim(), to = String(x.to || '').trim().slice(0, 40); if (!from || !to) return json({ error: 'bad' }, 400);
+    const rows = (await d.prepare('SELECT id, data FROM prop_entries WHERE uid = ?').bind(u.id).all()).results || [];
+    for (const r of rows) { let e; try { e = JSON.parse(r.data); } catch { continue; } if (e.firm !== from) continue; e.firm = to;
+      await d.prepare('UPDATE prop_entries SET data = ? WHERE id = ? AND uid = ?').bind(JSON.stringify(e), r.id, u.id).run(); }
+    return json({ ok: true });
+  }
+  // bulk buy: up to 50 entries in one go ("buy 5 accts at a time")
+  if (x.action === 'addmany') {
+    const list = Array.isArray(x.entries) ? x.entries.slice(0, 50).map(cleanEntry) : []; if (!list.length || list.some(e => !e)) return json({ error: 'entry' }, 400);
+    const c = await d.prepare('SELECT COUNT(*) AS n FROM prop_entries WHERE uid = ? AND del IS NULL').bind(u.id).first();
+    if (c && c.n + list.length > MAX) return json({ error: 'full' }, 400);
+    for (const e of list) await d.prepare('INSERT INTO prop_entries (uid, at, data) VALUES (?, ?, ?)').bind(u.id, e.at, JSON.stringify(e)).run();
+    return json({ ok: true, n: list.length });
+  }
   const e = cleanEntry(x.entry); if (!e) return json({ error: 'entry' }, 400);
   if (x.action === 'update') { await d.prepare('UPDATE prop_entries SET at = ?, data = ? WHERE id = ? AND uid = ?').bind(e.at, JSON.stringify(e), +x.id || 0, u.id).run(); return json({ ok: true }); }
   const c = await d.prepare('SELECT COUNT(*) AS n FROM prop_entries WHERE uid = ? AND del IS NULL').bind(u.id).first();

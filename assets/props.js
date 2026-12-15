@@ -11,7 +11,10 @@ const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'My
 const FCOL = { Apex: '#ffb000', Topstep: '#2fe3f3', Tradeify: '#10d48e', Lucid: '#30d68a', 'Take Profit Trader': '#25bf7a', MyFundedFutures: '#2563eb', 'Alpha Futures': '#00e096', Bulenox: '#5b6cf0', 'FundedNext Futures': '#1272ee', Earn2Trade: '#f67504' };
 const MONO = { Apex: 'AP', Topstep: 'TS', Tradeify: 'TF', Lucid: 'LU', 'Take Profit Trader': 'TPT', MyFundedFutures: 'MFF', 'Alpha Futures': 'AF', Bulenox: 'BX', 'FundedNext Futures': 'FN', Earn2Trade: 'E2T' };
 const mono = f => MONO[f] || String(f).replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?';
-const fcol = f => FCOL[f] || '#93a093';
+// the member's own firm list (J 9:09pm ET 14 Dec "edit the prop firms"): oneind_prop_firms = [{n, c}] in their order, on the account
+let MYF = null;
+const fcol = f => (MYF && (MYF.find(x => x.n === f) || {}).c) || FCOL[f] || '#93a093';
+const HEX = /^#[0-9a-f]{6}$/i;
 // money kinds + two status kinds (passed eval, blown) that carry no amount (J 8:24pm ET 14 Dec: account timeline)
 const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Passed eval', 'st'], blown: ['Blown / failed', 'st'] };
 const money = (v, sign) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 || !(Math.abs(v) % 1) ? 0 : 2 });
@@ -70,7 +73,9 @@ export function mount(el) {
     S.entries = r.entries || []; S.sample = !S.entries.length; if (S.sample) S.entries = sample(); draw();
   };
   const rate = () => { const v = parseFloat(LS('oneind_prop_tax')); return Number.isFinite(v) && v >= 0 && v <= 70 ? v : 25; };
-  const firms = () => [...new Set([...FIRMS, ...S.entries.map(e => e.firm)])];
+  const myFirms = () => { let L = null; try { L = JSON.parse(LS('oneind_prop_firms') || 'null'); } catch { L = null; }
+    MYF = Array.isArray(L) ? L.filter(x => x && typeof x.n === 'string' && x.n.trim()).map(x => ({ n: x.n.trim().slice(0, 40), c: HEX.test(x.c) ? x.c : '' })) : FIRMS.map(n => ({ n, c: '' })); return MYF; };
+  const firms = () => [...new Set([...myFirms().map(x => x.n), ...S.entries.filter(e => !e.sample).map(e => e.firm)])];
   const yr = () => [new Date(S.y, 0, 1).getTime(), new Date(S.y + 1, 0, 1).getTime() - 1];
 
   // LOOK D: break-even race, cumulative payouts vs spent, net dashed, the day you crossed into profit
@@ -95,11 +100,38 @@ export function mount(el) {
     const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || { i: 0, o: 0, n: 0 }; if (isIn(e)) f.i += e.amt; else f.o += e.amt; });
     Object.keys(fm).forEach(f => { fm[f].live = accs.filter(a => a.firm === f && a.st !== 'blown').length; });
     const L = Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o));
-    if (!L.length) return '<div class="jr-card"><h3>By firm</h3><p class="note">Nothing this year yet.</p></div>';
-    return `<div class="jr-card"><h3>By firm</h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
+    if (!L.length) return '<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><p class="note">Nothing this year yet.</p></div>';
+    return `<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
       return `<div class="pt-firm" style="--fc:${fcol(n)}"><div class="pt-fh"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><small title="open accounts">${f.live} open</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
         <div class="pt-fio"><span>In ${money(f.o)}</span><span>Out <b>${money(f.i)}</b></span></div><div class="pt-fb"><i style="width:${sh.toFixed(1)}%"></i></div>
         <small class="note">${f.i ? (f.o ? 'Paid back ' + (f.i / f.o).toFixed(1) + 'x' : 'All profit') : 'Still chasing the first payout'}</small></div>`; }).join('')}</div></div>`;
+  }
+  // FIRM EDITOR: add, rename, recolour, reorder, remove. Renaming also renames that firm on your past entries.
+  function firmEd() {
+    const L = myFirms(), used = new Set(S.entries.filter(e => !e.sample).map(e => e.firm));
+    return `<div class="jr-card pt-fe"><h3>Your firms <button type="button" class="jr-x" data-fe-close>Done</button></h3><p class="note">Rename, pick a colour, change the order or remove a firm. Renaming a firm also renames it on your past entries. Removing it only takes it off the list.</p>
+      ${L.map((x, i) => `<div class="pt-fer" data-i="${i}"><i class="pt-mono" style="--fc:${fcol(x.n)}">${esc(mono(x.n))}</i><input data-fn value="${esc(x.n)}" maxlength="40" aria-label="Firm name"><input type="color" data-fc value="${fcol(x.n)}" aria-label="Colour"><button type="button" data-fm="-1" title="Up">↑</button><button type="button" data-fm="1" title="Down">↓</button><button type="button" data-fx title="Remove">✕</button>${used.has(x.n) ? '<small>in use</small>' : ''}</div>`).join('')}
+      <div class="pt-fer add"><input data-fnew maxlength="40" placeholder="Add a firm, e.g. Elite Trader Funding"><input type="color" data-fcnew value="#93a093" aria-label="Colour"><button type="button" class="btn sm" data-fadd>Add</button></div>
+      <div class="jr-btns"><button type="button" class="jr-x" data-freset>Back to the standard list</button></div><p class="jr-err" hidden></p></div>`;
+  }
+  function wireFe() {
+    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); S.fe = true; draw(); root.querySelector('.pt-fe')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    const box = root.querySelector('.pt-fe'); if (!box) return;
+    const L = myFirms(), save = () => { LS('oneind_prop_firms', JSON.stringify(L)); draw(); }, er = box.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
+    box.querySelector('[data-fe-close]').onclick = () => { S.fe = false; draw(); };
+    box.querySelector('[data-freset]').onclick = () => { LS('oneind_prop_firms', null); draw(); };
+    box.querySelectorAll('.pt-fer[data-i]').forEach(r => { const i = +r.dataset.i;
+      r.querySelector('[data-fc]').onchange = e => { L[i].c = e.target.value; save(); };
+      r.querySelector('[data-fx]').onclick = () => { L.splice(i, 1); save(); };
+      r.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { const j = i + +b.dataset.fm; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; save(); });
+      const nm = r.querySelector('[data-fn]'); nm.onchange = async () => { const old = L[i].n, nu = nm.value.trim().slice(0, 40);
+        if (!nu || nu === old) { nm.value = old; return; } if (L.some((x, k) => k !== i && x.n.toLowerCase() === nu.toLowerCase())) { nm.value = old; return say('You already have a firm called ' + nu + '.'); }
+        if (S.entries.some(e => !e.sample && e.firm === old)) { nm.disabled = true; const res = await post({ action: 'renamefirm', from: old, to: nu }); if (!res || !res.ok) { nm.disabled = false; nm.value = old; return say('That didn\'t save. Try again.'); }
+          S.entries.forEach(e => { if (e.firm === old) e.firm = nu; }); }
+        L[i].n = nu; if (LS('oneind_prop_firm') === old) LS('oneind_prop_firm', nu); save(); }; });
+    box.querySelector('[data-fadd]').onclick = () => { const n = box.querySelector('[data-fnew]').value.trim().slice(0, 40); if (!n) return; if (L.some(x => x.n.toLowerCase() === n.toLowerCase())) return say('That firm is already on your list.');
+      const c = box.querySelector('[data-fcnew]').value; L.push({ n, c: c === '#93a093' ? '' : c }); save(); };
+    box.querySelector('[data-fnew]').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); box.querySelector('[data-fadd]').click(); } };
   }
   // LOOK B: every account from purchase to passed, payouts or blown
   function timeline(accs) {
@@ -149,8 +181,8 @@ export function mount(el) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['race', 8], ['form', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4], ['bars', 5], ['entries', 7]];
-  const LAYN = { hero: 'Up / down', stats: 'Tiles', race: 'Break-even race', form: 'Add entry', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', bars: 'By month', entries: 'Entries' };
+  const DEF = [['hero', 12], ['stats', 12], ['race', 8], ['entries', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4], ['bars', 12]];
+  const LAYN = { hero: 'Up / down', stats: 'Tiles', race: 'Break-even race', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', bars: 'By month', entries: 'Add + edit entries' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 
   function draw() {
@@ -169,19 +201,20 @@ export function mount(el) {
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
-        race: rc.html, form: `<div class="jr-right">${form(S.edit)}</div>`, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
-        entries: `<div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3><div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div>` };
+        race: rc.html, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
+        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form(S.edit)}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
         return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
-    wire(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
+    wire(); wireFe(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
   function form(e) {
     e = e || {}; const k = e.kind || S.kind, d = new Date(e.at || Date.now()), loc = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), fs = firms(), firm = e.firm || S.firm || LS('oneind_prop_firm') || 'Apex', other = !fs.includes(firm);
     const names = [...new Set(accounts(S.entries).filter(a => !a.sample).map(a => a.name))];
     return `<form class="jr-card jr-form" autocomplete="off"><h3>${e.id ? 'Edit entry' : 'Add entry'}</h3>
-      <label>What</label><div class="pt-kinds">${Object.entries(KIND).map(([key, [lab, t]]) => `<button type="button" data-k="${key}" class="${k === key ? 'on ' : ''}${t}">${lab}</button>`).join('')}</div>
-      <div class="jr-r2"><label>Firm<select name="firm">${fs.map(x => `<option${x === firm ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label><label class="pt-amt"${KIND[k][1] === 'st' ? ' hidden' : ''}>Amount ($)<input name="amt" type="number" step="0.01" min="0" value="${e.amt || ''}"></label></div>
+      <label class="pt-wl">What</label><div class="pt-kinds">${Object.entries(KIND).map(([key, [lab, t]]) => `<button type="button" data-k="${key}" class="${k === key ? 'on ' : ''}${t}">${lab}</button>`).join('')}</div>
+      <div class="jr-r2"><label>Firm <button type="button" class="pt-fel" data-fe>edit list</button><select name="firm">${fs.map(x => `<option${x === firm ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label><label class="pt-amt"${KIND[k][1] === 'st' ? ' hidden' : ''}>${`<span class="pt-al">${k === 'buy' && !e.id ? 'Price per account ($)' : 'Amount ($)'}</span>`}<input name="amt" type="number" step="0.01" min="0" value="${e.amt || ''}"></label></div>
+      <div class="jr-r2 pt-bulk"${k === 'buy' && !e.id ? '' : ' hidden'}><label>How many accounts<input name="cnt" type="number" min="1" max="50" step="1" value="1"></label><p class="note pt-tot"></p></div>
       <label class="pt-oth"${other ? '' : ' hidden'}>Firm name<input name="ofirm" maxlength="40" value="${other ? esc(firm) : ''}"></label>
       <div class="jr-r2"><label>Date<input name="at" type="date" required value="${loc}"></label><label>Account name<input name="acct" maxlength="40" list="ptaccts" placeholder="e.g. 50K #1" value="${esc(e.acct || '')}"><datalist id="ptaccts">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
       <p class="note pt-hint">Use the same account name for its purchase, resets, payouts and pass/blown so the timeline can follow it.</p>
@@ -194,14 +227,17 @@ export function mount(el) {
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
     root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
-    root.querySelector('[data-new]').onclick = () => { S.edit = null; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); (f.elements.amt.closest('[hidden]') ? f.elements.acct : f.elements.amt).focus({ preventScroll: true }); };
+    root.querySelector('[data-new]').onclick = () => { S.edit = null; S.fe = false; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); (f.elements.amt.closest('[hidden]') ? f.elements.acct : f.elements.amt).focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/props', x => `${esc(fd(x.at))} · ${esc(x.firm)}${x.acct ? ' ' + esc(x.acct) : ''} · ${KIND[x.kind] ? KIND[x.kind][0] : ''}${x.amt ? ' ' + money(x.amt) : ''}`, load)));
     root.querySelector('[data-all]')?.addEventListener('click', () => { S.all = !S.all; draw(); });
-    root.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { S.edit = S.entries.find(e => String(e.id) === b.closest('tr').dataset.id); draw(); root.querySelector('.jr-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
-    const f = root.querySelector('.jr-form'), val = n => f.elements[n].value;
+    root.querySelectorAll('.pt-ebox tr[data-id]').forEach(tr => tr.onclick = () => { const x = S.entries.find(e => String(e.id) === tr.dataset.id); if (!x || x.sample) return; S.fe = false; S.edit = S.edit === x ? null : x; draw(); root.querySelector('.pt-ebox .jr-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    const f = root.querySelector('.jr-form'), val = n => f.elements[n].value; if (!f) return;
+    const bulk = () => { const on = kind === 'buy' && !S.edit; f.querySelector('.pt-bulk').hidden = !on; f.querySelector('.pt-al').textContent = on ? 'Price per account ($)' : 'Amount ($)'; tot(); };
+    const tot = () => { const n = Math.floor(+val('cnt')) || 1, a = +val('amt'), t = f.querySelector('.pt-tot'); t.textContent = kind === 'buy' && n > 1 ? (a > 0 ? `${n} accounts × ${money(a)} = ${money(n * a)} total. Each one gets its own account on the timeline.` : `${n} accounts, each one on the timeline.`) : ''; };
+    f.elements.cnt.oninput = tot; f.elements.amt.addEventListener('input', tot);
     let kind = f.querySelector('.pt-kinds .on').dataset.k;
-    f.querySelector('.pt-kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; S.kind = kind; f.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); f.querySelector('.pt-amt').hidden = KIND[kind][1] === 'st'; };
+    f.querySelector('.pt-kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; S.kind = kind; f.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); f.querySelector('.pt-amt').hidden = KIND[kind][1] === 'st'; bulk(); };
     f.elements.firm.onchange = () => { f.querySelector('.pt-oth').hidden = val('firm') !== '_'; };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
     const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: S.edit.id }); S.edit = null; load(); };
@@ -209,8 +245,13 @@ export function mount(el) {
       const firm = val('firm') === '_' ? val('ofirm').trim() : val('firm'), st = KIND[kind][1] === 'st', amt = st ? 0 : +val('amt'), at = new Date(val('at') + 'T12:00').getTime();
       if (!firm) return say('Add the firm name.'); if (!st && !(amt > 0)) return say('Add the amount.'); if (!at) return say('Add the date.');
       const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Saving…'; LS('oneind_prop_firm', firm); S.firm = firm;
-      const ed = S.edit && !S.edit.sample ? S.edit : null;
-      const r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, entry: { kind, firm, amt, at, acct: val('acct'), note: val('note') } });
+      const ed = S.edit && !S.edit.sample ? S.edit : null, cnt = kind === 'buy' && !ed ? Math.max(1, Math.min(50, Math.floor(+val('cnt')) || 1)) : 1;
+      let r;
+      if (cnt > 1) { // bulk buy (J 9:09pm ET 14 Dec "buy 5 accts at a time"): one purchase per account, named "<name> #n" after the ones you already have
+        const base = val('acct').trim() || 'Account', re = new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' #(\\d+)$');
+        let start = Math.max(0, ...S.entries.filter(x => !x.sample && x.firm === firm).map(x => +((String(x.acct || '').match(re) || [])[1] || 0)));
+        r = await post({ action: 'addmany', entries: Array.from({ length: cnt }, () => ({ kind, firm, amt, at, acct: `${base} #${++start}`, note: val('note') })) });
+      } else r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, entry: { kind, firm, amt, at, acct: val('acct'), note: val('note') } });
       if (!r || !r.ok) { b.disabled = false; b.textContent = 'Add'; return say('That didn\'t save. Try again.'); }
       S.y = new Date(at).getFullYear(); S.edit = null; load(); };
   }
