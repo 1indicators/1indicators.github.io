@@ -289,15 +289,16 @@ export function mount(el) {
     const e = S.edit && S.edit.kind === 'buy' ? S.edit : null, id = e ? e.id : 'new';
     if (!S.nd || S.nd.for !== id) {
       if (e) S.nd = { for: id, firm: e.firm, size: e.size || '', start: e.start || 'eval', target: e.target || '', dd: e.dd || '', ddt: e.ddt || 'eod', ptgt: e.ptgt || '', amt: e.amt || '', cnt: 1, name: e.acct || '', at: ymdL(e.at), note: e.note || '', rc: undefined, other: false };
-      else { const firm = S.firm || LS('oneind_prop_firm') || firms()[0] || 'Apex', size = +LS('oneind_prop_size') || 50000; S.nd = { for: id, firm, size, start: 'eval', cnt: 1, name: '', at: ymdL(Date.now()), note: '', rc: undefined, other: false }; preset(S.nd); }
+      else { const firm = S.firm || LS('oneind_prop_firm') || firms()[0] || 'Apex', size = +LS('oneind_prop_size') || 50000; S.nd = { for: id, firm, size, start: 'eval', pm: LS('oneind_prop_pmode') === 'total' ? 'total' : 'each', cnt: 1, name: '', at: ymdL(Date.now()), note: '', rc: undefined, other: false }; preset(S.nd); }
     }
     return S.nd;
   }
   // fill target, drawdown, payout target and price from the last account of that firm + size
   function preset(d) { const c = cfgAll()[d.firm + '|' + d.size] || {}, last = S.entries.filter(e => !e.sample && e.kind === 'buy' && e.firm === d.firm && +e.size === +d.size).sort((a, b) => b.at - a.at)[0] || {};
-    d.target = last.target || c.target || ''; d.dd = last.dd || c.dd || ''; d.ddt = last.ddt || c.ddt || d.ddt || 'eod'; d.ptgt = last.ptgt || c.ptgt || ''; d.amt = last.amt || c.amt || ''; }
+    d.target = last.target || c.target || ''; d.dd = last.dd || c.dd || ''; d.ddt = last.ddt || c.ddt || d.ddt || 'eod'; d.ptgt = last.ptgt || c.ptgt || ''; d.amt = last.amt || c.amt || ''; if (d.pm === 'total' && d.amt) d.amt = Math.round(d.amt * nN(d) * 100) / 100; }
   const nN = d => S.edit ? 1 : Math.max(1, Math.min(50, Math.floor(+d.cnt) || 1));
-  const nSum = d => `${nN(d) > 1 ? nN(d) + ' × ' : ''}${d.firm} ${d.size ? kfmt(+d.size) : ''} · ${d.start === 'funded' ? 'straight to funded' : 'eval'}${+d.amt ? ' · −' + money(+d.amt * nN(d)) : ''}`;
+  const nTot = d => (d.pm === 'total' && !S.edit ? +d.amt || 0 : (+d.amt || 0) * nN(d));
+  const nSum = d => `${nN(d) > 1 ? nN(d) + ' × ' : ''}${d.firm} ${d.size ? kfmt(+d.size) : ''} · ${d.start === 'funded' ? 'straight to funded' : 'eval'}${+d.amt ? ' · −' + money(nTot(d)) + (nN(d) > 1 ? ` (${money(nTot(d) / nN(d))} each)` : '') : ''}`;
   function acctForm() {
     const d = ndraft(), ed = !!(S.edit && S.edit.kind === 'buy'), e = ed ? S.edit : {}, fs = firms(), inList = fs.includes(d.firm), n = nN(d), fu = d.start === 'funded';
     const today = ymdL(Date.now()), yday = ymdL(Date.now() - 864e5), last = !ed && lastAmt(d.firm, 'buy');
@@ -310,7 +311,7 @@ export function mount(el) {
       <div class="pt-lab">Type</div><div class="pt-seg2"><button type="button" data-start="eval" class="${fu ? '' : 'on'}">Eval</button><button type="button" data-start="funded" class="${fu ? 'on' : ''}">Straight to funded</button></div>
       <div class="jr-r2">${fu ? money2('ptgt', 'Payout target', d.ptgt, 'e.g. 2000') : money2('target', 'Profit target', d.target, 'e.g. 3000')}${money2('dd', 'Drawdown', d.dd, 'e.g. 2500')}</div>
       <div class="pt-lab">Drawdown type</div><div class="pt-seg2 three">${Object.entries({ static: 'Static', eod: 'EOD', intraday: 'Intraday' }).map(([k, l]) => `<button type="button" data-ddt="${k}" class="${d.ddt === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div class="jr-r2">${money2('amt', ed ? 'Price paid' : 'Price per account', d.amt, '0.00', last && +d.amt !== last ? `<button type="button" class="pt-lastb" data-last="${last}">Last time ${money(last)}</button>` : '')}
+      <div class="jr-r2">${money2('amt', ed ? 'Price paid' : `Price <span class="pt-pmode"><button type="button" data-pmode="each" class="${d.pm === 'total' ? '' : 'on'}">per account</button><button type="button" data-pmode="total" class="${d.pm === 'total' ? 'on' : ''}">total</button></span>`, d.amt, '0.00', d.pm !== 'total' && last && +d.amt !== last ? `<button type="button" class="pt-lastb" data-last="${last}">Last time ${money(last)}</button>` : '')}
         ${ed ? `<label>Account name<input name="name" maxlength="40" value="${esc(d.name)}"></label>` : `<label>How many<span class="pt-step"><button type="button" data-cnt="-1">−</button><input name="cnt" type="number" min="1" max="50" value="${n}"><button type="button" data-cnt="1">+</button></span></label>`}</div>
       ${ed ? '' : `<label>Name <small class="note">optional · numbered #1, #2… after the ones you have</small><input name="name" maxlength="40" value="${esc(d.name)}" placeholder="${d.size ? kfmt(+d.size) : 'e.g. 50K'}"></label>`}
       <div class="pt-lab">Date</div><div class="pt-dch"><button type="button" data-day="${today}" class="${d.at === today ? 'on' : ''}">Today</button><button type="button" data-day="${yday}" class="${d.at === yday ? 'on' : ''}">Yesterday</button><input name="at" type="date" value="${d.at}"></div>
@@ -331,6 +332,7 @@ export function mount(el) {
     f.elements.size.onchange = () => { grab(); pre(); redo(); };
     f.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { grab(); d.start = b.dataset.start; redo(); });
     f.querySelectorAll('[data-ddt]').forEach(b => b.onclick = () => { grab(); d.ddt = b.dataset.ddt; redo(); });
+    f.querySelectorAll('[data-pmode]').forEach(b => b.onclick = ev => { ev.preventDefault(); grab(); if (d.pm !== b.dataset.pmode && +d.amt) d.amt = b.dataset.pmode === 'total' ? Math.round(+d.amt * nN(d) * 100) / 100 : Math.round(+d.amt / nN(d) * 100) / 100; d.pm = b.dataset.pmode; LS('oneind_prop_pmode', d.pm); redo(); });
     f.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { grab(); d.cnt = Math.max(1, Math.min(50, (Math.floor(+d.cnt) || 1) + +b.dataset.cnt)); redo(); });
     f.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { grab(); d.at = b.dataset.day; redo(); });
     f.querySelector('[data-last]')?.addEventListener('click', ev => { grab(); d.amt = ev.target.dataset.last; redo(); });
@@ -348,7 +350,7 @@ export function mount(el) {
       if (!firm) return say('Pick or type the firm.'); if (!(+d.size > 0)) return say('Pick the account size.'); if (!(amt > 0)) return say('Add what you paid.'); if (!at) return say('Pick the date.');
       const cfg = { size: +d.size, start: fu ? 'funded' : 'eval', target: fu ? 0 : +d.target || 0, dd: +d.dd || 0, ddt: d.ddt, ptgt: +d.ptgt || 0 };
       const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Saving…'; LS('oneind_prop_firm', firm); LS('oneind_prop_size', String(+d.size)); S.firm = firm;
-      const C = cfgAll(); C[firm + '|' + cfg.size] = { target: cfg.target || (C[firm + '|' + cfg.size] || {}).target, dd: cfg.dd, ddt: cfg.ddt, ptgt: cfg.ptgt || (C[firm + '|' + cfg.size] || {}).ptgt, amt }; LS('oneind_prop_cfg', JSON.stringify(C));
+      const C = cfgAll(); C[firm + '|' + cfg.size] = { target: cfg.target || (C[firm + '|' + cfg.size] || {}).target, dd: cfg.dd, ddt: cfg.ddt, ptgt: cfg.ptgt || (C[firm + '|' + cfg.size] || {}).ptgt, amt: d.pm === 'total' && !ed ? Math.round(amt / nN(d) * 100) / 100 : amt }; LS('oneind_prop_cfg', JSON.stringify(C));
       let r;
       if (ed) r = await post({ action: 'update', id: ed.id, rcpt: d.rc, entry: { kind: 'buy', firm, amt, at, acct: d.name.trim() || ed.acct, note: d.note, ...cfg } });
       else { // names: "<name> #n" carrying on from the numbers this firm already has; one account with a fresh name keeps it plain
@@ -356,7 +358,9 @@ export function mount(el) {
         const used = S.entries.filter(x => !x.sample && x.firm === firm && x.kind === 'buy').map(x => String(x.acct || '').match(re)).filter(Boolean);
         let k = Math.max(0, ...used.map(m => +(m[1] || 1)));
         const names = cnt === 1 && !used.length ? [base] : Array.from({ length: cnt }, () => `${base} #${++k}`);
-        const E = names.map(acct => ({ kind: 'buy', firm, amt, at, acct, note: d.note, ...cfg }));
+        // price total (J 10:08pm ET 14 Dec): split it across the accounts, the first one takes the leftover cent
+        const each = d.pm === 'total' ? Math.floor(amt / names.length * 100) / 100 : amt, first = d.pm === 'total' ? Math.round((amt - each * (names.length - 1)) * 100) / 100 : amt;
+        const E = names.map((acct, i) => ({ kind: 'buy', firm, amt: i ? each : first, at, acct, note: d.note, ...cfg }));
         r = await post(E.length > 1 ? { action: 'addmany', rcpt: d.rc || undefined, entries: E } : { action: 'add', rcpt: d.rc, entry: E[0] }); }
       if (!r || !r.ok) { b.disabled = false; b.textContent = 'Try again'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
       S.y = new Date(at).getFullYear(); S.edit = null; S.nd = null; load(); };
