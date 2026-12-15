@@ -2788,3 +2788,10 @@ span.bh-dc{cursor:default;opacity:.85}
 .faq-close{text-align:center}.faq-close .htiers{text-align:left;max-width:860px;margin-inline:auto}
 @media(max-width:700px){body:has(.bh):not(:has(.jbar.on)) .hal{display:none}}
 .lvmsg{margin:8px 0 2px;font-size:13.5px;font-weight:700;color:#39ff14}.lvmsg.bad{color:#ff6b6b}
+
+/* Livestream admin: 5 backup stream slots (J 11:31am ET 15 Dec) */
+.lvbk{flex-basis:100%;display:flex;flex-direction:column;gap:7px;border-top:1px dashed #263327;margin-top:4px;padding-top:10px}.lvbk>b{font-size:14px}.lvbk>small{margin:0}
+.lvbk-r{display:flex;align-items:center;gap:8px}.lvbk-r>span{flex:none;width:68px;font-size:12.5px;font-weight:700;color:#cfd8cf}.lvadmin .lvbk-r input{flex:1;min-width:0;padding:7px 10px;font-size:13px}
+.lvst{flex:none;min-width:104px;font:700 11px Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:#8a968a;text-align:left}.lvst.on{color:#39ff14}.lvst.off{color:#ff6b6b}
+.lvbk>.btn{align-self:flex-start}.lvbk .lvmsg{margin:0}
+@media(max-width:600px){.lvbk-r{flex-wrap:wrap}.lvbk-r>span{width:auto}.lvst{min-width:0;flex-basis:100%}.lvadmin .lvbk-r input{flex-basis:60%}}

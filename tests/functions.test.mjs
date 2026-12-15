@@ -657,4 +657,12 @@ globalThis.fetch = realFetch;
   const LV = await import('../functions/api/live.js');
   assert(LV.videoId('https://www.youtube.com/live/abcdefghijk?si=x') === 'abcdefghijk' && LV.videoId('https://youtu.be/abcdefghijk') === 'abcdefghijk' && !LV.videoId('nope'), 'live: video id from any YouTube link');
   assert(LV.parseLive('<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk">"isLiveNow":true').live && !LV.parseLive('<link rel="canonical" href="https://www.youtube.com/channel/x">').live, 'live: finds the live video on the channel page');
+  assert(LV.parseStatus('"isLiveContent":true,"isLiveNow":true') === 'live' && LV.parseStatus('"isLiveContent":true') === 'ended' && LV.parseStatus('"playabilityStatus":{"status":"LOGIN_REQUIRED"') === 'bad' && LV.parseStatus('"isLiveContent":false') === 'video' && LV.parseStatus('consent') === 'unknown', 'live: reads a video\'s state');
+  { const own = { live: false, video: null }, list = [{ id: 'aaaaaaaaaaa', status: 'ended' }, { id: 'bbbbbbbbbbb', status: 'live' }, { id: null, status: null }];
+    assert(LV.pick({ set: 'sssssssssss', mode: 'backup', own, setStatus: 'live', list }).video === 'sssssssssss', 'live: Show this plays while it is live');
+    const p = LV.pick({ set: 'sssssssssss', mode: 'backup', own, setStatus: 'ended', list }); assert(p.video === 'bbbbbbbbbbb' && p.source === 'list' && p.slot === 2, 'live: ended Show this switches to the first live backup');
+    assert(LV.pick({ set: 'sssssssssss', mode: 'pin', own, setStatus: 'ended', list }).video === 'bbbbbbbbbbb', 'live: Always mode also falls to a backup when ended');
+    assert(LV.pick({ set: 'sssssssssss', mode: 'backup', own, setStatus: 'ended', list: [list[0]] }).video === 'sssssssssss', 'live: no live backup keeps the link');
+    assert(LV.pick({ set: 'sssssssssss', mode: 'backup', own: { live: true, video: 'ooooooooooo' }, setStatus: 'ended', list }).video === 'ooooooooooo', 'live: our own stream still comes first');
+    assert(LV.pick({ set: null, mode: 'backup', own, setStatus: null, list }).video === 'bbbbbbbbbbb' && LV.readList('["aaaaaaaaaaa","bad"]').length === 5, 'live: backups also cover no link; 5 slots'); }
 }

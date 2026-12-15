@@ -30,6 +30,37 @@ export function parseLive(html) {
   return { live, video: live || upcoming ? canon[1] : null, upcoming };
 }
 
+// One video's state, read off its watch page (J 11:31am ET 15 Dec: backup streams). Cached 60s per video.
+// live | upcoming | ended (was a live stream, now over) | bad (private, removed) | video (a normal upload) | unknown (couldn't check)
+export function parseStatus(html) {
+  if (/"isLiveNow":true/.test(html)) return 'live';
+  if (/"playabilityStatus":\{"status":"(ERROR|LOGIN_REQUIRED|UNPLAYABLE)"/.test(html)) return 'bad';
+  if (/"isUpcoming":true/.test(html)) return 'upcoming';
+  if (/"isLiveContent":true/.test(html)) return 'ended';
+  if (/"isLiveContent":false/.test(html)) return 'video';
+  return 'unknown';
+}
+export async function videoStatus(id) {
+  const key = new Request('https://cache.1indicators/ytvid/' + id), c = typeof caches !== 'undefined' ? caches.default : null;
+  if (c) { const hit = await c.match(key); if (hit) return (await hit.json()).s; }
+  let s = 'unknown';
+  try { s = parseStatus(await (await fetch('https://www.youtube.com/watch?v=' + id, { headers: { 'Accept-Language': 'en-US', 'User-Agent': 'Mozilla/5.0' } })).text()); } catch { /* unknown */ }
+  if (c) await c.put(key, new Response(JSON.stringify({ s }), { headers: { 'Cache-Control': 'max-age=60', 'Content-Type': 'application/json' } }));
+  return s;
+}
+export const SLOTS = 5;
+export const readList = v => { let a; try { a = JSON.parse(v || '[]'); } catch { a = []; } a = Array.isArray(a) ? a.slice(0, SLOTS).map(x => (typeof x === 'string' && /^[\w-]{11}$/.test(x) ? x : null)) : []; while (a.length < SLOTS) a.push(null); return a; };
+// Who plays: our own live / the "Show this" link as before; when that link has ENDED (or there is none and we're off),
+// the first backup slot that is live right now takes over.
+export function pick({ set, mode, own, setStatus, list }) {
+  const off = setStatus === 'ended' || setStatus === 'bad';
+  const bk = () => { const b = list.find(x => x.id && x.id !== set && x.status === 'live'); return b ? { live: true, video: b.id, source: 'list', slot: list.indexOf(b) + 1 } : null; };
+  if (set && mode === 'pin') return (off && bk()) || { live: true, video: set, source: 'admin' };
+  if (own.live) return { ...own, source: 'youtube' };
+  if (set) return (off && bk()) || { live: true, video: set, source: 'backup' };
+  return bk() || { ...own, source: 'youtube' };
+}
+
 export async function onRequestGet(context) {
   const { env } = context;
   const user = await currentUser(context);
@@ -38,14 +69,12 @@ export async function onRequestGet(context) {
   const adm = isAdmin(env, user);
   if (a.tier < 2 && !adm) return json({ error: 'tier', tier: a.tier }, 403);
   const d = await db(env), get = k => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
-  const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup';
-  const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL, extra = adm ? { set, mode } : {};
-  // pin = the admin's link plays no matter what. backup (J 2:35pm ET 14 Dec) = our own YouTube Live comes first;
-  // the admin's link plays whenever ours is off or has ended.
-  if (set && mode === 'pin') return json({ live: true, video: set, source: 'admin', admin: adm, channel: ch, ...extra });
-  const l = await channelLive(env);
-  if (set && !l.live) return json({ live: true, video: set, source: 'backup', admin: adm, channel: ch, ...extra });
-  return json({ ...l, source: 'youtube', admin: adm, channel: ch, ...extra });
+  const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup', ids = readList(await get('live_list'));
+  const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL;
+  const [own, setStatus, ...sts] = await Promise.all([channelLive(env), set ? videoStatus(set) : null, ...ids.map(id => (id ? videoStatus(id) : null))]);
+  const list = ids.map((id, i) => ({ id, status: sts[i] }));
+  const extra = adm ? { set, mode, setStatus, list, ownLive: !!own.live } : {};
+  return json({ ...pick({ set, mode, own, setStatus, list }), admin: adm, channel: ch, ...extra });
 }
 
 export async function onRequestPost(context) {
@@ -56,6 +85,14 @@ export async function onRequestPost(context) {
   const body = await request.json().catch(() => ({}));
   const d = await db(env);
   if (body.mode === 'pin' || body.mode === 'backup') await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_mode', body.mode).run();
+  if (Array.isArray(body.list)) { // the 5 backup slots, in order; an empty slot stays empty
+    const raw = body.list.slice(0, SLOTS), ids = raw.map(x => (String(x || '').trim() ? videoId(x) : null));
+    const bad = raw.map((x, i) => (String(x || '').trim() && !ids[i] ? i + 1 : 0)).filter(Boolean);
+    if (bad.length) return json({ error: 'badlist', bad }, 400);
+    while (ids.length < SLOTS) ids.push(null);
+    await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_list', JSON.stringify(ids)).run();
+    if (!('video' in body)) return json({ ok: true, list: ids });
+  }
   if (!('video' in body)) return json({ ok: true });
   if (!body.video) { await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_video').run(); return json({ ok: true, video: null }); }
   const id = videoId(body.video);
