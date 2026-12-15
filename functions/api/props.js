@@ -52,6 +52,8 @@ export async function onRequestPost(context) {
   let x; try { x = await request.json(); } catch { return json({ error: 'bad' }, 400); }
   const d = await db(env); await table(d);
   if (x.action === 'delete') { const now = Date.now();
+    // J 10:15pm ET 14 Dec: anything with a receipt stays on the member's records
+    const h = await d.prepare('SELECT rcpt IS NOT NULL AS hr FROM prop_entries WHERE id = ? AND uid = ?').bind(+x.id || 0, u.id).first(); if (h && h.hr) return json({ error: 'receipt' }, 400);
     await d.prepare('UPDATE prop_entries SET del = ? WHERE id = ? AND uid = ?').bind(now, +x.id || 0, u.id).run();
     await d.prepare('DELETE FROM prop_entries WHERE uid = ? AND del IS NOT NULL AND del < ?').bind(u.id, now - TRASH_MS).run(); // gone for good after 30 days
     return json({ ok: true }); }
@@ -75,7 +77,7 @@ export async function onRequestPost(context) {
   }
   const e = cleanEntry(x.entry); if (!e) return json({ error: 'entry' }, 400);
   if (x.rcpt !== undefined && x.rcpt !== null && !rcpt(x.rcpt)) return json({ error: 'big' }, 400);
-  const rc = x.rcpt === undefined ? undefined : x.rcpt === null ? null : rcpt(x.rcpt);
+  const rc = x.rcpt === undefined || x.rcpt === null ? undefined : rcpt(x.rcpt); // a receipt can be replaced, never removed
   if (x.action === 'update') {
     if (rc === undefined) await d.prepare('UPDATE prop_entries SET at = ?, data = ? WHERE id = ? AND uid = ?').bind(e.at, JSON.stringify(e), +x.id || 0, u.id).run();
     else await d.prepare('UPDATE prop_entries SET at = ?, data = ?, rcpt = ? WHERE id = ? AND uid = ?').bind(e.at, JSON.stringify(e), rc, +x.id || 0, u.id).run();
