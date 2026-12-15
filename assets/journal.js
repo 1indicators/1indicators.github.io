@@ -134,14 +134,17 @@ export function mount(el) {
   const paGroups = () => { try { const g = JSON.parse(LS('oneind_jr_groups') || '[]'); return Array.isArray(g) ? g : []; } catch { return []; } };
   const pmx = v => (v === 1 ? '' : String(v));
   const grpHtml = () => paGroups().map((g, i) => `<span class="jr-gc"><button type="button" data-grp="${i}">👥 ${esc(g.n)} <small>${Object.keys(g.a || {}).length}</small></button><button type="button" data-grpx="${i}" title="Delete group">✕</button></span>`).join('') + '<button type="button" class="jr-gsave" data-gsave>+ Save these as a group</button>';
+  // J 10:10pm ET 14 Dec: a dropdown CHECKLIST of accounts that aren't blown; ticks stay from trade to trade until you untick them
   function paChips(t) {
     const A = (S.pa || []), cur = t.id ? Object.fromEntries((t.pa || []).map(id => [id, (t.pm && +t.pm[id]) || 1])) : paLast();
-    const on = new Set(Object.keys(cur).map(String));
-    const L = A.filter(a => a.stage !== 'blown' || on.has(String(a.id))); if (!t.id) [...on].forEach(id => { if (!L.some(a => String(a.id) === id)) on.delete(id); });
+    const L = A.filter(a => a.stage !== 'blown');
     if (!L.length) return '<label>Prop accounts</label><p class="note jr-pa-none">Add your accounts in the <a href="/members/props/">Prop tracker</a> and you can tag which ones took each trade. Their progress bars fill from it.</p>';
+    const keep = Object.keys(cur).filter(id => !L.some(a => String(a.id) === id)); // blown accounts already on this trade stay on it, unseen
     return `<label>Prop accounts <small class="note">which accounts took this trade · ×N if an account ran N times the contracts</small></label>
+      <details class="jr-pad" data-keep="${t.id ? keep.join(',') : ''}"><summary><span class="jr-pas"></span><b>▾</b></summary><div class="jr-padm">
       <div class="jr-grp">${grpHtml()}</div>
-      <div class="jr-pa">${L.length > 1 ? `<button type="button" data-paall>${L.every(a => on.has(String(a.id))) ? 'None' : 'All'}</button>` : ''}${L.map(a => { const o = on.has(String(a.id)); return `<span class="jr-pai${o ? ' on' : ''}" style="--sc:${STC[a.stage]}"><button type="button" data-pa="${a.id}" class="${o ? 'on' : ''}"><b>${esc(a.firm)} ${esc(a.name)}</b><small>${a.stage}</small></button><label class="jr-pm" title="Multiplier">×<input data-pm="${a.id}" type="number" min="0.1" max="50" step="any" value="${o ? cur[a.id] || 1 : 1}"></label></span>`; }).join('')}</div>`;
+      <div class="jr-pab"><button type="button" data-paall="1">All</button><button type="button" data-paall="0">None</button></div>
+      <div class="jr-pa">${L.map(a => { const o = cur[a.id] != null; return `<label class="jr-par${o ? ' on' : ''}" style="--sc:${STC[a.stage]}"><input type="checkbox" data-pa="${a.id}"${o ? ' checked' : ''}><span><b>${esc(a.firm)} ${esc(a.name)}</b><small>${a.stage}</small></span><span class="jr-pm" title="Multiplier">×<input data-pm="${a.id}" type="number" min="0.1" max="50" step="any" value="${o ? cur[a.id] || 1 : 1}"></span></label>`; }).join('')}</div></div></details>`;
   }
   function form(t) {
     t = t || {}; const fee = LS('oneind_jr_fee') || '', sym = t.sym || LS('oneind_jr_sym') || 'ES', other = !TICKS.includes(sym);
@@ -342,23 +345,23 @@ export function mount(el) {
         i.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const v = i.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!v) return; let x = []; try { x = JSON.parse(LS('oneind_jr_setups') || '[]'); } catch { x = []; } LS('oneind_jr_setups', JSON.stringify([...new Set([...x, v])]));
           i.insertAdjacentHTML('beforebegin', `<button type="button" data-setup="${esc(v)}">${esc(v)}</button>`); i.remove(); f.querySelector(`[data-setup="${CSS.escape(v)}"]`).click(); }; return; }
       const on = !b.classList.contains('on'); f.querySelectorAll('[data-setup]').forEach(x => x.classList.remove('on')); if (on) b.classList.add('on'); st.setup = on ? b.dataset.setup : ''; };
-    const paw = f.querySelector('.jr-pa');
-    const paRead = () => { st.pa = []; st.pm = {}; if (!paw) return; paw.querySelectorAll('.jr-pai').forEach(x => { const b = x.querySelector('[data-pa]'); if (!b.classList.contains('on')) return; const id = +b.dataset.pa, m = Math.max(0.1, Math.min(50, +x.querySelector('[data-pm]').value || 1)); st.pa.push(id); if (m !== 1) st.pm[id] = m; });
-      const ab = paw.querySelector('[data-paall]'); if (ab) ab.textContent = st.pa.length === paw.querySelectorAll('[data-pa]').length ? 'None' : 'All'; f.querySelector('[data-gsave]').hidden = !st.pa.length; };
-    const paSet = sel => { paw.querySelectorAll('.jr-pai').forEach(x => { const id = x.querySelector('[data-pa]').dataset.pa, o = sel[id] != null; x.classList.toggle('on', o); x.querySelector('[data-pa]').classList.toggle('on', o); x.querySelector('[data-pm]').value = o ? sel[id] : 1; }); paRead(); };
-    if (paw) { paRead();
-      paw.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-        if (b.hasAttribute('data-paall')) { const to = b.textContent === 'All'; paSet(to ? Object.fromEntries([...paw.querySelectorAll('.jr-pai')].map(x => [x.querySelector('[data-pa]').dataset.pa, +x.querySelector('[data-pm]').value || 1])) : {}); return; }
-        b.classList.toggle('on'); b.parentNode.classList.toggle('on', b.classList.contains('on')); paRead(); };
-      paw.addEventListener('input', paRead);
-      const gw = f.querySelector('.jr-grp');
+    const pad = f.querySelector('.jr-pad'), paw = pad && pad.querySelector('.jr-pa');
+    const paRead = () => { st.pa = []; st.pm = {}; if (!paw) return; paw.querySelectorAll('.jr-par').forEach(x => { const c = x.querySelector('[data-pa]'); x.classList.toggle('on', c.checked); if (!c.checked) return; const id = +c.dataset.pa, m = Math.max(0.1, Math.min(50, +x.querySelector('[data-pm]').value || 1)); st.pa.push(id); if (m !== 1) st.pm[id] = m; });
+      const n = st.pa.length, all = paw.querySelectorAll('[data-pa]').length; pad.querySelector('.jr-pas').innerHTML = n ? `<b>${n}</b> of ${all} account${all === 1 ? '' : 's'}${Object.keys(st.pm).length ? ' · with multipliers' : ''}` : 'No prop accounts';
+      (pad.dataset.keep || '').split(',').filter(Boolean).forEach(id => st.pa.push(+id)); f.querySelector('[data-gsave]').hidden = !n; };
+    const paSet = sel => { paw.querySelectorAll('.jr-par').forEach(x => { const c = x.querySelector('[data-pa]'), o = sel[c.dataset.pa] != null; c.checked = o; if (o) x.querySelector('[data-pm]').value = sel[c.dataset.pa]; }); paRead(); };
+    if (pad) { paRead();
+      paw.addEventListener('input', paRead); paw.addEventListener('change', paRead);
+      if (!S.padDoc) { S.padDoc = 1; document.addEventListener('click', e => { const d = root.querySelector('.jr-pad'); if (d && d.open && !d.contains(e.target)) d.open = false; }); }
+      pad.querySelectorAll('[data-paall]').forEach(b => b.onclick = () => { paw.querySelectorAll('[data-pa]').forEach(c => { c.checked = b.dataset.paall === '1'; }); paRead(); });
+      const gw = pad.querySelector('.jr-grp');
       gw.onclick = e => { const b = e.target.closest('button'); if (!b) return; const G = paGroups();
         if (b.dataset.grp != null) { const g = G[+b.dataset.grp]; if (g) paSet(Object.fromEntries(Object.entries(g.a || {}).filter(([id]) => paw.querySelector(`[data-pa="${id}"]`)))); gw.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x === b)); return; }
-        if (b.dataset.grpx != null) { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Delete?'; return; } G.splice(+b.dataset.grpx, 1); LS('oneind_jr_groups', JSON.stringify(G)); b.parentNode.remove(); return; }
+        if (b.dataset.grpx != null) { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Delete?'; return; } G.splice(+b.dataset.grpx, 1); LS('oneind_jr_groups', JSON.stringify(G)); gw.innerHTML = grpHtml(); paRead(); return; }
         if (b.hasAttribute('data-gsave')) { if (gw.querySelector('.jr-gname')) return gw.querySelector('.jr-gname').focus(); b.insertAdjacentHTML('beforebegin', '<input class="jr-gname" maxlength="24" placeholder="Group name, then Enter">'); const i = gw.querySelector('.jr-gname'); i.focus();
           i.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const n = i.value.replace(/[<>]/g, '').trim().slice(0, 24); if (!n) return; paRead();
-            const a = Object.fromEntries(st.pa.map(id => [id, st.pm[id] || 1])), G2 = paGroups().filter(g => g.n !== n).concat([{ n, a }]).slice(-20); LS('oneind_jr_groups', JSON.stringify(G2));
-            gw.innerHTML = grpHtml(); gw.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x.textContent.includes(n))); }; } }; }
+            const a = Object.fromEntries(st.pa.filter(id => paw.querySelector(`[data-pa="${id}"]`)).map(id => [id, st.pm[id] || 1])), G2 = paGroups().filter(g => g.n !== n).concat([{ n, a }]).slice(-20); LS('oneind_jr_groups', JSON.stringify(G2));
+            gw.innerHTML = grpHtml(); gw.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x.textContent.includes(n))); paRead(); }; } }; }
     // picture: shrink in the browser to a JPEG under ~380 KB
     const drop = f.querySelector('.jr-drop'), fin = drop.querySelector('input');
     const take = async file => { if (!file || !/^image\//.test(file.type)) return; drop.querySelector('span').textContent = 'Adding picture…';
@@ -395,7 +398,7 @@ export function mount(el) {
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (t.entry == null || t.exit == null) return say('Add the entry and exit price.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('Add at least one exit: contracts and price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
       if (!TICKS.includes(t.sym) && !PV[t.sym] && !t.pv) return say('Add the $ per point for ' + t.sym + '.');
       const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
-      if (val('sym') !== '_') LS('oneind_jr_sym', t.sym); if (!S.edit) { LS('oneind_jr_fee', val('fee')); LS('oneind_jr_pa', JSON.stringify(Object.fromEntries(st.pa.map(id => [id, st.pm[id] || 1])))); }
+      if (val('sym') !== '_') LS('oneind_jr_sym', t.sym); if (!S.edit) { LS('oneind_jr_fee', val('fee')); LS('oneind_jr_pa', JSON.stringify(Object.fromEntries(st.pa.filter(id => f.querySelector(`[data-pa="${id}"]`)).map(id => [id, st.pm[id] || 1])))); }
       const editing = S.edit && !S.edit.sample ? S.edit : null;
       const r = await post({ action: editing ? 'update' : 'add', id: editing && editing.id, trade: t, pic: st.pic });
       if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'Save trade'; return say(r && r.error === 'big' ? 'That picture is too big.' : r && r.error === 'full' ? 'Your journal is full (3,000 trades).' : 'That didn\'t save. Try again.'); }

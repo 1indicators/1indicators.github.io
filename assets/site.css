@@ -2017,3 +2017,13 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .pt-allent>summary{list-style:none;cursor:pointer}.pt-allent>summary::-webkit-details-marker{display:none}.pt-allent>summary h3{display:flex;align-items:center;gap:8px;margin:0!important}
 .pt-allent>summary h3::before{content:'▸';color:var(--g);transition:transform .2s}.pt-allent[open]>summary h3::before{transform:rotate(90deg)}.pt-allent[open]>summary{margin-bottom:8px}
 .pt-allent>summary .tr-btn{margin-left:auto}
+/* journal prop accounts dropdown checklist (J 10:10pm ET 14 Dec) */
+.jr-pad{position:relative;margin-bottom:10px}.jr-pad>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:#070a08;padding:10px 12px;font-size:14px}
+.jr-pad>summary::-webkit-details-marker{display:none}.jr-pad>summary .jr-pas{flex:1}.jr-pad>summary .jr-pas b{color:var(--g)}.jr-pad>summary>b{color:var(--muted);transition:transform .2s}.jr-pad[open]>summary{border-color:var(--g)}.jr-pad[open]>summary>b{transform:rotate(180deg)}
+.jr-padm{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#0b100c;border:1px solid var(--g);border-radius:12px;padding:10px;box-shadow:0 18px 40px #000c;max-height:380px;overflow:auto}
+.jr-pab{display:flex;gap:6px;margin-bottom:6px}.jr-pab button{font:inherit;font-size:11.5px;padding:3px 10px;border:1px solid var(--line);border-radius:20px;background:none;color:var(--muted);cursor:pointer}
+.jr-padm .jr-pa{display:flex;flex-direction:column;gap:4px;margin:0}
+.jr-par{display:flex!important;align-items:center;gap:9px;margin:0!important;padding:7px 9px;border:1px solid var(--line);border-left:3px solid var(--sc);border-radius:9px;cursor:pointer;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--text)}
+.jr-par>input{width:auto!important;accent-color:var(--sc);flex:none}.jr-par>span:first-of-type{flex:1;min-width:0;display:flex;flex-direction:column}.jr-par small{font-size:10px;color:var(--sc);text-transform:uppercase;letter-spacing:.06em}
+.jr-par.on{background:color-mix(in srgb,var(--sc) 9%,#070a08)}.jr-par .jr-pm{display:none;align-items:center;gap:2px;font-size:12px;color:var(--sc)}.jr-par.on .jr-pm{display:flex}
+.jr-par .jr-pm input{width:46px!important;padding:3px 4px!important;font-size:12.5px!important}
