@@ -5,7 +5,7 @@ import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=2';
 import { accounts, progress } from '/assets/propcore.js?v=2';
-import { pnl } from '/assets/journal.js?v=17';
+import { pnl } from '/assets/journal.js?v=18';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -124,7 +124,7 @@ export function mount(el) {
   // YOUR ACCOUNTS (J 9:57pm ET 14 Dec): Eval → Funded (→ Live). Each card's bar fills from the journal trades tagged with that
   // account. Eval hits its profit target → the Funded button glows; funding asks for a payout target; reaching it unlocks Payout.
   // Straight-to-funded accounts start at the payout step. Every move is saved as entries, so the timeline and taxes follow.
-  const STG = [['eval', 'Eval', '#ffd60a'], ['funded', 'Funded', '#3d8bff'], ['live', 'Live', '#39ff14']];
+  const STG = [['eval', 'Eval', '#eef2ee'], ['funded', 'Funded', '#ffc21a'], ['live', 'Live', '#39ff14']];
   const DDT = { static: 'Static', eod: 'EOD trailing', intraday: 'Intraday trailing' };
   const kfmt = v => v >= 1000 ? (v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'K' : String(v);
   // J 10:23pm ET 14 Dec: edit on the card itself. Each card has an Edit menu; tick cards (or Select all) to do the same thing to many.
@@ -188,24 +188,28 @@ export function mount(el) {
       <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}</div>`;
   }
   // J 10:09pm ET 14 Dec: no separate accounts box; the account cards sit in the entries box, blown ones hidden unless you untick "Hide blown"
+  // stage groups fold open/shut (J 11:18pm ET 14 Dec); folded stages saved on the account
+  const folded = () => { try { return JSON.parse(LS('oneind_prop_fold') || '[]'); } catch { return []; } };
   const hideBlown = () => LS('oneind_prop_hideblown') !== '0';
   function board(accs) {
     const hb = hideBlown(), open = accs.filter(a => a.stage !== 'blown'), nb = accs.length - open.length;
     const G = STG.concat([['blown', 'Blown', '#ff4d5e']]).filter(([k]) => k !== 'blown' || !hb);
     const ord = A => A.sort((x, y) => x.firm.localeCompare(y.firm) || x.name.localeCompare(y.name, undefined, { numeric: true }));
-    return `<div class="pt-board"><div class="pt-bh"><h3>Your accounts · ${open.length} open</h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
+    return `<div class="pt-board"><div class="pt-bh"><h3>Your accounts · ${open.length} open</h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label>${(() => { const ks = G.map(g => g[0]).filter(k => accs.some(a => a.stage === k)), f = folded(), allF = ks.length && ks.every(k => f.includes(k)); return ks.length ? `<button type="button" class="jr-x pt-fall" data-foldall="${allF ? 0 : 1}">${allF ? '▸ Open all' : '▾ Fold all'}</button>` : ''; })()}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
       ${S.sample ? '' : (() => { const vis = accs.filter(a => !hb || a.stage !== 'blown'), sel = vis.filter(a => S.sel && S.sel.has(a.key)), all = vis.length && sel.length === vis.length;
         const common = sel.length ? Object.keys(ACTS).filter(w => sel.every(a => actsFor(a).includes(w))) : [];
         return `<div class="pt-bulk2"><label class="pt-hb"><input type="checkbox" data-selall${all ? ' checked' : ''}> Select all</label>${sel.length ? `<b>${sel.length} selected</b><details class="pt-emenu"${S.bulk ? '' : ''}><summary>Edit selected ▾</summary><div>${common.map(w => `<button type="button" data-bulk="${w}">${ACTS[w]}</button>`).join('') || '<small class="note">No action fits all of them.</small>'}</div></details><button type="button" class="jr-x" data-selnone>Clear</button>` : '<small class="note">or tick accounts to edit several at once</small>'}
         ${S.bulk && sel.length ? `<div class="pt-apan pt-bpan" data-w="${S.bulk}">${panel(S.bulk, sel)}</div>` : ''}</div>`; })()}
       ${S.sample ? '<p class="note">Sample accounts. Add your first account to use this.</p>' : '<p class="note">Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.</p>'}
-      ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); return A.length ? `<div class="pt-sg" style="--sc:${c}"><div class="pt-chd"><b>${l}</b><span>${A.length}</span></div><div class="pt-cl">${A.map(acard).join('')}</div></div>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
+      ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); const rd = A.filter(a => progress(a, S.trades, pnl).ready).length; return A.length ? `<details class="pt-sg" data-sg="${k}" style="--sc:${c}"${folded().includes(k) ? '' : ' open'}><summary class="pt-chd"><b>${l}</b><span>${A.length}</span>${rd && k !== 'blown' ? `<em class="pt-rdy">${rd} ready</em>` : ''}<i class="pt-car">▾</i></summary><div class="pt-cl">${A.map(acard).join('')}</div></details>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
   }
   const cfgAll = () => { try { return JSON.parse(LS('oneind_prop_cfg') || '{}') || {}; } catch { return {}; } };
   const cfgFor = a => cfgAll()[a.firm + '|' + a.size] || {};
   function wireBoard() {
     const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
     S.sel = S.sel || new Set();
+    bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); const fa = bx.querySelector('[data-foldall]'); if (fa) { const ks = [...bx.querySelectorAll('details.pt-sg')].map(x => x.dataset.sg), all = ks.every(k => f.has(k)); fa.dataset.foldall = all ? 0 : 1; fa.textContent = all ? '▸ Open all' : '▾ Fold all'; } });
+    bx.querySelector('[data-foldall]')?.addEventListener('click', e => { const fold = e.currentTarget.dataset.foldall === '1', ks = ['eval', 'funded', 'live', 'blown']; LS('oneind_prop_fold', fold ? JSON.stringify(ks) : null); draw(); });
     bx.querySelector('[data-hideblown]').onchange = e => { LS('oneind_prop_hideblown', e.target.checked ? null : '0'); draw(); };
     const vis = () => accs.filter(a => !hideBlown() || a.stage !== 'blown');
     bx.querySelector('[data-selall]')?.addEventListener('change', e => { S.sel = new Set(e.target.checked ? vis().map(a => a.key) : []); S.bulk = null; draw(); });
@@ -250,10 +254,10 @@ export function mount(el) {
       const rs = a.resets.filter(x => inY(x.at)).map(x => `<text x="${X(x.at) - 4}" y="${y + 13}" font-size="11" fill="#eef3ee">↺<title>${fd(x.at)} reset ${money(x.amt)}</title></text>`).join('');
       const end = a.st === 'blown' ? `<text x="${X(e) + 5}" y="${y + 14}" fill="#ff4d5e" font-size="11" font-weight="800">✕ blown</text>` : `<text x="${X(e) + 5}" y="${y + 14}" fill="${a.st === 'live' ? '#ffd60a' : '#3d8bff'}" font-size="10" font-weight="800">${a.st === 'live' ? 'OPEN' : 'EVAL'}</text>`;
       return `<g><text x="0" y="${y + 14}" fill="#eef3ee" font-size="12">${esc((a.firm + ' ' + a.name).replace(a.firm + ' ' + a.firm, a.firm).slice(0, 24))}<title>${esc(a.firm)} · ${esc(a.name)} · spent ${money(a.cost)} · paid ${money(a.paid)}</title></text>
-        <rect x="${X(a.start)}" y="${y + 4}" width="${Math.max(3, X(p || e) - X(a.start))}" height="12" rx="6" fill="#3d8bff" opacity=".4"/>
+        <rect x="${X(a.start)}" y="${y + 4}" width="${Math.max(3, X(p || e) - X(a.start))}" height="12" rx="6" fill="#eef2ee" opacity=".4"/>
         ${p ? `<rect x="${X(p)}" y="${y + 4}" width="${Math.max(3, X(e) - X(p))}" height="12" rx="6" fill="${cm}" opacity="${a.st === 'blown' ? .45 : .6}"/>` : ''}
-        ${inY(a.start) && !a.ghost ? `<circle cx="${X(a.start)}" cy="${y + 10}" r="5" fill="#3d8bff"><title>Bought ${fd(a.start)}</title></circle>` : ''}${p && inY(p) ? `<text x="${X(p) + 3}" y="${y + 13.5}" fill="#000" font-size="8" font-weight="800">PASSED</text>` : ''}${rs}${pays}${end}</g>`; }).join('');
-    return `<div class="jr-card"><h3>Account timeline <span class="pt-lg"><i style="background:#3d8bff"></i>Eval <i style="background:#39ff14"></i>Paid <i style="background:#ffd60a"></i>Funded <i style="background:#ff4d5e"></i>Blown</span></h3>${head}<div class="pt-tlw"><svg viewBox="0 0 ${W} ${H + 4}" class="pt-tl">${mons}${rows}</svg></div></div>`;
+        ${inY(a.start) && !a.ghost ? `<circle cx="${X(a.start)}" cy="${y + 10}" r="5" fill="#eef2ee"><title>Bought ${fd(a.start)}</title></circle>` : ''}${p && inY(p) ? `<text x="${X(p) + 3}" y="${y + 13.5}" fill="#000" font-size="8" font-weight="800">PASSED</text>` : ''}${rs}${pays}${end}</g>`; }).join('');
+    return `<div class="jr-card"><h3>Account timeline <span class="pt-lg"><i style="background:#eef2ee"></i>Eval <i style="background:#39ff14"></i>Paid <i style="background:#ffd60a"></i>Funded <i style="background:#ff4d5e"></i>Blown</span></h3>${head}<div class="pt-tlw"><svg viewBox="0 0 ${W} ${H + 4}" class="pt-tl">${mons}${rows}</svg></div></div>`;
   }
   // STATISTICS (J 9:32pm ET 14 Dec "put by month and break-even race together into a statistics section with other necessary things")
   function statsBox(ys, accs, rc, inn, out) {

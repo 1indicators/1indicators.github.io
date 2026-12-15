@@ -2113,3 +2113,10 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .pt-emenu>div button{display:flex;align-items:center;gap:8px}.pt-emenu>div button:hover{background:linear-gradient(90deg,#39ff1422,transparent);color:var(--g)}
 @media(prefers-reduced-motion:reduce){.pt-ac2 .pt-pg.done .pt-pgb i,.pt-emenu>div,.pt-ac2>.pt-apan,.pt-bulk2>.pt-bpan{animation:none}.pt-ac2:hover{transform:none}}
 .pt-ac2{padding-left:12px}
+/* stage groups fold (J 11:18pm ET 14 Dec) */
+details.pt-sg>summary{list-style:none;cursor:pointer;user-select:none}details.pt-sg>summary::-webkit-details-marker{display:none}
+.pt-chd .pt-car{margin-left:auto;font-style:normal;color:var(--sc);transition:transform .2s;font-size:13px}details.pt-sg:not([open])>.pt-chd .pt-car{transform:rotate(-90deg)}
+details.pt-sg>summary:hover{filter:brightness(1.25)}
+.pt-rdy{font-style:normal;font-size:10.5px;font-weight:800;color:#06140a;background:var(--sc);border-radius:20px;padding:1px 8px;box-shadow:0 0 10px var(--sc);animation:ptbar 1.8s ease-in-out infinite}
+details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
+.pt-fall{font-size:11.5px}

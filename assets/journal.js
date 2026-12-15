@@ -127,7 +127,7 @@ export function mount(el) {
   }
   const prow = e => `<div class="jr-prow"><input type="number" step="any" min="0" data-pq placeholder="Contracts" value="${e.q ?? ''}"><span>@</span><input type="number" step="any" data-pp placeholder="Exit price" value="${e.p ?? ''}"><button type="button" data-delp aria-label="Remove">✕</button></div>`;
   // which prop accounts took the trade: open accounts (+ any already on this trade). New trades start with your last pick.
-  const STC = { eval: '#ffd60a', funded: '#3d8bff', live: '#39ff14', blown: '#ff4d5e' };
+  const STC = { eval: '#eef2ee', funded: '#ffc21a', live: '#39ff14', blown: '#ff4d5e' };
   // J 10:03pm ET 14 Dec: save GROUPS of accounts that take the same trades, and a MULTIPLIER per account
   // (e.g. ×2 = that account ran twice the contracts, so it gets twice this trade's P&L). Saved on the trade as pa (ids) + pm {id: ×}.
   const paLast = () => { let v; try { v = JSON.parse(LS('oneind_jr_pa') || '{}'); } catch { v = {}; } return Array.isArray(v) ? Object.fromEntries(v.map(id => [id, 1])) : v || {}; };
