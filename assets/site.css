@@ -1782,3 +1782,6 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .jr-img img{width:100%;border-radius:8px;border:1px solid var(--line);margin-top:10px}
 @media(max-width:1280px){.jr-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.jr-grid{grid-template-columns:minmax(0,1fr) minmax(300px,.8fr)}.jr-left{grid-column:1/-1;grid-template-columns:1fr 1fr}}
 @media(max-width:860px){.jr-grid{grid-template-columns:minmax(0,1fr)}.jr-left{grid-template-columns:1fr}.jr-right{grid-row:2}.jr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.jr-sample{flex-direction:column;align-items:flex-start;gap:4px}.jr-hd h2{width:100%}}
+/* J 8:01pm ET 14 Dec: the top menu no longer follows you down the page; the docked player never covers the menu */
+.top{position:relative}
+.lvfloat.docked{z-index:9}
