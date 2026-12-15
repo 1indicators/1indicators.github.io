@@ -459,10 +459,10 @@ export function mount(el) {
     const man = f.querySelector('.jr-man'), mb = man.querySelector('summary b'), MB = mb.textContent;
     const unask = () => { man.classList.remove('jr-ask'); f.querySelectorAll('.need').forEach(x => x.classList.remove('need')); mb.textContent = MB; };
     f.elements.partials.addEventListener('change', () => { if (!man.classList.contains('jr-ask')) return; const on = f.elements.partials.checked; f.querySelector('.jr-parts').classList.toggle('need', on); f.elements.qty.closest('label').classList.toggle('need', !on); });
-    const ask = () => { unask(); const miss = [], need = (el, n) => { if (el) { el.classList.add('need'); miss.push(n); } }, lab = n => f.elements[n] && f.elements[n].closest('label');
+    const ask = (rt = {}) => { unask(); const miss = [], need = (el, n) => { if (el) { el.classList.add('need'); miss.push(n); } }, lab = n => f.elements[n] && f.elements[n].closest('label');
       if (val('entry') === '') need(lab('entry'), 'entry');
       if (!f.elements.partials.checked && val('exit') === '') need(lab('exit'), 'exit');
-      need(f.elements.partials.closest('label'), 'partials?'); if (f.elements.partials.checked) f.querySelector('.jr-parts').classList.add('need'); else need(lab('qty'), 'contracts'); // always ask (J 1:39am ET 15 Dec)
+      if (rt.qty == null && !(rt.exits && rt.exits.length)) { need(f.elements.partials.closest('label'), 'partials?'); if (f.elements.partials.checked) f.querySelector('.jr-parts').classList.add('need'); else need(lab('qty'), 'contracts'); } // asked only when the picture shows no executions (J 1:39-1:40am ET 15 Dec)
       if (val('stop') === '') need(lab('stop'), 'stop');
       if (!st.setup) { f.querySelectorAll('[data-f=setup]').forEach(x => x.classList.add('need')); miss.push('setup'); }
       if (st.plan == null) need(f.querySelector('[data-seg=plan]').closest('label'), 'followed plan');
@@ -482,9 +482,9 @@ export function mount(el) {
       st.aiNote = r.note || ''; const ts = (r.trades || []).filter(t => t.entry != null || t.exit != null || (t.exits && t.exits.length));
       if (!ts.length) { o.innerHTML = `<p class="note">No trade found on the picture.${r.note ? ' ' + esc(r.note) : ''}</p>`; return; }
       const sumOf = t => `<p class="jr-aisum"><b>${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'}</b>${t.setup ? ` <i>${esc(t.setup)}</i>` : ''}${t.entry != null ? ' · in ' + px(t.entry) : ''}${t.exit != null ? ' · out ' + px(t.exit) : t.exits && t.exits.length ? ' · ' + t.exits.length + ' exits' : ''}${t.stop != null ? ' · stop ' + px(t.stop) : ''}${t.qty != null ? ' · ' + t.qty + ' contract' + (t.qty === 1 ? '' : 's') : ''}</p>`;
-      fill(ts[0]); ask();
+      fill(ts[0]); ask(ts[0]);
       o.innerHTML = `<div data-sum>${sumOf(ts[0])}</div><p class="note">Filled in ${ts.length > 1 ? 'trade 1 of ' + ts.length : 'the trade'}. Check every number before saving.${r.note ? ' ' + esc(r.note) : ''}</p>` + (ts.length > 1 ? `<div class="jr-chips">${ts.map((t, i) => `<button type="button" data-pick="${i}" class="${i ? '' : 'on'}">${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'} ${t.entry != null ? '@ ' + px(t.entry) : ''}</button>`).join('')}</div>` : '');
-      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); ask(); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
+      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); ask(ts[+x.dataset.pick]); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
     f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; f.querySelector('.jr-man').open = true; };
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (t.entry == null || t.exit == null) return say('Add the entry and exit price.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('Add at least one exit: contracts and price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
