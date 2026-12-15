@@ -2061,3 +2061,15 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
   .pt-ebox>.pt-eright>.jr-card{position:absolute;inset:0;overflow:auto}
   .pt-ebox>.pt-eright .pt-cl{max-height:none;overflow:visible}
 }
+/* J 10:28pm ET 14 Dec: account cards as small as they go */
+.pt-sg .pt-cl{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.pt-ac2{padding:6px 8px;gap:4px;border-radius:9px}
+.pt-ah{gap:6px}.pt-ah .pt-mono{min-width:20px;height:20px;font-size:7.5px}.pt-ah b{font-size:13px;line-height:1.15}.pt-ah small{font-size:10px;line-height:1.2}
+.pt-selc{width:14px!important;height:14px}
+.pt-ac2 .pt-emenu>summary{padding:1px 7px;font-size:11px}
+.pt-pgl,.pt-dd>span,.pt-dd>b{font-size:11px}.pt-pgb{height:6px;margin-top:2px}.pt-dd .pt-pgb{height:3px}
+.pt-ac2 .pt-ddn{display:none}
+.pt-paid{font-size:11px;margin:0}
+.pt-hist{padding-top:3px}.pt-hist>summary{font-size:11px}
+.pt-abtn{gap:4px}.pt-abtn .btn.sm{padding:3px 10px;font-size:11.5px;min-height:0}.pt-abtn .pt-bl{font-size:10.5px;padding:1px 7px}
+.pt-ng{font-size:11px;margin:0}
