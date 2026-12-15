@@ -809,6 +809,10 @@
     out.innerHTML = '<div id="jrout"></div>';
     import('/assets/journal.js?v=7').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
   }
+  if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
+    out.innerHTML = '<div id="ptout"></div>';
+    import('/assets/props.js?v=1').then(P => P.mount(out.querySelector('#ptout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
+  }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
@@ -855,7 +859,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
