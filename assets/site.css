@@ -2088,3 +2088,28 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .pt-bulk2{position:relative}.pt-bulk2>.pt-bpan{position:absolute;left:0;top:calc(100% + 4px);z-index:27;width:min(340px,100%);margin:0;background:#0b100c;border:1px solid var(--g);border-radius:10px;padding:9px 10px;gap:6px;box-shadow:0 16px 36px #000d}
 .pt-bulk2>.pt-bpan .note{font-size:10.5px;margin:0}.pt-bulk2>.pt-bpan input:not([type=checkbox]){padding:5px 8px;font-size:13px}.pt-bulk2>.pt-bpan input[type=date]{color-scheme:dark;background:#070a08;color:var(--text);border:1px solid var(--line);border-radius:7px}
 .pt-bulk2>.pt-bpan .jr-btns{display:flex;flex-wrap:wrap;gap:5px}.pt-bulk2>.pt-bpan .jr-btns>*{flex:1 1 auto;padding:6px 10px;font-size:12px;min-height:0;white-space:nowrap}
+/* J 11:10pm ET 14 Dec "make it look cooler": neon account cards + glass pop-ups */
+.pt-ac2{background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--fc) 16%,transparent),transparent 55%),linear-gradient(180deg,#0d130e,#070a08);border:1px solid color-mix(in srgb,var(--fc) 28%,#1b261c);border-left:0;overflow:visible;transition:transform .18s,box-shadow .25s,border-color .25s}
+.pt-ac2::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--fc);box-shadow:0 0 10px var(--fc),0 0 2px var(--fc)}
+.pt-ac2:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--fc) 60%,#1b261c);box-shadow:0 10px 26px -12px color-mix(in srgb,var(--fc) 70%,transparent)}
+.pt-ac2.open{transform:none}
+.pt-ac2 .pt-ah .pt-mono{box-shadow:0 0 0 2px #070a08,0 0 12px color-mix(in srgb,var(--fc) 70%,transparent)}
+.pt-ac2 .pt-ah b{letter-spacing:.01em}
+.pt-ac2 .pt-pgb{background:#0b120c;box-shadow:inset 0 0 0 1px #1a251b}
+.pt-ac2 .pt-pg .pt-pgb i{background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 35%,#000),var(--sc));box-shadow:0 0 8px color-mix(in srgb,var(--sc) 60%,transparent)}
+.pt-ac2 .pt-pg.done .pt-pgb i{animation:ptbar 1.8s ease-in-out infinite}
+@keyframes ptbar{50%{filter:brightness(1.35);box-shadow:0 0 16px var(--sc)}}
+.pt-ac2 .pt-dd .pt-pgb i{background:linear-gradient(90deg,#3a4a3b,#8fa090)}
+.pt-ac2.ready{border-color:var(--sc);box-shadow:0 0 0 1px var(--sc),0 0 26px -6px var(--sc),inset 0 0 30px -18px var(--sc)}
+.pt-ac2.hit{box-shadow:0 0 0 1px #ff4d5e,0 0 22px -8px #ff4d5e}
+.pt-ac2 .pt-emenu>summary{background:#0b110c;border-color:color-mix(in srgb,var(--fc) 35%,#1e2a1f)}
+.pt-ac2 .pt-emenu>summary:hover{border-color:var(--g);color:var(--g);box-shadow:0 0 10px #39ff1433}
+.pt-sg>.pt-chd b{text-shadow:0 0 12px color-mix(in srgb,var(--sc) 60%,transparent)}
+.pt-sg>.pt-chd{border-bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 18%,transparent),transparent 70%);border-radius:7px;padding:5px 8px;box-shadow:inset 2px 0 0 var(--sc)}
+/* pop-ups: glass, green edge glow, slide in */
+.pt-emenu>div,.pt-ac2>.pt-apan,.pt-bulk2>.pt-bpan{background:linear-gradient(180deg,#0f1811ee,#080c09f2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #39ff1488;box-shadow:0 0 0 1px #39ff1422,0 18px 40px #000e,0 0 28px -10px #39ff14aa;animation:ptpop .16s ease-out}
+@keyframes ptpop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.pt-ac2>.pt-apan>b,.pt-bulk2>.pt-bpan>b{color:var(--g);text-transform:uppercase;letter-spacing:.06em;font-size:11.5px;text-shadow:0 0 10px #39ff1466}
+.pt-emenu>div button{display:flex;align-items:center;gap:8px}.pt-emenu>div button:hover{background:linear-gradient(90deg,#39ff1422,transparent);color:var(--g)}
+@media(prefers-reduced-motion:reduce){.pt-ac2 .pt-pg.done .pt-pgb i,.pt-emenu>div,.pt-ac2>.pt-apan,.pt-bulk2>.pt-bpan{animation:none}.pt-ac2:hover{transform:none}}
+.pt-ac2{padding-left:12px}
