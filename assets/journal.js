@@ -458,14 +458,17 @@ export function mount(el) {
     // AFTER AN AI READ: show only what it missed; "Edit more" shows every box (J 1:27am ET 15 Dec)
     const man = f.querySelector('.jr-man'), mb = man.querySelector('summary b'), MB = mb.textContent;
     const unask = () => { man.classList.remove('jr-ask'); f.querySelectorAll('.need').forEach(x => x.classList.remove('need')); mb.textContent = MB; };
+    f.elements.partials.addEventListener('change', () => { if (!man.classList.contains('jr-ask')) return; const on = f.elements.partials.checked; f.querySelector('.jr-parts').classList.toggle('need', on); f.elements.qty.closest('label').classList.toggle('need', !on); });
     const ask = () => { unask(); const miss = [], need = (el, n) => { if (el) { el.classList.add('need'); miss.push(n); } }, lab = n => f.elements[n] && f.elements[n].closest('label');
       if (val('entry') === '') need(lab('entry'), 'entry');
       if (!f.elements.partials.checked && val('exit') === '') need(lab('exit'), 'exit');
+      need(f.elements.partials.closest('label'), 'partials?'); if (f.elements.partials.checked) f.querySelector('.jr-parts').classList.add('need'); else need(lab('qty'), 'contracts'); // always ask (J 1:39am ET 15 Dec)
       if (val('stop') === '') need(lab('stop'), 'stop');
       if (!st.setup) { f.querySelectorAll('[data-f=setup]').forEach(x => x.classList.add('need')); miss.push('setup'); }
       if (st.plan == null) need(f.querySelector('[data-seg=plan]').closest('label'), 'followed plan');
       if (!miss.length) { man.open = false; mb.textContent = 'All read ✓ · fill in or fix by hand'; return; }
       man.classList.add('jr-ask'); man.open = true; mb.textContent = 'Just add what the AI missed: ' + miss.join(', '); };
+    f.addEventListener('input', () => { const e = f.querySelector('.jr-err'); if (e) e.hidden = true; }); f.addEventListener('click', e => { if (e.target.closest('[data-seg],[data-setup],.jr-pt')) { const x = f.querySelector('.jr-err'); if (x) x.hidden = true; } });
     man.querySelector('[data-more]').onclick = () => { unask(); man.open = true; };
     // preview ✕: take the picture off so a new one can go in (J 12:47am ET 15 Dec); boxes already filled stay as they are
     f.querySelector('.jr-pin').oninput = e => { e.target.value = ''; };

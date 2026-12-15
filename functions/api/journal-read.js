@@ -35,7 +35,8 @@ Extract every completed trade you can see. Rules:
   - First look for a label printed on the chart at or just before the entry (an indicator tag or the trader's own text): "FBD", "FBO", "Reclaim", "A+" or similar. A printed label wins.
   - No label: judge the candles just before the entry. FBD (failed breakdown, a long): price dropped under a marked level or a prior low, failed to keep going and came back above it, and the long was taken on that recovery. FBO (failed breakout, a short): price pushed over a marked level or a prior high, failed and fell back under it, and the short was taken there. Reclaim (a long): price had been trading under a marked level for a while, then closed back over it and held it, and the long was taken on the hold.
   - "A+" only when the chart labels it A+ (a level or tag marked A+ at the entry); never infer A+ from candles alone.
-  - When none of those is clear, use "Long" for a long and "Short" for a short. Use "none" when there is no chart to judge (a plain fill list).
+  - "Long" and "Short" are setups of their own, NOT the trade direction: use them only when the chart prints a "Long" or "Short" label (often a blue Long tag or a red Short tag) at the entry. Never pick them just because the trade went long or short.
+  - When none of those is clear, use "none" so the trader picks it. Also "none" when there is no chart to judge (a plain fill list).
   - Say in note, in a few words, why you picked the setup, and that it is a best read.
 - Apart from the chart reading, position boxes and the ticker guess above, never invent a number: use null for anything the picture does not show. When a price was estimated from the axis and not printed, say so in note.
 - If the picture shows no trade and no position box, return an empty trades list and say why in note.`;
