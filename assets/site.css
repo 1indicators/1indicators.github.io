@@ -2507,9 +2507,9 @@ body[data-page=dash] .dgbull{display:none}
 @media (max-width:700px){html,body{overflow-x:clip}}
 
 /* Full screen button top left of the dashboard (J 2:18am ET 15 Dec) */
-.hx-top{position:relative}.hxfb1{position:absolute;left:0;top:-6px;z-index:3;background:#050705;border:1px solid #39ff14aa;color:#dfffd6;font:700 12px/1 Inter,system-ui,sans-serif;padding:7px 11px;border-radius:9px;cursor:pointer;box-shadow:0 0 14px #39ff1433}.hxfb1:hover{border-color:#39ff14;color:#fff;box-shadow:0 0 20px #39ff1466}
-.hx-top:has(.hxfb1) .hx-q{padding-top:30px}body.hxfull .hxfb1{display:none}
-@media(max-width:899px),(max-width:1100px) and (min-aspect-ratio:2001/2300){.hxfb1{display:none}.hx-top:has(.hxfb1) .hx-q{padding-top:0}}
+.hx-top{position:relative}.hxfbs{position:absolute;left:0;top:-6px;z-index:3;display:flex;gap:6px}.hxfb1{background:#050705;border:1px solid #39ff14aa;color:#dfffd6;font:700 12px/1 Inter,system-ui,sans-serif;padding:7px 11px;border-radius:9px;cursor:pointer;box-shadow:0 0 14px #39ff1433}.hxfb1:hover{border-color:#39ff14;color:#fff;box-shadow:0 0 20px #39ff1466}
+.hx-top:has(.hxfb1) .hx-q{padding-top:30px}body.hxfull .hxfbs{display:none}
+@media(max-width:899px),(max-width:1100px) and (min-aspect-ratio:2001/2300){.hxfbs{display:none}.hx-top:has(.hxfb1) .hx-q{padding-top:0}}
 
 /* tutorial invite = big modal in the middle; Start or Skip only (J 2:30am ET 15 Dec) */
 html.tour-lock{overflow:hidden}

@@ -539,7 +539,7 @@
     const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
     el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><i class="hxzsep"></i><span class="hxtpl"><select id="hxtsel" aria-label="Dashboard template" title="Your saved templates"><option value="">Default</option></select><button type="button" data-z="tsave" title="Save this layout and size as a template">Save template</button><button type="button" data-z="tdel" title="Delete this template" hidden>Delete</button></span><span class="hxtname" hidden><input maxlength="30" placeholder="Template name" aria-label="Template name"><button type="button" data-z="tok">Save</button><button type="button" data-z="tno" aria-label="Cancel">✕</button></span></div><div class="hx">
-      <div class="hx-top"><button type="button" class="hxfb hxfb1" title="Dashboard takes over the whole screen (Esc to leave)">⛶ Full screen</button>
+      <div class="hx-top"><span class="hxfbs"><button type="button" class="hxfb hxfb1" title="Dashboard takes over the whole screen (Esc to leave)">⛶ Full screen</button><button type="button" class="hxfb hxfb1 hxfb2" title="Dashboard fills this browser window only, your other windows stay where they are (Esc to leave)">▣ Fill window</button></span>
         <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
       <div class="hx-mid">
@@ -733,12 +733,14 @@
     const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
       if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; if (PORT() && !usingT && autoZ) { fullPrev.rh = RH0; fullPrev.it = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; fullPrev.it[k] = { x, y, w, h }; } } setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
       if (!on && was && fullPrev) { clearTimeout(fullT); { const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk'); } zset(fullPrev.z, false); LY.rh = fullPrev.rh; LY.it = fullPrev.it; lyApply(); fullPrev = null; } el.querySelectorAll('.hxfb').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '✕ Exit full screen' : '⛶ Full screen'; }); };
-    const fullTog = () => { const de = document.documentElement, on = !document.body.classList.contains('hxfull');
-      if (on) { fullSet(true); if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); }
+    // Two ways in (J 1:11pm ET 15 Dec): Full screen = the whole monitor; Fill window (win) = only this browser window, no browser full screen.
+    const fullTog = win => { const de = document.documentElement, on = !document.body.classList.contains('hxfull');
+      if (on) { fullSet(true); if (win !== true && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); }
       else { fullSet(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('hxfull')) fullSet(false); });
-    el.querySelector('.hxfb1').onclick = fullTog; // Full screen sits top left of the dashboard (J 2:18am ET 15 Dec)
-    { const x = document.createElement('button'); x.type = 'button'; x.className = 'hxfx'; x.textContent = '✕ Exit full screen'; x.onclick = fullTog; el.append(x); }
+    el.querySelector('.hxfb1').onclick = () => fullTog(); el.querySelector('.hxfb2').onclick = () => fullTog(true);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('hxfull') && !document.fullscreenElement && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !hx.classList.contains('edit')) fullSet(false); }); // Full screen sits top left of the dashboard (J 2:18am ET 15 Dec)
+    { const x = document.createElement('button'); x.type = 'button'; x.className = 'hxfx'; x.textContent = '✕ Exit full screen'; x.onclick = () => fullTog(); el.append(x); }
     el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
       if (k === 'full') { fullTog(); return; }
       if (k === 'edit') { const on = hx.classList.toggle('edit'); b.classList.toggle('on', on); b.textContent = on ? '✓ Done' : '✥ Edit layout'; return; }
