@@ -18,7 +18,7 @@
   css.textContent = `
 .ab-b{position:fixed;right:18px;bottom:18px;z-index:60;width:64px;height:64px;border-radius:50%;border:0;padding:0;cursor:pointer;background:#071007;box-shadow:0 0 0 2px #39ff14,0 0 22px rgba(57,255,20,.55),0 10px 24px rgba(0,0,0,.6);display:grid;place-items:center;transition:transform .15s}
 .ab-b:hover{transform:translateY(-2px) scale(1.04)}.ab-b svg{width:52px;height:52px}
-.ab-b .ab-tip{position:absolute;right:74px;bottom:14px;white-space:nowrap;background:#0b120b;color:#e8eee8;border:1px solid #39ff1466;border-radius:999px;padding:8px 14px;font:700 13px/1 Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:abtip .4s ease both}
+.ab-b .ab-tip{position:absolute;right:74px;bottom:8px;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(290px,calc(100vw - 110px));text-align:left;line-height:1.35!important;background:#0b120b;color:#e8eee8;border:1px solid #39ff1466;border-radius:14px 14px 4px 14px;padding:10px 12px;font:700 13px/1 Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 18px rgba(57,255,20,.18);animation:abtip .4s ease both}.ab-b .ab-tip i{font-style:normal;color:#8a968a;font-size:12px;padding:2px 4px;flex:none}.ab-b .ab-tip i:hover{color:#fff}
 @keyframes abtip{from{opacity:0;transform:translateX(8px)}}
 .ab-p{position:fixed;right:18px;bottom:94px;z-index:9000;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 130px));display:flex;flex-direction:column;background:rgba(8,12,8,.97);border:1px solid #39ff1455;border-radius:20px;box-shadow:0 0 30px rgba(57,255,20,.18),0 20px 50px rgba(0,0,0,.7);overflow:hidden;font-family:Inter,system-ui,sans-serif;animation:abin .18s ease both}
 @keyframes abin{from{opacity:0;transform:translateY(10px) scale(.98)}}
@@ -53,7 +53,32 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   b.innerHTML = av(mode, 'abv1');
   document.body.append(b);
   const QUIET = /^\/(checkout|account)\//.test(location.pathname); if (QUIET) document.documentElement.classList.add('ab-quiet');
-  if (!QUIET && !sessionStorage.getItem('oneind_ask_tipped')) setTimeout(() => { if (p) return; const t = document.createElement('span'); t.className = 'ab-tip'; t.textContent = mode === 'member' ? 'Ask your coach 🐂' : 'Questions? Ask me 🐂'; b.append(t); sessionStorage.setItem('oneind_ask_tipped', '1'); setTimeout(() => t.remove(), 6000); }, 4000);
+  // Every so often the bot offers something it can do (J 6:22pm ET 15 Dec): a speech bubble beside it, different each time and
+  // matched to the page. Tap it and the chat opens with that question asked, or with the picture picker for a trade review.
+  // ✕ on the bubble = no more today. Never while the chat is open, in Dashboard full screen, or on checkout / account pages.
+  const NUDGE = {
+    member: [
+      ['Took a trade today? Send me the chart and I\'ll review it.', 'pic'], ['Need help setting up #1STRAT on your chart?', 'How do I set up #1STRAT on my chart?'],
+      ['Want me to explain how the alerts work?', 'How do the RADAR alerts work?'], ['Want to know when your plan renews?', 'When does my plan renew?'],
+      ['Not sure where something is on the site? Ask me.', 'Give me a quick tour of the members zone.'], ['Want a trade looked at? Paste a screenshot and I\'ll break it down.', 'pic']],
+    '/members/journal/': [['Want me to review your last trade? Send me the screenshot.', 'pic'], ['Want tips on what to write in your journal?', 'What should I write down for each trade in my journal?']],
+    '/members/playbook/': [['Stuck on your rules? Tell me the setup and I\'ll help you word it.', 'Help me write the rules for one of my setups. Ask me what the setup is first.']],
+    '/members/tools/': [['Want me to walk you through the position size tool?', 'How do I use the position size tool?']],
+    '/members/props/': [['Questions about the prop tracker? I can walk you through it.', 'How do I use the prop tracker?']],
+    public: [['Wondering which tier fits you? Ask me.', 'Which tier is right for me?'], ['Want to know what you get inside?', 'What do I get when I join?'],
+      ['Questions about cancelling or refunds? I can answer.', 'How do cancelling and refunds work?'], ['Want to know how the indicator access works?', 'How do I get access to the indicators after I join?']],
+  };
+  const today = new Date().toDateString(); let nudges = +sessionStorage.getItem('oneind_ask_nudges') || 0, tipEl = null;
+  const nudge = () => {
+    if (p || tipEl || document.hidden || nudges >= 6 || document.body.classList.contains('hxfull') || localStorage.getItem('oneind_ask_quiet') === today) return;
+    const list = mode === 'member' ? [...(NUDGE[location.pathname] || []), ...NUDGE.member] : NUDGE.public, [text, act] = list[nudges % list.length];
+    const t = tipEl = document.createElement('span'); t.className = 'ab-tip'; t.innerHTML = '<span></span><i role="button" aria-label="Stop these for today" title="Stop these for today">✕</i>'; t.firstChild.textContent = text;
+    t.addEventListener('click', e => { e.stopPropagation(); t.remove(); tipEl = null;
+      if (e.target.tagName === 'I') { localStorage.setItem('oneind_ask_quiet', today); return; }
+      if (!p) open(); if (act === 'pic') { if (mode === 'member') p.querySelector('.ab-at input').click(); } else ask(act); });
+    b.append(t); sessionStorage.setItem('oneind_ask_nudges', ++nudges); setTimeout(() => { if (tipEl === t) { t.remove(); tipEl = null; } }, 9000);
+  };
+  if (!QUIET) { setTimeout(nudge, nudges ? 45000 : 5000); setInterval(nudge, 90000); }
   let p = null, busy = false, pic = null;
   const shrink = f => new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => res(null); im.src = r.result; }; r.readAsDataURL(f); });
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
