@@ -15,7 +15,7 @@ const VIEWS = [['journal', 'Journal'], ['term', 'Trade history']]; // Report car
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
-import * as LAY from '/assets/lay.js?v=8';
+import * as LAY from '/assets/lay.js?v=9';
 import * as MF from '/assets/mfold.js?v=1';
 import { accounts as propAccts } from '/assets/propcore.js?v=3';
 // settings follow the member's account (acct-prefs.js), not just this browser
@@ -435,6 +435,7 @@ export function mount(el) {
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
     journal: LAY.make({ key: 'oneind_jr_lay_journal9', LS, def: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 4, 0, 2], ['curve', 8, 4, 2], ['list', 12, 0, 3]],
+      defP: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 6, 0, 2], ['curve', 6, 6, 2], ['list', 12, 0, 3]], // tall screens: calendar and curve share a row, stats in one line
       names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail', rweeks: 'Week picker', rgrade: 'Week grade', rsubs: 'Subjects', rset: 'By setup (week)', rkeep: 'Keep doing', rfix: 'Fix this', rgoal: 'Goal for next week', hmain: 'Discipline + streaks', hbadges: 'Badges', hheat: 'Year heat map' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),

@@ -467,10 +467,12 @@
       <div class="lvmode"><label><input type="radio" name="mode" value="backup"${L.mode !== 'pin' ? ' checked' : ''}><span><b>Backup</b>: our own live stream comes first; this link plays when ours is off or ends</span></label><label><input type="radio" name="mode" value="pin"${L.mode === 'pin' ? ' checked' : ''}><span><b>Always</b>: this link plays even while we're live</span></label></div>
       ${(() => { const ST = { live: ['LIVE', 'on'], upcoming: ['not started', ''], ended: ['ended', 'off'], bad: ['private / removed', 'off'], video: ['not a live stream', ''], unknown: ["can't confirm · will try", ''] };
         const pill = (st, id) => { const p = ST[st]; return p ? `<i class="lvst ${p[1]}">${L.video === id && L.source === 'list' ? 'PLAYING · ' : ''}${p[0]}</i>` : '<i class="lvst"></i>'; };
-        return `<div class="lvbk"><b>Backup streams</b><small class="note">If the Show this stream ends${L.set ? '' : ' (or there is none and we are off)'}, the first backup below that is LIVE plays on its own (top slot first). YouTube hides some streams from our checker: those say "can't confirm" and are used only when no slot shows LIVE.${L.set && (L.setStatus === 'ended' || L.setStatus === 'bad') ? ' Right now: the Show this stream has ENDED.' : ''}</small>
+        const prim = `<div class="lvprim"><b>Primary link</b><input name="prim" placeholder="YouTube link that plays whenever Show this is empty" value="${L.primary ? 'https://youtu.be/' + L.primary : ''}"><button class="btn sm" type="button" data-primsave>Save primary</button>${L.primary ? '<button class="btn ghost sm" type="button" data-primclear>Clear</button>' : ''}${L.primary ? pill(L.primaryStatus, L.primary) : ''}
+          <small class="note">Stays saved. It plays whenever the Show this box above is empty (our own live stream still comes first).${L.source === 'primary' ? ' Right now: the primary link is playing.' : ''}</small><p class="lvmsg lvprmsg" hidden></p></div>`;
+        return prim + `<div class="lvbk"><b>Backup streams</b><small class="note">If the Show this stream (or the primary link) ends, the first backup below that is LIVE plays on its own (top slot first). YouTube hides some streams from our checker: those say "can't confirm" and are used only when no slot shows LIVE.${L.set && (L.setStatus === 'ended' || L.setStatus === 'bad') ? ' Right now: the Show this stream has ENDED.' : ''}</small>
         ${(L.list || []).map((b, i) => `<label class="lvbk-r"><span>Backup ${i + 1}</span><input name="bk${i}" placeholder="YouTube link" value="${b.id ? 'https://youtu.be/' + b.id : ''}">${b.id ? pill(b.status, b.id) : '<i class="lvst"></i>'}</label>`).join('')}
         <button class="btn sm" type="button" data-bksave>Save backups</button><p class="lvmsg lvbkmsg" hidden></p></div>`; })()}
-      <small class="note">Goes out to every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player). ${L.set ? (L.source === 'youtube' ? 'Right now: OUR OWN stream is live, so your link is NOT showing. Pick "Always" to show your link now.' : L.source === 'list' ? 'Right now: Backup ' + L.slot + ' is playing because the Show this stream ended.' : 'Right now: your link is playing.') : 'Empty = the page shows your public YouTube Live on its own.'}</small></form>` : '';
+      <small class="note">Goes out to every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player). ${L.set ? (L.source === 'youtube' && L.live ? 'Right now: OUR OWN stream is live, so your link is NOT showing. Pick "Always" to show your link now.' : L.source === 'list' ? 'Right now: Backup ' + L.slot + ' is playing because the Show this stream ended.' : 'Right now: your link is playing.') : (L.source === 'primary' ? 'Show this is empty, so the primary link is playing.' : 'Empty = the page shows your public YouTube Live on its own' + (L.primary ? ', then the primary link.' : '.'))}</small></form>` : '';
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
       el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
@@ -502,6 +504,16 @@
         const a2 = el.querySelector('.lvadmin'); if (a2) { const m = document.createElement('p'); m.className = 'lvmsg'; m.textContent = video ? '✓ Saved. Members see it within a minute.' : '✓ Cleared.'; a2.querySelector('.lvmode').before(m); } };
       af.onsubmit = e => { e.preventDefault(); const val = af.v.value.trim(); if (!val) { say('Paste a YouTube link first.', true); return; } post(val); };
       af.querySelector('[data-clear]')?.addEventListener('click', () => post(''));
+      // primary link (J 11:44am ET 15 Dec): its own Save / Clear
+      { const ps = af.querySelector('[data-primsave]'), pm = (txt, bad) => { const m = af.querySelector('.lvprmsg'); if (m) { m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); } };
+        const pp = async primary => { let r, bad = false;
+          try { const res = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ primary }) }); r = await res.json(); bad = !res.ok; } catch { bad = true; r = { error: 'net' }; }
+          if (bad || (r && r.error)) { pm(r && r.error === 'badvideo' ? 'That link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...).' : r && r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and try again.', true); return; }
+          const y = scrollY; dispatchEvent(new Event('livechanged')); await liveTab(el); scrollTo(0, y);
+          const m = el.querySelector('.lvprmsg'); if (m) { m.hidden = false; m.textContent = primary ? '✓ Primary link saved.' : '✓ Primary link cleared.'; } };
+        if (ps) { ps.onclick = () => { const v = af.prim.value.trim(); if (!v) { pm('Paste a YouTube link first.', true); return; } pp(v); };
+          af.prim.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ps.click(); } });
+          af.querySelector('[data-primclear]')?.addEventListener('click', () => pp('')); } }
       // backup streams: 5 slots, saved together (J 11:31am ET 15 Dec)
       const bs = af.querySelector('[data-bksave]');
       if (bs) { const bm = (txt, bad) => { const m = af.querySelector('.lvbkmsg'); if (m) { m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); } };
@@ -545,6 +557,7 @@
     // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
     // the bull lives top right of the dashboard, the size buttons sit beside it at the bottom of that row (J 11:53am 14 Dec)
     { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) top.append(bull); const bot = document.createElement('div'); bot.className = 'hx-bot'; bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
+    const WQ = '(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23)'; // the free grid: desktops, and tall screens from 900px wide
     const hx = el.querySelector('.hx'), ZK = 'oneind_home_zoom', zclamp = v => Math.min(1.4, Math.max(.45, Math.round(v * 100) / 100));
     const zset = (v, save) => { v = zclamp(v); hx.style.zoom = v === 1 ? '' : v; el.querySelector('#hxzv').textContent = Math.round(v * 100) + '%'; hx.dataset.z = v; hx.style.setProperty('--z', v);
       if (save) try { localStorage.setItem(ZK, v); } catch { /* private */ } dispatchEvent(new Event('resize')); };
@@ -554,16 +567,22 @@
     // Default 1 = J's own saved template "YEP" (5:04pm ET 14 Dec): stream over game plan left, Momentum strip top right, chat middle,
     // Live alerts | news on the right with the heatmap under them. Opens at 70% (as saved). Defaults 2 and 3 were removed (J).
     const DEF = { stream: [0, 0, 9, 18], plan: [0, 18, 9, 19], gauge: [9, 0, 15, 6], chat: [9, 6, 7, 31], alerts: [16, 6, 4, 18], news: [20, 6, 4, 18], heat: [16, 24, 8, 13] };
+    // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
+    // gets its own default: Momentum strip across the top, stream with live alerts beside it, the game plan chart full width,
+    // then chat | news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
+    // (and a wide one only on wide screens); the other kind of screen shows its own default.
+    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 16], alerts: [15, 5, 9, 12], plan: [0, 21, 24, 17], chat: [0, 38, 10, 20], news: [10, 38, 6, 20], heat: [16, 38, 8, 20] };
+    const PORT = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
     const BUILT = {};
     const LY = { it: {}, rh: RH0 };
-    const lyDefault = (D = DEF) => { LY.it = {}; for (const k in D) { const [x, y, w, h] = D[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
+    const lyDefault = (D = PORT() ? DEFP : DEF) => { LY.it = {}; for (const k in D) { const [x, y, w, h] = D[k]; LY.it[k] = { x, y, w, h }; } LY.rh = RH0; };
     lyDefault();
     // (J 1:51pm ET 14 Dec) the saved layout now comes from the member's active template, or our default; unsaved moves don't carry over
     const lyRows = () => Math.max(...Object.values(LY.it).map(q => q.y + q.h));
     let lySave = () => {}; // set below: marks the template as edited
     const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     const push = (k, done) => { const a = LY.it[k]; done.add(k); Object.keys(LY.it).filter(o => !done.has(o) && hit(a, LY.it[o])).sort((p, q) => LY.it[p].y - LY.it[q].y).forEach(o => { LY.it[o].y = a.y + a.h; push(o, new Set(done)); }); };
-    const gpFit = () => { const bx = el.querySelector('#hxgp'), zc = bx && bx.querySelector('.zc'), sv = zc && zc.querySelector('svg'); if (!sv || !matchMedia('(min-width:1101px)').matches) return;
+    const gpFit = () => { const bx = el.querySelector('#hxgp'), zc = bx && bx.querySelector('.zc'), sv = zc && zc.querySelector('svg'); if (!sv || !matchMedia(WQ).matches) return;
       const kids = [...bx.children], ext = () => { const v = kids.filter(k => k.offsetParent); return v.length ? v[v.length - 1].offsetTop + v[v.length - 1].offsetHeight - v[0].offsetTop : 0; };
       bx.classList.remove('tight'); let want = bx.clientHeight - (ext() - sv.clientHeight) - 2;
       if (want < 170) { bx.classList.add('tight'); want = bx.clientHeight - (ext() - sv.clientHeight) - 2; }   // short box: drop the legend rows, keep the chart
@@ -618,25 +637,31 @@
     try { const c = JSON.parse(localStorage.getItem(TPK) || 'null'); if (c && c.templates) TP = c; } catch { /* none */ }
     if (TP.active && TP.active.startsWith('__')) TP.active = null; // the old built-in Default 2 / 3 are gone
     const tplUi = () => { sel.innerHTML = `<option value="">Default 1${!TP.active && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
-      sel.value = TP.active || ''; delB.hidden = !TP.active || !!BUILT[TP.active]; };
+      { const a = TP.active && TP.templates[TP.active], o = sel.options[0]; if (PORT()) o.textContent = 'Vertical default' + (!usingT && dirty ? ' (edited)' : ''); if (a && !!a.p !== PORT()) { sel.selectedOptions[0].textContent += PORT() ? ' (wide screens only)' : ' (tall screens only)'; } }
+      delB.hidden = !TP.active || !!BUILT[TP.active]; };
     const markDirty = () => { if (!dirty) { dirty = true; tplUi(); } };
     lySave = markDirty;
-    const tplApply = () => { const t = TP.active && !BUILT[TP.active] && TP.templates[TP.active];
+    let usingT = false, wasPort = PORT();
+    const tplApply = () => { const t0 = TP.active && !BUILT[TP.active] && TP.templates[TP.active], t = t0 && !!t0.p === PORT() ? t0 : null; usingT = !!t; wasPort = PORT();
       if (t) { lyDefault(); const miss = []; for (const k in DEF) { const q = t.it[k]; if (!q) miss.push(k); else LY.it[k] = { x: Math.max(0, Math.min(COLS - MINW, q.x)), y: Math.max(0, q.y), w: Math.max(MINW, Math.min(COLS, q.w)), h: Math.max(MINH, q.h) }; } // a box added after the template was saved (the heatmap) goes full width under everything
         miss.forEach(k => { const bot = Math.max(0, ...Object.keys(LY.it).filter(o => !miss.includes(o)).map(o => LY.it[o].y + LY.it[o].h)); LY.it[k] = { x: 0, y: bot, w: COLS, h: DEF[k][3] }; });
         LY.rh = t.rh || RH0; }
       else if (BUILT[TP.active]) lyDefault(BUILT[TP.active]);
-      else { TP.active = null; lyDefault(); }
-      autoZ = !t; dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : zAuto()) : 1); lyApply(); tplUi(); if (!t) { requestAnimationFrame(() => autoFit()); setTimeout(autoFit, 700); } };
+      else { if (!t0) TP.active = null; lyDefault(); }
+      autoZ = !t; dirty = false; zset(matchMedia(WQ).matches ? (t ? (t.z || 1) : zAuto()) : 1); lyApply(); tplUi(); if (!t) { requestAnimationFrame(() => autoFit()); setTimeout(autoFit, 700); } };
     // Default 1 scales itself to the screen (J 6:46pm ET 14 Dec): J's "YEP" layout was set at 70% on a ~1470px Mac window, so the zoom is the
     // dashboard's width over that same logical width; every screen sees the same picture, just bigger or smaller. A saved template keeps its own zoom.
     // Pressing the zoom buttons turns auto off until the page is reloaded or Default 1 is picked again.
-    let autoZ = true, W0 = 0; const zAuto = () => zclamp(el.clientWidth / (W0 || 2040));
+    let autoZ = true, W0 = 0; const zAuto = () => zclamp(el.clientWidth / (PORT() ? 1400 : (W0 || 2040)));
     // SCREEN FIT (J 2:17am ET 15 Dec "fit to your computer screen the best it can, keeping the integrity of the info"): Default 1 also
     // stretches or squeezes its ROW height so the whole dashboard lands on one screen. Rows never go under 62% or over 150% of normal,
     // so text and charts stay readable; a screen too short for that just scrolls. A saved template keeps its own rows.
-    const autoFit = () => { if (!autoZ || TP.active || document.body.classList.contains('hxfull') || !matchMedia('(min-width:1101px)').matches || hx.classList.contains('edit') || !el.offsetWidth) return;
+    const autoFit = () => { if (PORT() !== wasPort && !hx.classList.contains('edit') && !document.body.classList.contains('hxfull')) { tplApply(); return; }
+      if (!autoZ || usingT || document.body.classList.contains('hxfull') || !matchMedia(WQ).matches || hx.classList.contains('edit') || !el.offsetWidth) return;
       const z = zAuto(); if (Math.abs(z - (+hx.dataset.z || 1)) > .01) zset(z); lyDefault();
+      if (PORT()) { const itp = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; itp[k] = { x, y, w, h }; } const gb0 = mid.querySelector('[data-b=gauge]'); if (gb0) gb0.style.removeProperty('--gk');
+        fitting = true; fitCore(itp, innerHeight - (mid.getBoundingClientRect().top + scrollY) - 14, z, 1700);
+        fitting = false; return; }
       const top = mid.getBoundingClientRect().top + scrollY, room = (innerHeight - top - 14) / z;
       const fitRows = () => { LY.rh = Math.max(Math.round(RH0 * .62), Math.min(Math.round(RH0 * 1.5), Math.floor(room / lyRows() * 10) / 10)); lyApply(); };
       fitRows();
@@ -674,6 +699,9 @@
       const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk');
       const src = fullPrev.it, rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), room = innerHeight - hx.getBoundingClientRect().top - 12, r1 = room / rows0;
       let z = 1; if (r1 < 26) z = Math.max(.72, r1 / 26); z = Math.round(z * 100) / 100; zset(z, false);
+      fitCore(src, room, z, 0); fitting = false; };
+    // minPx = the least height (before zoom) the whole layout may be squeezed to; under that the page scrolls instead
+    function fitCore(src, room, z, minPx) { const rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), rhOf = R => Math.max(2, Math.floor(Math.max(room / z, minPx) / R * 100) / 100);
       LY.it = {}; for (const k in src) { const q = src[k]; LY.it[k] = { x: q.x, y: q.y * FF, w: q.w, h: q.h * FF }; }
       let R = rows0 * FF;
       const need = { gauge: b => { const ga = b.querySelector('.hxga'), c = ga && [...ga.children].filter(e => e.offsetParent); if (!c || !c.length) return 0;
@@ -681,7 +709,7 @@
         stream: b => { const v = b.querySelector('.hxvid'); if (!v || !v.clientWidth) return 0; return Math.min(b.offsetHeight - v.clientHeight + v.clientWidth * 9 / 16 + 2, src.stream.h * FF * LY.rh * 1.25); } };
       const xo = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w;
       for (let pass = 0; pass < 4; pass++) {
-        LY.rh = Math.max(2, Math.floor(room / z / R * 100) / 100); lyApply();
+        LY.rh = rhOf(R); lyApply();
         let changed = false;
         for (const k in need) { const q = LY.it[k], b = mid.querySelector('[data-b=' + k + ']'); if (!q || !b) continue;
           const px = need[k](b); if (!px) continue; const h = Math.max(FF * 3, Math.ceil((px + 16) / LY.rh)); if (h !== q.h) { q.h = h; changed = true; } }
@@ -692,10 +720,10 @@
           for (const o in LY.it) { const w = LY.it[o]; if (o !== k && xo(q, w) && w.y >= q.y + q.h) bot = Math.min(bot, w.y); }
           if (need[k] && bot !== R) return; q.h = bot - q.y; });
         if (!changed && R === R0) break; }
-      LY.rh = Math.max(2, Math.floor(room / z / R * 100) / 100); lyApply(); fitting = false; };
+      LY.rh = rhOf(R); lyApply(); }
     addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
     const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
-      if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
+      if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; if (PORT() && !usingT && autoZ) { fullPrev.rh = RH0; fullPrev.it = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; fullPrev.it[k] = { x, y, w, h }; } } setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
       if (!on && was && fullPrev) { clearTimeout(fullT); { const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk'); } zset(fullPrev.z, false); LY.rh = fullPrev.rh; LY.it = fullPrev.it; lyApply(); fullPrev = null; } el.querySelectorAll('.hxfb').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '✕ Exit full screen' : '⛶ Full screen'; }); };
     const fullTog = () => { const de = document.documentElement, on = !document.body.classList.contains('hxfull');
       if (on) { fullSet(true); if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); }
@@ -713,7 +741,7 @@
       if (k === 'tno') { nameBox.hidden = true; tplBox.hidden = false; return; }
       if (k === 'tok') { const n = nameIn.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!n || BUILT[n] || /^default [123]/i.test(n)) { nameIn.focus(); return; }
         if (!TP.templates[n] && Object.keys(TP.templates).length >= 12) { nameIn.value = ''; nameIn.placeholder = '12 templates max'; return; }
-        TP.templates[n] = { it: JSON.parse(JSON.stringify(LY.it)), rh: LY.rh, z: +hx.dataset.z || 1 }; TP.active = n; dirty = false; nameBox.hidden = true; tplBox.hidden = false; tplUi(); tplPut(); return; }
+        TP.templates[n] = { it: JSON.parse(JSON.stringify(LY.it)), rh: LY.rh, z: +hx.dataset.z || 1, p: PORT() }; TP.active = n; dirty = false; nameBox.hidden = true; tplBox.hidden = false; tplUi(); tplPut(); return; }
       if (k === 'tdel') { if (!TP.active) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete? Click again'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 4000); return; }
         b.dataset.sure = ''; b.textContent = 'Delete'; delete TP.templates[TP.active]; TP.active = null; tplApply(); tplPut(); return; }
       if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { autoZ = false; markDirty(); zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
@@ -899,11 +927,11 @@
   }
   if (PAGE === 'journal') { // trade journal (J 7:54pm ET 14 Dec)
     out.innerHTML = '<div id="jrout"></div>';
-    import('/assets/journal.js?v=64').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/journal.js?v=65').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
     out.innerHTML = '<div id="ptout"></div>';
-    import('/assets/props.js?v=92').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/props.js?v=93').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();

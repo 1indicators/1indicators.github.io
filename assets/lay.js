@@ -7,9 +7,14 @@
 const WLAB = { 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 12: 'Full' }, RU = 8, GAP = 12, wide = () => innerWidth > 1100;
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.r && b.y < a.y + a.r;
 
-export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold = false }) { // canFold: only the prop tracker collapses (J 12:03am ET 15 Dec: none on the journal)
+// TALL SCREENS (J 11:40am ET 15 Dec "for the journal too"): a page may pass defP = its layout for a screen taller than it is wide
+// (900px+ wide). That screen gets the grid (not the phone stack), starts from defP, and saves its own arrangement under key + '_p'.
+const port = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
+export function make({ key: key0, def: def0, defP = null, names, LS, nofold = [], foldDef = [], canFold = false }) {
+  const pv = () => !!defP && port(), isWide = () => wide() || pv();
+  let key = key0, def = def0; const sync = () => { key = pv() ? key0 + '_p' : key0; def = pv() ? defP : def0; }; sync(); // canFold: only the prop tracker collapses (J 12:03am ET 15 Dec: none on the journal)
   let ro = null, pos = {};
-  function get() {
+  function get() { sync();
     let L = null; try { L = JSON.parse(LS(key) || 'null'); } catch { L = null; }
     const seen = new Set();
     const ok = Array.isArray(L) ? L.filter(x => x && names[x.k] && !seen.has(x.k) && seen.add(x.k) && Number.isInteger(x.w) && x.w >= 2 && x.w <= 12).map(x => {
@@ -26,7 +31,7 @@ export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold =
   const bar = on => `<span class="pt-layb">${on ? '<button type="button" class="btn ghost sm" data-lreset>Reset layout</button><button type="button" class="btn ghost sm" data-lcopy>Copy layout</button><button type="button" class="btn sm" data-ledit>Done</button>' : '<button type="button" class="btn ghost sm" data-ledit>Edit layout</button>'}</span>`;
   const help = on => on ? '<p class="pt-lhelp">Drag a section by its yellow bar and drop it anywhere, even under a short section beside a tall one. Drag its bottom-right corner to resize (double-click the corner for auto height). Then press Done. Your layout saves to your account.</p>' : '';
 
-  const html = (B, on) => { const F = fold(); return `<div class="pt-lay free${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h && !(F.includes(x.k) && !on) ? ' fixh' : ''}${F.includes(x.k) && !on ? ' col' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h && !(F.includes(x.k) && !on) ? `;height:${x.h}px` : ''}">${on || !canFold || nofold.includes(x.k) ? '' : `<button type="button" class="pt-colb" data-col="${x.k}" title="${F.includes(x.k) ? 'Open' : 'Collapse'} ${names[x.k]}" aria-expanded="${!F.includes(x.k)}"><i>▾</i><span>${names[x.k]}</span></button>`}${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`; };
+  const html = (B, on) => { const F = fold(); return `<div class="pt-lay free${defP ? ' pv' : ''}${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h && !(F.includes(x.k) && !on) ? ' fixh' : ''}${F.includes(x.k) && !on ? ' col' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h && !(F.includes(x.k) && !on) ? `;height:${x.h}px` : ''}">${on || !canFold || nofold.includes(x.k) ? '' : `<button type="button" class="pt-colb" data-col="${x.k}" title="${F.includes(x.k) ? 'Open' : 'Collapse'} ${names[x.k]}" aria-expanded="${!F.includes(x.k)}"><i>▾</i><span>${names[x.k]}</span></button>`}${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`; };
 
   // Work out where every section goes. first = a section just dropped: it takes its spot, the rest make room.
   function resolve(L, rows, first, L0Given) {
@@ -41,7 +46,7 @@ export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold =
   // measure, place, paint
   function place(lay, first, L0) {
     const bs = [...lay.querySelectorAll(':scope>.pt-blk')];
-    if (!wide()) { const L = get(), P = Object.keys(pos).length ? pos : null; const rk = k => (P && P[k] ? P[k].y * 100 + P[k].x : L.findIndex(x => x.k === k) * 1e4);
+    if (!isWide()) { const L = get(), P = Object.keys(pos).length ? pos : null; const rk = k => (P && P[k] ? P[k].y * 100 + P[k].x : L.findIndex(x => x.k === k) * 1e4);
       bs.forEach(b => { b.style.gridRow = ''; b.style.gridColumn = ''; b.style.order = rk(b.dataset.k); }); return; }
     bs.forEach(b => { if (b.classList.contains('fill')) { b.classList.remove('fill'); b.style.height = ''; } });
     const rows = {}; bs.forEach(b => { rows[b.dataset.k] = Math.max(1, Math.ceil((b.offsetHeight + GAP) / RU)); });

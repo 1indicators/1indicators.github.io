@@ -55,7 +55,10 @@ export const SLOTS = 5;
 export const readList = v => { let a; try { a = JSON.parse(v || '[]'); } catch { a = []; } a = Array.isArray(a) ? a.slice(0, SLOTS).map(x => (typeof x === 'string' && /^[\w-]{11}$/.test(x) ? x : null)) : []; while (a.length < SLOTS) a.push(null); return a; };
 // Who plays: our own live / the "Show this" link as before; when that link has ENDED (or there is none and we're off),
 // the first backup slot that is live right now takes over.
-export function pick({ set, mode, own, setStatus, list }) {
+// PRIMARY (J 11:44am ET 15 Dec): a standing link that plays whenever "Show this" is empty. Our own live still comes first,
+// and when the primary has ended the backups take over, the same as for a Show this link.
+export function pick({ set, mode, own, setStatus, list, primary = null, primaryStatus = null }) {
+  if (!set && primary) { const r = pick({ set: primary, mode: 'backup', own, setStatus: primaryStatus, list }); return r.source === 'backup' ? { ...r, source: 'primary' } : r; }
   const off = setStatus === 'ended' || setStatus === 'bad';
   // a backup we KNOW is live wins; else the first one YouTube wouldn't let us check (it is not known to be over)
   const bk = () => { const ok = x => x.id && x.id !== set, b = list.find(x => ok(x) && x.status === 'live') || list.find(x => ok(x) && x.status === 'unknown'); return b ? { live: true, video: b.id, source: 'list', slot: list.indexOf(b) + 1 } : null; };
@@ -73,12 +76,12 @@ export async function onRequestGet(context) {
   const adm = isAdmin(env, user);
   if (a.tier < 2 && !adm) return json({ error: 'tier', tier: a.tier }, 403);
   const d = await db(env), get = k => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
-  const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup', ids = readList(await get('live_list'));
+  const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup', ids = readList(await get('live_list')), pr0 = await get('live_primary'), primary = pr0 && /^[\w-]{11}$/.test(pr0) ? pr0 : null;
   const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL;
-  const [own, setStatus, ...sts] = await Promise.all([channelLive(env), set ? videoStatus(set) : null, ...ids.map(id => (id ? videoStatus(id) : null))]);
+  const [own, setStatus, primaryStatus, ...sts] = await Promise.all([channelLive(env), set ? videoStatus(set) : null, primary ? videoStatus(primary) : null, ...ids.map(id => (id ? videoStatus(id) : null))]);
   const list = ids.map((id, i) => ({ id, status: sts[i] }));
-  const extra = adm ? { set, mode, setStatus, list, ownLive: !!own.live } : {};
-  return json({ ...pick({ set, mode, own, setStatus, list }), admin: adm, channel: ch, ...extra });
+  const extra = adm ? { set, mode, setStatus, list, primary, primaryStatus, ownLive: !!own.live } : {};
+  return json({ ...pick({ set, mode, own, setStatus, list, primary, primaryStatus }), admin: adm, channel: ch, ...extra });
 }
 
 export async function onRequestPost(context) {
@@ -89,6 +92,12 @@ export async function onRequestPost(context) {
   const body = await request.json().catch(() => ({}));
   const d = await db(env);
   if (body.mode === 'pin' || body.mode === 'backup') await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_mode', body.mode).run();
+  if ('primary' in body) {
+    if (!body.primary) { await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_primary').run(); return json({ ok: true, primary: null }); }
+    const pid = videoId(body.primary); if (!pid) return json({ error: 'badvideo' }, 400);
+    await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_primary', pid).run();
+    return json({ ok: true, primary: pid });
+  }
   if (Array.isArray(body.list)) { // the 5 backup slots, in order; an empty slot stays empty
     const raw = body.list.slice(0, SLOTS), ids = raw.map(x => (String(x || '').trim() ? videoId(x) : null));
     const bad = raw.map((x, i) => (String(x || '').trim() && !ids[i] ? i + 1 : 0)).filter(Boolean);
