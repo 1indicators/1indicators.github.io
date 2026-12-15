@@ -2347,3 +2347,11 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-dtr .jr-dl{display:grid;grid-template-columns:repeat(4,max-content minmax(0,1fr));gap:3px 10px;margin:8px 0 4px;font-size:12px}.jr-dtr .jr-dl dt{color:var(--muted)}.jr-dtr .jr-dl dd{margin:0}
 @media(max-width:860px){.jr-dtr .jr-dl{grid-template-columns:repeat(2,max-content minmax(0,1fr))}}
 .jr-dtr .jr-det h4{font-size:10px;margin:6px 0 2px}.jr-dtr .jr-txt{font-size:12px;margin:0;line-height:1.45}.jr-dtr .jr-btns{margin-top:8px;display:flex;gap:6px}.jr-dtr .jr-btns .btn{padding:5px 14px;font-size:12px;min-height:0;width:auto;flex:0 0 auto}
+/* AI read → only the missing boxes (J 1:27am ET 15 Dec) */
+.jr-man.jr-ask .jr-manin :is(.jr-mg>*,.jr-r2>*,.jr-r3>*):not(.need):not(:has(.need)){display:none!important}
+.jr-man.jr-ask .need input,.jr-man.jr-ask .need .jr-seg{border-color:#ffd60a!important}
+@keyframes jrneed{0%{box-shadow:0 0 0 0 #ffd60a66}100%{box-shadow:0 0 0 8px #ffd60a00}}
+.jr-man.jr-ask>summary{border-color:#ffd60a99}.jr-man.jr-ask>summary b{color:#ffd60a;text-transform:none;letter-spacing:.02em}
+.jr-more{display:none;justify-self:start;margin-top:4px}.jr-man.jr-ask .jr-more{display:inline-flex;gap:6px;align-items:center}.jr-more small{color:var(--muted)}
+.jr-man.jr-ask .jr-manin{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important}.jr-man.jr-ask .jr-mg:not(:has(.need)){display:none}
+.jr-man.jr-ask .jr-more{grid-column:1/-1}

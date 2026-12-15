@@ -170,14 +170,14 @@ export function mount(el) {
       <label class="jr-pt"><input type="checkbox" name="partials"${t.exits && t.exits.length > 1 ? ' checked' : ''}> Took partials <small>(scaled out at different prices)</small></label>
       <div class="jr-parts"${t.exits && t.exits.length > 1 ? '' : ' hidden'}>${(t.exits && t.exits.length > 1 ? t.exits : [{ q: '', p: '' }, { q: '', p: '' }]).map(prow).join('')}<button type="button" class="jr-addp">+ add exit</button></div>
       </div><div class="jr-mg"><div class="jr-r2"><label>Stop<input name="stop" type="number" step="any" value="${t.stop ?? ''}"></label><label>Fees / contract<input name="fee" type="number" step="any" min="0" value="${t.id ? (t.fees && t.qty ? Math.round(t.fees / t.qty * 100) / 100 : '') : fee}" placeholder="0"></label></div><label class="jr-when">Date &amp; time<input name="at" type="datetime-local" required value="${loc}"></label>
-      <label>Setup</label><div class="jr-chips">${setups().map(x => `<button type="button" data-setup="${esc(x)}" style="--sc:${scol(x)}" class="${t.setup === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-addsetup>+ add</button></div>
+      <label data-f="setup">Setup</label><div class="jr-chips" data-f="setup">${setups().map(x => `<button type="button" data-setup="${esc(x)}" style="--sc:${scol(x)}" class="${t.setup === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-addsetup>+ add</button></div>
       ${paChips(t)}
       </div><div class="jr-mg"><div class="jr-r2"><label>Followed my plan?<span class="jr-seg" data-seg="plan"><button type="button" data-v="1" class="${t.plan === true ? 'on' : ''}">Yes</button><button type="button" data-v="0" class="${t.plan === false ? 'on r' : ''}">No</button></span></label>
         <label>How I felt<span class="jr-mood">${MOODS.map((m, i) => `<button type="button" data-mood="${i + 1}" title="${MOODN[i]}" class="${t.mood === i + 1 ? 'on' : ''}">${m}</button>`).join('')}</span></label></div>
       <label>Notes<textarea name="notes" rows="2" maxlength="2000" placeholder="Why I took it, how I managed it">${esc(t.notes || '')}</textarea></label>
       <label>What I'd do differently<input name="lesson" maxlength="500" value="${esc(t.lesson || '')}" placeholder="optional"></label>
       <label>Chart picture</label><label class="jr-drop"><input type="file" accept="image/*" hidden><span>${t.pic ? 'Picture saved · drop a new one to replace' : 'Drop, paste or tap to add a screenshot'}</span></label>
-      </div></div></details>
+      </div><button type="button" class="jr-x jr-more" data-more>Edit more ▾ <small>show every box</small></button></div></details>
       <div class="jr-res" aria-live="polite"></div><p class="jr-err" hidden></p>
       <div class="jr-btns"><button class="btn" type="submit">${t.id ? 'Save changes' : 'Save trade'}</button>${t.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' : ''}</div></form>`;
   }
@@ -451,9 +451,21 @@ export function mount(el) {
       if (t.setup) { const sb = [...f.querySelectorAll('[data-setup]')].find(x => x.dataset.setup.toLowerCase() === t.setup.toLowerCase()); if (sb && !sb.classList.contains('on')) sb.click(); }
       if (t.date) { const tm = t.time ? t.time.padStart(5, '0') : val('at').slice(11, 16) || '09:30'; setv('at', t.date + 'T' + tm); }
       ptSync(); res(); };
+    // AFTER AN AI READ: show only what it missed; "Edit more" shows every box (J 1:27am ET 15 Dec)
+    const man = f.querySelector('.jr-man'), mb = man.querySelector('summary b'), MB = mb.textContent;
+    const unask = () => { man.classList.remove('jr-ask'); f.querySelectorAll('.need').forEach(x => x.classList.remove('need')); mb.textContent = MB; };
+    const ask = () => { unask(); const miss = [], need = (el, n) => { if (el) { el.classList.add('need'); miss.push(n); } }, lab = n => f.elements[n] && f.elements[n].closest('label');
+      if (val('entry') === '') need(lab('entry'), 'entry');
+      if (!f.elements.partials.checked && val('exit') === '') need(lab('exit'), 'exit');
+      if (val('stop') === '') need(lab('stop'), 'stop');
+      if (!st.setup) { f.querySelectorAll('[data-f=setup]').forEach(x => x.classList.add('need')); miss.push('setup'); }
+      if (st.plan == null) need(f.querySelector('[data-seg=plan]').closest('label'), 'followed plan');
+      if (!miss.length) { man.open = false; mb.textContent = 'All read ✓ · fill in or fix by hand'; return; }
+      man.classList.add('jr-ask'); man.open = true; mb.textContent = 'Just add what the AI missed: ' + miss.join(', '); };
+    man.querySelector('[data-more]').onclick = () => { unask(); man.open = true; };
     // preview ✕: take the picture off so a new one can go in (J 12:47am ET 15 Dec); boxes already filled stay as they are
     f.querySelector('.jr-pin').oninput = e => { e.target.value = ''; };
-    f.querySelector('[data-pvx]').onclick = () => { delete st.pic; st.aiAuto = false; f.querySelector('.jr-pv').classList.remove('has'); f.querySelector('.jr-pv img').removeAttribute('src'); f.querySelector('.jr-pin').placeholder = '📋 Paste a screenshot here (Ctrl+V)'; f.querySelector('[data-ai]').hidden = true; f.querySelector('.jr-aiout').innerHTML = ''; drop.classList.remove('has'); drop.querySelector('span').textContent = 'Drop, paste or tap to add a screenshot'; fin.value = ''; };
+    f.querySelector('[data-pvx]').onclick = () => { unask(); delete st.pic; st.aiAuto = false; f.querySelector('.jr-pv').classList.remove('has'); f.querySelector('.jr-pv img').removeAttribute('src'); f.querySelector('.jr-pin').placeholder = '📋 Paste a screenshot here (Ctrl+V)'; f.querySelector('[data-ai]').hidden = true; f.querySelector('.jr-aiout').innerHTML = ''; drop.classList.remove('has'); drop.querySelector('span').textContent = 'Drop, paste or tap to add a screenshot'; fin.value = ''; };
     f.querySelector('.jr-man').ontoggle = e => { if (!S.edit) LS('oneind_jr_man', e.target.open ? '1' : '0'); };
     f.querySelector('[data-aitop]').onclick = () => { if (st.pic && !f.querySelector('[data-ai]').hidden) { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } else { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } }; // AI button always visible at the top (J 12:27am ET 15 Dec)
     f.querySelector('[data-ai]').onclick = async () => { const b = f.querySelector('[data-ai]'), o = f.querySelector('.jr-aiout'); if (!st.pic) return; b.disabled = true; b.textContent = 'Reading…'; o.innerHTML = '';
@@ -463,9 +475,9 @@ export function mount(el) {
       st.aiNote = r.note || ''; const ts = (r.trades || []).filter(t => t.entry != null || t.exit != null || (t.exits && t.exits.length));
       if (!ts.length) { o.innerHTML = `<p class="note">No trade found on the picture.${r.note ? ' ' + esc(r.note) : ''}</p>`; return; }
       const sumOf = t => `<p class="jr-aisum"><b>${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'}</b>${t.setup ? ` <i>${esc(t.setup)}</i>` : ''}${t.entry != null ? ' · in ' + px(t.entry) : ''}${t.exit != null ? ' · out ' + px(t.exit) : t.exits && t.exits.length ? ' · ' + t.exits.length + ' exits' : ''}${t.stop != null ? ' · stop ' + px(t.stop) : ''}${t.qty != null ? ' · ' + t.qty + ' contract' + (t.qty === 1 ? '' : 's') : ''}</p>`;
-      fill(ts[0]);
+      fill(ts[0]); ask();
       o.innerHTML = `<div data-sum>${sumOf(ts[0])}</div><p class="note">Filled in ${ts.length > 1 ? 'trade 1 of ' + ts.length : 'the trade'}. Check every number before saving.${r.note ? ' ' + esc(r.note) : ''}</p>` + (ts.length > 1 ? `<div class="jr-chips">${ts.map((t, i) => `<button type="button" data-pick="${i}" class="${i ? '' : 'on'}">${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'} ${t.entry != null ? '@ ' + px(t.entry) : ''}</button>`).join('')}</div>` : '');
-      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
+      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); ask(); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
     f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; f.querySelector('.jr-man').open = true; };
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (t.entry == null || t.exit == null) return say('Add the entry and exit price.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('Add at least one exit: contracts and price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
