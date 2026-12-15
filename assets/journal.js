@@ -150,7 +150,7 @@ export function mount(el) {
     t = t || {}; const fee = LS('oneind_jr_fee') || '', sym = t.sym || LS('oneind_jr_sym') || 'ES', other = !TICKS.includes(sym);
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     return `<form class="jr-card jr-form jr-lf" autocomplete="off"><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
-      <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>add a screenshot of your fills or chart</small></button>
+      <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>drop a screenshot here, or click to pick one</small></button>
       <div class="jr-r2"><label>Ticker<select name="sym">${TICKS.map(x => `<option${x === sym ? ' selected' : ''}>${x}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label>
         <label>Side<span class="jr-seg" data-seg="side"><button type="button" data-v="L" class="${t.side !== 'S' ? 'on' : ''}">Long</button><button type="button" data-v="S" class="${t.side === 'S' ? 'on r' : ''}">Short</button></span></label></div>
       <div class="jr-r2 jr-oth"${other ? '' : ' hidden'}><label>Symbol<input name="osym" maxlength="6" value="${other ? esc(sym) : ''}" placeholder="e.g. ZN"></label><label>$ per point<input name="pv" type="number" step="any" min="0" value="${t.pv || ''}"></label></div>
@@ -380,7 +380,12 @@ export function mount(el) {
       } catch { drop.querySelector('span').textContent = 'That picture didn\'t work. Try a smaller screenshot.'; } };
     fin.onchange = () => take(fin.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
-    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files[0]); };
+    drop.ondrop = e => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); aitop.classList.remove('over'); take(e.dataTransfer.files[0]); };
+    // drag a picture anywhere onto Log a trade (or the green button): it is added and the AI reads it (J 12:32am ET 15 Dec)
+    const aitop = f.querySelector('[data-aitop]'); let dn = 0;
+    f.ondragenter = e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dn++; aitop.classList.add('over'); } }; f.ondragleave = () => { if (--dn <= 0) { dn = 0; aitop.classList.remove('over'); } };
+    f.ondragover = e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); };
+    f.ondrop = e => { const fl = e.dataTransfer?.files?.[0]; dn = 0; aitop.classList.remove('over'); if (!fl) return; e.preventDefault(); st.aiAuto = true; take(fl); };
     f.onpaste = e => { const it = [...(e.clipboardData?.items || [])].find(x => /^image\//.test(x.type)); if (it) { e.preventDefault(); take(it.getAsFile()); } };
     // AI reads the picture and fills the form (J 8:12pm ET 14 Dec). Nothing is saved until the member presses Save.
     const setv = (n, v) => { if (v != null && f.elements[n]) f.elements[n].value = v; };
