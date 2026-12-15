@@ -314,9 +314,15 @@ export function mount(el) {
   function draw() {
     const sy = window.scrollY, bx = root.querySelector('.pt-eright>.jr-card'), bs = bx ? bx.scrollTop : 0, h0 = root.offsetHeight;
     if (h0) root.style.minHeight = h0 + 'px';
-    draw0(); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    draw0(); if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
+  }
+  // first load only: the big hero number and the tiles roll up to their value
+  function countUp() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.querySelectorAll('.pt-hero>b,.pt>.pt-lay .jr-stats .jr-st>b,.pt-lay .jr-stats .jr-st>b').forEach(el => { const txt = el.textContent, m = txt.match(/^([^\d]*)([\d,]+(?:\.\d+)?)(.*)$/); if (!m) return; const to = +m[2].replace(/,/g, ''), dec = (m[2].split('.')[1] || '').length, t0 = performance.now(), D = 900;
+      const step = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / D), v = to * (1 - Math.pow(1 - k, 3)); el.textContent = m[1] + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3]; if (k < 1) requestAnimationFrame(step); else el.textContent = txt; }; requestAnimationFrame(step); });
   }
   function draw0() {
     const ys = S.entries.filter(e => new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at), accs = accounts(S.entries);
@@ -403,13 +409,16 @@ export function mount(el) {
     const today = ymdL(Date.now()), yday = ymdL(Date.now() - 864e5), last = !ed && lastAmt(d.firm, 'buy');
     const money2 = (nm, l, v, ph, extra = '') => `<label class="pt-m"><span>${l}</span><span class="pt-amt2 sm"><span>$</span><input name="${nm}" type="number" step="0.01" min="0" inputmode="decimal" value="${v}" placeholder="${ph}"></span>${extra}</label>`;
     return `<form class="jr-card jr-form pt-af pt-nf" autocomplete="off"><h3>${ed ? 'Edit account' : 'New account'}</h3>
+      <div class="pt-stp"><div class="pt-stph"><i>1</i><b>The account</b><small>firm, size and type</small></div>
       <div class="pt-lab">Firm <button type="button" class="pt-fel" data-fe>edit list</button></div>
       <div class="pt-fsel" style="--fc:${d.other || !inList ? '#93a093' : fcol(d.firm)}"><i class="pt-mono">${esc(d.other || !inList ? '+' : mono(d.firm))}</i><select name="firmsel" aria-label="Firm">${fs.map(f => `<option value="${esc(f)}"${f === d.firm && !d.other ? ' selected' : ''}>${esc(f)}${(c => c ? ` · ${c} open` : '')(accounts(S.entries).filter(a => a.firm === f && a.stage !== 'blown' && !S.sample).length)}</option>`).join('')}<option value="_other"${d.other || !inList ? ' selected' : ''}>+ Other firm…</option></select></div>
       ${d.other || !inList ? `<label>Firm name<input name="ofirm" maxlength="40" value="${inList ? '' : esc(d.firm)}" placeholder="e.g. Elite Trader Funding"></label>` : ''}
       <div class="pt-lab">Account size</div><div class="pt-sz">${SIZES.map(z => `<button type="button" data-size="${z}" class="${+d.size === z ? 'on' : ''}">${kfmt(z)}</button>`).join('')}<span class="pt-amt2 sm"><span>$</span><input name="size" type="number" step="1000" min="0" value="${SIZES.includes(+d.size) ? '' : d.size}" placeholder="other"></span></div>
       <div class="pt-lab">Type</div><div class="pt-seg2"><button type="button" data-start="eval" class="${fu ? '' : 'on'}">Eval</button><button type="button" data-start="funded" class="${fu ? 'on' : ''}">Straight to funded</button></div>
+      </div><div class="pt-stp"><div class="pt-stph"><i>2</i><b>The rules</b><small>${fu ? 'payout target and drawdown' : 'profit target and drawdown'}</small></div>
       <div class="jr-r2">${fu ? money2('ptgt', 'Payout target', d.ptgt, 'e.g. 2000') : money2('target', 'Profit target', d.target, 'e.g. 3000')}${money2('dd', 'Drawdown', d.dd, 'e.g. 2500')}</div>
       <div class="pt-lab">Drawdown type</div><div class="pt-seg2 three">${Object.entries({ static: 'Static', eod: 'EOD', intraday: 'Intraday' }).map(([k, l]) => `<button type="button" data-ddt="${k}" class="${d.ddt === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      </div><div class="pt-stp"><div class="pt-stph"><i>3</i><b>The purchase</b><small>${ed ? 'price, date and receipt' : 'price, how many, date and receipt'}</small></div>
       <div class="jr-r2">${money2('amt', ed ? 'Price paid' : `Price <span class="pt-pmode"><button type="button" data-pmode="each" class="${d.pm === 'total' ? '' : 'on'}">per account</button><button type="button" data-pmode="total" class="${d.pm === 'total' ? 'on' : ''}">total</button></span>`, d.amt, '0.00', d.pm !== 'total' && last && +d.amt !== last ? `<button type="button" class="pt-lastb" data-last="${last}">Last time ${money(last)}</button>` : '')}
         ${ed ? `<label>Account name<input name="name" maxlength="40" value="${esc(d.name)}"></label>` : `<label>How many<span class="pt-step"><button type="button" data-cnt="-1">−</button><input name="cnt" type="number" min="1" max="50" value="${n}"><button type="button" data-cnt="1">+</button></span></label>`}</div>
       ${ed ? '' : `<label>Name <small class="note">optional · numbered #1, #2… after the ones you have</small><input name="name" maxlength="40" value="${esc(d.name)}" placeholder="${d.size ? kfmt(+d.size) : 'e.g. 50K'}"></label>`}
@@ -417,7 +426,7 @@ export function mount(el) {
       <details class="pt-more"${d.note || e.rcpt || d.rc ? ' open' : ''}><summary>Note & receipt</summary>
         <label>Note<input name="note" maxlength="300" placeholder="optional" value="${esc(d.note)}"></label>
         <div class="pt-lab">Receipt <small>for your taxes · picture or PDF</small></div><div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt || d.rc ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${d.rc ? '<small class="pos">✓ receipt added</small>' : d.rc === null ? '<small class="note">Receipt will be removed when you save.</small>' : e.rcpt && !e.sample ? '<button type="button" class="jr-x" data-rview>🧾 View</button>' : ''}</span></div></details>
-      <p class="jr-err" hidden></p><div class="pt-sum"><span>${esc(nSum(d))}</span></div>
+      </div><p class="jr-err" hidden></p><div class="pt-sum"><span>${esc(nSum(d))}</span></div>
       <div class="jr-btns"><button class="btn" type="submit">${ed ? 'Save changes' : n > 1 ? `Add ${n} accounts` : 'Add account'}</button>${ed ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' + (e.rcpt ? '<small class="pt-keep2">🧾 Has a receipt, so it stays on your records</small>' : '<button type="button" class="btn ghost jr-del" data-del>Delete</button>') : ''}</div></form>`;
   }
   function wireAcct() {
