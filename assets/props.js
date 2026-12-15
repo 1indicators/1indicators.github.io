@@ -180,8 +180,8 @@ export function mount(el) {
     const btns = a.stage === 'blown' ? `<span class="pt-blt">💥 Blown ${fd(a.end)}</span>` : ev ? `<button type="button" class="btn sm pt-gofund${p.ready ? ' glow' : ''}" data-act="fund"${!p.ready && a.target && lk ? ' disabled title="Reach the profit target first"' : ''}>${p.ready ? '✓ ' : ''}Funded</button>`
       : `<button type="button" class="btn sm pt-gopay${p.ready ? ' glow' : ''}" data-act="pay"${!p.ready && a.ptgt && lk ? ' disabled title="Reach the payout target first"' : ''}>${!p.ready && a.ptgt ? '🔒 ' : '💰 '}Payout</button>`;
     const pan = act ? `<div class="pt-apan" data-w="${act}">${panel(act, [a], p)}</div>` : '';
-    return `<div class="pt-ac2${a.stage === 'blown' ? ' dead' : ''}${p.ready && a.stage !== 'blown' ? ' ready' : ''}${p.ddHit ? ' hit' : ''}${act ? ' open' : ''}" data-ak="${esc(a.key)}" style="--fc:${fcol(a.firm)}">
-      <div class="pt-ah">${lk ? `<input type="checkbox" class="pt-selc" data-sel="${esc(a.key)}"${S.sel && S.sel.has(a.key) ? ' checked' : ''} aria-label="Select ${esc(a.name)}">` : ''}<i class="pt-mono">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
+    return `<div class="pt-ac2${a.stage === 'blown' ? ' dead' : ''}${p.ready && a.stage !== 'blown' ? ' ready' : ''}${p.ddHit ? ' hit' : ''}${act ? ' open' : ''}" data-ak="${esc(a.key)}" style="--fc:${a.stage === 'blown' ? '#ff4d5e' : (STG.find(g => g[0] === a.stage) || [])[2] || fcol(a.firm)}">
+      <div class="pt-ah">${lk ? `<input type="checkbox" class="pt-selc" data-sel="${esc(a.key)}"${S.sel && S.sel.has(a.key) ? ' checked' : ''} aria-label="Select ${esc(a.name)}">` : ''}<i class="pt-mono" style="--fc:${fcol(a.firm)}">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
       ${lk ? emenu(a) : ''}</div>
       ${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}
       ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>History · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x) : ''}`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to change it.</small>'}</details>` : ''}
@@ -337,6 +337,7 @@ export function mount(el) {
         statsx: statsBox(ys, accs, rc, inn, out), firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, 
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
         return LY.html(B, S.lay); })()}
+      ${report(accs)}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
@@ -531,6 +532,10 @@ export function mount(el) {
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
     root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { S.edit = null; S.fe = false; S.nd = null; S.jump = true; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
+    { const rp = root.querySelector('[data-rep]'), A = accounts(S.entries); if (rp) { rp.ontoggle = () => { S.repOpen = rp.open; };
+      rp.querySelectorAll('[data-rep-p]').forEach(b => b.onclick = () => { S.rep = b.dataset.repP; S.repOpen = true; draw(); });
+      rp.querySelector('[data-rep-csv]').onclick = () => repCsv(A);
+      rp.querySelector('[data-rep-print]').onclick = () => { document.body.classList.add('pt-print2'); const done = () => { document.body.classList.remove('pt-print2'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); }; } }
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/props', x => `${esc(fd(x.at))} · ${esc(x.firm)}${x.acct ? ' ' + esc(x.acct) : ''} · ${KIND[x.kind] ? KIND[x.kind][0] : ''}${x.amt ? ' ' + money(x.amt) : ''}`, load)));
     root.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); });
     root.querySelector('[data-all]')?.addEventListener('click', () => { S.all = !S.all; draw(); });
@@ -546,6 +551,32 @@ export function mount(el) {
     if (!r || !r.rcpt) { if (w) w.close(); return; } const bin = atob(r.rcpt.split(',')[1]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     const url = URL.createObjectURL(new Blob([a], { type: r.rcpt.slice(5, r.rcpt.indexOf(';')) })); if (w) w.location = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 60000); }
   async function post(b) { try { return await (await fetch('/api/props', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json(); } catch { return null; } }
+  // ALL ACCOUNTS REPORT (J 11:27pm ET 14 Dec): every account ever, blown ones too, folded at the bottom. Totals, receipts, CSV, print.
+  const repRows = accs => { const all = S.rep === 'all', inP = e => all || new Date(e.at).getFullYear() === S.y;
+    return accs.map(a => { const E = a.ents.filter(inP); if (!E.length) return null;
+      const spent = E.filter(isCost).reduce((t, e) => t + (+e.amt || 0), 0), paid = E.filter(isIn).reduce((t, e) => t + (+e.amt || 0), 0);
+      return { a, spent, paid, net: paid - spent, rc: E.filter(e => e.rcpt), n: E.length }; }).filter(Boolean)
+      .sort((x, y) => x.a.firm.localeCompare(y.a.firm) || x.a.start - y.a.start); };
+  const STL = { eval: 'Eval', funded: 'Funded', live: 'Live', blown: 'Blown' };
+  function report(accs) {
+    const R = repRows(accs), T = R.reduce((t, r) => ({ spent: t.spent + r.spent, paid: t.paid + r.paid, rc: t.rc + r.rc.length }), { spent: 0, paid: 0, rc: 0 }), all = S.rep === 'all';
+    const dt = ms => ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }) : '–';
+    return `<details class="pt-rep jr-card" data-rep${S.repOpen ? ' open' : ''}><summary><b>All accounts report</b><span>${R.length} account${R.length === 1 ? '' : 's'} · ${all ? 'all time' : S.y} · net ${money(T.paid - T.spent, true)} · ${T.rc} receipt${T.rc === 1 ? '' : 's'}</span><i class="pt-car">▾</i></summary>
+      <div class="pt-reph"><span class="pt-seg3"><button type="button" data-rep-p="year" class="${all ? '' : 'on'}">${S.y}</button><button type="button" data-rep-p="all" class="${all ? 'on' : ''}">All time</button></span><span class="sp"></span>
+        <button type="button" class="btn ghost sm" data-rep-csv>Export report (CSV)</button><button type="button" class="btn ghost sm" data-rep-print>Print / save PDF</button></div>
+      <div class="pt-repw"><table class="pt-rept"><thead><tr><th>Firm</th><th>Account</th><th>Size</th><th>Type</th><th>Status</th><th>Bought</th><th>Ended</th><th class="r">Spent</th><th class="r">Paid out</th><th class="r">Net</th><th>Receipts</th></tr></thead><tbody>
+        ${R.map(r => { const a = r.a; return `<tr class="${a.stage === 'blown' ? 'dead' : ''}"><td><i class="pt-mono" style="--fc:${fcol(a.firm)}">${esc(mono(a.firm))}</i> ${esc(a.firm)}</td><td>${esc(a.name)}</td><td>${a.size ? kfmt(a.size) : '–'}</td><td>${a.direct ? 'Straight to funded' : 'Eval'}</td><td><b class="pt-stt" style="--sc:${a.stage === 'blown' ? '#ff4d5e' : (STG.find(g => g[0] === a.stage) || [])[2] || '#93a093'}">${STL[a.stage] || ''}</b></td><td>${dt(a.start)}</td><td>${a.end ? dt(a.end) : '–'}</td><td class="r neg">${r.spent ? money(-r.spent) : '–'}</td><td class="r pos">${r.paid ? money(r.paid) : '–'}</td><td class="r ${r.net >= 0 ? 'pos' : 'neg'}"><b>${money(r.net, true)}</b></td><td class="pt-rrc">${r.rc.length ? r.rc.map(e => `<button type="button" class="pt-ri" data-rc="${e.id}" title="${esc(KSHORT[e.kind] || '')} · ${dt(e.at)} · ${money(e.amt || 0)}">🧾</button>`).join('') : '<small>none</small>'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="note">No accounts in this period.</td></tr>'}
+        </tbody><tfoot><tr><td colspan="7"><b>Total · ${R.length} account${R.length === 1 ? '' : 's'}</b></td><td class="r neg"><b>${money(-T.spent)}</b></td><td class="r pos"><b>${money(T.paid)}</b></td><td class="r ${T.paid - T.spent >= 0 ? 'pos' : 'neg'}"><b>${money(T.paid - T.spent, true)}</b></td><td><b>${T.rc}</b> on file</td></tr></tfoot></table></div>
+      <p class="note">Every account you've logged, blown ones included. Spent = purchase, resets, activation and monthly fees. Tap a 🧾 to open that receipt. Not tax advice.</p></details>`;
+  }
+  function repCsv(accs) {
+    const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, d = ms => ms ? new Date(ms).toISOString().slice(0, 10) : '';
+    const R = repRows(accs), T = R.reduce((t, r) => ({ spent: t.spent + r.spent, paid: t.paid + r.paid, rc: t.rc + r.rc.length }), { spent: 0, paid: 0, rc: 0 });
+    const rows = [['Firm', 'Account', 'Size', 'Type', 'Status', 'Bought', 'Ended', 'Spent', 'Paid out', 'Net', 'Receipts on file', 'Entries']]
+      .concat(R.map(r => [r.a.firm, r.a.name, r.a.size || '', r.a.direct ? 'Straight to funded' : 'Eval', STL[r.a.stage] || '', d(r.a.start), d(r.a.end), r.spent.toFixed(2), r.paid.toFixed(2), r.net.toFixed(2), r.rc.length, r.n]))
+      .concat([['TOTAL', R.length + ' accounts', '', '', '', '', '', T.spent.toFixed(2), T.paid.toFixed(2), (T.paid - T.spent).toFixed(2), T.rc, '']]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `prop-accounts-report-${S.rep === 'all' ? 'all-time' : S.y}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
   function csv() {
     const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const rows = [['Date', 'Firm', 'Account', 'Type', 'Amount', 'In/Out', 'Note']].concat(S.entries.slice().sort((a, b) => a.at - b.at).map(e => [new Date(e.at).toISOString().slice(0, 10), e.firm, e.acct, KIND[e.kind][0], isSt(e) ? '' : e.amt, isIn(e) ? 'In' : isSt(e) ? '' : 'Out', e.note]));
