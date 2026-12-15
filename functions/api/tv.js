@@ -24,9 +24,8 @@ export async function onRequestPost(context) {
   if (!a || !a.tier) return json({ error: 'tier' }, 403);
   const before = await tvMine(env, user.id);
   if (before.tv && before.tv.toLowerCase() === tv.toLowerCase() && stateOf(before) !== 'removed') return json({ ok: true, tv, state: stateOf(before) });
-  // a waiting add for the old name is dropped; an old name already added comes off
+  // a waiting add for the old name is dropped; an old name already added comes off, the new one goes on
   await (await tvTable(env)).prepare("DELETE FROM tv_access WHERE uid = ? AND kind = 'add' AND status = 'pending'").bind(user.id).run();
-, the new one goes on
   if (before.tv && stateOf(before) === 'active') await tvQueue(env, { uid: user.id, email: user.email, name: [user.first_name, user.last_name].filter(Boolean).join(' '), discord: user.discord_username, tv: before.tv, tier: a.tier, kind: 'remove', source: 'name changed' });
   await tvQueue(env, { uid: user.id, email: user.email, name: [user.first_name, user.last_name].filter(Boolean).join(' '), discord: user.discord_username, tv, tier: a.tier, source: a.source === 'stripe' ? 'website' : 'member (' + (a.source || 'other') + ')' });
   return json({ ok: true, tv, state: 'pending' });
