@@ -29,11 +29,11 @@
   const lockIt = (el, title, text) => import('/assets/lockpg.js?v=1').then(M => M.lockPage(el, { title, text })).catch(() => {});
   if (LOCKED.length) document.querySelectorAll(LOCKED.map(h => `.subnav a[href="${h}"]`).join(',')).forEach(a => { a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
   // Tier 1: Journal sits far left, then the locked tabs (J 2:56am ET 15 Dec)
-  if (LOCKED.length) document.querySelectorAll('.subnav').forEach(n => { const j = n.querySelector('a[href="/members/journal/"]'); if (j) n.prepend(j); const op = [...n.querySelectorAll('a:not(.lktab)')].pop(), lk = n.querySelector('a.lktab'); if (op && lk) op.after(Object.assign(document.createElement('span'), { className: 'tsep', textContent: 'ALL-ACCESS' })); });
+  if (LOCKED.length) document.querySelectorAll('.subnav').forEach(n => { const j = n.querySelector('a[href="/members/journal/"]'); if (j) n.prepend(j); const lks = [...n.querySelectorAll('a.lktab')]; if (lks.length) { n.append(Object.assign(document.createElement('span'), { className: 'tsep', textContent: 'ALL-ACCESS' }), ...lks); } });
   // tab style previews: ?tabs=a..h (kept on this browser until ?tabs=0)
   { const q = new URLSearchParams(location.search).get('tabs'); if (q != null) { if (q === '0') localStorage.removeItem('oneind_tabs_try'); else localStorage.setItem('oneind_tabs_try', q); }
     const ts = localStorage.getItem('oneind_tabs_try') || 'h'; // H corner brackets = the tabs for everyone (J 3:21pm ET 15 Dec "i like H lets try it"); ?tabs=old shows the old pills, ?tabs=a..g the other looks, ?tabs=0 back to H
-    const TI = { '/members/': '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', '/members/digest/': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>', '/members/journal/': '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4"/>', '/members/props/': '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>', '/members/live/': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5z"/>' };
+    const TI = { '/members/': '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', '/members/digest/': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>', '/members/journal/': '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4"/>', '/members/props/': '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>', '/members/live/': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5z"/>', '/members/playbook/': '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>', '/members/tools/': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h0M16 11h0M8 14h2M12 14h0M16 14h0M8 17h2M12 17h4"/>', '/members/calendar/': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2"/>', '/members/recaps/': '<path d="M4 6h12v12H4zM16 10l4-2v8l-4-2M8 10l3 2-3 2z"/>' };
     document.querySelectorAll('.subnav a').forEach(a => { const d = TI[a.getAttribute('href')]; if (d && !a.querySelector('.ti')) a.insertAdjacentHTML('afterbegin', '<svg class="ti" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'); });
     if (ts && /^[a-h]$/.test(ts)) document.body.classList.add('tabs-' + ts); }
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
@@ -554,7 +554,7 @@
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
     // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
     // the bull lives top right of the dashboard, the size buttons sit beside it at the bottom of that row (J 11:53am 14 Dec)
-    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) top.append(bull); const bot = document.createElement('div'); bot.className = 'hx-bot'; bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
+    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) top.append(bull); const bot = document.createElement('div'); bot.className = 'hx-bot'; bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); const qb = el.querySelector('.hx-q'); if (qb) { qb.classList.add('hx-qb'); bot.before(qb); } } // the quote sits in its own strip at the bottom (J 6:28pm ET 15 Dec "do bottom of dash")
     const WQ = '(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23)'; // the free grid: desktops, and tall screens from 900px wide
     const hx = el.querySelector('.hx'), ZK = 'oneind_home_zoom', zclamp = v => Math.min(1.4, Math.max(.45, Math.round(v * 100) / 100));
     const zset = (v, save) => { v = zclamp(v); hx.style.zoom = v === 1 ? '' : v; el.querySelector('#hxzv').textContent = Math.round(v * 100) + '%'; hx.dataset.z = v; hx.style.setProperty('--z', v);
@@ -765,7 +765,7 @@
       const day = x => Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)) / 864e5, start = day('2026-12-13'), today = day(ny);
       let n = 0; for (let d = start; d < today; d++) { const w = new Date(d * 864e5).getUTCDay(); if (w && w < 6) n++; }
       const w = new Date(today * 864e5).getUTCDay(); if (!w || w === 6) n = Math.max(0, n - 1);
-      const q = qs[((n % qs.length) + qs.length) % qs.length]; $('hxq').textContent = '“' + q[1] + '”'; $('hxqt').textContent = q[0];
+      const q = qs[((n % qs.length) + qs.length) % qs.length]; $('hxq').textContent = '“' + q[1] + '”'; $('hxqt').textContent = q[0]; $('hxq').title = q[1];
     }).catch(() => { $('hxq').textContent = ''; });
     loadAlerts();
     // Discord channels, the real thing in a box
@@ -928,8 +928,12 @@
       ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: every Discord channel, alerts, the stream, the game plan and the news.', !t2],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
+      ['/members/playbook/', 'Playbook', 'playbook', 'Your setups written down: the rules, a picture, and how each one is paying you.', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Every firm and account, payouts vs spent, break-even day and a tax sheet.', !t2],
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
+      ['/members/tools/', 'Tools', 'tools', 'Position size, risk and reward, prop drawdown room and a points to dollars converter.', false],
+      ['/members/calendar/', 'Calendar', 'calendar', 'Economic news, stream times, market holidays and contract roll dates in one month view.', false],
+      ['/members/recaps/', 'Recaps', 'recaps', 'Every trade recap video and Short in one place, newest first.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
     el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
@@ -939,7 +943,7 @@
         return shut.length ? `<div class="wl-split"><div class="wl-grid wl-main">${open.map(card).join('')}</div><aside class="wl-side"><p class="wl-sk">${LOCKI} ALL-ACCESS</p>${shut.map(card).join('')}<a class="btn sm wl-up" href="/pricing/">Upgrade</a></aside></div>` : `<div class="wl-grid">${APPS.map(card).join('')}</div>`; })()}</div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     // moving pictures (J's picks 1:15pm 14 Dec): assets/welcome-art.js
-    import('/assets/welcome-art.js?v=5').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});
+    import('/assets/welcome-art.js?v=6').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
   };
@@ -956,6 +960,22 @@
   if (PAGE === 'journal') { // trade journal (J 7:54pm ET 14 Dec)
     out.innerHTML = '<div id="jrout"></div>';
     import('/assets/journal.js?v=67').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
+  }
+  if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
+    out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
+    import('/assets/tools.js?v=1').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
+  }
+  if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
+    out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
+    import('/assets/calendar.js?v=1').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
+  }
+  if (PAGE === 'recaps') { // J 6:14pm ET 15 Dec: new tab, open to every tier
+    out.innerHTML = '<div id="recapsout"><p class="note">Loading…</p></div>';
+    import('/assets/recaps.js?v=1').then(M => M.mount(out.querySelector('#recapsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The recaps didn\'t load. Refresh to try again.</p>'; });
+  }
+  if (PAGE === 'playbook') { // J 6:14pm ET 15 Dec: new tab, open to every tier
+    out.innerHTML = '<div id="playbookout"><p class="note">Loading…</p></div>';
+    import('/assets/playbook.js?v=1').then(M => M.mount(out.querySelector('#playbookout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The playbook didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
     out.innerHTML = '<div id="ptout"></div>';
@@ -1007,7 +1027,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/playbook/': ['playbook', 'Playbook'], '/members/tools/': ['tools', 'Tools'], '/members/calendar/': ['calendar', 'Calendar'], '/members/recaps/': ['recaps', 'Recaps'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
