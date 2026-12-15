@@ -151,7 +151,7 @@ export function mount(el) {
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     return `<form class="jr-card jr-form jr-lf" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
       <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>drop a screenshot here, paste one (Ctrl+V), or click to pick</small></button>
-      <div class="jr-ai"><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div></div>
+      <div class="jr-ai"><div class="jr-pv" hidden><img alt="Your screenshot"><button type="button" data-pvx title="Remove this picture" aria-label="Remove this picture">✕</button></div><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div></div>
       <details class="jr-man"${t.id || LS('oneind_jr_man') === '1' ? ' open' : ''}><summary><i>▾</i><b>${t.id ? 'Trade details' : 'Fill in or fix by hand'}</b><span></span></summary><div class="jr-manin">
       <div class="jr-r2"><label>Ticker<select name="sym">${TICKS.map(x => `<option${x === sym ? ' selected' : ''}>${x}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label>
         <label>Side<span class="jr-seg" data-seg="side"><button type="button" data-v="L" class="${t.side !== 'S' ? 'on' : ''}">Long</button><button type="button" data-v="S" class="${t.side === 'S' ? 'on r' : ''}">Short</button></span></label></div>
@@ -378,7 +378,7 @@ export function mount(el) {
       try { const img = await createImageBitmap(file), k = Math.min(1, 1400 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         let q = .82, u = c.toDataURL('image/jpeg', q); while (u.length > 380000 && q > .35) { q -= .12; u = c.toDataURL('image/jpeg', q); }
         if (u.length > 395000) throw new Error('big'); st.pic = u; drop.classList.add('has'); drop.querySelector('span').innerHTML = `<img src="${u}" alt=""> Picture added · tap to change`;
-        f.querySelector('[data-ai]').hidden = false; f.querySelector('.jr-aiout').innerHTML = ''; if (st.aiAuto) { st.aiAuto = false; f.querySelector('[data-ai]').click(); }
+        f.querySelector('[data-ai]').hidden = false; f.querySelector('.jr-aiout').innerHTML = ''; { const pv = f.querySelector('.jr-pv'); pv.querySelector('img').src = u; pv.hidden = false; } if (st.aiAuto) { st.aiAuto = false; f.querySelector('[data-ai]').click(); }
       } catch { drop.querySelector('span').textContent = 'That picture didn\'t work. Try a smaller screenshot.'; } };
     fin.onchange = () => take(fin.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
@@ -404,6 +404,8 @@ export function mount(el) {
       if (t.setup) { const sb = [...f.querySelectorAll('[data-setup]')].find(x => x.dataset.setup.toLowerCase() === t.setup.toLowerCase()); if (sb && !sb.classList.contains('on')) sb.click(); }
       if (t.date) { const tm = t.time ? t.time.padStart(5, '0') : val('at').slice(11, 16) || '09:30'; setv('at', t.date + 'T' + tm); }
       ptSync(); res(); };
+    // preview ✕: take the picture off so a new one can go in (J 12:47am ET 15 Dec); boxes already filled stay as they are
+    f.querySelector('[data-pvx]').onclick = () => { delete st.pic; st.aiAuto = false; f.querySelector('.jr-pv').hidden = true; f.querySelector('.jr-pv img').removeAttribute('src'); f.querySelector('[data-ai]').hidden = true; f.querySelector('.jr-aiout').innerHTML = ''; drop.classList.remove('has'); drop.querySelector('span').textContent = 'Drop, paste or tap to add a screenshot'; fin.value = ''; };
     f.querySelector('.jr-man').ontoggle = e => { if (!S.edit) LS('oneind_jr_man', e.target.open ? '1' : '0'); };
     f.querySelector('[data-aitop]').onclick = () => { if (st.pic && !f.querySelector('[data-ai]').hidden) { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } else { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } }; // AI button always visible at the top (J 12:27am ET 15 Dec)
     f.querySelector('[data-ai]').onclick = async () => { const b = f.querySelector('[data-ai]'), o = f.querySelector('.jr-aiout'); if (!st.pic) return; b.disabled = true; b.textContent = 'Reading…'; o.innerHTML = '';
