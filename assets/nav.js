@@ -168,4 +168,4 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 // the chat bull, bottom right (askbot.js)
-(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=2'; s.defer = true; document.body.append(s); })();
+(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=3'; s.defer = true; document.body.append(s); })();
