@@ -3,7 +3,7 @@
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=1';
-import * as LAY from '/assets/lay.js?v=1';
+import * as LAY from '/assets/lay.js?v=2';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];

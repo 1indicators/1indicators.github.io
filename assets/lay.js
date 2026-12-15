@@ -1,53 +1,88 @@
-// Movable, resizable sections on a 12-column grid (prop tracker J 8:45pm ET 14 Dec, journal J 8:55pm ET 14 Dec).
-// Each page passes its own key (saved on the account through acct-prefs), its default order + widths and the section names.
-// Layout entries are {k, w, h?}: w = columns 2-12, h = fixed height in px (0 = auto, the section grows with its content).
-const WLAB = { 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 12: 'Full' };
+// Movable, resizable sections (prop tracker J 8:45pm ET 14 Dec, journal J 8:55pm ET 14 Dec).
+// v2 FREE PLACEMENT (J 9:18pm ET 14 Dec "why cant i put certain things where i want"): sections sit on a 12-column grid of 8px rows,
+// so a short section can go under another short one beside a tall one. Drop a section anywhere: what it lands on is pushed down,
+// then everything floats up into empty space. Each page passes its own key (saved on the account), default order + widths, names.
+// Layout entries are {k, w, x, y, h?}: w = columns 2-12, x = first column 0-11, y = top in 8px rows, h = fixed height px (0 = auto).
+// Entries without x/y (defaults, older saves) are packed into the first gap that fits, in order.
+const WLAB = { 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 12: 'Full' }, RU = 8, GAP = 12, wide = () => innerWidth > 1100;
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.r && b.y < a.y + a.r;
 
 export function make({ key, def, names, LS }) {
+  let ro = null, pos = {};
   function get() {
     let L = null; try { L = JSON.parse(LS(key) || 'null'); } catch { L = null; }
     const seen = new Set();
-    const ok = Array.isArray(L) ? L.filter(x => x && names[x.k] && !seen.has(x.k) && seen.add(x.k) && Number.isInteger(x.w) && x.w >= 2 && x.w <= 12).map(x => ({ k: x.k, w: x.w, h: Number.isInteger(x.h) && x.h >= 100 && x.h <= 4000 ? x.h : 0 })) : [];
+    const ok = Array.isArray(L) ? L.filter(x => x && names[x.k] && !seen.has(x.k) && seen.add(x.k) && Number.isInteger(x.w) && x.w >= 2 && x.w <= 12).map(x => {
+      const q = { k: x.k, w: x.w, h: Number.isInteger(x.h) && x.h >= 100 && x.h <= 4000 ? x.h : 0 };
+      if (Number.isInteger(x.x) && Number.isInteger(x.y) && x.y >= 0) { q.x = Math.max(0, Math.min(12 - q.w, x.x)); q.y = x.y; }
+      return q; }) : [];
     const have = new Set(ok.map(x => x.k)); return [...ok, ...def.filter(([k]) => !have.has(k)).map(([k, w]) => ({ k, w, h: 0 }))];
   }
-  const save = L => LS(key, JSON.stringify(L.map(({ k, w, h }) => (h ? { k, w, h } : { k, w }))));
+  const save = L => LS(key, JSON.stringify(L.map(({ k, w, h, x, y }) => { const o = { k, w }; if (x != null) { o.x = x; o.y = y; } if (h) o.h = h; return o; })));
 
-  // header buttons + help line
   const bar = on => `<span class="pt-layb">${on ? '<button type="button" class="btn ghost sm" data-lreset>Reset layout</button><button type="button" class="btn ghost sm" data-lcopy>Copy layout</button><button type="button" class="btn sm" data-ledit>Done</button>' : '<button type="button" class="btn ghost sm" data-ledit>Edit layout</button>'}</span>`;
-  const help = on => on ? '<p class="pt-lhelp">Drag a section by its top bar to move it. Drag its bottom-right corner to resize (double-click the corner for auto height). Then press Done. Your layout saves to your account.</p>' : '';
+  const help = on => on ? '<p class="pt-lhelp">Drag a section by its yellow bar and drop it anywhere, even under a short section beside a tall one. Drag its bottom-right corner to resize (double-click the corner for auto height). Then press Done. Your layout saves to your account.</p>' : '';
 
-  // B = { key: html } for every section that exists on this view
-  const html = (B, on) => `<div class="pt-lay${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h ? ' fixh' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h ? `;height:${x.h}px` : ''}">${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span><button type="button" data-mv="-1" title="Move up">↑</button><button type="button" data-mv="1" title="Move down">↓</button></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`;
+  const html = (B, on) => `<div class="pt-lay free${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h ? ' fixh' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h ? `;height:${x.h}px` : ''}">${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`;
 
-  // toggle() flips edit mode and redraws; redraw() redraws after a change
+  // Work out where every section goes. first = a section just dropped: it takes its spot, the rest make room.
+  function resolve(L, rows, first) {
+    const placed = [], fits = q => !placed.some(p => hit(q, p));
+    const it = L.filter(x => rows[x.k] != null).map(x => ({ ...x, r: rows[x.k] }));
+    const ex = it.filter(q => q.x != null).sort((a, b) => (b.k === first) - (a.k === first) || a.y - b.y || a.x - b.x), im = it.filter(q => q.x == null);
+    ex.forEach(q => { while (!fits(q)) q.y++; placed.push(q); });
+    im.forEach(q => { for (let y = 0; ; y++) { let done = false; for (let x = 0; x + q.w <= 12; x++) { q.x = x; q.y = y; if (fits(q)) { done = true; break; } } if (done) break; } placed.push(q); });
+    placed.sort((a, b) => a.y - b.y || a.x - b.x).forEach(q => { while (q.y > 0) { q.y--; if (placed.some(p => p !== q && hit(q, p))) { q.y++; break; } } });
+    return placed;
+  }
+  // measure, place, paint
+  function place(lay, first, L0) {
+    const bs = [...lay.querySelectorAll(':scope>.pt-blk')];
+    if (!wide()) { const L = get(), P = Object.keys(pos).length ? pos : null; const rk = k => (P && P[k] ? P[k].y * 100 + P[k].x : L.findIndex(x => x.k === k) * 1e4);
+      bs.forEach(b => { b.style.gridRow = ''; b.style.gridColumn = ''; b.style.order = rk(b.dataset.k); }); return; }
+    const rows = {}; bs.forEach(b => { rows[b.dataset.k] = Math.max(1, Math.ceil((b.offsetHeight + GAP) / RU)); });
+    const P = resolve(L0 || get(), rows, first); pos = {};
+    P.forEach(q => { pos[q.k] = q; const b = lay.querySelector(`:scope>.pt-blk[data-k="${q.k}"]`); if (!b) return;
+      b.style.gridColumn = `${q.x + 1} / span ${q.w}`; b.style.gridRow = `${q.y + 1} / span ${q.r}`; b.style.order = ''; });
+    return P;
+  }
+
   function wire(root, on, toggle, redraw) {
     root.querySelector('[data-ledit]')?.addEventListener('click', toggle);
-    root.querySelector('[data-lreset]')?.addEventListener('click', () => { LS(key, null); redraw(); });
-    root.querySelector('[data-lcopy]')?.addEventListener('click', e => { const t = JSON.stringify(get()); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { e.target.textContent = 'Copied ✓'; }).catch(() => prompt('Copy your layout:', t)); });
-    if (!on) return;
+    root.querySelector('[data-lreset]')?.addEventListener('click', () => { LS(key, null); pos = {}; redraw(); });
+    root.querySelector('[data-lcopy]')?.addEventListener('click', e => { const t = JSON.stringify(get().map(x => pos[x.k] ? { k: x.k, w: x.w, x: pos[x.k].x, y: pos[x.k].y, ...(x.h ? { h: x.h } : {}) } : x)); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { e.target.textContent = 'Copied ✓'; }).catch(() => prompt('Copy your layout:', t)); });
     const lay = root.querySelector('.pt-lay'); if (!lay) return;
-    lay.querySelectorAll('.pt-blk').forEach(b => {
-      const k = b.dataset.k, L = get(), i = L.findIndex(x => x.k === k);
-      b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { L[i].w = +x.dataset.w; save(L); redraw(); });
-      b.querySelectorAll('[data-mv]').forEach(x => x.onclick = () => { const j = i + +x.dataset.mv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; save(L); redraw(); });
-      // pointer drag (mouse, pen or touch): grab the yellow bar, drop on another section (left half = before it, right half = after)
-      const grip = b.querySelector('.pt-eb');
-      grip.onpointerdown = e => { if (e.target.closest('button') || e.button > 0) return; e.preventDefault(); b.classList.add('drag'); let over = null, after = false, last = e;
+    // keep it placed as sections grow or shrink (lists opening, show all, window size)
+    if (ro) ro.disconnect(); let t = 0;
+    const again = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { if (lay.isConnected && !lay.querySelector('.drag,.sizing')) place(lay); }); };
+    ro = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null; place(lay);
+    lay.querySelectorAll(':scope>.pt-blk').forEach(b => ro && ro.observe(b)); if (!lay._rz) { lay._rz = 1; addEventListener('resize', again); }
+    if (!on) return;
+    const keep = (k, ch) => { const L = get().map(x => (pos[x.k] ? { ...x, x: pos[x.k].x, y: pos[x.k].y } : x)), it = L.find(x => x.k === k); ch(it); if (it.x != null) it.x = Math.max(0, Math.min(12 - it.w, it.x)); return L; };
+    lay.querySelectorAll(':scope>.pt-blk').forEach(b => {
+      const k = b.dataset.k;
+      b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { save(keep(k, it => { it.w = +x.dataset.w; })); redraw(); });
+      // drag: the section follows the pointer, a dashed box shows where it will land
+      b.querySelector('.pt-eb').onpointerdown = e => { if (e.target.closest('button') || e.button > 0) return; e.preventDefault();
+        const lr0 = lay.getBoundingClientRect(), r0 = b.getBoundingClientRect(), cw = (lr0.width - GAP * 11) / 12, x0 = e.clientX, y0 = e.clientY + scrollY, p0 = pos[k] || { x: 0, y: 0, r: 10, w: +b.style.getPropertyValue('--w') };
+        b.classList.add('drag'); const ph = document.createElement('div'); ph.className = 'pt-ph'; lay.append(ph); let last = e, tx = p0.x, ty = p0.y;
+        const mv = ev => { last = ev; const dx = ev.clientX - x0, dy = ev.clientY + scrollY - y0; b.style.transform = `translate(${dx}px,${dy}px)`;
+          tx = Math.max(0, Math.min(12 - p0.w, Math.round((r0.left - lr0.left + dx) / (cw + GAP)))); ty = Math.max(0, Math.round((r0.top - lr0.top + dy) / RU));
+          ph.style.gridColumn = `${tx + 1} / span ${p0.w}`; ph.style.gridRow = `${ty + 1} / span ${p0.r}`; };
+        mv(e);
         const as = setInterval(() => { const y = last.clientY, v = y < 90 ? -18 : y > innerHeight - 90 ? 18 : 0; if (v) { scrollBy(0, v); mv(last); } }, 30);
-        const mv = ev => { last = ev; const el = document.elementFromPoint(ev.clientX, ev.clientY), t = el && el.closest('.pt-blk'); lay.querySelectorAll('.ins').forEach(x => x.classList.remove('ins', 'ins-a')); over = t && t !== b && lay.contains(t) ? t : null;
-          if (over) { const r = over.getBoundingClientRect(); after = over.style.getPropertyValue('--w') === '12' ? ev.clientY > r.top + r.height / 2 : ev.clientX > r.left + r.width / 2; over.classList.add('ins'); over.classList.toggle('ins-a', after); } };
-        const up = () => { clearInterval(as); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); b.classList.remove('drag'); if (!over) return;
-          const L2 = get(), it = L2.splice(L2.findIndex(x => x.k === k), 1)[0]; let j = L2.findIndex(x => x.k === over.dataset.k); if (after) j++; L2.splice(j, 0, it); save(L2); redraw(); };
+        const up = () => { clearInterval(as); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); b.classList.remove('drag'); b.style.transform = ''; ph.remove();
+          const L = keep(k, it => { it.x = tx; it.y = ty; }), P = place(lay, k, L); save(L.map(x => { const q = P && P.find(p => p.k === x.k); return q ? { ...x, x: q.x, y: q.y } : x; })); redraw(); };
         addEventListener('pointermove', mv); addEventListener('pointerup', up); };
       // resize: drag the corner, width snaps to the 12 columns, height is free (double-click = auto)
       const rz = b.querySelector('.pt-rz');
-      rz.ondblclick = () => { const L2 = get(), it = L2.find(x => x.k === k); it.h = 0; save(L2); redraw(); };
-      rz.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const r0 = b.getBoundingClientRect(), gap = 12, col = (lay.getBoundingClientRect().width - gap * 11) / 12, x0 = e.clientX, y0 = e.clientY; let w = +b.style.getPropertyValue('--w'), h = 0;
-        b.classList.add('sizing'); const tip = document.createElement('i'); tip.className = 'pt-rzt'; b.append(tip);
-        const mv = ev => { w = Math.max(2, Math.min(12, Math.round((r0.width + ev.clientX - x0 + gap) / (col + gap)))); h = Math.max(100, Math.round(r0.height + ev.clientY - y0));
-          b.style.setProperty('--w', w); b.style.height = h + 'px'; b.classList.add('fixh'); tip.textContent = `${w}/12 wide · ${h}px tall`; };
+      rz.ondblclick = () => { save(keep(k, it => { it.h = 0; })); redraw(); };
+      rz.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const r0 = b.getBoundingClientRect(), col = (lay.getBoundingClientRect().width - GAP * 11) / 12, x0 = e.clientX, y0 = e.clientY; let w = +b.style.getPropertyValue('--w'), h = 0;
+        const sx = pos[k] ? pos[k].x : 0; b.classList.add('sizing'); const tip = document.createElement('i'); tip.className = 'pt-rzt'; b.append(tip);
+        const mv = ev => { w = Math.max(2, Math.min(12 - sx, Math.round((r0.width + ev.clientX - x0 + GAP) / (col + GAP)))); h = Math.max(100, Math.round(r0.height + ev.clientY - y0));
+          b.style.setProperty('--w', w); if (pos[k]) b.style.gridColumn = `${sx + 1} / span ${w}`; b.style.height = h + 'px'; b.classList.add('fixh'); tip.textContent = `${w}/12 wide · ${h}px tall`; };
         const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); b.classList.remove('sizing'); tip.remove(); if (!h) return;
-          const L2 = get(), it = L2.find(x => x.k === k); it.w = w; it.h = h; save(L2); redraw(); };
+          save(keep(k, it => { it.w = w; it.h = h; })); redraw(); };
         addEventListener('pointermove', mv); addEventListener('pointerup', up); };
     });
   }
