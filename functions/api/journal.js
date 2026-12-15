@@ -61,6 +61,14 @@ export async function onRequestPost(context) {
     // J 10:16pm ET 14 Dec: nothing is ever removed for good automatically; deleted rows stay in Recently deleted
     return json({ ok: true }); }
   if (x.action === 'restore') { await d.prepare('UPDATE journal SET del = NULL WHERE id = ? AND uid = ?').bind(+x.id || 0, u.id).run(); return json({ ok: true }); }
+  if (x.action === 'addmany') { // IMPORT from a trade log (J 1:52am ET 15 Dec)
+    const ts = (Array.isArray(x.trades) ? x.trades.slice(0, 1000) : []).map(cleanTrade).filter(Boolean); if (!ts.length) return json({ error: 'trade' }, 400);
+    const c = await d.prepare('SELECT COUNT(*) AS n FROM journal WHERE uid = ? AND del IS NULL').bind(u.id).first();
+    if (c && c.n + ts.length > MAX_TRADES) return json({ error: 'full' }, 400);
+    const st = d.prepare('INSERT INTO journal (uid, at, data, pic, made) VALUES (?, ?, ?, NULL, ?)');
+    for (let i = 0; i < ts.length; i += 50) await d.batch(ts.slice(i, i + 50).map(t => st.bind(u.id, t.at, JSON.stringify(t), now)));
+    return json({ ok: true, n: ts.length });
+  }
   const t = cleanTrade(x.trade); if (!t) return json({ error: 'trade' }, 400);
   const p = x.pic === null ? null : pic(x.pic);
   if (x.action === 'update') {

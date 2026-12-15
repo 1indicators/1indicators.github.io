@@ -1,6 +1,7 @@
 // Trade journal tab (J 7:54pm ET 14 Dec: "lets also make a trade journal section", then "lets do a sample journal").
 // Each member's trades live on their account (/api/journal). With no trades yet the page shows SAMPLE trades so it never looks empty;
 // the first real trade replaces them.
+import * as IMP from '/assets/jimport.js?v=1';
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // dollars per 1.00 point, per contract
 const PV = { ES: 50, MES: 5, NQ: 20, MNQ: 2, YM: 5, MYM: 0.5, RTY: 50, M2K: 5, GC: 100, MGC: 10, CL: 1000, MCL: 100, SI: 5000, ZB: 1000, BTC: 5, MBT: 0.1 };
@@ -94,13 +95,15 @@ export function mount(el) {
   function cal() {
     const days = {}; S.trades.filter(t => inMonth(t) && pass(t)).forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
     const mx = Math.max(1, ...Object.values(days).map(Math.abs)), wks = []; let wkv = null;
+    // numbers always fit the day box (J 1:55am ET 15 Dec): 10,000 and up shown short (+$150K, −$12.3K), full value on hover
+    const cm = v => { const a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; return a >= 1e6 ? `${sg}$${+(a / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M` : a >= 1e4 ? `${sg}$${+(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K` : money(Math.round(v)); };
     const first = new Date(S.y, S.m, 1), last = new Date(S.y, S.m + 1, 0).getDate(), today = ymd(Date.now()), cells = [];
     let lead = first.getDay() - 1; if (lead < 0 || lead > 4) lead = 0;
     for (let i = 0; i < lead; i++) cells.push('<i></i>');
-    const wkCell = () => { cells.push(`<span class="jr-wkt ${wkv > 0 ? 'w' : wkv < 0 ? 'lo' : ''}">${wkv == null ? '' : money(Math.round(wkv))}</span>`); wkv = null; };
+    const wkCell = () => { cells.push(`<span class="jr-wkt ${wkv > 0 ? 'w' : wkv < 0 ? 'lo' : ''}"${wkv == null ? '' : ` title="Week ${money(Math.round(wkv))}"`}><b>${wkv == null ? '' : cm(wkv)}</b></span>`); wkv = null; };
     for (let d = 1; d <= last; d++) { const dt = new Date(S.y, S.m, d), w = dt.getDay(); if (!w || w === 6) continue; const k = ymd(dt), v = days[k];
       if (v != null) wkv = (wkv || 0) + v;
-      cells.push(`<button type="button" data-day="${k}" class="${v > 0 ? 'w' : v < 0 ? 'lo' : ''}${k === today ? ' td' : ''}${S.day === k ? ' on' : ''}"${v != null ? ` style="--a:${(.25 + .75 * Math.abs(v) / mx).toFixed(2)}"` : ''}>${d}${v != null ? `<b>${money(Math.round(v))}</b>` : ''}</button>`);
+      cells.push(`<button type="button" data-day="${k}" class="${v > 0 ? 'w' : v < 0 ? 'lo' : ''}${k === today ? ' td' : ''}${S.day === k ? ' on' : ''}"${v != null ? ` style="--a:${(.25 + .75 * Math.abs(v) / mx).toFixed(2)}"` : ''}>${d}${v != null ? `<b title="${money(Math.round(v))}">${cm(v)}</b>` : ''}</button>`);
       if (w === 5) wkCell(); }
     if ((cells.length) % 6) { while (cells.length % 6 !== 5) cells.push('<i></i>'); wkCell(); }
     const wk = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'WEEK'].map(x => `<small>${x}</small>`).join('');
@@ -136,7 +139,7 @@ export function mount(el) {
   // QUICK EDIT (J 1:42am ET 15 Dec): tap a value on a trade (setup, side, prices, plan, mood...) and change it right there in a small pop-over
   // rows start LOCKED; the 🔒 at the end of a row unlocks quick edit for that trade (J 1:47am ET 15 Dec)
   const UNL = new Set();
-  const qa = (t, f) => (t.sample || !UNL.has(String(t.id)) ? '' : ` data-qe="${f}" title="Tap to change"`);
+  const qa = (t, f) => (t.sample || (!UNL.has(String(t.id)) && !(f === 'setup' && !t.setup)) ? '' : ` data-qe="${f}" title="Tap to change"`); // a trade with no setup (e.g. imported) can always get one
   const QN = { pl: 'P&L ($, after fees)', entry: 'Entry', exit: 'Exit', stop: 'Stop', qty: 'Contracts', fees: 'Fees ($ total)', at: 'Date & time', sym: 'Ticker', side: 'Side', setup: 'Setup', plan: 'Followed my plan?', mood: 'How I felt' };
   function qeOpen(a, t, f) {
     qeClose(); const r = a.getBoundingClientRect(), box = document.createElement('div'); box.className = 'jr-qe'; box._a = a;
@@ -171,6 +174,47 @@ export function mount(el) {
     box.querySelectorAll('[data-qv]').forEach(b => b.onclick = () => save(b.dataset.qv));
     const qf = box.querySelector('.jr-qf'); if (qf) { qf.onsubmit = e => { e.preventDefault(); save(qf.elements.v.value.trim()); }; const i = qf.elements.v; i.focus(); i.select?.(); }
     box.addEventListener('click', e => e.stopPropagation());
+  }
+  // IMPORT TRADES pop-over (J 1:52am ET 15 Dec)
+  function impOpen(a) {
+    qeClose(); const r = a.getBoundingClientRect(), box = document.createElement('div'); box.className = 'jr-qe jr-imp'; box._a = a;
+    const w = Math.min(560, innerWidth - 16); box.style.width = w + 'px'; box.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + scrollX + 'px'; box.style.top = r.bottom + scrollY + 6 + 'px';
+    box.innerHTML = `<div class="jr-qh"><b>Import trades</b><button type="button" data-qx aria-label="Close">✕</button></div>
+      <label class="jr-impd"><input type="file" accept=".csv,.txt,text/csv,text/plain" hidden><span>📄 <b>Drop your trade log here</b> or tap to pick it</span><small>CSV from Tradovate (Performance), NinjaTrader (Trades), TopstepX, or any other broker. Other layouts are read by the AI.</small></label>
+      <details class="jr-impp"><summary>or paste it</summary><textarea rows="5" placeholder="Paste the rows of your trade log here"></textarea><button type="button" class="btn sm" data-ipaste>Read it</button></details>
+      <div class="jr-impo"></div>`;
+    document.body.appendChild(box); a.classList.add('qe-on');
+    box.addEventListener('click', e => e.stopPropagation()); box.querySelector('[data-qx]').onclick = qeClose;
+    const o = box.querySelector('.jr-impo'), fin = box.querySelector('input[type=file]'), dz = box.querySelector('.jr-impd');
+    const real = S.sample ? [] : S.trades, dup = t => real.some(x => x.sym === t.sym && x.side === t.side && Math.abs(x.at - t.at) < 90e3 && Math.abs(x.entry - t.entry) < 1e-6);
+    const show = (ts, fmt) => {
+      ts = IMP.clean(ts).sort((x, y) => y.at - x.at); if (!ts.length) { o.innerHTML = '<p class="jr-qerr">No finished trades found in that log.</p>'; return; }
+      ts.forEach(t => { if (!PV[t.sym] && t.filePnl != null) t.pl = Math.round((t.filePnl - (t.fees || 0)) * 100) / 100; t.dup = dup(t); });
+      const nd = ts.filter(t => !t.dup).length;
+      o.innerHTML = `<p class="note">Found <b>${ts.length}</b> trade${ts.length === 1 ? '' : 's'}${fmt ? ' in your ' + esc(fmt) + (fmt.includes('log') ? '' : ' log') : ''}.${ts.length - nd ? ` ${ts.length - nd} already in your journal (left unticked).` : ''}</p>
+        <div class="jr-impl">${ts.map((t, i) => { const v = pnl(t); return `<label class="${t.dup ? 'dup' : ''}"><input type="checkbox" data-ii="${i}"${t.dup ? '' : ' checked'}><span>${esc(fdt(t.at))}</span><b>${esc(t.sym)}</b><em class="${t.side === 'S' ? 'neg' : 'pos'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</em><span>${px(t.entry)} → ${px(t.exit)} · ${t.qty}</span><b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</b>${t.dup ? '<small>already in</small>' : ''}</label>`; }).join('')}</div>
+        <div class="jr-impb"><button type="button" class="jr-x" data-iall>All</button><button type="button" class="jr-x" data-inone>None</button><span></span><button type="button" class="btn sm" data-igo>Import</button></div><p class="note" style="font-size:11.5px;margin:6px 0 0">They come in with no setup. Tap <b>+ setup</b> on each one in Trades to add it.</p>`;
+      const cnt = () => { const n = o.querySelectorAll('[data-ii]:checked').length, b = o.querySelector('[data-igo]'); b.textContent = `Import ${n} trade${n === 1 ? '' : 's'}`; b.disabled = !n; }; cnt();
+      o.querySelectorAll('[data-ii]').forEach(x => x.onchange = cnt);
+      o.querySelector('[data-iall]').onclick = () => { o.querySelectorAll('[data-ii]').forEach(x => x.checked = true); cnt(); };
+      o.querySelector('[data-inone]').onclick = () => { o.querySelectorAll('[data-ii]').forEach(x => x.checked = false); cnt(); };
+      o.querySelector('[data-igo]').onclick = async () => { const b = o.querySelector('[data-igo]'), pick = [...o.querySelectorAll('[data-ii]:checked')].map(x => ts[+x.dataset.ii]);
+        b.disabled = true; b.textContent = 'Importing…';
+        const res = await post({ action: 'addmany', trades: pick.map(t => ({ sym: t.sym, side: t.side, entry: t.entry, exit: t.exit, qty: t.qty, at: t.at, fees: t.fees || 0, pl: t.pl, stop: t.stop, exits: t.exits, ai: 'Imported from ' + (fmt || 'a trade log') })) });
+        if (!res || !res.ok) { b.disabled = false; cnt(); o.insertAdjacentHTML('beforeend', `<p class="jr-qerr">${res && res.error === 'full' ? 'That would go past 3,000 trades.' : 'That didn\'t import. Try again.'}</p>`); return; }
+        const d = new Date(Math.max(...pick.map(t => t.at))); S.y = d.getFullYear(); S.m = d.getMonth(); S.day = ''; qeClose(); await load(); };
+    };
+    const viaAI = async txt => { o.innerHTML = '<p class="note">That layout is new to me, so the AI is reading it… (up to a minute)</p>';
+      let r; try { r = await (await fetch('/api/journal-read', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: txt.slice(0, 150000), last: LS('oneind_jr_sym') || '' }) })).json(); } catch { r = { error: 'ai' }; }
+      if (r.error) { o.innerHTML = `<p class="jr-qerr">${{ off: 'AI reading isn\'t switched on yet.', limit: 'You\'ve used today\'s AI reads. Try again tomorrow.' }[r.error] || 'The AI couldn\'t read that log.'}</p>`; return; }
+      show((r.trades || []).map(t => { const at = t.date ? new Date(t.date + 'T' + (t.time ? t.time.padStart(5, '0') : '09:30')).getTime() : null;
+        const ex = t.exits && t.exits.length > 1 ? t.exits : null, q = ex ? ex.reduce((s2, e) => s2 + e.q, 0) : t.qty || 1;
+        return { sym: t.sym, side: t.side === 'S' ? 'S' : 'L', entry: t.entry, exit: ex ? Math.round(ex.reduce((s2, e) => s2 + e.q * e.p, 0) / q * 1e4) / 1e4 : t.exit ?? (t.exits && t.exits[0] && t.exits[0].p), exits: ex || undefined, qty: q, stop: t.stop, at, fees: 0 }; }), 'trade log, read by the AI'); };
+    const go = txt => { if (!txt || !txt.trim()) return; let p0 = null; try { p0 = IMP.parse(txt); } catch { p0 = null; } if (p0 && IMP.clean(p0.trades).length) show(p0.trades, p0.fmt); else viaAI(txt); };
+    const file = f => { if (!f) return; if (f.size > 3e6) { o.innerHTML = '<p class="jr-qerr">That file is too big. Export a shorter date range.</p>'; return; } f.text().then(go); };
+    fin.onchange = () => file(fin.files[0]);
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over'); dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); file(e.dataTransfer.files[0]); };
+    box.querySelector('[data-ipaste]').onclick = () => go(box.querySelector('.jr-impp textarea').value);
   }
   function qeClose() { document.querySelectorAll('.jr-qe').forEach(b => { b._a?.classList.remove('qe-on'); b.remove(); }); }
   if (!window.__jrQe) { window.__jrQe = true; document.addEventListener('click', e => { if (!e.target.closest('.jr-qe,[data-qe]')) qeClose(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') qeClose(); }); }
@@ -214,7 +258,7 @@ export function mount(el) {
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     return `<form class="jr-card jr-form jr-lf" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
       <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>drop a screenshot here, paste one (Ctrl+V), or click to pick</small></button>
-      <div class="jr-ai"><div class="jr-pv"><span class="jr-pvt"><img alt="Your screenshot"></span><input class="jr-pin" placeholder="📋 Paste a screenshot here (Ctrl+V)" aria-label="Paste a screenshot here" autocomplete="off"><button type="button" data-pvx title="Remove this picture" aria-label="Remove this picture">✕</button></div><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div></div>
+      <div class="jr-ai"><div class="jr-pv"><span class="jr-pvt"><img alt="Your screenshot"></span><input class="jr-pin" placeholder="📋 Paste a screenshot here (Ctrl+V)" aria-label="Paste a screenshot here" autocomplete="off"><button type="button" data-pvx title="Remove this picture" aria-label="Remove this picture">✕</button></div><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div><p class="jr-aitip">Tip: draw a <b>Long / Short position box</b> (the <span class="pos">green</span> and <span class="neg">red</span> P&amp;L box) on your trade before the screenshot. The AI reads your entry, stop and target from it, and from the candles whether the stop or the target got hit.</p></div>
       <details class="jr-man"${t.id || LS('oneind_jr_man') === '1' ? ' open' : ''}><summary><i>▾</i><b>${t.id ? 'Trade details' : 'Fill in or fix by hand'}</b><span></span></summary><div class="jr-manin"><div class="jr-mg">
       <div class="jr-r2"><label>Ticker<select name="sym">${TICKS.map(x => `<option${x === sym ? ' selected' : ''}>${x}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label>
         <label>Side<span class="jr-seg" data-seg="side"><button type="button" data-v="L" class="${t.side !== 'S' ? 'on' : ''}">Long</button><button type="button" data-v="S" class="${t.side === 'S' ? 'on r' : ''}">Short</button></span></label></div>
@@ -394,7 +438,7 @@ export function mount(el) {
         ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
-      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
+      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div><div class="tr-box" hidden></div>' : ''}
       ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${form(S.edit)}</div>` } })}`;
     wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -417,6 +461,7 @@ export function mount(el) {
     root.querySelectorAll('[data-qe]').forEach(x => x.onclick = e => { e.stopPropagation(); const id = x.closest('[data-id]')?.dataset.id || S.sel, t = S.trades.find(y => String(y.id) === String(id)); if (!t || t.sample) return; if (x.classList.contains('qe-on')) return qeClose(); qeOpen(x, t, x.dataset.qe); });
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = S.sel === r.dataset.id && !S.edit ? null : r.dataset.id; S.edit = null; draw(); }); // the trade opens under its own row in Trades (J 1:23am ET 15 Dec)
     root.querySelectorAll('[data-goview]').forEach(b => b.onclick = () => { S.jump = true; setView(b.dataset.goview); scrollTo({ top: 0, behavior: 'smooth' }); });
+    root.querySelector('[data-imp]').onclick = e => { e.stopPropagation(); impOpen(e.currentTarget); };
     root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
@@ -517,6 +562,16 @@ export function mount(el) {
     const man = f.querySelector('.jr-man'), mb = man.querySelector('summary b'), MB = mb.textContent;
     const unask = () => { man.classList.remove('jr-ask'); f.querySelectorAll('.need').forEach(x => x.classList.remove('need')); mb.textContent = MB; };
     f.elements.partials.addEventListener('change', () => { if (!man.classList.contains('jr-ask')) return; const on = f.elements.partials.checked; f.querySelector('.jr-parts').classList.toggle('need', on); f.elements.qty.closest('label').classList.toggle('need', !on); });
+    // POSITION BOX: red hit without green = loss (exit at stop), green without red = win (exit at target);
+    // when the AI can't tell which came first it asks here (J 1:54am ET 15 Dec)
+    const hitAsk = t => { f.querySelector('.jr-hit')?.remove(); if (!t || (t.hit !== 'unclear' && t.hit !== 'neither')) return;
+      const tg = t.tgt ?? t.exit, sp = t.stop; const q = document.createElement('div'); q.className = 'jr-hit';
+      q.innerHTML = `<b>${t.hit === 'neither' ? 'Price didn\'t reach the target or the stop on the picture.' : 'The AI couldn\'t tell which got hit first.'} How did it end?</b><span>${tg != null ? `<button type="button" data-h="t" class="pos">🎯 Hit the target first · ${px(tg)}</button>` : ''}${sp != null ? `<button type="button" data-h="s" class="neg">🛑 Hit the stop first · ${px(sp)}</button>` : ''}<button type="button" data-h="o">Closed somewhere else (type the exit)</button></span>`;
+      f.querySelector('.jr-aiout').after(q); f.elements.exit.value = ''; res(); // no exit until the trader answers
+      q.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const h = b.dataset.h;
+        if (h === 'o') { setv('exit', ''); f.elements.exit.value = ''; unask(); man.open = true; f.elements.exit.focus(); } else f.elements.exit.value = h === 't' ? tg : sp;
+        const sm = f.querySelector('.jr-aisum'); if (sm) sm.insertAdjacentHTML('beforeend', h === 't' ? ' · <b class="pos">hit the target ✓</b>' : h === 's' ? ' · <b class="neg">hit the stop</b>' : ' · closed elsewhere');
+        q.remove(); res(); ask({ ...t, hit: null, exit: f.elements.exit.value === '' ? null : +f.elements.exit.value }); }); };
     const ask = (rt = {}) => { unask(); const miss = [], need = (el, n) => { if (el) { el.classList.add('need'); miss.push(n); } }, lab = n => f.elements[n] && f.elements[n].closest('label');
       if (val('entry') === '') need(lab('entry'), 'entry');
       if (!f.elements.partials.checked && val('exit') === '') need(lab('exit'), 'exit');
@@ -542,9 +597,9 @@ export function mount(el) {
       if (!ts.length) { o.innerHTML = `<p class="note">No trade found on the picture.${r.note ? ' ' + esc(r.note) : ''}</p>`; return; }
       const ap = (t, k) => ((t.est || []).includes(k) ? '≈' : '');
       const sumOf = t => `<p class="jr-aisum"><b>${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'}</b>${t.setup ? ` <i>${esc(t.setup)}</i>` : ''}${t.entry != null ? ' · in ' + ap(t, 'entry') + px(t.entry) : ''}${t.exit != null ? ' · out ' + ap(t, 'exit') + px(t.exit) : t.exits && t.exits.length ? ' · ' + t.exits.length + ' exits' : ''}${t.stop != null ? ' · stop ' + ap(t, 'stop') + px(t.stop) : ''}${t.qty != null ? ' · ' + t.qty + ' contract' + (t.qty === 1 ? '' : 's') : ''}</p>`;
-      fill(ts[0]); ask(ts[0]);
+      fill(ts[0]); ask(ts[0]); hitAsk(ts[0]);
       o.innerHTML = `<div data-sum>${sumOf(ts[0])}</div><p class="note">${ts.some(t => (t.est || []).length) ? "≈ = measured off the price axis, so check it. " : ""}Filled in ${ts.length > 1 ? 'trade 1 of ' + ts.length : 'the trade'}. Check every number before saving.${r.note ? ' ' + esc(r.note) : ''}</p>` + (ts.length > 1 ? `<div class="jr-chips">${ts.map((t, i) => `<button type="button" data-pick="${i}" class="${i ? '' : 'on'}">${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'} ${t.entry != null ? '@ ' + px(t.entry) : ''}</button>`).join('')}</div>` : '');
-      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); ask(ts[+x.dataset.pick]); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
+      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); ask(ts[+x.dataset.pick]); hitAsk(ts[+x.dataset.pick]); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
     f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; unask(); f.querySelector('.jr-man').open = true; };
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('You ticked "Took partials": add each exit (contracts @ price), or untick it.'); if (t.entry == null) return say('Add the entry price.'); if (t.exit == null) return say('Add the exit price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');

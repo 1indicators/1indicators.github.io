@@ -18,6 +18,7 @@ Rules:
 - sym: the futures root only, upper case, no month code or exchange (ESH7, ES 03-27, MESZ6, CME_MINI:ES1! all become ES or MES).
 - side: "L" for a long (bought first), "S" for a short (sold first).
 - entry and exit: prices exactly as shown. If the position was closed in pieces at different prices, list each piece in exits (contracts and price) and set exit to null.
+- hit: only for a position box (see below); "none" for every other kind of picture.
 - qty: total contracts.
 - date (YYYY-MM-DD) and time (HH:MM, 24 hour) of the entry as shown on the screenshot; null when not shown.
 - stop: the stop price when it is shown (a stop order, or the stop edge of a position box); null otherwise.
@@ -27,7 +28,9 @@ Rules:
   - Read those three prices off the price axis on the right as closely as you can (estimate between the axis labels; round to the instrument's tick). This estimate is allowed for position boxes.
   - qty: use the number on the box or its label when shown, otherwise null.
   - sym: use the symbol when shown. When it is not shown, give your best guess from the price scale (for example prices near 49,000 suggest YM, near 7,000 ES, near 25,000 NQ) and say in note that the ticker is a guess.
-  - In note, say in one short sentence that the numbers were read off a position box and that exit is the box target.
+  - WIN OR LOSS (J's rule): look at the candles AFTER the entry, inside the box's time span. If price reached the outer edge of the RED zone (the stop) and never reached the outer edge of the GREEN zone (the target), it is a LOSS: exit = the stop price. If it reached the green edge and never the red edge, it is a WIN: exit = the target price. Set hit to "stop" or "target" to match.
+  - If price touched BOTH edges and you cannot tell for sure which came first (same candle, candles too small to see, or the box is cut off), set hit to "unclear" and still put the TARGET price in exit: the trader will be asked which one happened. If price reached neither edge, set hit to "neither", also with the target in exit. Never guess the order.
+  - In note, say in one short sentence that the numbers were read off a position box and which edge price hit first (or that it couldn't be told).
 - READING A CHART (TradingView, NinjaTrader, Tradovate, Sierra, thinkorswim and similar), when there is no fill list:
   - Price axis: prices are on the right edge. To price a mark, line or box edge, find the two axis labels around it and work out where it sits between them. Use every printed price you can see first: a price label on a line, a tag on the axis, the text beside an arrow, an order or position label. Round to the instrument's tick (ES/MES 0.25, NQ/MNQ 0.25, YM/MYM 1, RTY/M2K 0.1, GC 0.1, MGC 0.1, CL/MCL 0.01).
   - Ticker: read it from the chart header, the tab, the watermark or the order panel (ESH7, MNQ 03-27, CME_MINI:NQ1! and so on); drop the month code. Use the price-scale guess only when nothing names it.
@@ -51,12 +54,13 @@ const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['trades', 'note'],
   properties: {
     note: { type: 'string' },
-    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'setup', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time', 'est'],
+    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'setup', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time', 'est', 'hit'],
       properties: {
         sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, setup: { type: 'string', enum: ['FBD', 'FBO', 'Reclaim', 'A+', 'Long', 'Short', 'none'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
         exits: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'p'], properties: { q: { type: 'number' }, p: { type: 'number' } } } },
         date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] },
         est: { type: 'array', items: { type: 'string', enum: ['entry', 'exit', 'stop'] } },
+        hit: { type: 'string', enum: ['target', 'stop', 'unclear', 'neither', 'none'] },
       } } },
   },
 };
@@ -68,8 +72,9 @@ export async function onRequestPost(context) {
   const a = await accessFor(env, u, null); if (!a.tier && !isAdmin(env, u)) return json({ error: 'members' }, 403);
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'off' }, 503);
   let x; try { x = await request.json(); } catch { return json({ error: 'bad' }, 400); }
-  const m = typeof x.pic === 'string' && x.pic.length <= MAX_PIC && x.pic.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-  if (!m) return json({ error: 'pic' }, 400);
+  const csv = typeof x.csv === 'string' && x.csv.trim() ? x.csv.slice(0, 150000) : ''; // a pasted or uploaded trade log (Import trades)
+  const m = !csv && typeof x.pic === 'string' && x.pic.length <= MAX_PIC && x.pic.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!m && !csv) return json({ error: 'pic' }, 400);
   const last = typeof x.last === 'string' && /^[A-Z0-9]{1,6}$/.test(x.last) ? x.last : '';
   // daily limit per member
   const d = await db(env);
@@ -85,10 +90,11 @@ export async function onRequestPost(context) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
       body: JSON.stringify({
-        model: env.JOURNAL_AI_MODEL || 'claude-opus-5-5', max_tokens: 8000, fallbacks: 'default',
-        output_config: { effort: 'high', format: { type: 'json_schema', schema: SCHEMA } },
+        model: env.JOURNAL_AI_MODEL || 'claude-opus-5-5', max_tokens: csv ? 16000 : 8000, fallbacks: 'default',
+        output_config: { effort: csv ? 'medium' : 'high', format: { type: 'json_schema', schema: SCHEMA } },
         system: PROMPT + (env.JOURNAL_AI_NOTES ? '\nThe site owner\'s own setup notes (private, follow them):\n' + String(env.JOURNAL_AI_NOTES).slice(0, 4000) : ''),
-        messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: 'Read the trades on this screenshot.' + (last ? ` The member\'s usual ticker is ${last}.` : '') }] }],
+        messages: [{ role: 'user', content: csv ? [{ type: 'text', text: 'This is a trade log a member exported from their broker or platform (CSV or text), not a picture. Read every finished trade in it. When it lists single fills (buys and sells), pair them into round trips in time order per symbol. setup is "none" and est is empty for every trade. Give date and time of each entry.' + (last ? ` The member\'s usual ticker is ${last}.` : '') + '\n\n<log>\n' + csv + '\n</log>' }]
+          : [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: 'Read the trades on this screenshot.' + (last ? ` The member\'s usual ticker is ${last}.` : '') }] }],
       }),
     });
   } catch { return json({ error: 'ai' }, 502); }
@@ -98,9 +104,10 @@ export async function onRequestPost(context) {
   const txt = (out.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
   let res; try { res = JSON.parse(txt); } catch { return json({ error: 'ai', why: 'answer cut off (' + String(out.stop_reason || '').slice(0, 30) + ')' }, 502); }
   const n = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-  const trades = (Array.isArray(res.trades) ? res.trades : []).slice(0, 20).map(t => ({
+  const trades = (Array.isArray(res.trades) ? res.trades : []).slice(0, csv ? 400 : 20).map(t => ({
     sym: typeof t.sym === 'string' ? t.sym.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : null, side: t.side === 'S' ? 'S' : t.side === 'L' ? 'L' : null, setup: ['FBD', 'FBO', 'Reclaim', 'A+', 'Long', 'Short'].includes(t.setup) ? t.setup : null,
     entry: n(t.entry), exit: n(t.exit), stop: n(t.stop), qty: n(t.qty), exits: Array.isArray(t.exits) ? t.exits.map(e => ({ q: n(e.q), p: n(e.p) })).filter(e => e.q && e.p != null).slice(0, 20) : [],
+    hit: ['target', 'stop', 'unclear', 'neither'].includes(t.hit) ? t.hit : null, // position box: which edge price reached first
     est: Array.isArray(t.est) ? t.est.filter(k => ['entry', 'exit', 'stop'].includes(k)) : [],
     date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : null, time: /^\d{1,2}:\d{2}$/.test(t.time || '') ? t.time : null,
   }));
