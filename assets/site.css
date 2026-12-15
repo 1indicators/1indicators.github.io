@@ -2218,3 +2218,12 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-nf2 .pt-more{padding-top:6px}.pt-nf2 .pt-more summary{font-size:11.5px}.pt-nf2 .pt-rcb{padding:4px 9px;font-size:11.5px}
 .pt-nf2 .jr-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pt-nf2 .jr-btns .btn,.pt-nf2 .jr-btns .btn[type=submit]{flex:none;padding:6px 14px;font-size:12.5px;min-height:0;width:auto}
 .pt-pline{all:unset;flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.pt-pline b{color:var(--text)}.pt-pline em{font-style:normal;font-weight:700;color:#ff6b78}.pt-pline small{font-size:10.5px}
+/* SITE RULE (J 11:50pm ET 14 Dec): every text box is a black box with white writing. Zero-specificity base, so any box that
+   has its own dark style keeps it, and a box nobody styled can never fall back to the browser's white. */
+:where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button],[type=image]),textarea,select){background-color:#050705;color:#fff;border:1px solid var(--line,#1f2a20);border-radius:7px;color-scheme:dark;font:inherit}
+:where(input,textarea)::placeholder{color:#6f7b70;opacity:1}
+:where(select) option{background:#050705;color:#fff}
+.pt-apan input:not([type=checkbox]),.pt-bpan input:not([type=checkbox]),.pt-apan select,.pt-bpan select,.pt-herw input{color:#fff}
+.pt-amt2 input,.pt-fsel select{border:0;background:none}
+.pt-apan .jr-r2,.pt-bpan .jr-r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.pt-apan label,.pt-bpan label{min-width:0}
+.pt-apan .pt-amt2 input,.pt-bpan .pt-amt2 input{width:100%;min-width:0}.pt-apan select,.pt-bpan select{width:100%;min-width:0;display:block}
