@@ -2444,3 +2444,9 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-impb{display:flex;gap:6px;align-items:center}.jr-impb span{flex:1}.jr-impb .btn{width:auto;min-height:0;padding:6px 14px}
 /* the AI button up top is the only way to add a picture (J 2:00am ET 15 Dec): no empty paste line, no Chart picture box; the line comes back as the preview with ✕ once a picture is in */
 .jx .jr-lf .jr-pv:not(.has){display:none!important}.jx .jr-lf .jr-dropl,.jx .jr-lf .jr-drop{display:none!important}
+/* bull in the corner of the tabs row on Market Digest, Journal, Prop tracker, Livestream (J 2:02am ET 15 Dec) */
+.subnav{position:relative}.subnav>.nbull{display:none}
+body:is([data-page=journal],[data-page=dash],[data-page=live],[data-page=props]) .subnav>.nbull{display:block;position:absolute;right:0;top:50%;transform:translateY(-36%);width:clamp(120px,10vw,160px);margin:0;pointer-events:none;z-index:2}
+body:is([data-page=journal],[data-page=dash],[data-page=live],[data-page=props]) .subnav{padding-right:clamp(140px,12vw,190px);margin-bottom:46px!important}
+body[data-page=dash] .dgbull{display:none}
+@media(max-width:700px){body .subnav>.nbull{display:none!important}body:is([data-page=journal],[data-page=dash],[data-page=live],[data-page=props]) .subnav{padding-right:0;margin-bottom:0!important}}

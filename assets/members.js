@@ -783,10 +783,10 @@
     // Pictures are assets/welcome/<key>.jpg (placeholders shot from the test site until J sends his own; same file names).
     const APPS = [
       ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: every Discord channel, alerts, the stream, the game plan and the news.', false],
-      ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
-      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
+      ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Every firm and account, payouts vs spent, break-even day and a tax sheet.', false],
+      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
     el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
@@ -870,6 +870,8 @@
     if (!panes[page]) { const el = panes[page] = document.createElement('div'); el.className = 'mpane'; out.append(el); renderPage(page, el); }
     panes[page].hidden = false; dispatchEvent(new Event('wgrelayout')); dispatchEvent(new Event('mtab'));
     document.body.dataset.page = page;
+    // the bull sits in the corner on Market Digest, Journal, Prop tracker and Livestream too (J 2:02am ET 15 Dec): one copy at the end of the tabs row
+    { const nav = document.querySelector('.subnav'), src = document.querySelector('.dbull'); if (nav && src && !nav.querySelector('.nbull')) { const c = src.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1nb'); c.classList.add('nbull'); nav.append(c); } }
     document.title = `${title} | Members | #1 Indicators`;
     document.querySelectorAll('.subnav a').forEach(a => a.classList.toggle('on', new URL(a.href).pathname === path));
     if (push) history.pushState({ path }, '', path);
