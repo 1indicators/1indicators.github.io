@@ -23,6 +23,8 @@ export function cleanTrade(t) {
     exits: Array.isArray(t.exits) && t.exits.length > 1 ? t.exits.slice(0, 20).map(e => ({ q: num(e && e.q, 0.01, 10000), p: num(e && e.p) })).filter(e => e.q && e.p != null) : undefined,
     sym, at: Math.round(at), side: t.side === 'S' ? 'S' : 'L', entry, exit, qty, stop: num(t.stop), fees: num(t.fees, 0, 1e5) || 0,
     pv: num(t.pv, 0.01, 1e5), setup: str(t.setup, 30), plan: t.plan === false ? false : t.plan === true ? true : null,
+    pa: Array.isArray(t.pa) && t.pa.length ? [...new Set(t.pa.slice(0, 60).map(x => Math.floor(+x)).filter(x => Number.isFinite(x) && x > 0))] : undefined, // prop accounts that took the trade
+    pm: t.pm && typeof t.pm === 'object' && !Array.isArray(t.pm) ? (o => (Object.keys(o).length ? o : undefined))(Object.fromEntries(Object.entries(t.pm).slice(0, 60).map(([k, v]) => [Math.floor(+k), num(v, 0.1, 50)]).filter(([k, v]) => k > 0 && v && v !== 1))) : undefined, // multiplier per account
     mood: Number.isInteger(t.mood) && t.mood >= 1 && t.mood <= 5 ? t.mood : null, notes: str(t.notes, 2000), lesson: str(t.lesson, 500),
   };
 }

@@ -15,6 +15,7 @@ const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nerv
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=1';
 import * as LAY from '/assets/lay.js?v=2';
+import { accounts as propAccts } from '/assets/propcore.js?v=1';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 
@@ -59,6 +60,9 @@ export function mount(el) {
     let r; try { r = await (await fetch('/api/journal', { credentials: 'same-origin' })).json(); } catch { r = null; }
     if (!r || r.error) { root.innerHTML = `<p class="note">${r && r.error === 'signin' ? 'Sign in to use your journal.' : 'Your journal didn\'t load. Refresh to try again.'}</p>`; return; }
     S.trades = r.trades || []; S.sample = !S.trades.length; if (S.sample) S.trades = sample();
+    // prop accounts from the prop tracker, so a trade can be tagged with the accounts that took it (J 9:57pm ET 14 Dec)
+    let p; try { p = await (await fetch('/api/props', { credentials: 'same-origin' })).json(); } catch { p = null; }
+    S.pa = p && p.entries ? propAccts(p.entries).filter(a => a.id != null) : [];
     draw();
   };
   const setups = () => { let x = []; try { x = JSON.parse(LS('oneind_jr_setups') || '[]'); } catch { x = []; } return [...new Set([...SETUPS, ...x, ...S.trades.map(t => t.setup).filter(Boolean)])]; };
@@ -115,13 +119,30 @@ export function mount(el) {
     const v = pnl(t), r = rOf(t);
     return `<div class="jr-card jr-det"><div class="jr-dh"><h3>${esc(t.sym)} <span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span></h3><button type="button" class="jr-x" data-close>✕</button></div>
       <div class="jr-big ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</div><p class="jr-sub">${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''} · ${fdt(t.at)}</p>
-      <dl class="jr-dl"><dt>Entry</dt><dd>${px(t.entry)}</dd><dt>Exit</dt><dd>${t.exits && t.exits.length > 1 ? t.exits.map(e => e.q + ' @ ' + px(e.p)).join('<br>') + `<br><small class="jr-np">avg ${px(t.exit)}</small>` : px(t.exit)}</dd><dt>Stop</dt><dd>${t.stop != null ? px(t.stop) : '–'}</dd><dt>Contracts</dt><dd>${t.qty}</dd><dt>Fees</dt><dd>${money(t.fees || 0, false)}</dd><dt>Setup</dt><dd>${t.setup ? stag(t.setup) : '–'}</dd>
+      <dl class="jr-dl"><dt>Entry</dt><dd>${px(t.entry)}</dd><dt>Exit</dt><dd>${t.exits && t.exits.length > 1 ? t.exits.map(e => e.q + ' @ ' + px(e.p)).join('<br>') + `<br><small class="jr-np">avg ${px(t.exit)}</small>` : px(t.exit)}</dd><dt>Stop</dt><dd>${t.stop != null ? px(t.stop) : '–'}</dd><dt>Contracts</dt><dd>${t.qty}</dd><dt>Fees</dt><dd>${money(t.fees || 0, false)}</dd><dt>Setup</dt><dd>${t.setup ? stag(t.setup) : '–'}</dd>${t.pa && t.pa.length ? `<dt>Prop accounts</dt><dd>${t.pa.map(id => { const a = (S.pa || []).find(x => String(x.id) === String(id)); return a ? esc(a.firm + ' ' + a.name) : ''; }).filter(Boolean).join('<br>') || '–'}</dd>` : ''}
       <dt>Followed plan</dt><dd>${t.plan == null ? '–' : t.plan ? '<span class="pos">Yes</span>' : '<span class="neg">No</span>'}</dd><dt>Felt</dt><dd>${t.mood ? MOODS[t.mood - 1] + ' ' + MOODN[t.mood - 1] : '–'}</dd></dl>
       ${t.notes ? `<h4>Notes</h4><p class="jr-txt">${esc(t.notes)}</p>` : ''}${t.lesson ? `<h4>What I'd do differently</h4><p class="jr-txt">${esc(t.lesson)}</p>` : ''}
       ${t.pic ? '<div class="jr-img" data-pic><p class="note">Loading picture…</p></div>' : ''}
       ${t.sample ? '<p class="note">This is a sample trade.</p>' : `<div class="jr-btns"><button type="button" class="btn ghost" data-edit>Edit</button><button type="button" class="btn ghost jr-del" data-del>Delete</button></div>`}</div>`;
   }
   const prow = e => `<div class="jr-prow"><input type="number" step="any" min="0" data-pq placeholder="Contracts" value="${e.q ?? ''}"><span>@</span><input type="number" step="any" data-pp placeholder="Exit price" value="${e.p ?? ''}"><button type="button" data-delp aria-label="Remove">✕</button></div>`;
+  // which prop accounts took the trade: open accounts (+ any already on this trade). New trades start with your last pick.
+  const STC = { eval: '#ffd60a', funded: '#3d8bff', live: '#39ff14', blown: '#ff4d5e' };
+  // J 10:03pm ET 14 Dec: save GROUPS of accounts that take the same trades, and a MULTIPLIER per account
+  // (e.g. ×2 = that account ran twice the contracts, so it gets twice this trade's P&L). Saved on the trade as pa (ids) + pm {id: ×}.
+  const paLast = () => { let v; try { v = JSON.parse(LS('oneind_jr_pa') || '{}'); } catch { v = {}; } return Array.isArray(v) ? Object.fromEntries(v.map(id => [id, 1])) : v || {}; };
+  const paGroups = () => { try { const g = JSON.parse(LS('oneind_jr_groups') || '[]'); return Array.isArray(g) ? g : []; } catch { return []; } };
+  const pmx = v => (v === 1 ? '' : String(v));
+  const grpHtml = () => paGroups().map((g, i) => `<span class="jr-gc"><button type="button" data-grp="${i}">👥 ${esc(g.n)} <small>${Object.keys(g.a || {}).length}</small></button><button type="button" data-grpx="${i}" title="Delete group">✕</button></span>`).join('') + '<button type="button" class="jr-gsave" data-gsave>+ Save these as a group</button>';
+  function paChips(t) {
+    const A = (S.pa || []), cur = t.id ? Object.fromEntries((t.pa || []).map(id => [id, (t.pm && +t.pm[id]) || 1])) : paLast();
+    const on = new Set(Object.keys(cur).map(String));
+    const L = A.filter(a => a.stage !== 'blown' || on.has(String(a.id))); if (!t.id) [...on].forEach(id => { if (!L.some(a => String(a.id) === id)) on.delete(id); });
+    if (!L.length) return '<label>Prop accounts</label><p class="note jr-pa-none">Add your accounts in the <a href="/members/props/">Prop tracker</a> and you can tag which ones took each trade. Their progress bars fill from it.</p>';
+    return `<label>Prop accounts <small class="note">which accounts took this trade · ×N if an account ran N times the contracts</small></label>
+      <div class="jr-grp">${grpHtml()}</div>
+      <div class="jr-pa">${L.length > 1 ? `<button type="button" data-paall>${L.every(a => on.has(String(a.id))) ? 'None' : 'All'}</button>` : ''}${L.map(a => { const o = on.has(String(a.id)); return `<span class="jr-pai${o ? ' on' : ''}" style="--sc:${STC[a.stage]}"><button type="button" data-pa="${a.id}" class="${o ? 'on' : ''}"><b>${esc(a.firm)} ${esc(a.name)}</b><small>${a.stage}</small></button><label class="jr-pm" title="Multiplier">×<input data-pm="${a.id}" type="number" min="0.1" max="50" step="any" value="${o ? cur[a.id] || 1 : 1}"></label></span>`; }).join('')}</div>`;
+  }
   function form(t) {
     t = t || {}; const fee = LS('oneind_jr_fee') || '', sym = t.sym || LS('oneind_jr_sym') || 'ES', other = !TICKS.includes(sym);
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
@@ -134,6 +155,7 @@ export function mount(el) {
       <div class="jr-parts"${t.exits && t.exits.length > 1 ? '' : ' hidden'}>${(t.exits && t.exits.length > 1 ? t.exits : [{ q: '', p: '' }, { q: '', p: '' }]).map(prow).join('')}<button type="button" class="jr-addp">+ add exit</button></div>
       <div class="jr-r2"><label>Stop<input name="stop" type="number" step="any" value="${t.stop ?? ''}"></label><label>Fees / contract<input name="fee" type="number" step="any" min="0" value="${t.id ? (t.fees && t.qty ? Math.round(t.fees / t.qty * 100) / 100 : '') : fee}" placeholder="0"></label></div><label class="jr-when">Date &amp; time<input name="at" type="datetime-local" required value="${loc}"></label>
       <label>Setup</label><div class="jr-chips">${setups().map(x => `<button type="button" data-setup="${esc(x)}" style="--sc:${scol(x)}" class="${t.setup === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-addsetup>+ add</button></div>
+      ${paChips(t)}
       <div class="jr-r2"><label>Followed my plan?<span class="jr-seg" data-seg="plan"><button type="button" data-v="1" class="${t.plan === true ? 'on' : ''}">Yes</button><button type="button" data-v="0" class="${t.plan === false ? 'on r' : ''}">No</button></span></label>
         <label>How I felt<span class="jr-mood">${MOODS.map((m, i) => `<button type="button" data-mood="${i + 1}" title="${MOODN[i]}" class="${t.mood === i + 1 ? 'on' : ''}">${m}</button>`).join('')}</span></label></div>
       <label>Notes<textarea name="notes" rows="2" maxlength="2000" placeholder="Why I took it, how I managed it">${esc(t.notes || '')}</textarea></label>
@@ -294,12 +316,12 @@ export function mount(el) {
   }
 
   function wireForm(f) {
-    const st = { side: f.querySelector('[data-seg=side] .on')?.dataset.v || 'L', plan: (v => (v == null ? null : v === '1'))(f.querySelector('[data-seg=plan] .on')?.dataset.v), mood: +(f.querySelector('.jr-mood .on')?.dataset.mood) || null, setup: f.querySelector('.jr-chips .on')?.dataset.setup || '', pic: undefined };
+    const st = { side: f.querySelector('[data-seg=side] .on')?.dataset.v || 'L', plan: (v => (v == null ? null : v === '1'))(f.querySelector('[data-seg=plan] .on')?.dataset.v), mood: +(f.querySelector('.jr-mood .on')?.dataset.mood) || null, setup: f.querySelector('.jr-chips .on')?.dataset.setup || '', pic: undefined, pa: [], pm: {} };
     const parts = () => [...f.querySelectorAll('.jr-prow')].map(r => ({ q: +r.querySelector('[data-pq]').value, p: r.querySelector('[data-pp]').value === '' ? NaN : +r.querySelector('[data-pp]').value })).filter(e => e.q > 0 && Number.isFinite(e.p));
     const val = n => f.elements[n].value, tr = () => { const sym = val('sym') === '_' ? val('osym').trim().toUpperCase() : val('sym'), pt = f.elements.partials.checked, ex = pt ? parts() : null;
       const qty = pt ? ex.reduce((a, e) => a + e.q, 0) : +val('qty'), exit = pt ? (qty ? Math.round(ex.reduce((a, e) => a + e.q * e.p, 0) / qty * 1e4) / 1e4 : null) : val('exit') === '' ? null : +val('exit');
       return { sym, side: st.side, entry: val('entry') === '' ? null : +val('entry'), exit, exits: pt && ex.length ? ex : undefined, qty, stop: val('stop') === '' ? null : +val('stop'), fees: (+val('fee') || 0) * (qty || 0),
-        pv: val('sym') === '_' && +val('pv') ? +val('pv') : undefined, setup: st.setup, plan: st.plan, mood: st.mood, notes: val('notes'), lesson: val('lesson'), at: new Date(val('at')).getTime() }; };
+        pv: val('sym') === '_' && +val('pv') ? +val('pv') : undefined, setup: st.setup, pa: st.pa, pm: Object.keys(st.pm).length ? st.pm : undefined, plan: st.plan, mood: st.mood, notes: val('notes'), lesson: val('lesson'), at: new Date(val('at')).getTime() }; };
     const res = () => { const t = tr(), b = f.querySelector('.jr-res'); if (t.entry == null || t.exit == null || !t.qty || !t.sym) { b.innerHTML = '<span class="note">Fill in entry, exit and contracts to see the result.</span>'; return; }
       const v = pnl(t), r = rOf(t), known = t.pv || PV[t.sym];
       b.innerHTML = `Result: <b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</b> · ${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''} <small>${known ? `(${esc(t.sym)} $${known}/pt${t.fees ? ', after fees' : ''})` : '(add $ per point)'}</small>`; };
@@ -320,6 +342,23 @@ export function mount(el) {
         i.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const v = i.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!v) return; let x = []; try { x = JSON.parse(LS('oneind_jr_setups') || '[]'); } catch { x = []; } LS('oneind_jr_setups', JSON.stringify([...new Set([...x, v])]));
           i.insertAdjacentHTML('beforebegin', `<button type="button" data-setup="${esc(v)}">${esc(v)}</button>`); i.remove(); f.querySelector(`[data-setup="${CSS.escape(v)}"]`).click(); }; return; }
       const on = !b.classList.contains('on'); f.querySelectorAll('[data-setup]').forEach(x => x.classList.remove('on')); if (on) b.classList.add('on'); st.setup = on ? b.dataset.setup : ''; };
+    const paw = f.querySelector('.jr-pa');
+    const paRead = () => { st.pa = []; st.pm = {}; if (!paw) return; paw.querySelectorAll('.jr-pai').forEach(x => { const b = x.querySelector('[data-pa]'); if (!b.classList.contains('on')) return; const id = +b.dataset.pa, m = Math.max(0.1, Math.min(50, +x.querySelector('[data-pm]').value || 1)); st.pa.push(id); if (m !== 1) st.pm[id] = m; });
+      const ab = paw.querySelector('[data-paall]'); if (ab) ab.textContent = st.pa.length === paw.querySelectorAll('[data-pa]').length ? 'None' : 'All'; f.querySelector('[data-gsave]').hidden = !st.pa.length; };
+    const paSet = sel => { paw.querySelectorAll('.jr-pai').forEach(x => { const id = x.querySelector('[data-pa]').dataset.pa, o = sel[id] != null; x.classList.toggle('on', o); x.querySelector('[data-pa]').classList.toggle('on', o); x.querySelector('[data-pm]').value = o ? sel[id] : 1; }); paRead(); };
+    if (paw) { paRead();
+      paw.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-paall')) { const to = b.textContent === 'All'; paSet(to ? Object.fromEntries([...paw.querySelectorAll('.jr-pai')].map(x => [x.querySelector('[data-pa]').dataset.pa, +x.querySelector('[data-pm]').value || 1])) : {}); return; }
+        b.classList.toggle('on'); b.parentNode.classList.toggle('on', b.classList.contains('on')); paRead(); };
+      paw.addEventListener('input', paRead);
+      const gw = f.querySelector('.jr-grp');
+      gw.onclick = e => { const b = e.target.closest('button'); if (!b) return; const G = paGroups();
+        if (b.dataset.grp != null) { const g = G[+b.dataset.grp]; if (g) paSet(Object.fromEntries(Object.entries(g.a || {}).filter(([id]) => paw.querySelector(`[data-pa="${id}"]`)))); gw.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x === b)); return; }
+        if (b.dataset.grpx != null) { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Delete?'; return; } G.splice(+b.dataset.grpx, 1); LS('oneind_jr_groups', JSON.stringify(G)); b.parentNode.remove(); return; }
+        if (b.hasAttribute('data-gsave')) { if (gw.querySelector('.jr-gname')) return gw.querySelector('.jr-gname').focus(); b.insertAdjacentHTML('beforebegin', '<input class="jr-gname" maxlength="24" placeholder="Group name, then Enter">'); const i = gw.querySelector('.jr-gname'); i.focus();
+          i.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const n = i.value.replace(/[<>]/g, '').trim().slice(0, 24); if (!n) return; paRead();
+            const a = Object.fromEntries(st.pa.map(id => [id, st.pm[id] || 1])), G2 = paGroups().filter(g => g.n !== n).concat([{ n, a }]).slice(-20); LS('oneind_jr_groups', JSON.stringify(G2));
+            gw.innerHTML = grpHtml(); gw.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x.textContent.includes(n))); }; } }; }
     // picture: shrink in the browser to a JPEG under ~380 KB
     const drop = f.querySelector('.jr-drop'), fin = drop.querySelector('input');
     const take = async file => { if (!file || !/^image\//.test(file.type)) return; drop.querySelector('span').textContent = 'Adding picture…';
@@ -356,7 +395,7 @@ export function mount(el) {
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (t.entry == null || t.exit == null) return say('Add the entry and exit price.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('Add at least one exit: contracts and price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
       if (!TICKS.includes(t.sym) && !PV[t.sym] && !t.pv) return say('Add the $ per point for ' + t.sym + '.');
       const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
-      if (val('sym') !== '_') LS('oneind_jr_sym', t.sym); if (!S.edit) LS('oneind_jr_fee', val('fee'));
+      if (val('sym') !== '_') LS('oneind_jr_sym', t.sym); if (!S.edit) { LS('oneind_jr_fee', val('fee')); LS('oneind_jr_pa', JSON.stringify(Object.fromEntries(st.pa.map(id => [id, st.pm[id] || 1])))); }
       const editing = S.edit && !S.edit.sample ? S.edit : null;
       const r = await post({ action: editing ? 'update' : 'add', id: editing && editing.id, trade: t, pic: st.pic });
       if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'Save trade'; return say(r && r.error === 'big' ? 'That picture is too big.' : r && r.error === 'full' ? 'Your journal is full (3,000 trades).' : 'That didn\'t save. Try again.'); }

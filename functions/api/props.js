@@ -21,7 +21,12 @@ export function cleanEntry(e) {
   const at = +e.at, st = STATUS.includes(e.kind), amt = st ? 0 : +e.amt; // passed eval / blown carry no money
   if (!Number.isFinite(at) || at < 1e12 || at > 1e13 || !Number.isFinite(amt) || (!st && amt <= 0) || amt > 1e7) return null;
   const firm = str(e.firm, 40); if (!firm) return null;
-  return { kind: e.kind, at: Math.round(at), amt: Math.round(amt * 100) / 100, firm, acct: str(e.acct, 40), note: str(e.note, 300) };
+  const out = { kind: e.kind, at: Math.round(at), amt: Math.round(amt * 100) / 100, firm, acct: str(e.acct, 40), note: str(e.note, 300) };
+  // account settings (J 9:57pm ET 14 Dec): size, eval or straight to funded, profit target, drawdown + type, payout target
+  const n = v => { const x = +v; return Number.isFinite(x) && x > 0 && x <= 1e8 ? Math.round(x * 100) / 100 : 0; };
+  if (e.kind === 'buy') { out.size = n(e.size); out.start = e.start === 'funded' ? 'funded' : 'eval'; out.target = n(e.target); out.dd = n(e.dd); out.ddt = ['static', 'eod', 'intraday'].includes(e.ddt) ? e.ddt : 'static'; out.ptgt = n(e.ptgt); }
+  if (e.kind === 'pass' && n(e.ptgt)) out.ptgt = n(e.ptgt);
+  return out;
 }
 async function member(context) {
   const u = await currentUser(context); if (!u) return [null, json({ error: 'signin' }, 401)];
