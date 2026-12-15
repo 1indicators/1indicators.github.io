@@ -152,22 +152,22 @@ export function mount(el) {
     return `<form class="jr-card jr-form jr-lf" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
       <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>drop a screenshot here, paste one (Ctrl+V), or click to pick</small></button>
       <div class="jr-ai"><div class="jr-pv" hidden><img alt="Your screenshot"><button type="button" data-pvx title="Remove this picture" aria-label="Remove this picture">✕</button></div><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div></div>
-      <details class="jr-man"${t.id || LS('oneind_jr_man') === '1' ? ' open' : ''}><summary><i>▾</i><b>${t.id ? 'Trade details' : 'Fill in or fix by hand'}</b><span></span></summary><div class="jr-manin">
+      <details class="jr-man"${t.id || LS('oneind_jr_man') === '1' ? ' open' : ''}><summary><i>▾</i><b>${t.id ? 'Trade details' : 'Fill in or fix by hand'}</b><span></span></summary><div class="jr-manin"><div class="jr-mg">
       <div class="jr-r2"><label>Ticker<select name="sym">${TICKS.map(x => `<option${x === sym ? ' selected' : ''}>${x}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label>
         <label>Side<span class="jr-seg" data-seg="side"><button type="button" data-v="L" class="${t.side !== 'S' ? 'on' : ''}">Long</button><button type="button" data-v="S" class="${t.side === 'S' ? 'on r' : ''}">Short</button></span></label></div>
       <div class="jr-r2 jr-oth"${other ? '' : ' hidden'}><label>Symbol<input name="osym" maxlength="6" value="${other ? esc(sym) : ''}" placeholder="e.g. ZN"></label><label>$ per point<input name="pv" type="number" step="any" min="0" value="${t.pv || ''}"></label></div>
       <div class="jr-r3"><label>Entry<input name="entry" type="number" step="any" required value="${t.entry ?? ''}"></label><label>Exit<input name="exit" type="number" step="any" required value="${t.exit ?? ''}"></label><label>Contracts<input name="qty" type="number" step="any" min="0" required value="${t.qty ?? 1}"></label></div>
       <label class="jr-pt"><input type="checkbox" name="partials"${t.exits && t.exits.length > 1 ? ' checked' : ''}> Took partials <small>(scaled out at different prices)</small></label>
       <div class="jr-parts"${t.exits && t.exits.length > 1 ? '' : ' hidden'}>${(t.exits && t.exits.length > 1 ? t.exits : [{ q: '', p: '' }, { q: '', p: '' }]).map(prow).join('')}<button type="button" class="jr-addp">+ add exit</button></div>
-      <div class="jr-r2"><label>Stop<input name="stop" type="number" step="any" value="${t.stop ?? ''}"></label><label>Fees / contract<input name="fee" type="number" step="any" min="0" value="${t.id ? (t.fees && t.qty ? Math.round(t.fees / t.qty * 100) / 100 : '') : fee}" placeholder="0"></label></div><label class="jr-when">Date &amp; time<input name="at" type="datetime-local" required value="${loc}"></label>
+      </div><div class="jr-mg"><div class="jr-r2"><label>Stop<input name="stop" type="number" step="any" value="${t.stop ?? ''}"></label><label>Fees / contract<input name="fee" type="number" step="any" min="0" value="${t.id ? (t.fees && t.qty ? Math.round(t.fees / t.qty * 100) / 100 : '') : fee}" placeholder="0"></label></div><label class="jr-when">Date &amp; time<input name="at" type="datetime-local" required value="${loc}"></label>
       <label>Setup</label><div class="jr-chips">${setups().map(x => `<button type="button" data-setup="${esc(x)}" style="--sc:${scol(x)}" class="${t.setup === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-addsetup>+ add</button></div>
       ${paChips(t)}
-      <div class="jr-r2"><label>Followed my plan?<span class="jr-seg" data-seg="plan"><button type="button" data-v="1" class="${t.plan === true ? 'on' : ''}">Yes</button><button type="button" data-v="0" class="${t.plan === false ? 'on r' : ''}">No</button></span></label>
+      </div><div class="jr-mg"><div class="jr-r2"><label>Followed my plan?<span class="jr-seg" data-seg="plan"><button type="button" data-v="1" class="${t.plan === true ? 'on' : ''}">Yes</button><button type="button" data-v="0" class="${t.plan === false ? 'on r' : ''}">No</button></span></label>
         <label>How I felt<span class="jr-mood">${MOODS.map((m, i) => `<button type="button" data-mood="${i + 1}" title="${MOODN[i]}" class="${t.mood === i + 1 ? 'on' : ''}">${m}</button>`).join('')}</span></label></div>
       <label>Notes<textarea name="notes" rows="2" maxlength="2000" placeholder="Why I took it, how I managed it">${esc(t.notes || '')}</textarea></label>
       <label>What I'd do differently<input name="lesson" maxlength="500" value="${esc(t.lesson || '')}" placeholder="optional"></label>
       <label>Chart picture</label><label class="jr-drop"><input type="file" accept="image/*" hidden><span>${t.pic ? 'Picture saved · drop a new one to replace' : 'Drop, paste or tap to add a screenshot'}</span></label>
-      </div></details>
+      </div></div></details>
       <div class="jr-res" aria-live="polite"></div><p class="jr-err" hidden></p>
       <div class="jr-btns"><button class="btn" type="submit">${t.id ? 'Save changes' : 'Save trade'}</button>${t.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' : ''}</div></form>`;
   }
@@ -310,7 +310,7 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal6', LS, def: [['stats', 12, 0, 0], ['cal', 4, 0, 1], ['curve', 4, 4, 1], ['side', 4, 8, 1], ['list', 8, 0, 2]],
+    journal: LAY.make({ key: 'oneind_jr_lay_journal7', LS, def: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 4, 0, 2], ['curve', 8, 4, 2], ['list', 12, 0, 3]],
       names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
