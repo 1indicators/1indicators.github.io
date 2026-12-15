@@ -13,6 +13,7 @@ const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈',
 const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game HUD'], ['term', 'Terminal']];
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
+import * as TR from '/assets/trash.js?v=1';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 
@@ -103,11 +104,11 @@ export function mount(el) {
   }
   function list(ts) {
     const rows = (S.day ? ts.filter(t => tday(t.at) === S.day) : ts);
-    if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'}</p></div>`;
+    if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
     return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : ''}</h3>
       <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th></tr></thead><tbody>
       ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}"><td>${fdt(t.at)}</td><td class="tk">${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td>${px(t.entry)} → ${px(t.exit)}${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td>${t.qty}</td><td>${t.setup ? stag(t.setup) : ''}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</td></tr>`; }).join('')}
-      </tbody></table></div><p class="note">Tap a trade to see its notes and picture.</p></div>`;
+      </tbody></table></div><p class="note">Tap a trade to see its notes and picture. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
   function detail(t) {
     const v = pnl(t), r = rOf(t);
@@ -253,7 +254,7 @@ export function mount(el) {
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>
-      ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div>' : ''}
+      ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${S.view === 'report' ? report() : S.view === 'hud' ? hud() : S.view === 'term' ? term() : `${stats(ts)}<div class="jr-grid"><div class="jr-left">${cal()}${curve(ts)}</div>${list(ts)}<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div></div>`}`;
     wire(sel); wireViews();
   }
@@ -272,6 +273,7 @@ export function mount(el) {
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = r.dataset.id; S.edit = null; draw(); if (innerWidth < 1100) root.querySelector('.jr-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
+    root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
     const det = root.querySelector('.jr-det');
     if (det) {
       det.querySelector('[data-close]').onclick = () => { S.sel = null; draw(); };
