@@ -12,7 +12,9 @@ const scol = x => SCOL[x] || '#93a093', stag = x => `<span class="jr-tag" style=
 const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈', 'FOMO 🙃'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game HUD'], ['term', 'Terminal']];
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
-const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+import * as AP from '/assets/acct-prefs.js?v=1';
+// settings follow the member's account (acct-prefs.js), not just this browser
+const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 
 const pvOf = t => t.pv || PV[t.sym] || 1;
 export const pts = t => (t.exit - t.entry) * (t.side === 'S' ? -1 : 1);
@@ -357,5 +359,5 @@ export function mount(el) {
       const r = rOf(t); return [new Date(t.at).toISOString(), t.sym, t.side === 'S' ? 'Short' : 'Long', t.entry, t.exit, t.stop, t.qty, t.fees, t.exits && t.exits.length > 1 ? t.exits.map(e => e.q + '@' + e.p).join(' ') : '', Math.round(pts(t) * 100) / 100, Math.round(pnl(t) * 100) / 100, r == null ? '' : r.toFixed(2), t.setup, t.plan == null ? '' : t.plan ? 'Yes' : 'No', t.mood ? MOODN[t.mood - 1] : '', t.notes, t.lesson]; }));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'trade-journal.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  load();
+  AP.pull().then(() => { S.view = (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')); S.hide = (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(); load(); });
 }

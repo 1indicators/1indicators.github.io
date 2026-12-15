@@ -1,7 +1,9 @@
 // Prop firm tracker tab (J 8:14pm ET 14 Dec): purchases, resets, activation and monthly fees vs payouts, up or down on the year,
 // and a tax estimate at the member's own rate. Saved on the account (/api/props). With no entries it shows SAMPLE numbers.
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+import * as AP from '/assets/acct-prefs.js?v=1';
+// settings follow the member's account (acct-prefs.js), not just this browser
+const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
 const FCOL = { Apex: '#ff8a1f', Topstep: '#3d8bff', Tradeify: '#b36bff', Lucid: '#00e5ff', 'Take Profit Trader': '#ffd60a', MyFundedFutures: '#39ff14', 'Alpha Futures': '#c9d1c9', Bulenox: '#ff4d5e', 'FundedNext Futures': '#ff6bd6', Earn2Trade: '#7dd3fc' };
 const fcol = f => FCOL[f] || '#93a093';
@@ -129,7 +131,7 @@ export function mount(el) {
     const line = (l, n, v, c = '') => `<tr><td>${l}</td><td>${n}</td><td class="r ${c}">${v}</td></tr>`;
     const qs = [0, 1, 2, 3].map(q => { const qn = ys.filter(e => !isSt(e) && Math.floor(new Date(e.at).getMonth() / 3) === q).reduce((a, e) => a + (isIn(e) ? e.amt : -e.amt), 0); return { q, net: qn, tax: Math.max(0, qn) * r / 100 }; });
     const due = ['Apr 15', 'Jun 15', 'Sep 15', 'Jan 15'], pd = qPaid(), firms = {}; ys.forEach(e => { if (isSt(e)) return; firms[e.firm] = (firms[e.firm] || 0) + (isIn(e) ? e.amt : -e.amt); });
-    return `<div class="pt-sheetrow"><div class="pt-sheet"><div class="pt-sh"><div><b>PROP FIRM SUMMARY · ${S.y}</b><span>Made with #1 Indicators</span></div><div class="r"><span>Jan 1 to ${S.y === new Date().getFullYear() ? fd(Date.now()) : 'Dec 31'}, ${S.y}</span><span>Rough guide, not tax advice</span></div></div>
+    return `<div class="pt-sheetrow"><div class="pt-sheet"><div class="pt-sh"><div><b>PROP FIRM SUMMARY · ${S.y}</b><span>Made with #1 Indicators</span></div><div class="r"><span>Jan 1 to ${S.y === new Date().getFullYear() ? fd(Date.now()) : 'Dec 31'}, ${S.y}</span><span>Rough guide, not tax advice · prints in black and white</span></div></div>
       <table>${line('Payouts received', k.payout ? k.payout.n : 0, money(inn), 'pos')}${['buy', 'reset', 'activation', 'fee'].map(x => line(KIND[x][0] + (x === 'buy' ? 's' : x === 'reset' ? 's' : 's'), k[x] ? k[x].n : 0, money(-(k[x] ? k[x].v : 0)))).join('')}
       <tr class="tot"><td>Total spent</td><td></td><td class="r">${money(-out)}</td></tr></table>
       <div class="pt-net"><b>Net profit</b><b class="${net >= 0 ? 'pos' : 'neg'}">${money(net)}</b></div>
@@ -205,5 +207,5 @@ export function mount(el) {
     const rows = [['Date', 'Firm', 'Account', 'Type', 'Amount', 'In/Out', 'Note']].concat(S.entries.slice().sort((a, b) => a.at - b.at).map(e => [new Date(e.at).toISOString().slice(0, 10), e.firm, e.acct, KIND[e.kind][0], isSt(e) ? '' : e.amt, isIn(e) ? 'In' : isSt(e) ? '' : 'Out', e.note]));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'prop-tracker.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  load();
+  AP.pull().then(load);
 }
