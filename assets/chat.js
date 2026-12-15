@@ -50,7 +50,7 @@ export async function mount(root, opts = {}) {
     <aside class="cx-side">${groups.map(g => `<div class="cx-grp"><small>${esc(g.name)}</small>${g.list.map(c => `<button type="button" class="cx-ch${c.locked ? ' lk' : ''}" data-ch="${c.id}"${c.locked ? ' title="ALL-ACCESS only"' : ''}><span class="cx-em">${esc(c.emoji)}</span><span class="cx-nm">${esc(c.name)}</span>${c.locked ? LOCK : '<i class="cx-dot"></i>'}</button>`).join('')}</div>`).join('')}</aside>
     <section class="cx-main">
       <header class="cx-head"><button type="button" class="cx-back" aria-label="Back to channels">‹</button><div><b><span class="cx-em"></span><span class="cx-title"></span></b><small class="cx-topic"></small></div><span class="cx-live"><i></i>LIVE</span><a class="cx-open" target="_blank" rel="noopener">Open in Discord ↗</a></header>
-      ${(info.voice || []).length ? `<div class="cx-vbar"><b>🔊 Join voice</b>${info.voice.map(v => `<a class="cx-vc" href="https://discord.com/channels/${G}/${v.id}" target="_blank" rel="noopener" title="Opens this voice channel in Discord">${esc(v.name)} ↗</a>`).join('')}</div>` : ''}
+      ${(info.voice || []).length ? `<div class="cx-vbar"><a class="cx-vc" href="https://discord.com/channels/${G}/${info.voice[0].id}" target="_blank" rel="noopener" title="Opens ${esc(info.voice[0].name)} in Discord">🔊 Join the livestream voice ↗</a></div>` : ''}
       <div class="cx-msgs" aria-live="polite"></div>
       <div class="cx-locked" hidden><div class="cx-lkcard">${LOCK}<h3>ALL-ACCESS only</h3><p class="note">This channel opens with the ALL-ACCESS plan. Upgrade to read it and post in it.</p><a class="btn" href="/pricing/">Upgrade</a></div></div>
       <form class="cx-form">

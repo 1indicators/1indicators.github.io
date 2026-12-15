@@ -34,7 +34,10 @@ async function visible(env, member) {
   // Channels the member can't open but ALL-ACCESS (Tier 2) would: shown LOCKED with an upgrade (J 4:47pm ET 13 Dec).
   const t2 = env.TIER2_ROLE_ID || TIER_ROLE[2], up = { ...member, roles: [...(member.roles || []), t2] };
   const rows = pickChannels(env, all).map(c => ({ c, p: permsFor(env.GUILD_ID, roles, member, c) }));
-  const voice = voiceChannels(env.GUILD_ID, all, roles, member).slice(0, 12).map(c => ({ id: c.id, name: cleanName(c.name), stage: c.type === 13 }));
+  // Join voice = the LIVESTREAM voice channel only (J 1:50pm ET 15 Dec): env VOICE_CHANNEL = its id, else the one named stream/live, else the first one.
+  const vAll = voiceChannels(env.GUILD_ID, all, roles, member);
+  const vOne = env.VOICE_CHANNEL ? vAll.filter(c => c.id === env.VOICE_CHANNEL) : [vAll.find(c => /stream|live/i.test(c.name)) || vAll[0]].filter(Boolean);
+  const voice = vOne.map(c => ({ id: c.id, name: cleanName(c.name), stage: c.type === 13 }));
   return { voice, names, chans: rows.filter(x => can(x.p)), list: rows.filter(x => can(x.p) || can(permsFor(env.GUILD_ID, roles, up, x.c))) };
 }
 
