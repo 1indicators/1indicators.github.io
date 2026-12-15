@@ -43,10 +43,18 @@ export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold =
     const bs = [...lay.querySelectorAll(':scope>.pt-blk')];
     if (!wide()) { const L = get(), P = Object.keys(pos).length ? pos : null; const rk = k => (P && P[k] ? P[k].y * 100 + P[k].x : L.findIndex(x => x.k === k) * 1e4);
       bs.forEach(b => { b.style.gridRow = ''; b.style.gridColumn = ''; b.style.order = rk(b.dataset.k); }); return; }
+    bs.forEach(b => { if (b.classList.contains('fill')) { b.classList.remove('fill'); b.style.height = ''; } });
     const rows = {}; bs.forEach(b => { rows[b.dataset.k] = Math.max(1, Math.ceil((b.offsetHeight + GAP) / RU)); });
     const P = resolve(L0 || get(), rows, first); pos = {};
+    // NO DEAD SPACE (J 1:08am ET 15 Dec): a box grows down to the box under it (or to the bottom row), so row-mates end level.
+    // Not while editing, and never for a box the member sized by hand.
+    const ed = lay.classList.contains('editing'), bot = Math.max(...P.map(q => q.y + q.r)), fh = {};
+    if (!ed) P.forEach(q => { const it = get().find(x => x.k === q.k); if (it && it.h) return;
+      const below = P.filter(o => o !== q && o.y >= q.y + q.r && o.x < q.x + q.w && q.x < o.x + o.w).map(o => o.y), to = below.length ? Math.min(...below) : bot;
+      if (to >= q.y + q.r) { fh[q.k] = (to - q.y) * RU - GAP; q.r = to - q.y; } });
     P.forEach(q => { pos[q.k] = q; const b = lay.querySelector(`:scope>.pt-blk[data-k="${q.k}"]`); if (!b) return;
-      b.style.gridColumn = `${q.x + 1} / span ${q.w}`; b.style.gridRow = `${q.y + 1} / span ${q.r}`; b.style.order = ''; });
+      b.style.gridColumn = `${q.x + 1} / span ${q.w}`; b.style.gridRow = `${q.y + 1} / span ${q.r}`; b.style.order = '';
+      if (fh[q.k]) { b.classList.add('fill'); b.style.height = fh[q.k] + 'px'; } });
     return P;
   }
 
@@ -60,7 +68,8 @@ export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold =
     if (ro) ro.disconnect(); let t = 0;
     const again = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { if (lay.isConnected && !lay.querySelector('.drag,.sizing')) place(lay); }); };
     ro = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null; place(lay);
-    lay.querySelectorAll(':scope>.pt-blk').forEach(b => ro && ro.observe(b)); if (!lay._rz) { lay._rz = 1; addEventListener('resize', again); }
+    lay.querySelectorAll(':scope>.pt-blk, :scope>.pt-blk>*').forEach(b => ro && ro.observe(b)); if (!lay._rz) { lay._rz = 1; addEventListener('resize', again); }
+    if (!lay._mo) { lay._mo = 1; lay.addEventListener('toggle', again, true); if (typeof MutationObserver === 'function') new MutationObserver(again).observe(lay, { childList: true, subtree: true }); } // boxes that shrink inside a filled box
     if (!on) return;
     const keep = (k, ch) => { const L = get().map(x => (pos[x.k] ? { ...x, x: pos[x.k].x, y: pos[x.k].y } : x)), it = L.find(x => x.k === k); ch(it); if (it.x != null) it.x = Math.max(0, Math.min(12 - it.w, it.x)); return L; };
     lay.querySelectorAll(':scope>.pt-blk').forEach(b => {
