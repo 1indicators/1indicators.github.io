@@ -2034,3 +2034,30 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .pt-hist tr[data-id]{cursor:pointer}.pt-hist tr[data-id]:hover td{background:#0f1a10}.pt-hist tr.on td{background:#ffd60a14}.pt-hist .note{font-size:11px}
 .pt-ef .note{margin:-4px 0 8px;font-size:12px}
 .pt-bh .tr-btn{margin-left:8px}
+/* edit on the card (J 10:23pm ET 14 Dec) */
+.pt-selc{width:17px!important;height:17px;accent-color:var(--g);flex:none;margin:0;cursor:pointer}
+.pt-emenu{position:relative;flex:none}.pt-emenu>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:700;padding:5px 10px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:#070a08;white-space:nowrap}
+.pt-emenu>summary::-webkit-details-marker{display:none}.pt-emenu[open]>summary{border-color:var(--g);color:var(--g)}
+.pt-emenu>div{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:190px;background:#0b100c;border:1px solid var(--g);border-radius:10px;padding:5px;box-shadow:0 14px 34px #000c;display:flex;flex-direction:column}
+.pt-emenu>div button{font:inherit;font-size:13px;text-align:left;padding:8px 10px;border:0;border-radius:7px;background:none;color:var(--text);cursor:pointer}.pt-emenu>div button:hover{background:#13201a}
+.pt-bulk2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#070a08;font-size:13px}.pt-bulk2 .pt-hb{margin:0!important}.pt-bulk2 .pt-emenu>div{left:0;right:auto}
+.pt-bpan{border:1px solid var(--g);border-radius:10px;padding:10px;margin-bottom:8px;background:#0a110b}
+.pt-apan select{font:inherit;font-size:14px;padding:8px;border-radius:9px;background:#070a08;color:var(--text);border:1px solid var(--line)}
+.pt-herw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}.pt-herw .pt-amt2{width:120px}.pt-herw input[type=date]{width:150px!important;padding:6px!important}.pt-herw input[name=note]{flex:1;min-width:120px;padding:6px 8px!important}
+.pt-herw .jr-btns{width:100%;margin:0}.pt-her td{background:#0a110b}
+/* By firm: compact cards, six fit in a row (J 10:25pm ET 14 Dec) */
+.pt-firms{grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:7px}
+.pt-firm{padding:7px 9px 6px;border-radius:9px;border-top-width:2px}
+.pt-fh{gap:5px;align-items:center}.pt-fh .pt-mono{min-width:18px;height:18px;font-size:7.5px;border-radius:50%;padding:0 2px}.pt-fh b{font-size:12.5px;flex:1;min-width:0}.pt-fh small{font-size:10px}
+.pt-fn{font-size:18px;margin:3px 0 2px;line-height:1.1}
+.pt-fio{font-size:10.5px;gap:4px}.pt-fio span{white-space:nowrap}
+.pt-fb{height:4px;margin:4px 0 3px}
+.pt-firm>small.note{font-size:10px;line-height:1.25;display:block}
+@media(max-width:600px){.pt-firms{grid-template-columns:repeat(3,minmax(0,1fr))}.pt-fn{font-size:16px}}
+/* J 10:26pm ET 14 Dec: Your accounts runs the full height of the New account form; the list scrolls inside it */
+@container (min-width:900px){
+  .pt-ebox{align-items:stretch}
+  .pt-ebox>.pt-eright{position:relative;min-height:420px}
+  .pt-ebox>.pt-eright>.jr-card{position:absolute;inset:0;overflow:auto}
+  .pt-ebox>.pt-eright .pt-cl{max-height:none;overflow:visible}
+}

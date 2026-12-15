@@ -127,27 +127,64 @@ export function mount(el) {
   const STG = [['eval', 'Eval', '#ffd60a'], ['funded', 'Funded', '#3d8bff'], ['live', 'Live', '#39ff14']];
   const DDT = { static: 'Static', eod: 'EOD trailing', intraday: 'Intraday trailing' };
   const kfmt = v => v >= 1000 ? (v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'K' : String(v);
+  // J 10:23pm ET 14 Dec: edit on the card itself. Each card has an Edit menu; tick cards (or Select all) to do the same thing to many.
+  const ACTS = { set: '⚙ Account settings', fund: '✅ Mark funded', pay: '💰 Log a payout', reset: '↺ Reset', live: '🚀 Went live', blown: '💥 Blown', del: '🗑 Delete account' };
+  const actsFor = a => a.stage === 'blown' ? ['set', 'del'] : a.stage === 'eval' ? ['set', 'fund', 'reset', 'blown', 'del'] : ['set', 'pay', a.stage === 'funded' ? 'live' : null, 'reset', 'blown', 'del'].filter(Boolean);
+  const emenu = a => `<details class="pt-emenu"><summary>Edit ▾</summary><div>${actsFor(a).map(w => `<button type="button" data-act="${w}">${ACTS[w]}</button>`).join('')}</div></details>`;
+  const inp = (n, l, v, ph) => `<label>${l}<span class="pt-amt2 sm"><span>$</span><input name="${n}" type="number" step="0.01" min="0" inputmode="decimal" value="${v || ''}" placeholder="${ph || ''}"></span></label>`;
+  function panel(w, A, p) {
+    const one = A.length === 1 ? A[0] : null, each = one ? '' : ' each', today = ymdL(Date.now()), dt = `<label>Date<input name="at" type="date" value="${today}"></label>`;
+    const btn = (l, cls = 'btn sm', save = '') => `<button type="button" class="${cls}" data-save="${save || w}">${l}</button>`, cancel = '<button type="button" class="jr-x" data-cancel>Cancel</button>';
+    const who = one ? '' : `<small class="note">${A.length} accounts: ${esc(A.slice(0, 4).map(a => a.name).join(', '))}${A.length > 4 ? '…' : ''}</small>`;
+    const ddsel = v => `<label>Drawdown type<select name="ddt"><option value="">${one ? '' : 'keep as is'}</option>${Object.entries(DDT).map(([k, l]) => `<option value="${k}"${v === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
+    const body = {
+      set: `<b>Account settings</b>${who}${one ? `<label>Name<input name="name" maxlength="40" value="${esc(one.name)}"></label>` : '<small class="note">Leave a box empty to keep what each account has.</small>'}
+        <div class="jr-r2">${inp('target', 'Profit target', one ? one.target : '', one ? '' : 'keep')}${inp('ptgt', 'Payout target', one ? one.ptgt : '', one ? '' : 'keep')}</div>
+        <div class="jr-r2">${inp('dd', 'Drawdown', one ? one.dd : '', one ? '' : 'keep')}${ddsel(one ? one.ddt : '')}</div>`,
+      fund: `<b>Mark funded</b>${who}${inp('ptgt', 'Payout target', one ? one.ptgt || cfgFor(one).ptgt || '' : '', 'e.g. 2000')}${inp('fee', 'Activation fee' + each, lastAmt(A[0].firm, 'activation') || '', '0 if none')}${dt}`,
+      pay: `<b>Log a payout</b>${who}${inp('amt', 'Payout amount' + each, one && p && p.pnl > 0 ? Math.round(p.pnl) : '', '')}${inp('ptgt', 'Next payout target', one ? one.ptgt : '', one ? '' : 'keep')}${dt}`,
+      reset: `<b>Reset</b>${who}${inp('amt', 'Reset cost' + each, lastAmt(A[0].firm, 'reset') || '', '')}<small class="note">Progress starts again from that day.</small>${dt}`,
+      live: `<b>Went live?</b>${who}${dt}`,
+      blown: `<b>Blown. Did you reset ${one ? 'it' : 'them'}?</b>${who}${inp('amt', 'Reset cost' + each, lastAmt(A[0].firm, 'reset') || '', '')}<small class="note">Reset: progress starts again from that day. Not reset: it's hidden under Hide blown.</small>${dt}`,
+      del: `<b>Delete ${one ? 'this account' : A.length + ' accounts'}?</b>${who}<small class="note">Accounts with a receipt stay on your records and are skipped. Deleted ones go to Recently deleted.</small>`,
+    }[w];
+    const btns = w === 'blown' ? btn('↺ Yes, I reset', 'btn sm', 'reset') + btn('No, it\'s done', 'btn ghost sm pt-nores', 'blown') : btn({ set: 'Save', fund: 'Mark funded', pay: 'Save payout', reset: 'Save reset', live: 'Went live', del: 'Delete' }[w], w === 'del' ? 'btn ghost sm pt-nores' : 'btn sm');
+    return `${body}<div class="jr-btns">${btns}${cancel}</div>`;
+  }
+  // one history line, changed in place
+  const hrow = x => `<tr class="pt-her"><td colspan="3"><div class="pt-herw" data-hid="${x.id}">${KIND[x.kind][1] === 'st' ? '' : `<span class="pt-amt2 sm"><span>$</span><input name="amt" type="number" step="0.01" min="0" value="${x.amt}"></span>`}<input name="at" type="date" value="${ymdL(x.at)}"><input name="note" maxlength="300" placeholder="note" value="${esc(x.note || '')}">
+    <div class="jr-btns"><button type="button" class="btn sm" data-hsave>Save</button><button type="button" class="jr-x" data-hcancel>Cancel</button>${x.rcpt ? '<small class="pt-keep2">🧾 kept: has a receipt</small>' : '<button type="button" class="jr-x pt-nores" data-hdel>Delete</button>'}</div></div></td></tr>`;
+  async function runAct(w, A, v) { // v(name) reads the panel
+    const at = new Date((v('at') || ymdL(Date.now())) + 'T12:00').getTime(), E = [], U = [], D = [], num = n => +v(n) || 0;
+    for (const a of A) { const base = { firm: a.firm, acct: a.name, at, note: '' };
+      if (w === 'fund') { E.push({ ...base, kind: 'pass', amt: 0, ptgt: num('ptgt') }); if (num('fee') > 0) E.push({ ...base, kind: 'activation', amt: num('fee') }); }
+      else if (w === 'pay') { if (!(num('amt') > 0)) return 'Add the payout amount.'; E.push({ ...base, kind: 'payout', amt: num('amt') }); if (num('ptgt') && num('ptgt') !== a.ptgt) E.push({ ...base, kind: 'pass', amt: 0, ptgt: num('ptgt'), note: 'new payout target' }); }
+      else if (w === 'reset') { if (!(num('amt') > 0)) return 'Add what the reset cost.'; E.push({ ...base, kind: 'reset', amt: num('amt') }); }
+      else if (w === 'live' || w === 'blown') E.push({ ...base, kind: w === 'live' ? 'golive' : 'blown', amt: 0 });
+      else if (w === 'set') { const b = a.buy; if (!b) continue; const e = { kind: 'buy', firm: b.firm, amt: b.amt, at: b.at, acct: A.length === 1 && v('name').trim() ? v('name').trim() : b.acct, note: b.note || '', size: b.size, start: b.start, target: b.target, dd: b.dd, ddt: b.ddt, ptgt: b.ptgt };
+        ['target', 'dd', 'ptgt'].forEach(n => { if (v(n) !== '') e[n] = num(n); }); if (v('ddt')) e.ddt = v('ddt'); U.push({ id: b.id, entry: e });
+        // a funded account's payout target lives on its last Funded entry
+        if (v('ptgt') !== '' && a.stage !== 'eval' && !a.direct) E.push({ ...base, kind: 'pass', amt: 0, ptgt: num('ptgt'), note: 'new payout target', at: Date.now() }); }
+      else if (w === 'del') { if (a.ents.some(x => x.rcpt)) continue; a.ents.forEach(x => D.push(x.id)); } }
+    for (let i = 0; i < E.length; i += 120) { const r = await post({ action: 'addmany', entries: E.slice(i, i + 120) }); if (!r || !r.ok) return 'That didn\'t save. Try again.'; }
+    for (const u of U) { const r = await post({ action: 'update', id: u.id, entry: u.entry }); if (!r || !r.ok) return 'That didn\'t save. Try again.'; }
+    for (const id of D) await post({ action: 'delete', id });
+    return '';
+  }
   function acard(a) {
     const p = progress(a, S.trades, pnl), ev = a.stage === 'eval', act = S.act && S.act.k === a.key ? S.act.w : '', lk = !S.sample;
     const bar = (l, v, g, cl) => `<div class="pt-pg ${cl}"><div class="pt-pgl"><span>${l}</span><b>${money(Math.round(v), true)}${g ? ` <small>/ ${money(g)}</small>` : ''}</b></div><div class="pt-pgb"><i style="width:${(g ? Math.max(0, Math.min(1, v / g)) * 100 : 0).toFixed(1)}%"></i></div></div>`;
     const dd = a.dd ? `<div class="pt-dd${p.ddHit ? ' hit' : p.ddLeft != null && p.ddLeft < a.dd * .3 ? ' low' : ''}"><span>${p.ddHit ? '⚠ Drawdown hit' : 'Room before the limit'}</span><b>${money(Math.max(0, Math.round(p.ddLeft)))}</b><small class="pt-ddn">${a.size ? `Limit ${money(Math.round(p.lim))} · ` : ''}${money(a.dd)} ${DDT[a.ddt] || ''}</small><div class="pt-pgb"><i style="width:${(Math.max(0, Math.min(1, p.ddLeft / a.dd)) * 100).toFixed(1)}%"></i></div></div>` : '';
-    const goal = ev ? (a.target ? bar('Profit target', p.pnl, a.target, p.ready ? 'done' : '') : `<p class="note pt-ng">No profit target set. <button type="button" class="jr-x" data-aed>Set it</button></p>`)
-      : (a.ptgt ? bar(a.pays.length ? 'Next payout' : 'Payout target', p.pnl, a.ptgt, p.ready ? 'done' : '') : `<p class="note pt-ng">No payout target yet. <button type="button" class="jr-x" data-aed>Set it</button></p>`);
-    const btns = a.stage === 'blown' ? `<span class="pt-blt">💥 Blown ${fd(a.end)}</span>` : ev ? `<button type="button" class="btn sm pt-gofund${p.ready ? ' glow' : ''}" data-act="fund"${!p.ready && a.target && lk ? ' disabled title="Reach the profit target first"' : ''}>${p.ready ? '✓ ' : ''}Funded</button>${!p.ready && a.target && lk ? '<button type="button" class="jr-x" data-act="fund">Passed already?</button>' : ''}`
-      : `<button type="button" class="btn sm pt-gopay${p.ready ? ' glow' : ''}" data-act="pay"${!p.ready && a.ptgt && lk ? ' disabled title="Reach the payout target first"' : ''}>${!p.ready && a.ptgt ? '🔒 ' : '💰 '}Payout</button>${!p.ready && a.ptgt && lk ? '<button type="button" class="jr-x" data-act="pay">Paid anyway?</button>' : ''}${a.stage === 'funded' ? '<button type="button" class="jr-x" data-act="live">Went live</button>' : ''}`;
-    const today = ymdL(Date.now()), inp = (n, l, v, ph) => `<label>${l}<span class="pt-amt2 sm"><span>$</span><input name="${n}" type="number" step="0.01" min="0" inputmode="decimal" value="${v || ''}" placeholder="${ph || '0'}"></span></label>`;
-    const pan = !act ? '' : `<div class="pt-apan" data-w="${act}">${{
-      fund: `<b>Make it funded</b>${inp('ptgt', 'Payout target', a.ptgt || cfgFor(a).ptgt || '', 'e.g. 2000')}${inp('fee', 'Activation fee', lastAmt(a.firm, 'activation') || '', '0 if none')}`,
-      pay: `<b>Log a payout</b>${inp('amt', 'Payout amount', p.pnl > 0 ? Math.round(p.pnl) : '', '')}${a.ptgt ? inp('ptgt', 'Next payout target', a.ptgt, '') : ''}`,
-      live: '<b>Moved to a live account?</b>',
-      // J 10:02pm ET 14 Dec: "a blown button and when you hit it it asks you if you reset"
-      blown: `<b>Blown. Did you reset it?</b>${inp('amt', 'Reset cost', lastAmt(a.firm, 'reset') || '', '')}<small class="note">Reset: the account stays and its progress starts again from that day. Not reset: it moves off the board (to undo, delete its Blown entry in the list).</small>` }[act]}
-      <label>Date<input name="at" type="date" value="${today}"></label><div class="jr-btns">${act === 'blown' ? '<button type="button" class="btn sm" data-save="reset">↺ Yes, I reset it</button><button type="button" class="btn ghost sm pt-nores" data-save="blown">No, it\'s done</button>' : `<button type="button" class="btn sm" data-save>${{ fund: 'Make it funded', pay: 'Save payout', live: 'Went live' }[act]}</button>`}<button type="button" class="jr-x" data-cancel>Cancel</button></div></div>`;
+    const goal = ev ? (a.target ? bar('Profit target', p.pnl, a.target, p.ready ? 'done' : '') : `<p class="note pt-ng">No profit target set. <button type="button" class="jr-x" data-act="set">Set it</button></p>`)
+      : (a.ptgt ? bar(a.pays.length ? 'Next payout' : 'Payout target', p.pnl, a.ptgt, p.ready ? 'done' : '') : `<p class="note pt-ng">No payout target yet. <button type="button" class="jr-x" data-act="set">Set it</button></p>`);
+    const btns = a.stage === 'blown' ? `<span class="pt-blt">💥 Blown ${fd(a.end)}</span>` : ev ? `<button type="button" class="btn sm pt-gofund${p.ready ? ' glow' : ''}" data-act="fund"${!p.ready && a.target && lk ? ' disabled title="Reach the profit target first"' : ''}>${p.ready ? '✓ ' : ''}Funded</button>`
+      : `<button type="button" class="btn sm pt-gopay${p.ready ? ' glow' : ''}" data-act="pay"${!p.ready && a.ptgt && lk ? ' disabled title="Reach the payout target first"' : ''}>${!p.ready && a.ptgt ? '🔒 ' : '💰 '}Payout</button>`;
+    const pan = act ? `<div class="pt-apan" data-w="${act}">${panel(act, [a], p)}</div>` : '';
     return `<div class="pt-ac2${a.stage === 'blown' ? ' dead' : ''}${p.ready && a.stage !== 'blown' ? ' ready' : ''}${p.ddHit ? ' hit' : ''}${act ? ' open' : ''}" data-ak="${esc(a.key)}" style="--fc:${fcol(a.firm)}">
-      <div class="pt-ah"><i class="pt-mono">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
-      ${lk && a.buy ? '<button type="button" class="pt-gear" data-aed title="Account settings">⚙</button>' : ''}</div>
+      <div class="pt-ah">${lk ? `<input type="checkbox" class="pt-selc" data-sel="${esc(a.key)}"${S.sel && S.sel.has(a.key) ? ' checked' : ''} aria-label="Select ${esc(a.name)}">` : ''}<i class="pt-mono">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
+      ${lk ? emenu(a) : ''}</div>
       ${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}
-      ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>History · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.edit && S.edit.id === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to edit it on the left.</small>'}</details>` : ''}
+      ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>History · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x) : ''}`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to change it.</small>'}</details>` : ''}
       <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}</div>`;
   }
   // J 10:09pm ET 14 Dec: no separate accounts box; the account cards sit in the entries box, blown ones hidden unless you untick "Hide blown"
@@ -157,29 +194,43 @@ export function mount(el) {
     const G = STG.concat([['blown', 'Blown', '#ff4d5e']]).filter(([k]) => k !== 'blown' || !hb);
     const ord = A => A.sort((x, y) => x.firm.localeCompare(y.firm) || x.name.localeCompare(y.name, undefined, { numeric: true }));
     return `<div class="pt-board"><div class="pt-bh"><h3>Your accounts · ${open.length} open</h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
+      ${S.sample ? '' : (() => { const vis = accs.filter(a => !hb || a.stage !== 'blown'), sel = vis.filter(a => S.sel && S.sel.has(a.key)), all = vis.length && sel.length === vis.length;
+        const common = sel.length ? Object.keys(ACTS).filter(w => sel.every(a => actsFor(a).includes(w))) : [];
+        return `<div class="pt-bulk2"><label class="pt-hb"><input type="checkbox" data-selall${all ? ' checked' : ''}> Select all</label>${sel.length ? `<b>${sel.length} selected</b><details class="pt-emenu"${S.bulk ? '' : ''}><summary>Edit selected ▾</summary><div>${common.map(w => `<button type="button" data-bulk="${w}">${ACTS[w]}</button>`).join('') || '<small class="note">No action fits all of them.</small>'}</div></details><button type="button" class="jr-x" data-selnone>Clear</button>` : '<small class="note">or tick accounts to edit several at once</small>'}</div>
+        ${S.bulk && sel.length ? `<div class="pt-apan pt-bpan" data-w="${S.bulk}">${panel(S.bulk, sel)}</div>` : ''}`; })()}
       ${S.sample ? '<p class="note">Sample accounts. Add your first account to use this.</p>' : '<p class="note">Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.</p>'}
       ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); return A.length ? `<div class="pt-sg" style="--sc:${c}"><div class="pt-chd"><b>${l}</b><span>${A.length}</span></div><div class="pt-cl">${A.map(acard).join('')}</div></div>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
   }
   const cfgAll = () => { try { return JSON.parse(LS('oneind_prop_cfg') || '{}') || {}; } catch { return {}; } };
   const cfgFor = a => cfgAll()[a.firm + '|' + a.size] || {};
   function wireBoard() {
-    const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err');
+    const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
+    S.sel = S.sel || new Set();
     bx.querySelector('[data-hideblown]').onchange = e => { LS('oneind_prop_hideblown', e.target.checked ? null : '0'); draw(); };
+    const vis = () => accs.filter(a => !hideBlown() || a.stage !== 'blown');
+    bx.querySelector('[data-selall]')?.addEventListener('change', e => { S.sel = new Set(e.target.checked ? vis().map(a => a.key) : []); S.bulk = null; draw(); });
+    bx.querySelector('[data-selnone]')?.addEventListener('click', () => { S.sel = new Set(); S.bulk = null; draw(); });
+    bx.querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? S.sel.add(c.dataset.sel) : S.sel.delete(c.dataset.sel); S.bulk = null; draw(); });
+    bx.querySelectorAll('[data-bulk]').forEach(b => b.onclick = () => { S.bulk = b.dataset.bulk; S.act = null; draw(); });
+    // close an open Edit menu when clicking elsewhere
+    if (!S.menuDoc) { S.menuDoc = 1; document.addEventListener('click', e => { root.querySelectorAll('.pt-emenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); }); }
+    const wirePan = (pn, A, done) => { const v = n => { const x = pn.querySelector(`[name=${n}]`); return x ? x.value : ''; };
+      pn.querySelector('[data-cancel]').onclick = () => { done(); draw(); };
+      pn.querySelectorAll('[data-save]').forEach(sb => sb.onclick = async () => { const w = sb.dataset.save;
+        if (w === 'fund' && +v('ptgt')) A.forEach(a => { if (a.size) { const C = cfgAll(); C[a.firm + '|' + a.size] = { ...(C[a.firm + '|' + a.size] || {}), ptgt: +v('ptgt') }; LS('oneind_prop_cfg', JSON.stringify(C)); } });
+        sb.disabled = true; const m = await runAct(w, A, v); if (m) { sb.disabled = false; return say(m); } done(); load(); }); };
+    const bp = bx.querySelector('.pt-bpan'); if (bp) wirePan(bp, accs.filter(a => S.sel.has(a.key)), () => { S.bulk = null; S.sel = new Set(); });
     bx.querySelectorAll('.pt-ac2').forEach(c => { const a = accs.find(x => x.key === c.dataset.ak); if (!a) return;
-      c.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { if (S.sample) return; S.act = S.act && S.act.k === a.key && S.act.w === b.dataset.act ? null : { k: a.key, w: b.dataset.act }; draw(); });
-      c.querySelectorAll('[data-aed]').forEach(b => b.onclick = () => { if (S.sample || !a.buy) return; S.fe = false; S.edit = S.entries.find(e => e.id === a.buy.id) || null; S.fd = null; draw(); root.querySelector('.pt-ebox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-      const pn = c.querySelector('.pt-apan'); if (!pn) return; const v = n => (pn.querySelector(`[name=${n}]`) || {}).value;
-      pn.querySelector('[data-cancel]').onclick = () => { S.act = null; draw(); };
-      pn.querySelectorAll('[data-save]').forEach(sb => sb.onclick = async ev => { const w = sb.dataset.save || pn.dataset.w, at = new Date((v('at') || ymdL(Date.now())) + 'T12:00').getTime(), base = { firm: a.firm, acct: a.name, at, note: '' }, E = [];
-        if (w === 'fund') { const pt = +v('ptgt') || 0, fee = +v('fee') || 0; E.push({ ...base, kind: 'pass', amt: 0, ptgt: pt }); if (fee > 0) E.push({ ...base, kind: 'activation', amt: fee });
-          if (pt && a.size) { const C = cfgAll(); C[a.firm + '|' + a.size] = { ...(C[a.firm + '|' + a.size] || {}), ptgt: pt }; LS('oneind_prop_cfg', JSON.stringify(C)); } }
-        else if (w === 'pay') { const amt = +v('amt'); if (!(amt > 0)) { er.textContent = 'Add the payout amount.'; er.hidden = false; return; } E.push({ ...base, kind: 'payout', amt });
-          if (v('ptgt') !== undefined && +v('ptgt') && +v('ptgt') !== a.ptgt) E.push({ ...base, kind: 'pass', amt: 0, ptgt: +v('ptgt'), note: 'new payout target' }); }
-        else if (w === 'reset') { const amt = +v('amt'); if (!(amt > 0)) { er.textContent = 'Add what the reset cost.'; er.hidden = false; return; } E.push({ ...base, kind: 'reset', amt }); }
-        else E.push({ ...base, kind: w === 'live' ? 'golive' : 'blown', amt: 0 });
-        ev.target.disabled = true; const r = await post(E.length > 1 ? { action: 'addmany', entries: E } : { action: 'add', entry: E[0] });
-        if (!r || !r.ok) { ev.target.disabled = false; er.textContent = 'That didn\'t save. Try again.'; er.hidden = false; return; }
-        S.act = null; load(); }); });
+      c.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { if (S.sample) return; S.act = S.act && S.act.k === a.key && S.act.w === b.dataset.act ? null : { k: a.key, w: b.dataset.act }; S.bulk = null; draw(); });
+      const pn = c.querySelector('.pt-apan'); if (pn) wirePan(pn, [a], () => { S.act = null; });
+      // history line: change it right there
+      c.querySelectorAll('.pt-hist tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); });
+      const hw = c.querySelector('.pt-herw'); if (hw) { const x = S.entries.find(e => String(e.id) === hw.dataset.hid), v = n => (hw.querySelector(`[name=${n}]`) || {}).value;
+        hw.querySelector('[data-hcancel]').onclick = () => { S.hedit = null; draw(); };
+        hw.querySelector('[data-hsave]').onclick = async () => { const st = KIND[x.kind][1] === 'st', amt = st ? 0 : +v('amt'); if (!st && !(amt > 0)) return say('Add the amount.');
+          const e = { ...x, amt, at: new Date(v('at') + 'T12:00').getTime(), note: v('note') }; delete e.id; delete e.rcpt; delete e.sample;
+          const r = await post({ action: 'update', id: x.id, entry: e }); if (!r || !r.ok) return say('That didn\'t save. Try again.'); S.hedit = null; load(); };
+        const hd = hw.querySelector('[data-hdel]'); if (hd) hd.onclick = async () => { if (!hd.classList.contains('sure')) { hd.classList.add('sure'); hd.textContent = 'Tap again'; return; } await post({ action: 'delete', id: x.id }); S.hedit = null; load(); }; } });
   }
   // LOOK B: every account from purchase to passed, payouts or blown
   function timeline(accs) {
@@ -268,7 +319,7 @@ export function mount(el) {
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
         statsx: statsBox(ys, accs, rc, inn, out), firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, 
-        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : S.edit && S.edit.kind !== 'buy' ? entForm() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
+        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
         return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -468,7 +519,6 @@ export function mount(el) {
     root.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); });
     root.querySelector('[data-all]')?.addEventListener('click', () => { S.all = !S.all; draw(); });
     root.querySelectorAll('.pt-hist').forEach(d => d.addEventListener('toggle', () => { S.hopen = S.hopen || new Set(); d.open ? S.hopen.add(d.dataset.hk) : S.hopen.delete(d.dataset.hk); }));
-    root.querySelectorAll('.pt-ebox tr[data-id]').forEach(tr => tr.onclick = () => { const x = S.entries.find(e => String(e.id) === tr.dataset.id); if (!x || x.sample) return; S.fe = false; S.edit = S.edit === x ? null : x; draw(); root.querySelector('.pt-ebox .jr-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     wireAcct(); wireEnt();
   }
   // receipts: pictures are shrunk to a JPEG in the browser, PDFs kept as they are (up to ~650 KB)
