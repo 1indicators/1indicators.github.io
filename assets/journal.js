@@ -209,6 +209,26 @@ export function mount(el) {
       fix: `<div class="jr-card jg-fix"><h3>✗ Fix this</h3><p>${worst ? TIP[worst[0]]() : ts.length ? 'Nothing big. Keep doing what you\'re doing.' : '–'}</p></div>`,
       goal: `<div class="jr-card jg-goal"><h3>Goal for next week</h3><textarea rows="2" maxlength="200" data-goal="${gk}" placeholder="e.g. Zero FOMO trades. Max 3 trades a day.">${esc(LS(gk) || '')}</textarea></div>` } };
   }
+  // small boxes that fill the journal page (J 12:58am ET 15 Dec "fill the empty space, you can add things from other tabs")
+  function weekBox() {
+    const A = all().sort((a, b) => b.at - a.at), w0 = wkStart(Date.now()), ts = A.filter(t => t.at >= w0), g = grades(ts), net = sum(ts), days = {};
+    A.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); }); const dk = Object.keys(days).sort().reverse();
+    let gs = 0; for (const k of dk) { if (days[k] > 0) gs++; else break; } let ps = 0; for (const t of A) { if (t.plan === true) ps++; else break; }
+    const d20 = grades(A.slice(0, 20)).score, it = (l, v, c = '') => `<div><small>${l}</small><b class="${c}">${v}</b></div>`;
+    return `<div class="jr-card jr-wk"><h3>This week <button type="button" class="jr-x" data-goview="report">Report card ›</button></h3>
+      <div class="jr-wkg"><b class="jr-wkl" style="--gc:${gcol(g.score)}">${letter(g.score)}</b><div class="jr-wkn"><span class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${money(Math.round(net))}</span><small>${ts.length} trade${ts.length === 1 ? '' : 's'} · ${ts.length ? pct(ts, t => pnl(t) > 0) + '% wins' : 'no trades yet'}</small></div></div>
+      <div class="jr-wks">${it('🔥 Green days', gs, gs ? 'pos' : '')}${it('📋 Plan streak', ps)}${it('🎯 Discipline', d20 == null ? '–' : d20 + '%', '')}</div></div>`;
+  }
+  function goalBox() {
+    const k = 'oneind_jr_goal_' + ymd(wkStart(Date.now()));
+    return `<div class="jr-card jr-gl"><h3>Goal for this week</h3><textarea rows="3" maxlength="200" data-goal="${k}" placeholder="e.g. Zero FOMO trades. Max 3 trades a day. Only A+ and FBD.">${esc(LS(k) || '')}</textarea><p class="note">Saved on your account. It shows on your Report card too.</p></div>`;
+  }
+  function setupBox(ts) {
+    const by = {}; ts.forEach(t => { const k = t.setup || 'No setup'; const b = by[k] = by[k] || { n: 0, w: 0, p: 0 }; b.n++; b.p += pnl(t); if (pnl(t) > 0) b.w++; });
+    const bys = Object.entries(by).sort((a, b) => b[1].p - a[1].p), mx = Math.max(1, ...bys.map(x => Math.abs(x[1].p)));
+    return `<div class="jr-card jr-sbx"><h3>By setup <small>${MONS[S.m]} ${S.y}</small></h3>${bys.length ? bys.map(([k, b]) => `<div class="jr-sr">${k === 'No setup' ? '<span class="note">No setup</span>' : stag(k)}<i><em class="${b.p >= 0 ? 'p' : 'n'}" style="width:${Math.round(Math.abs(b.p) / mx * 100)}%"></em></i><span>${b.w}/${b.n}</span><b class="${b.p > 0 ? 'pos' : b.p < 0 ? 'neg' : ''}">${money(Math.round(b.p))}</b></div>`).join('') : '<p class="note">No trades this month yet.</p>'}
+      <p class="note">Wins / trades and net for each setup. <button type="button" class="jr-x" data-goview="hud">Game HUD ›</button></p></div>`;
+  }
   function hud() {
     const A = all().sort((a, b) => b.at - a.at), g = grades(A.slice(0, 20)), days = {}; A.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
     const dk = Object.keys(days).sort().reverse(); let gs = 0; for (const k of dk) { if (days[k] > 0) gs++; else break; }
@@ -266,7 +286,7 @@ export function mount(el) {
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
     root.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { S.wk += +b.dataset.wk * 7 * DAY; S.wk = wkStart(S.wk + DAY / 2); draw(); });
     root.querySelectorAll('[data-wkat]').forEach(b => b.onclick = () => { S.wk = +b.dataset.wkat; draw(); });
-    root.querySelector('[data-goal]')?.addEventListener('input', e => LS(e.target.dataset.goal, e.target.value));
+    root.querySelectorAll('[data-goal]').forEach(g => g.addEventListener('input', e => LS(e.target.dataset.goal, e.target.value)));
     root.querySelectorAll('[data-hy]').forEach(b => b.onclick = () => { S.y += +b.dataset.hy; draw(); });
     root.querySelectorAll('[data-hday]').forEach(r => r.onclick = () => { const k = r.dataset.hday; S.y = +k.slice(0, 4); S.m = +k.slice(5, 7) - 1; S.day = k; S.sel = null; setView('journal'); });
     const q = root.querySelector('[data-q]'), tb = root.querySelector('.jt-body');
@@ -278,7 +298,7 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal2', LS, def: [['stats', 12, 0, 0], ['cal', 4, 0, 1], ['curve', 4, 4, 1], ['side', 4, 8, 1], ['list', 8, 0, 2]], names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail' } }), // J 12:55am ET 15 Dec "make it make sense": Log a trade top right, trades under the calendar + curve (new key resets old saves)
+    journal: LAY.make({ key: 'oneind_jr_lay_journal2', LS, def: [['stats', 12, 0, 0], ['cal', 4, 0, 1], ['curve', 4, 4, 1], ['side', 4, 8, 1], ['week', 4, 4, 2], ['list', 8, 0, 3], ['setups', 4, 8, 3], ['goal', 4, 8, 4]], names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail', week: 'This week', setups: 'By setup', goal: 'Goal for this week' } }), // J 12:55am ET 15 Dec "make it make sense": Log a trade top right, trades under the calendar + curve (new key resets old saves)
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
   };
@@ -299,7 +319,7 @@ export function mount(el) {
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div><div class="tr-box" hidden></div>' : ''}
-      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
+      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), week: weekBox(), setups: setupBox(ts), goal: goalBox(), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
     wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
@@ -317,6 +337,7 @@ export function mount(el) {
     root.querySelectorAll('tr[data-id] [data-redit]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = S.trades.find(x => String(x.id) === b.closest('tr').dataset.id); if (!t) return; S.sel = String(t.id); S.edit = t; S.jump = true; draw(); root.querySelector('.jr-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     root.querySelectorAll('tr[data-id] [data-rdel]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (!b.classList.contains('sure')) { root.querySelectorAll('[data-rdel].sure').forEach(x => { x.classList.remove('sure'); x.textContent = 'Delete'; }); b.classList.add('sure'); b.textContent = 'Sure?'; return; } b.disabled = true; const id = b.closest('tr').dataset.id, t = S.trades.find(x => String(x.id) === id); if (!t) return; await post({ action: 'delete', id: t.id }); if (S.sel === id) { S.sel = null; S.edit = null; } load(); });
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = r.dataset.id; S.edit = null; S.jump = innerWidth < 1100; draw(); if (innerWidth < 1100) root.querySelector('.jr-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    root.querySelectorAll('[data-goview]').forEach(b => b.onclick = () => { S.jump = true; setView(b.dataset.goview); scrollTo({ top: 0, behavior: 'smooth' }); });
     root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
