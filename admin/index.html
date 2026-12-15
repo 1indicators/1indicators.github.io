@@ -98,7 +98,7 @@
     ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
     <div id="toast" class="lock" hidden></div>
     <h3>Give access</h3>
-    <p class="note">Give someone Tier 1 or Tier 2 without paying (staff, giveaways, partners). They need a site account. Their Discord role is set too once their Discord is linked.</p>
+    <p class="note">Set anyone to Tier 1 or Tier 2 (staff, giveaways, partners, or to move a member up or down). Your pick wins right away over whatever they pay for or hold in Discord, on their next page load. Remove puts them back to their own plan. They need a site account; their Discord role follows once Discord is linked.</p>
     <form id="grant" class="assign"><input name="email" type="email" placeholder="Their site account email" required>
       <select name="tier"><option value="2">Tier 2 · ALL-ACCESS</option><option value="1">Tier 1 · INDICATORS</option></select>
       <input name="note" maxlength="120" placeholder="Note (optional), like giveaway winner"><button class="btn sm" type="submit">Give access</button></form>
@@ -131,7 +131,7 @@
     code_on: b => `Switch the code ${b.dataset.who} back on?`,
     code_delete: b => `Delete the code ${b.dataset.who}? Buyers can't use it anymore. People who already joined with it still earn for the member.`,
     code_change: b => (b._new = (prompt(`New code to replace ${b.dataset.who} (3 to 15 letters or numbers):`) || '').trim().toUpperCase()) ? `Change ${b.dataset.who} to ${b._new}? The old code stops working right away.` : null,
-    grant: b => +b.dataset.tier ? `Give ${b.dataset.who} Tier ${b.dataset.tier}?` : `Remove the access you gave ${b.dataset.who}? Their Discord tier role goes too, unless they also pay for a plan.`,
+    grant: b => +b.dataset.tier ? `Give ${b.dataset.who} Tier ${b.dataset.tier}?` : `Remove the tier you set for ${b.dataset.who}? They go back to whatever they pay for (or no access).`,
     withdraw_paid: b => `Did you already send ${money(+b.dataset.amt)} to ${b.dataset.who}? This marks it paid in their bank.`,
     withdraw_reject: b => `Turn down ${b.dataset.who}'s ${money(+b.dataset.amt)} withdrawal? The money goes back into their bank.`,
   };

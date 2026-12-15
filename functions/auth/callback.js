@@ -61,7 +61,7 @@ export async function onRequestGet(context) {
   if (user.stripe_customer) {
     await stripe(env, 'POST', 'customers/' + user.stripe_customer, { metadata: { discord_id: me.id, discord_username: me.username } });
     const sub = (await customerSubs(env, user.stripe_customer))[0];
-    if (sub) tier = Math.max(tier, tierOfPrice(env, sub.items.data[0].price.id));
+    if (sub && !Number(user.comp_tier)) tier = tierOfPrice(env, sub.items.data[0].price.id); // admin's pick wins
   }
   if (tier) await setTierRole(env, me.id, tier);
   if (login) {

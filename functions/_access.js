@@ -1,5 +1,5 @@
 // Who gets into the members area, and at which tier.
-// Highest of: a website (Stripe) plan, access given by the admin, or a tier role in Discord
+// Access the admin set by hand wins outright; otherwise the highest of a website (Stripe) plan or a tier role in Discord
 // (covers Whop and Discord Server Shop buyers once their Discord is linked).
 import { customerSubs, tierOfPrice } from './_lib.js';
 
@@ -30,8 +30,10 @@ export async function websiteTier(env, user) {
 }
 
 export async function accessFor(env, user, known) {
-  const web = known || await websiteTier(env, user);
   const comp = Number(user.comp_tier) || 0;
+  // Tier the admin set by hand WINS, up or down, whatever they pay for or hold in Discord (J 2:43am ET 15 Dec). Remove = back to normal.
+  if (comp) return { tier: comp, source: 'admin' };
+  const web = known || await websiteTier(env, user);
   let disc = 0, via = null;
   if (web.tier < 2 && comp < 2) { try { const d = await discordAccess(env, user.discord_id); disc = d.tier; via = d.via; } catch { /* Discord down: website + comp still count */ } }
   const tier = Math.max(web.tier, comp, disc);
