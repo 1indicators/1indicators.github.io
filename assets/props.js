@@ -351,8 +351,8 @@ export function mount(el) {
         const OP = (LS('oneind_prop_secs') || '').split(',');
         const sec = (k, n, sm, body) => `<details class="pt-more2" data-sec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
         // each lower box is its own collapsible section, closed by default (J 12:20am ET 15 Dec)
-        return LY.html(B, S.lay) + sec('statsx', 'Statistics', 'rates · break-even race · by month', statsBox(ys, accs, rc, inn, out))
-          + `<div class="pt-ft2">${sec('firms', 'By firm', 'each firm, in and out', firmCards(ys, accs))}${sec('timeline', 'Account timeline', 'every account, start to end', timeline(accs))}</div>`
+        return LY.html(B, S.lay) + `<div class="pt-ft2">${sec('firms', 'By firm', 'each firm, in and out', firmCards(ys, accs))}${sec('timeline', 'Account timeline', 'every account, start to end', timeline(accs))}</div>`
+          + sec('statsx', 'Statistics', 'rates · break-even race · by month', statsBox(ys, accs, rc, inn, out))
           + sec('taxes', 'Summary &amp; taxes', 'year sheet · set aside · quarterly', `<div class="pt-tx2">${sh.sheet}${sh.side}</div>`); })()}
       ${report(accs)}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
