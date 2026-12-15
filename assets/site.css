@@ -2510,3 +2510,16 @@ body[data-page=dash] .dgbull{display:none}
 .hx-top{position:relative}.hxfb1{position:absolute;left:0;top:-6px;z-index:3;background:#050705;border:1px solid #39ff14aa;color:#dfffd6;font:700 12px/1 Inter,system-ui,sans-serif;padding:7px 11px;border-radius:9px;cursor:pointer;box-shadow:0 0 14px #39ff1433}.hxfb1:hover{border-color:#39ff14;color:#fff;box-shadow:0 0 20px #39ff1466}
 .hx-top:has(.hxfb1) .hx-q{padding-top:30px}body.hxfull .hxfb1{display:none}
 @media(max-width:1100px){.hxfb1{display:none}.hx-top:has(.hxfb1) .hx-q{padding-top:0}}
+
+/* tutorial invite = big modal in the middle; Start or Skip only (J 2:30am ET 15 Dec) */
+html.tour-lock{overflow:hidden}
+.tour-invw{--o:#ffd400;position:fixed;inset:0;z-index:9002;display:grid;place-items:center;padding:16px;background:#000c;backdrop-filter:blur(5px);opacity:0;transition:opacity .35s}
+.tour-invw.in{opacity:1}
+.tour-invw .tour-inv{position:relative;right:auto;bottom:auto;width:min(560px,100%);padding:34px 34px 26px;text-align:center;border-width:2px;border-radius:22px;transform:scale(.92);opacity:1;transition:transform .45s cubic-bezier(.2,.8,.2,1);background:radial-gradient(120% 80% at 50% 0%,#2a2406,#070605 70%)}
+.tour-invw.in .tour-inv{transform:none}
+.tour-invw .tour-ic{width:110px;height:110px;margin:0 auto 14px}
+.tour-invw h4{font-size:clamp(30px,4vw,42px)!important;margin-bottom:10px!important}
+.tour-invw .tour-inv>p:not(.tour-k):not(.tour-sm){font-size:16px!important;max-width:440px;margin:0 auto!important}
+.tour-invw .tour-bt{justify-content:center;gap:14px;margin-top:24px}.tour-invw .tour-bt>span{display:none}
+.tour-invw .tour-n{font-size:16px;padding:14px 24px;border-radius:12px}.tour-invw .tour-skip{font-size:15px}
+.tour-sm{margin:14px 0 0!important;color:#8f8566!important;font-size:12.5px!important}

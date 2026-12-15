@@ -108,12 +108,13 @@ export function start(i = 0) { if (!ui) build(); seen = new Set(); demo(true); g
 window.__tour = { start, steps: STEPS.length };
 // first time in with access (J 2:15am ET 15 Dec): a card slides in and ASKS them to take the tour; Skip is right there
 function invite() {
-  if (document.querySelector('.tour-inv')) return;
-  const c = document.createElement('div'); c.className = 'tour-inv'; c.setAttribute('role', 'dialog'); c.style.setProperty('--o', OR);
-  c.innerHTML = `<div class="tour-ic">${ART}</div><p class="tour-k">NEW HERE?</p><h4>Take the website tutorial</h4><p>A quick click-through that points at everything in the Members zone. About 2 minutes.</p>
-    <div class="tour-bt"><button type="button" class="tour-skip" data-i="skip">Skip</button><span></span><button type="button" class="tour-n" data-i="go">Start the tutorial →</button></div>`;
-  document.body.append(c); requestAnimationFrame(() => c.classList.add('in'));
-  c.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; c.remove(); if (b.dataset.i === 'go') start(+AP.get('oneind_tour_step') || 0); else finish(true); };
+  if (document.querySelector('.tour-invw')) return;
+  // big, in the middle of the page, over a dark screen: they have to press Start or Skip (J 2:30am ET 15 Dec)
+  const w = document.createElement('div'); w.className = 'tour-invw'; w.style.setProperty('--o', OR);
+  w.innerHTML = `<div class="tour-inv" role="dialog" aria-modal="true" aria-labelledby="tourh"><div class="tour-ic">${ART}</div><p class="tour-k">WELCOME TO THE MEMBERS ZONE</p><h4 id="tourh">Take the website tutorial</h4><p>A quick click-through that points at everything on the site: the dashboard, the journal with AI, the prop tracker, the stream and the courses. About 2 minutes.</p>
+    <div class="tour-bt"><button type="button" class="tour-skip" data-i="skip">Skip</button><span></span><button type="button" class="tour-n" data-i="go">Start the tutorial →</button></div><p class="tour-sm">You can replay it any time from Resources.</p></div>`;
+  document.body.append(w); document.documentElement.classList.add('tour-lock'); requestAnimationFrame(() => w.classList.add('in')); w.querySelector('[data-i=go]').focus();
+  w.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; w.remove(); document.documentElement.classList.remove('tour-lock'); if (b.dataset.i === 'go') start(+AP.get('oneind_tour_step') || 0); else finish(true); };
 }
 export const ART = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="40" height="30" rx="4" class="tz1"/><rect x="12" y="17" width="16" height="9" rx="2" class="tz2"/><path d="M12 31h26M12 35h18" class="tz3"/><circle cx="20" cy="21.5" r="9" class="tz4"/><path d="M38 30l14 6-6 2 5 8-3 2-5-8-4 4z" class="tz5"/></svg>';
 AP.pull().then(() => { const q = new URLSearchParams(location.search); if (q.has('tour')) return setTimeout(() => start(0), 1000); if (q.has('tourinvite')) return setTimeout(invite, 900);
