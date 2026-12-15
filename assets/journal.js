@@ -149,8 +149,10 @@ export function mount(el) {
   function form(t) {
     t = t || {}; const fee = LS('oneind_jr_fee') || '', sym = t.sym || LS('oneind_jr_sym') || 'ES', other = !TICKS.includes(sym);
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-    return `<form class="jr-card jr-form jr-lf" autocomplete="off"><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
+    return `<form class="jr-card jr-form jr-lf" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
       <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>drop a screenshot here, paste one (Ctrl+V), or click to pick</small></button>
+      <div class="jr-ai"><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div></div>
+      <details class="jr-man"${t.id || LS('oneind_jr_man') === '1' ? ' open' : ''}><summary><i>▾</i><b>${t.id ? 'Trade details' : 'Fill in or fix by hand'}</b><span></span></summary><div class="jr-manin">
       <div class="jr-r2"><label>Ticker<select name="sym">${TICKS.map(x => `<option${x === sym ? ' selected' : ''}>${x}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label>
         <label>Side<span class="jr-seg" data-seg="side"><button type="button" data-v="L" class="${t.side !== 'S' ? 'on' : ''}">Long</button><button type="button" data-v="S" class="${t.side === 'S' ? 'on r' : ''}">Short</button></span></label></div>
       <div class="jr-r2 jr-oth"${other ? '' : ' hidden'}><label>Symbol<input name="osym" maxlength="6" value="${other ? esc(sym) : ''}" placeholder="e.g. ZN"></label><label>$ per point<input name="pv" type="number" step="any" min="0" value="${t.pv || ''}"></label></div>
@@ -165,7 +167,7 @@ export function mount(el) {
       <label>Notes<textarea name="notes" rows="2" maxlength="2000" placeholder="Why I took it, how I managed it">${esc(t.notes || '')}</textarea></label>
       <label>What I'd do differently<input name="lesson" maxlength="500" value="${esc(t.lesson || '')}" placeholder="optional"></label>
       <label>Chart picture</label><label class="jr-drop"><input type="file" accept="image/*" hidden><span>${t.pic ? 'Picture saved · drop a new one to replace' : 'Drop, paste or tap to add a screenshot'}</span></label>
-      <div class="jr-ai" hidden><button type="button" class="btn ghost sm" data-ai>✨ Fill in from the picture</button><small>AI reads your fills, chart or position box. Check it before you save.</small><div class="jr-aiout"></div></div>
+      </div></details>
       <div class="jr-res" aria-live="polite"></div><p class="jr-err" hidden></p>
       <div class="jr-btns"><button class="btn" type="submit">${t.id ? 'Save changes' : 'Save trade'}</button>${t.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' : ''}</div></form>`;
   }
@@ -376,7 +378,7 @@ export function mount(el) {
       try { const img = await createImageBitmap(file), k = Math.min(1, 1400 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         let q = .82, u = c.toDataURL('image/jpeg', q); while (u.length > 380000 && q > .35) { q -= .12; u = c.toDataURL('image/jpeg', q); }
         if (u.length > 395000) throw new Error('big'); st.pic = u; drop.classList.add('has'); drop.querySelector('span').innerHTML = `<img src="${u}" alt=""> Picture added · tap to change`;
-        f.querySelector('.jr-ai').hidden = false; f.querySelector('.jr-aiout').innerHTML = ''; if (st.aiAuto) { st.aiAuto = false; f.querySelector('[data-ai]').click(); }
+        f.querySelector('[data-ai]').hidden = false; f.querySelector('.jr-aiout').innerHTML = ''; if (st.aiAuto) { st.aiAuto = false; f.querySelector('[data-ai]').click(); }
       } catch { drop.querySelector('span').textContent = 'That picture didn\'t work. Try a smaller screenshot.'; } };
     fin.onchange = () => take(fin.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
@@ -399,20 +401,23 @@ export function mount(el) {
       if (t.exits && t.exits.length > 1) { f.elements.partials.checked = true; parts.querySelectorAll('.jr-prow').forEach(r => r.remove()); t.exits.forEach(e => parts.querySelector('.jr-addp').insertAdjacentHTML('beforebegin', prow(e))); }
       else { f.elements.partials.checked = false; setv('exit', t.exit ?? (t.exits && t.exits[0] ? t.exits[0].p : null)); if (t.qty != null) setv('qty', t.qty); }
       if (t.stop != null) setv('stop', t.stop);
+      if (t.setup) { const sb = [...f.querySelectorAll('[data-setup]')].find(x => x.dataset.setup.toLowerCase() === t.setup.toLowerCase()); if (sb && !sb.classList.contains('on')) sb.click(); }
       if (t.date) { const tm = t.time ? t.time.padStart(5, '0') : val('at').slice(11, 16) || '09:30'; setv('at', t.date + 'T' + tm); }
       ptSync(); res(); };
-    f.querySelector('[data-aitop]').onclick = () => { if (st.pic) { f.querySelector('[data-ai]').click(); f.querySelector('.jr-ai').scrollIntoView({ block: 'nearest' }); } else { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } }; // AI button always visible at the top (J 12:27am ET 15 Dec)
+    f.querySelector('.jr-man').ontoggle = e => { if (!S.edit) LS('oneind_jr_man', e.target.open ? '1' : '0'); };
+    f.querySelector('[data-aitop]').onclick = () => { if (st.pic && !f.querySelector('[data-ai]').hidden) { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } else { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } }; // AI button always visible at the top (J 12:27am ET 15 Dec)
     f.querySelector('[data-ai]').onclick = async () => { const b = f.querySelector('[data-ai]'), o = f.querySelector('.jr-aiout'); if (!st.pic) return; b.disabled = true; b.textContent = 'Reading…'; o.innerHTML = '';
       let r; try { r = await (await fetch('/api/journal-read', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pic: st.pic, last: LS('oneind_jr_sym') || '' }) })).json(); } catch { r = { error: 'ai' }; }
-      b.disabled = false; b.textContent = '✨ Fill in from the picture';
+      b.disabled = false; b.textContent = '✨ Read the picture again';
       if (r.error) { o.innerHTML = `<p class="jr-err">${{ off: 'AI reading isn\'t switched on yet.', limit: 'You\'ve used today\'s picture reads. Try again tomorrow.', pic: 'That picture can\'t be read. Try a screenshot.' }[r.error] || 'The AI couldn\'t read it. Try again or fill it in yourself.'}</p>`; return; }
       const ts = (r.trades || []).filter(t => t.entry != null || t.exit != null || (t.exits && t.exits.length));
       if (!ts.length) { o.innerHTML = `<p class="note">No trade found on the picture.${r.note ? ' ' + esc(r.note) : ''}</p>`; return; }
+      const sumOf = t => `<p class="jr-aisum"><b>${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'}</b>${t.setup ? ` <i>${esc(t.setup)}</i>` : ''}${t.entry != null ? ' · in ' + px(t.entry) : ''}${t.exit != null ? ' · out ' + px(t.exit) : t.exits && t.exits.length ? ' · ' + t.exits.length + ' exits' : ''}${t.stop != null ? ' · stop ' + px(t.stop) : ''}${t.qty != null ? ' · ' + t.qty + ' contract' + (t.qty === 1 ? '' : 's') : ''}</p>`;
       fill(ts[0]);
-      o.innerHTML = `<p class="note">Filled in ${ts.length > 1 ? 'trade 1 of ' + ts.length : 'the trade'}. Check every number before saving.${r.note ? ' ' + esc(r.note) : ''}</p>` + (ts.length > 1 ? `<div class="jr-chips">${ts.map((t, i) => `<button type="button" data-pick="${i}" class="${i ? '' : 'on'}">${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'} ${t.entry != null ? '@ ' + px(t.entry) : ''}</button>`).join('')}</div>` : '');
-      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); }); };
+      o.innerHTML = `<div data-sum>${sumOf(ts[0])}</div><p class="note">Filled in ${ts.length > 1 ? 'trade 1 of ' + ts.length : 'the trade'}. Check every number before saving.${r.note ? ' ' + esc(r.note) : ''}</p>` + (ts.length > 1 ? `<div class="jr-chips">${ts.map((t, i) => `<button type="button" data-pick="${i}" class="${i ? '' : 'on'}">${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'} ${t.entry != null ? '@ ' + px(t.entry) : ''}</button>`).join('')}</div>` : '');
+      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
-    f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
+    f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; f.querySelector('.jr-man').open = true; };
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (t.entry == null || t.exit == null) return say('Add the entry and exit price.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('Add at least one exit: contracts and price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
       if (!TICKS.includes(t.sym) && !PV[t.sym] && !t.pv) return say('Add the $ per point for ' + t.sym + '.');
       const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';

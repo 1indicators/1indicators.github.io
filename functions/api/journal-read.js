@@ -31,15 +31,21 @@ Extract every completed trade you can see. Rules:
   - P&L text: when the picture prints points, ticks or dollars for the trade, check your entry and exit against it (dollars = points x contracts x $ per point: ES 50, MES 5, NQ 20, MNQ 2, YM 5, MYM 0.5, RTY 50, M2K 5, GC 100, MGC 10, CL 1000, MCL 100) and fix the reading if they disagree.
   - Date and time: read them from the time axis under the entry bar or from the label on the mark. Give them only when the day is actually printed; a time with no date gives time only.
   - A chart with only candles and indicator levels, and nothing marking an entry, is not a trade.
+- setup: the kind of trade, one of "FBD", "FBO", "Reclaim", "A+", "Long", "Short", or null.
+  - First look for a label printed on the chart at or just before the entry (an indicator tag or the trader's own text): "FBD", "FBO", "Reclaim", "A+" or similar. A printed label wins.
+  - No label: judge the candles just before the entry. FBD (failed breakdown, a long): price dropped under a marked level or a prior low, failed to keep going and came back above it, and the long was taken on that recovery. FBO (failed breakout, a short): price pushed over a marked level or a prior high, failed and fell back under it, and the short was taken there. Reclaim (a long): price had been trading under a marked level for a while, then closed back over it and held it, and the long was taken on the hold.
+  - "A+" only when the chart labels it A+ (a level or tag marked A+ at the entry); never infer A+ from candles alone.
+  - When none of those is clear, use "Long" for a long and "Short" for a short. Use null when there is no chart to judge (a plain fill list).
+  - Say in note, in a few words, why you picked the setup, and that it is a best read.
 - Apart from the chart reading, position boxes and the ticker guess above, never invent a number: use null for anything the picture does not show. When a price was estimated from the axis and not printed, say so in note.
 - If the picture shows no trade and no position box, return an empty trades list and say why in note.`;
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['trades', 'note'],
   properties: {
     note: { type: 'string' },
-    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time'],
+    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'setup', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time'],
       properties: {
-        sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
+        sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, setup: { type: ['string', 'null'], enum: ['FBD', 'FBO', 'Reclaim', 'A+', 'Long', 'Short', null] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
         exits: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'p'], properties: { q: { type: 'number' }, p: { type: 'number' } } } },
         date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] },
       } } },
@@ -72,7 +78,7 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         model: env.JOURNAL_AI_MODEL || 'claude-opus-5-5', max_tokens: 4000, fallbacks: 'default',
         output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-        system: PROMPT,
+        system: PROMPT + (env.JOURNAL_AI_NOTES ? '\nThe site owner\'s own setup notes (private, follow them):\n' + String(env.JOURNAL_AI_NOTES).slice(0, 4000) : ''),
         messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: 'Read the trades on this screenshot.' + (last ? ` The member\'s usual ticker is ${last}.` : '') }] }],
       }),
     });
@@ -84,9 +90,9 @@ export async function onRequestPost(context) {
   let res; try { res = JSON.parse(txt); } catch { return json({ error: 'ai' }, 502); }
   const n = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const trades = (Array.isArray(res.trades) ? res.trades : []).slice(0, 20).map(t => ({
-    sym: typeof t.sym === 'string' ? t.sym.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : null, side: t.side === 'S' ? 'S' : t.side === 'L' ? 'L' : null,
+    sym: typeof t.sym === 'string' ? t.sym.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : null, side: t.side === 'S' ? 'S' : t.side === 'L' ? 'L' : null, setup: ['FBD', 'FBO', 'Reclaim', 'A+', 'Long', 'Short'].includes(t.setup) ? t.setup : null,
     entry: n(t.entry), exit: n(t.exit), stop: n(t.stop), qty: n(t.qty), exits: Array.isArray(t.exits) ? t.exits.map(e => ({ q: n(e.q), p: n(e.p) })).filter(e => e.q && e.p != null).slice(0, 20) : [],
     date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : null, time: /^\d{1,2}:\d{2}$/.test(t.time || '') ? t.time : null,
   }));
-  return json({ trades, note: typeof res.note === 'string' ? res.note.slice(0, 400) : '' });
+  return json({ trades, note: typeof res.note === 'string' ? res.note.slice(0, 500) : '' });
 }

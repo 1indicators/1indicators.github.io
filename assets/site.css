@@ -2291,3 +2291,10 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 /* AI fill button = big green button (J 12:28am ET 15 Dec) */
 .jr-aitop{display:grid;justify-items:center;gap:3px;padding:14px 12px;margin:0 0 12px;border:0;border-radius:11px;background:var(--g,#39ff14);color:#041004;font-size:16px;font-weight:800;letter-spacing:.02em;text-align:center;box-shadow:0 0 22px #39ff1466}.jr-aitop:hover{background:#5dff3f;box-shadow:0 0 30px #39ff1499}.jr-aitop small{font-size:11px;font-weight:600;color:#0b2a08}
 .jr-aitop{border:2px dashed #04100488}.jr-aitop.over{background:#fff;box-shadow:0 0 0 3px var(--g,#39ff14),0 0 34px #39ff14;transform:scale(1.02)}.jr-aitop.over small::after{content:" · let go to read it"}
+
+/* journal: AI first, manual boxes in a dropdown (J 12:44am ET 15 Dec) */
+.jr-man{margin:4px 0 8px}.jr-man>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line,#1f2a20);border-radius:9px;background:#070a08;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}
+.jr-man>summary::-webkit-details-marker{display:none}.jr-man>summary i{font-style:normal;color:var(--g);transform:rotate(-90deg);transition:transform .15s}.jr-man[open]>summary i{transform:none}
+.jr-man>summary span{margin-left:auto;font-size:10px;color:var(--muted)}.jr-man>summary span::after{content:"open"}.jr-man[open]>summary span::after{content:"close"}.jr-man>summary:hover{border-color:var(--g)}
+.jr-manin{display:grid;gap:8px;padding-top:10px}.jr-lf .jr-ai{margin:0 0 6px}.jr-lf .jr-ai:has(.jr-aiout:empty):has([data-ai][hidden]){display:none}
+.jr-aisum{margin:0 0 4px;padding:8px 10px;border:1px solid #39ff1455;border-radius:9px;background:#39ff1410;font-size:12.5px;line-height:1.45;color:#fff}.jr-aisum b{color:var(--g)}.jr-aisum i{font-style:normal;padding:1px 6px;border-radius:99px;border:1px solid #39ff1466;font-size:11px;margin-left:4px}
