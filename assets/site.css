@@ -2302,3 +2302,7 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .jr-pv{position:relative;border:1px solid #39ff1455;border-radius:10px;background:#050705;overflow:hidden;line-height:0}.jr-pv[hidden]{display:none}.jr-pv img{display:block;width:100%;max-height:230px;object-fit:contain}
 .jr-pv [data-pvx]{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:1px solid #ff4d5e;background:#0a0606ee;color:#ff7a86;font:700 14px/1 inherit;cursor:pointer;display:grid;place-items:center}.jr-pv [data-pvx]:hover{background:#ff4d5e;color:#fff}
 .jr-lf .jr-ai:has(.jr-pv:not([hidden])){display:grid}
+/* journal tidy (J 12:55am ET 15 Dec) */
+.jr td.tk{background:none;border:0;border-bottom:1px solid #141c15;border-radius:0;padding:8px 6px}
+.jr td.jr-ra{white-space:nowrap;text-align:right;width:1%}.jr-ra button{font:inherit;font-size:11px;padding:2px 8px;margin-left:4px;border-radius:6px;border:1px solid var(--line,#1f2a20);background:#070a08;color:#cfd8d0;cursor:pointer;opacity:.55}
+.jr tr:hover .jr-ra button,.jr tr.on .jr-ra button{opacity:1}.jr-ra button:hover{border-color:var(--g);color:#fff}.jr-ra [data-rdel]:hover,.jr-ra [data-rdel].sure{border-color:#ff4d5e;color:#ff7a86;opacity:1}

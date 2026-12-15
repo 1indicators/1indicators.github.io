@@ -14,7 +14,7 @@ const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game 
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
-import * as LAY from '/assets/lay.js?v=5';
+import * as LAY from '/assets/lay.js?v=6';
 import { accounts as propAccts } from '/assets/propcore.js?v=3';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
@@ -111,13 +111,13 @@ export function mount(el) {
     const rows = (S.day ? ts.filter(t => tday(t.at) === S.day) : ts);
     if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
     return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : ''}</h3>
-      <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th></tr></thead><tbody>
-      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}"><td>${fdt(t.at)}</td><td class="tk">${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td>${px(t.entry)} → ${px(t.exit)}${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td>${t.qty}</td><td>${t.setup ? stag(t.setup) : ''}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</td></tr>`; }).join('')}
-      </tbody></table></div><p class="note">Tap a trade to see its notes and picture. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
+      <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th><th></th></tr></thead><tbody>
+      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}"><td>${fdt(t.at)}</td><td class="tk">${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td>${px(t.entry)} → ${px(t.exit)}${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td>${t.qty}</td><td>${t.setup ? stag(t.setup) : ''}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</td><td class="jr-ra">${t.sample ? '' : '<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button>'}</td></tr>`; }).join('')}
+      </tbody></table></div><p class="note">Tap a trade to see its notes and picture, or use Edit / Delete on its row. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
   function detail(t) {
     const v = pnl(t), r = rOf(t);
-    return `<div class="jr-card jr-det"><div class="jr-dh"><h3>${esc(t.sym)} <span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span></h3><button type="button" class="jr-x" data-close>✕</button></div>
+    return `<div class="jr-card jr-det"><div class="jr-dh"><h3>${esc(t.sym)} <span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span></h3><button type="button" class="jr-x" data-close>✕ Close · back to Log a trade</button></div>
       <div class="jr-big ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</div><p class="jr-sub">${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''} · ${fdt(t.at)}</p>
       <dl class="jr-dl"><dt>Entry</dt><dd>${px(t.entry)}</dd><dt>Exit</dt><dd>${t.exits && t.exits.length > 1 ? t.exits.map(e => e.q + ' @ ' + px(e.p)).join('<br>') + `<br><small class="jr-np">avg ${px(t.exit)}</small>` : px(t.exit)}</dd><dt>Stop</dt><dd>${t.stop != null ? px(t.stop) : '–'}</dd><dt>Contracts</dt><dd>${t.qty}</dd><dt>Fees</dt><dd>${money(t.fees || 0, false)}</dd><dt>Setup</dt><dd>${t.setup ? stag(t.setup) : '–'}</dd>${t.pa && t.pa.length ? `<dt>Prop accounts</dt><dd>${t.pa.map(id => { const a = (S.pa || []).find(x => String(x.id) === String(id)); return a ? esc(a.firm + ' ' + a.name) : ''; }).filter(Boolean).join('<br>') || '–'}</dd>` : ''}
       <dt>Followed plan</dt><dd>${t.plan == null ? '–' : t.plan ? '<span class="pos">Yes</span>' : '<span class="neg">No</span>'}</dd><dt>Felt</dt><dd>${t.mood ? MOODS[t.mood - 1] + ' ' + MOODN[t.mood - 1] : '–'}</dd></dl>
@@ -278,7 +278,7 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal', LS, def: [['stats', 12], ['cal', 4], ['curve', 8], ['list', 9], ['side', 3]], names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail' } }),
+    journal: LAY.make({ key: 'oneind_jr_lay_journal2', LS, def: [['stats', 12, 0, 0], ['cal', 4, 0, 1], ['curve', 4, 4, 1], ['side', 4, 8, 1], ['list', 8, 0, 2]], names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail' } }), // J 12:55am ET 15 Dec "make it make sense": Log a trade top right, trades under the calendar + curve (new key resets old saves)
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
   };
@@ -298,7 +298,7 @@ export function mount(el) {
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
-      ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
+      ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div><div class="tr-box" hidden></div>' : ''}
       ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
     wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
@@ -314,6 +314,8 @@ export function mount(el) {
     if (!root._fdOut) { root._fdOut = true; document.addEventListener('click', e => { const d = root.querySelector('.jr-fd'); if (d && d.open && e.target.isConnected && !d.contains(e.target)) { d.open = false; S.fOpen = false; } }); }
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
+    root.querySelectorAll('tr[data-id] [data-redit]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = S.trades.find(x => String(x.id) === b.closest('tr').dataset.id); if (!t) return; S.sel = String(t.id); S.edit = t; S.jump = true; draw(); root.querySelector('.jr-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    root.querySelectorAll('tr[data-id] [data-rdel]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (!b.classList.contains('sure')) { root.querySelectorAll('[data-rdel].sure').forEach(x => { x.classList.remove('sure'); x.textContent = 'Delete'; }); b.classList.add('sure'); b.textContent = 'Sure?'; return; } b.disabled = true; const id = b.closest('tr').dataset.id, t = S.trades.find(x => String(x.id) === id); if (!t) return; await post({ action: 'delete', id: t.id }); if (S.sel === id) { S.sel = null; S.edit = null; } load(); });
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = r.dataset.id; S.edit = null; S.jump = innerWidth < 1100; draw(); if (innerWidth < 1100) root.querySelector('.jr-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);

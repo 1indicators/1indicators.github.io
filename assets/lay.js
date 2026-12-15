@@ -16,7 +16,7 @@ export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold =
       const q = { k: x.k, w: x.w, h: Number.isInteger(x.h) && x.h >= 100 && x.h <= 4000 ? x.h : 0 };
       if (Number.isInteger(x.x) && Number.isInteger(x.y) && x.y >= 0) { q.x = Math.max(0, Math.min(12 - q.w, x.x)); q.y = x.y; }
       return q; }) : [];
-    const have = new Set(ok.map(x => x.k)); return [...ok, ...def.filter(([k]) => !have.has(k)).map(([k, w]) => ({ k, w, h: 0 }))];
+    const have = new Set(ok.map(x => x.k)); return [...ok, ...def.filter(([k]) => !have.has(k)).map(([k, w, x, y]) => (x != null ? { k, w, h: 0, x, y } : { k, w, h: 0 }))];
   }
   const save = L => LS(key, JSON.stringify(L.map(({ k, w, h, x, y }) => { const o = { k, w }; if (x != null) { o.x = x; o.y = y; } if (h) o.h = h; return o; })));
 
