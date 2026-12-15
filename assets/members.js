@@ -281,7 +281,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=28'), import('/assets/dash-layout.js?v=29')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=29'), import('/assets/dash-layout.js?v=29')]);
         const ws = m.digestWidgets(r.web);
         ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
@@ -664,7 +664,7 @@
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
       $('hxgpt').textContent = ((w.planDay || '').split(' ')[0] || 'The') + (w.planDay ? "'s game plan" : ' game plan');
       const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0];
-      try { const m = await import('/assets/digest-view.js?v=28'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
+      try { const m = await import('/assets/digest-view.js?v=29'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
         box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself

@@ -48,7 +48,7 @@ function candles(bars, levels, opts = {}) {
   const vis = bars.slice(Math.max(0, Math.floor(va)), Math.max(0, Math.ceil(vb)));
   let prices = (opts.view && vis.length ? vis : bars).flatMap(b => [b[1], b[2]]).concat(opts.view ? [] : levels.map(l => l.price));
   let lo = Math.min(...prices), hi = Math.max(...prices);
-  if (opts.view) { const r = (hi - lo) || 1; levels.forEach(l => { if (l.price > lo - r * .08 && l.price < hi + r * .08) { lo = Math.min(lo, l.price); hi = Math.max(hi, l.price); } }); }
+  if (opts.view) { const r = (hi - lo) || 1, fp = opts.fitPad || .08; levels.forEach(l => { if (l.price > lo - r * fp && l.price < hi + r * fp) { lo = Math.min(lo, l.price); hi = Math.max(hi, l.price); } }); }
   (opts.gaps || []).forEach(g => { if (g.hi > lo - (hi - lo) * .15 && g.lo < hi + (hi - lo) * .15) { lo = Math.min(lo, g.lo); hi = Math.max(hi, g.hi); } });
   const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
   if (opts.yr) { lo = opts.yr[0]; hi = opts.yr[1]; }   // price range set by hand (dragged)
@@ -91,13 +91,22 @@ function candles(bars, levels, opts = {}) {
     q.slice(1, -1).forEach(([x, yy]) => { g += `<circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="2.6" fill="#0a0d0a" stroke="${pa.color}" stroke-width="1.4"/>`; });
   });
   g += '</g>';
-  const used = [];
-  levels.forEach(l => {
-    if (y(l.price) < padT - 2 || y(l.price) > H - padB + 2) return;
+  // Labels (J 8:58pm ET 14 Dec "a better view of the lines"): placed in price order and spread 12px apart so they never sit on
+  // top of each other or swap places; a level above or below the screen gets a dim ▲/▼ label at the edge instead of a line.
+  const top = padT + 4, bot = H - padB, gapL = 12, on = [], off = [];
+  levels.forEach(l => { const yy = y(l.price); (yy < padT - 2 || yy > H - padB + 2 ? off : on).push(l); });
+  const lab = on.map(l => ({ l, ty: y(l.price) + 4 })).sort((p, q) => p.ty - q.ty);
+  for (let i = 1; i < lab.length; i++) lab[i].ty = Math.max(lab[i].ty, lab[i - 1].ty + gapL);
+  if (lab.length && lab[lab.length - 1].ty > bot) { lab[lab.length - 1].ty = bot; for (let i = lab.length - 2; i >= 0; i--) lab[i].ty = Math.min(lab[i].ty, lab[i + 1].ty - gapL); }
+  const TY = new Map(lab.map(x => [x.l, x.ty]));
+  off.sort((p, q) => q.price - p.price).forEach(l => { const up = y(l.price) < padT; const [name, col] = ROLE[l.role] || [l.role, l.color || '#fff'];
+    const ty = up ? top + 8 + off.filter(o => y(o.price) < padT && o.price < l.price).length * gapL : bot - 4 - off.filter(o => y(o.price) > H - padB && o.price > l.price).length * gapL;
+    g += `<text x="${W - padR + 10}" y="${ty}" fill="${l.color || col}" fill-opacity=".55" font-size="10.5" font-weight="700">${up ? '▲' : '▼'} ${esc(num(l.price, l.price % 1 ? 2 : 0))}</text><text x="${W - padR + 72}" y="${ty}" fill="#6f7a74" font-size="10">${esc(l.label || name)}</text>`; });
+  on.forEach(l => {
     const [name, col] = ROLE[l.role] || [l.role, l.color || '#fff'];
     const yy = y(l.price), x0 = opts.ahead ? Math.min(W - padR, Math.max(padL, X(n) - cw)) : padL;
     g += `<line x1="${x0}" x2="${W - padR + 6}" y1="${yy}" y2="${yy}" stroke="${l.color || col}" stroke-width="${l.role === 'APLUS' ? 2 : 1.2}" ${l.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
-    let ty = yy + 4; while (used.some(u => Math.abs(u - ty) < 11)) ty += 11; used.push(ty);
+    const ty = TY.get(l);
     g += `<text x="${W - padR + 10}" y="${ty}" fill="${l.color || col}" font-size="11.5" font-weight="700">${esc(num(l.price, l.price % 1 ? 2 : 0))}</text><text x="${W - padR + 62}" y="${ty}" fill="#8a948c" font-size="10.5">${esc(l.label || name)}</text>`;
     // Hover / tap a level (its line or its label) to read the plan's comment on it (J 4:15pm ET 13 Dec)
     if (l.note) g += `<g class="lvh" data-p="${esc(num(l.price, l.price % 1 ? 2 : 0))}" data-n="${esc(l.tag || name)}" data-r="${esc(name)}" data-c="${esc(l.color || col)}" data-note="${esc(l.note)}"><line x1="${x0}" x2="${W - padR + 6}" y1="${yy}" y2="${yy}" stroke="transparent" stroke-width="12"/><rect x="${W - padR + 6}" y="${ty - 11}" width="${padR - 8}" height="14" fill="transparent"/></g>`;
@@ -150,7 +159,7 @@ function zwire(root) {
   root.querySelectorAll('.zc').forEach(box => {
     const c = ZC[box.dataset.zc]; if (!c || box.dataset.wired) return; box.dataset.wired = 1;
     // Home view: everything; on phones the last three sessions (older ones are a drag away)
-    const home = () => { const ss = c.opts.sessions || []; return ss.length > 3 && (c.opts.w || 760) <= 430 ? [ss[ss.length - 3].i, c.full] : [0, c.full]; };
+    const home = () => { const ss = c.opts.sessions || [], hs = c.opts.homeSessions || 3; return ss.length > hs && (c.opts.homeSessions || (c.opts.w || 760) <= 430) ? [ss[ss.length - hs].i, c.full] : [0, c.full]; };
     let locked = true; box.classList.add('locked');   // charts start locked: unlock to pan/zoom (J 11:56am 14 Dec)
     let v = home(), yr = null;   // yr: price range once it has been dragged by hand (null = fits the candles on screen)
     const draw = () => { const svg = box.querySelector('svg'); svg.outerHTML = candles(c.bars, c.levels, v[0] === 0 && v[1] === c.full && !yr ? c.opts : { ...c.opts, view: v, yr }); };
@@ -425,7 +434,7 @@ export function digestWidgets(w, o = {}) {
     html: `<div class="opl"><div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${lvcol(rich(o.text), w.levels)}</p></div>`).join('')}</div>
       <div class="ol4 olplan">${(w.plan || []).map(p => `<div class="olp"><small>${esc(p.k)}</small><p>${lvcol(rich(p.text), w.levels)}</p></div>`).join('')}${w.targets ? `<div class="olp"><small>Targets</small><p>${w.targets.map(t => `<b>${lvcol(esc(t), w.levels)}</b>`).join(' → ')}</p></div>` : ''}</div></div>` });
   if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
-    html: (pp => zchart('gameplan', w.h1.bars, planLv, { ahead: pp.length ? 30 : 12, paths: pp, past: pastLevels(w), sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels and possible paths' })
+    html: (pp => zchart('gameplan', w.h1.bars, planLv, { homeSessions: 2, fitPad: .35, ahead: pp.length ? 30 : 12, paths: pp, past: pastLevels(w), sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels and possible paths' })
       + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>`
       + (pp.length ? `<div class="lgd lgp"><b>Possible paths</b>${pp.map(x => `<span><i style="--c:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('')}<small>Scenarios from the plan, not predictions.</small></div>` : ''))(o.noPaths ? [] : planPaths(w)) });
   if (w.daily) out.push({ id: 'daily', title: 'Daily chart', sub: `${w.daily.bars.length} sessions · EMAs + gaps`,
