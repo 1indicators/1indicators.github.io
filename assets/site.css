@@ -2720,3 +2720,23 @@ body:is(.tabs-b,.tabs-e) .subnav>.nbull{right:auto;left:calc(100% + 30px)}
 @media(max-width:700px){.sd-mv>div{grid-template-columns:80px 1fr 70px}.sd-hm{grid-template-columns:26px repeat(24,1fr);gap:1px}.sd-hm em{font-size:7px}}
 .sd-coh{width:100%;table-layout:fixed}.sd-coh td,.sd-coh th{padding:5px 3px;font-size:11.5px}.sd-coh th:first-child,.sd-coh td:first-child{width:56px}.sd-coh th:nth-child(2),.sd-coh td:nth-child(2){width:62px}
 .sd-top li span{flex:1;min-width:0;overflow:visible;white-space:normal}
+/* DESKTOP PASS (J 3:03am ET 15 Dec "recalibrate desktop for maximum efficiency"): wider, tighter, side by side where phone stacks */
+@media(min-width:1100px){
+  .wrap:not(.wide){max-width:1240px}
+  .sec{padding-top:60px;padding-bottom:60px}
+  .cio-sec{padding-top:54px!important;padding-bottom:54px!important}
+  /* home: video sits beside its heading */
+  .vph-sec{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:48px;align-items:center;text-align:left}
+  .vph-sec>.kicker,.vph-sec>h2{grid-column:1}.vph-sec>.kicker{align-self:end;margin:0}.vph-sec>h2{align-self:start;margin-top:8px}
+  .vph-sec>.vph{grid-column:2;grid-row:1/span 2;margin:0;max-width:none;width:100%}
+  .grid3 .card{padding:24px 24px 40px}.grid3 .card p,.hstep p{font-size:15.5px}
+  .tiers.mini{gap:24px}
+  /* pricing: ALL-ACCESS first like on the phone, how-it-works in one row */
+  .ps-cards{grid-template-columns:1.12fr 1fr;gap:28px}.ps-k.t2{order:-1}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);max-width:none;gap:14px}
+  .steps li{padding:58px 18px 18px;font-size:15px}.steps li:before{top:16px;left:18px}
+  /* check it out: short sections share the row */
+  #setup{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:center}
+  #setup .cio-head{margin:0}#setup .cio-fine{margin:0;padding:22px 24px;border:1px solid #39ff1433;border-radius:16px;background:linear-gradient(#0b120b,#050705);font-size:15px;color:#c7d1c7}
+  #tour{padding-top:30px!important;padding-bottom:30px!important}
+}
