@@ -213,7 +213,10 @@ export function mount(el) {
     bx.querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? S.sel.add(c.dataset.sel) : S.sel.delete(c.dataset.sel); S.bulk = null; draw(); });
     bx.querySelectorAll('[data-bulk]').forEach(b => b.onclick = () => { S.bulk = b.dataset.bulk; S.act = null; draw(); });
     // close an open Edit menu when clicking elsewhere
-    if (!S.menuDoc) { S.menuDoc = 1; document.addEventListener('click', e => { root.querySelectorAll('.pt-emenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); }); }
+    if (!S.menuDoc) { S.menuDoc = 1; document.addEventListener('click', e => { root.querySelectorAll('.pt-emenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
+      // a card's edit panel floats over the card: a click anywhere else closes it
+      if (S.act && e.target.isConnected && !e.target.closest('.pt-ac2.open')) { S.act = null; draw(); } });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.act) { S.act = null; draw(); } }); }
     const wirePan = (pn, A, done) => { const v = n => { const x = pn.querySelector(`[name=${n}]`); return x ? x.value : ''; };
       pn.querySelector('[data-cancel]').onclick = () => { done(); draw(); };
       pn.querySelectorAll('[data-save]').forEach(sb => sb.onclick = async () => { const w = sb.dataset.save;
