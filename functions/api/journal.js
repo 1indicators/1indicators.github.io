@@ -1,0 +1,61 @@
+// GET/POST /api/journal -> the signed-in member's own trade journal (J 7:54pm ET 14 Dec). Private to the member: nobody else
+// (admins included) reads it through this endpoint. One D1 row per trade; the chart picture is a small JPEG data URL made in the browser.
+import { accessFor } from '../_access.js';
+import { isAdmin } from './admin.js';
+import { currentUser, json, db, sameOrigin } from '../_lib.js';
+
+const MAX_TRADES = 3000, MAX_PIC = 400000, TICKERS = /^[A-Z0-9]{1,6}$/;
+async function table(d) {
+  await d.prepare('CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, pic TEXT, made INTEGER)').run();
+  await d.prepare('CREATE INDEX IF NOT EXISTS journal_uid ON journal (uid, at)').run();
+}
+const num = (v, lo = -1e7, hi = 1e7) => { const n = +v; return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 1e4) / 1e4 : null; };
+const str = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
+export function cleanTrade(t) {
+  if (!t || typeof t !== 'object') return null;
+  const sym = str(t.sym, 6).toUpperCase(), at = num(t.at, 1e12, 1e13), entry = num(t.entry), exit = num(t.exit), qty = num(t.qty, 0.01, 10000);
+  if (!TICKERS.test(sym) || !at || entry == null || exit == null || !qty) return null;
+  return {
+    sym, at: Math.round(at), side: t.side === 'S' ? 'S' : 'L', entry, exit, qty, stop: num(t.stop), fees: num(t.fees, 0, 1e5) || 0,
+    pv: num(t.pv, 0.01, 1e5), setup: str(t.setup, 30), plan: t.plan === false ? false : t.plan === true ? true : null,
+    mood: Number.isInteger(t.mood) && t.mood >= 1 && t.mood <= 5 ? t.mood : null, notes: str(t.notes, 2000), lesson: str(t.lesson, 500),
+  };
+}
+const pic = p => (typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= MAX_PIC ? p : null);
+
+async function member(context) {
+  const u = await currentUser(context); if (!u) return [null, json({ error: 'signin' }, 401)];
+  const a = await accessFor(context.env, u, null); if (!a.tier && !isAdmin(context.env, u)) return [null, json({ error: 'members' }, 403)];
+  return [u, null];
+}
+export async function onRequestGet(context) {
+  const [u, no] = await member(context); if (no) return no;
+  const d = await db(context.env); await table(d);
+  const one = new URL(context.request.url).searchParams.get('pic');
+  if (one) { const r = await d.prepare('SELECT pic FROM journal WHERE id = ? AND uid = ?').bind(+one || 0, u.id).first(); return json({ pic: (r && r.pic) || null }); }
+  const r = await d.prepare('SELECT id, data, pic IS NOT NULL AS hp FROM journal WHERE uid = ? ORDER BY at DESC LIMIT ?').bind(u.id, MAX_TRADES).all();
+  const trades = (r.results || []).map(x => { try { return { ...JSON.parse(x.data), id: x.id, pic: !!x.hp }; } catch { return null; } }).filter(Boolean);
+  return json({ trades });
+}
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  if (!sameOrigin(request, env)) return json({ error: 'origin' }, 403);
+  const [u, no] = await member(context); if (no) return no;
+  const body = await request.text(); if (body.length > MAX_PIC + 20000) return json({ error: 'big' }, 413);
+  let x; try { x = JSON.parse(body); } catch { return json({ error: 'bad' }, 400); }
+  const d = await db(env); await table(d);
+  const now = Math.floor(Date.now() / 1000);
+  if (x.action === 'delete') { await d.prepare('DELETE FROM journal WHERE id = ? AND uid = ?').bind(+x.id || 0, u.id).run(); return json({ ok: true }); }
+  const t = cleanTrade(x.trade); if (!t) return json({ error: 'trade' }, 400);
+  const p = x.pic === null ? null : pic(x.pic);
+  if (x.action === 'update') {
+    const id = +x.id || 0;
+    if (x.pic === undefined) await d.prepare('UPDATE journal SET at = ?, data = ? WHERE id = ? AND uid = ?').bind(t.at, JSON.stringify(t), id, u.id).run();
+    else await d.prepare('UPDATE journal SET at = ?, data = ?, pic = ? WHERE id = ? AND uid = ?').bind(t.at, JSON.stringify(t), p, id, u.id).run();
+    return json({ ok: true, id });
+  }
+  const c = await d.prepare('SELECT COUNT(*) AS n FROM journal WHERE uid = ?').bind(u.id).first();
+  if (c && c.n >= MAX_TRADES) return json({ error: 'full' }, 400);
+  const r = await d.prepare('INSERT INTO journal (uid, at, data, pic, made) VALUES (?, ?, ?, ?, ?)').bind(u.id, t.at, JSON.stringify(t), p, now).run();
+  return json({ ok: true, id: r.meta && r.meta.last_row_id });
+}
