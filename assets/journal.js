@@ -10,7 +10,7 @@ const SETUPS = ['FBD', 'FBO', 'Reclaim', 'A+', 'Short', 'Long', 'Tilted 😈', '
 const SCOL = { FBD: '#39ff14', FBO: '#ff4d5e', Reclaim: '#b36bff', 'A+': '#00e5ff', Short: '#c0262f', Long: '#3d8bff', 'Tilted 😈': '#8a948a', 'Guessed 🤔': '#8a948a', 'FOMO 🙃': '#8a948a' };
 const scol = x => SCOL[x] || '#93a093', stag = x => `<span class="jr-tag" style="--sc:${scol(x)}">${esc(x)}</span>`;
 const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈', 'FOMO 🙃'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const VIEWS = [['journal', 'Journal'], ['term', 'Terminal']]; // Report card + Game HUD boxes live on the Journal page (J 1:00-1:01am ET 15 Dec)
+const VIEWS = [['journal', 'Journal'], ['term', 'Trade history']]; // Report card + Game HUD boxes live on the Journal page (J 1:00-1:01am ET 15 Dec)
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
