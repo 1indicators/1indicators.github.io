@@ -16,7 +16,7 @@ let MYF = null;
 const fcol = f => (MYF && (MYF.find(x => x.n === f) || {}).c) || FCOL[f] || '#93a093';
 const HEX = /^#[0-9a-f]{6}$/i;
 // money kinds + two status kinds (passed eval, blown) that carry no amount (J 8:24pm ET 14 Dec: account timeline)
-const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Funded (passed eval)', 'st'], golive: ['Went live', 'st'], blown: ['Blown / failed', 'st'] };
+const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Funded', 'st'], golive: ['Went live', 'st'], blown: ['Blown / failed', 'st'] };
 const money = (v, sign) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 || !(Math.abs(v) % 1) ? 0 : 2 });
 const isIn = e => e.kind === 'payout', isSt = e => KIND[e.kind] && KIND[e.kind][1] === 'st', isCost = e => !isIn(e) && !isSt(e);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -229,7 +229,7 @@ export function mount(el) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['accts', 12], ['entries', 6], ['statsx', 6], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4]];
+  const DEF = [['hero', 12], ['stats', 12], ['accts', 12], ['entries', 12], ['statsx', 12], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4]];
   const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', entries: 'Add + edit entries', accts: 'Open accounts' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 

@@ -1954,12 +1954,10 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 @media(max-width:600px){.pt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-stg{grid-template-columns:minmax(0,1fr)}}
 /* Add entry: form left, firm list right (J 9:40pm ET 14 Dec); stacked (firms first) when the box is narrow */
 .pt-afg{display:flex;flex-direction:column}.pt-fch button small{font-size:10px;color:var(--muted);margin-left:2px}
-@container (min-width:640px){
-  .pt-afg{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,280px);gap:0 18px;align-items:start}
-  .pt-afl{grid-column:1;grid-row:1}.pt-afr{grid-column:2;grid-row:1;border-left:1px dashed var(--line);padding-left:16px}
-  .pt-afr .pt-fch{flex-direction:column;flex-wrap:nowrap;max-height:520px;overflow:auto;gap:5px}
-  .pt-afr .pt-fch button{width:100%;border-radius:10px;padding:6px 10px 6px 6px}.pt-afr .pt-fch button span{flex:1;text-align:left}
-  .pt-ebox>.jr-right>.pt-af{padding-bottom:16px}
-}
-@container (min-width:1000px){.pt-kt{grid-template-columns:repeat(8,minmax(0,1fr))}.pt-afg{grid-template-columns:minmax(0,1fr) 320px}}
 @container (max-width:900px){.pt-stg{grid-template-columns:minmax(0,1fr)}}
+/* J 9:44pm ET 14 Dec: adder LEFT, entries list RIGHT when the box is wide; stacked when narrow */
+@container (min-width:900px){
+  .pt-ebox{display:grid;grid-template-columns:minmax(380px,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+  .pt-ebox>.jr-right>.jr-card{border-radius:12px;border-bottom:1px solid var(--line)}
+  .pt-ebox>.jr-list{border-top:1px solid var(--line);border-radius:12px}
+}
