@@ -195,7 +195,7 @@ const A = await r.json();
 globalThis.fetch = realFetch;
 assert(r.status === 200 && A.mode === 'test', 'admin allowed for listed email');
 assert(A.members.tier2 === 1 && A.members.tier1 === 1 && A.members.cancelling === 1 && A.members.cancelled30 === 1 && A.members.mrr === 8999, 'member counts and MRR');
-assert(A.revenue.last30 === 4499 && A.revenue.allTime === 9498 && A.revenue.months.length === 6, 'revenue totals');
+assert(A.revenue.last30 === 4499 && A.revenue.allTime === 9498 && A.revenue.months.length === 12, 'revenue totals');
 assert(A.sales[0].name === 'Jordan Paul' && A.sales[0].tier === 2 && A.sales[0].promo === 'MIKE20' && A.sales[0].discord === 'jp' && A.sales[0].kind === 'new', 'sale row details');
 assert(A.accounts.total === 1 && A.accounts.paid === 1 && A.accounts.discordLinked === 1, 'account counts');
 const me2 = await (await me({ request: new Request('https://1indicators.com/api/me', { headers: { Cookie: cookie } }), env })).json();
