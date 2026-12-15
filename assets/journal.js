@@ -126,14 +126,18 @@ export function mount(el) {
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture, or use Edit / Delete on its row. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
   function detail(t) {
-    const v = pnl(t), r = rOf(t);
-    return `<div class="jr-card jr-det"><div class="jr-dh"><h3>${esc(t.sym)} <span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span></h3><button type="button" class="jr-x" data-close>✕ Close</button></div>
-      <div class="jr-big ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</div><p class="jr-sub">${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''} · ${fdt(t.at)}</p>
-      <dl class="jr-dl"><dt>Entry</dt><dd>${px(t.entry)}</dd><dt>Exit</dt><dd>${t.exits && t.exits.length > 1 ? t.exits.map(e => e.q + ' @ ' + px(e.p)).join('<br>') + `<br><small class="jr-np">avg ${px(t.exit)}</small>` : px(t.exit)}</dd><dt>Stop</dt><dd>${t.stop != null ? px(t.stop) : '–'}</dd><dt>Contracts</dt><dd>${t.qty}</dd><dt>Fees</dt><dd>${money(t.fees || 0, false)}</dd><dt>Setup</dt><dd>${t.setup ? stag(t.setup) : '–'}</dd>${t.pa && t.pa.length ? `<dt>Prop accounts</dt><dd>${t.pa.map(id => { const a = (S.pa || []).find(x => String(x.id) === String(id)); return a ? esc(a.firm + ' ' + a.name) : ''; }).filter(Boolean).join('<br>') || '–'}</dd>` : ''}
-      <dt>Followed plan</dt><dd>${t.plan == null ? '–' : t.plan ? '<span class="pos">Yes</span>' : '<span class="neg">No</span>'}</dd><dt>Felt</dt><dd>${t.mood ? MOODS[t.mood - 1] + ' ' + MOODN[t.mood - 1] : '–'}</dd></dl>
-      ${t.ai ? `<h4>✨ AI read</h4><p class="jr-txt">${esc(t.ai)}</p>` : ''}${t.notes ? `<h4>Notes</h4><p class="jr-txt">${esc(t.notes)}</p>` : ''}${t.lesson ? `<h4>What I'd do differently</h4><p class="jr-txt">${esc(t.lesson)}</p>` : ''}
-      ${t.pic ? '<div class="jr-img" data-pic><p class="note">Loading picture…</p></div>' : ''}
-      ${t.sample ? '<p class="note">This is a sample trade.</p>' : `<div class="jr-btns"><button type="button" class="btn ghost" data-edit>Edit</button><button type="button" class="btn ghost jr-del" data-del>Delete</button></div>`}</div>`;
+    // REDONE (J 1:34am ET 15 Dec "smoother, right third for the pic of the trade"): details left two thirds, chart picture right third
+    const v = pnl(t), r = rOf(t), tile = (l, x) => `<div><small>${l}</small><b>${x}</b></div>`;
+    const ex = t.exits && t.exits.length > 1 ? t.exits.map(e => e.q + ' @ ' + px(e.p)).join('<br>') + `<i>avg ${px(t.exit)}</i>` : px(t.exit);
+    const pa = t.pa && t.pa.length ? t.pa.map(id => { const a = (S.pa || []).find(x => String(x.id) === String(id)); return a ? esc(a.firm + ' ' + a.name) : ''; }).filter(Boolean).join('<br>') : '';
+    return `<div class="jr-card jr-det jr-det2"><div class="jr-dmain">
+      <div class="jr-dtop"><div class="jr-dname"><b>${esc(t.sym)}</b><span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span>${t.setup ? stag(t.setup) : ''}<small>${fdt(t.at)}</small></div><button type="button" class="jr-x" data-close>✕ Close</button></div>
+      <div class="jr-dpl"><b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</b><span>${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''}</span></div>
+      <div class="jr-dg">${tile('Entry', px(t.entry))}${tile(t.exits && t.exits.length > 1 ? 'Exits' : 'Exit', ex)}${tile('Stop', t.stop != null ? px(t.stop) : '–')}${tile('Contracts', t.qty)}
+        ${tile('Fees', money(t.fees || 0, false))}${tile('Followed plan', t.plan == null ? '–' : t.plan ? '<span class="pos">Yes</span>' : '<span class="neg">No</span>')}${tile('Felt', t.mood ? MOODS[t.mood - 1] + ' ' + MOODN[t.mood - 1] : '–')}${pa ? tile('Prop accounts', pa) : ''}</div>
+      ${t.ai ? `<div class="jr-dtx jr-clamp" title="Tap to show all"><small>✨ AI read</small><p>${esc(t.ai)}</p></div>` : ''}${t.notes ? `<div class="jr-dtx"><small>Notes</small><p>${esc(t.notes)}</p></div>` : ''}${t.lesson ? `<div class="jr-dtx"><small>What I'd do differently</small><p>${esc(t.lesson)}</p></div>` : ''}
+      ${t.sample ? '<p class="note">This is a sample trade.</p>' : `<div class="jr-btns"><button type="button" class="btn ghost" data-edit>Edit</button><button type="button" class="btn ghost jr-del" data-del>Delete</button></div>`}</div>
+      <div class="jr-dpic">${t.pic ? '<div class="jr-img" data-pic><p class="note">Loading picture…</p></div>' : `<div class="jr-nopic"><span>📷</span><p class="note">No chart picture.${t.sample ? '' : ' Press Edit to add one.'}</p></div>`}</div></div>`;
   }
   const prow = e => `<div class="jr-prow"><input type="number" step="any" min="0" data-pq placeholder="Contracts" value="${e.q ?? ''}"><span>@</span><input type="number" step="any" data-pp placeholder="Exit price" value="${e.p ?? ''}"><button type="button" data-delp aria-label="Remove">✕</button></div>`;
   // which prop accounts took the trade: open accounts (+ any already on this trade). New trades start with your last pick.
@@ -366,7 +370,7 @@ export function mount(el) {
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
     const det = root.querySelector('.jr-det');
     if (det) {
-      det.querySelector('[data-close]').onclick = () => { S.sel = null; draw(); };
+      det.querySelector('[data-close]').onclick = () => { S.sel = null; draw(); }; det.querySelectorAll('.jr-clamp').forEach(x => x.onclick = () => x.classList.toggle('open'));
       det.querySelector('[data-edit]')?.addEventListener('click', () => { S.edit = sel; S.jump = true; draw(); root.querySelector('.jr-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       const del = det.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again to delete'; return; } del.disabled = true; await post({ action: 'delete', id: sel.id }); S.sel = null; load(); };
       const pb = det.querySelector('[data-pic]'); if (pb) fetch('/api/journal?pic=' + encodeURIComponent(sel.id), { credentials: 'same-origin' }).then(r => r.json()).then(r => { pb.innerHTML = r.pic ? `<a href="${r.pic}" target="_blank" rel="noopener"><img src="${r.pic}" alt="Chart picture"></a>` : ''; }).catch(() => { pb.innerHTML = ''; });
