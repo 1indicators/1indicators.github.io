@@ -232,66 +232,99 @@ export function mount(el) {
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
         accts: board(accs), race: rc.html, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
-        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form(S.edit)}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}${e.rcpt ? ' <button type="button" class="pt-ri" data-rc="' + e.id + '" title="Open receipt">🧾</button>' : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'golive' ? '#39ff14' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
+        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form()}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}${e.rcpt ? ' <button type="button" class="pt-ri" data-rc="' + e.id + '" title="Open receipt">🧾</button>' : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'golive' ? '#39ff14' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
         return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
-  function form(e) {
-    e = e || {}; const k = e.kind || S.kind, d = new Date(e.at || Date.now()), loc = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), fs = firms(), firm = e.firm || S.firm || LS('oneind_prop_firm') || 'Apex', other = !fs.includes(firm);
-    const names = [...new Set(accounts(S.entries).filter(a => !a.sample).map(a => a.name))];
-    return `<form class="jr-card jr-form" autocomplete="off"><h3>${e.id ? 'Edit entry' : 'Add entry'}</h3>
-      <label class="pt-wl">What</label><div class="pt-kinds">${Object.entries(KIND).map(([key, [lab, t]]) => `<button type="button" data-k="${key}" class="${k === key ? 'on ' : ''}${t}">${lab}</button>`).join('')}</div>
-      <div class="jr-r2"><label>Firm <button type="button" class="pt-fel" data-fe>edit list</button><select name="firm">${fs.map(x => `<option${x === firm ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label><label class="pt-amt"${KIND[k][1] === 'st' ? ' hidden' : ''}>${`<span class="pt-al">${k === 'buy' && !e.id ? 'Price per account ($)' : 'Amount ($)'}</span>`}<input name="amt" type="number" step="0.01" min="0" value="${e.amt || ''}"></label></div>
-      <div class="jr-r2 pt-bulk"${k === 'buy' && !e.id ? '' : ' hidden'}><label>How many accounts<input name="cnt" type="number" min="1" max="50" step="1" value="1"></label><p class="note pt-tot"></p></div>
-      <label class="pt-oth"${other ? '' : ' hidden'}>Firm name<input name="ofirm" maxlength="40" value="${other ? esc(firm) : ''}"></label>
-      <div class="jr-r2"><label>Date<input name="at" type="date" required value="${loc}"></label><label>Account name<input name="acct" maxlength="40" list="ptaccts" placeholder="e.g. 50K #1" value="${esc(e.acct || '')}"><datalist id="ptaccts">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
-      <p class="note pt-hint">Use the same account name for its purchase, resets, payouts and pass/blown so the timeline can follow it.</p>
-      <label>Note<input name="note" maxlength="300" placeholder="optional" value="${esc(e.note || '')}"></label>
-      <label>Receipt <small class="pt-rs">for your taxes · picture or PDF</small></label><div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${e.rcpt && !e.sample ? '<button type="button" class="jr-x" data-rview>🧾 View</button><button type="button" class="jr-x" data-rdel>Remove</button>' : '<small class="note">optional</small>'}</span></div>
-      <p class="jr-err" hidden></p><div class="jr-btns"><button class="btn" type="submit">${e.id ? 'Save changes' : 'Add'}</button>${e.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn ghost jr-del" data-del>Delete</button>' : ''}</div></form>`;
+  // ADD / EDIT ENTRY v2 (J 9:31pm ET 14 Dec "i want the add entry to be better"): tap tiles and chips instead of dropdowns and typing.
+  // A draft (S.fd) holds what you've picked, so switching type or firm redraws the box without losing it.
+  const KI = { buy: '🛒', reset: '↺', activation: '⚡', fee: '📅', payout: '💰', pass: '✅', golive: '🚀', blown: '✕' };
+  const KSHORT = { buy: 'Buy account', reset: 'Reset', activation: 'Activation', fee: 'Monthly fee', payout: 'Payout', pass: 'Passed eval', golive: 'Went live', blown: 'Blown' };
+  const ymdL = t => { const d = new Date(t); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  function draft() {
+    const e = S.edit, id = e ? e.id : 'new';
+    if (!S.fd || S.fd.for !== id) S.fd = e ? { for: id, kind: e.kind, firm: e.firm, acct: e.acct || '', picks: [], cnt: 1, amt: e.amt || '', at: ymdL(e.at), note: e.note || '', rc: undefined, other: false }
+      : { for: id, kind: S.kind || 'buy', firm: S.firm || LS('oneind_prop_firm') || firms()[0] || 'Apex', acct: '', picks: [], cnt: 1, amt: '', at: ymdL(Date.now()), note: '', rc: undefined, other: false };
+    return S.fd;
   }
-
+  const lastAmt = (firm, kind) => { const x = S.entries.filter(e => !e.sample && e.firm === firm && e.kind === kind).sort((a, b) => b.at - a.at)[0]; return x ? x.amt : 0; };
+  const dN = d => d.kind === 'buy' && !S.edit ? Math.max(1, Math.min(50, Math.floor(+d.cnt) || 1)) : Math.max(1, d.picks.length);
+  const sumText = d => { const k = d.kind, n = dN(d), amt = +d.amt || 0; return KIND[k][1] === 'st' ? `${KSHORT[k]} · ${n > 1 ? n + ' accounts' : (d.picks[0] || d.acct || d.firm)}` : amt ? `${KSHORT[k]}${n > 1 ? ` × ${n}` : ''} · ${isIn({ kind: k }) ? '+' : '−'}${money(amt * n)}` : KSHORT[k]; };
+  function form() {
+    const d = draft(), e = S.edit || {}, ed = !!e.id, k = d.kind, st = KIND[k][1] === 'st', fs = firms(), inList = fs.includes(d.firm);
+    const open = accounts(S.entries).filter(a => !a.sample && a.firm === d.firm && (a.stage !== 'blown' || a.name === d.acct)), last = !st && lastAmt(d.firm, k);
+    const n = k === 'buy' && !ed ? Math.max(1, Math.min(50, Math.floor(+d.cnt) || 1)) : Math.max(1, d.picks.length), amt = +d.amt || 0;
+    const today = ymdL(Date.now()), yday = ymdL(Date.now() - 864e5);
+    const sum = sumText(d);
+    return `<form class="jr-card jr-form pt-af" autocomplete="off"><h3>${ed ? 'Edit entry' : 'Add entry'}</h3>
+      <div class="pt-kt">${Object.keys(KIND).map(x => `<button type="button" data-k="${x}" class="${x === k ? 'on ' : ''}${KIND[x][1]}${x === 'golive' ? ' gl' : ''}"><i>${KI[x]}</i><span>${KSHORT[x]}</span></button>`).join('')}</div>
+      <div class="pt-lab">Firm <button type="button" class="pt-fel" data-fe>edit list</button></div>
+      <div class="pt-fch">${fs.map(f => `<button type="button" data-firm="${esc(f)}" class="${f === d.firm && !d.other ? 'on' : ''}" style="--fc:${fcol(f)}"><i class="pt-mono">${esc(mono(f))}</i>${esc(f)}</button>`).join('')}<button type="button" data-fother class="${d.other || !inList ? 'on' : ''}">+ Other</button></div>
+      ${d.other || !inList ? `<label>Firm name<input name="ofirm" maxlength="40" value="${inList ? '' : esc(d.firm)}" placeholder="e.g. Elite Trader Funding"></label>` : ''}
+      ${k === 'buy' ? `<div class="jr-r2"><label>Account name<input name="acct" maxlength="40" placeholder="e.g. 50K" value="${esc(d.acct)}"></label>${ed ? '' : `<label>How many<span class="pt-step"><button type="button" data-cnt="-1">−</button><input name="cnt" type="number" min="1" max="50" value="${n}"><button type="button" data-cnt="1">+</button></span></label>`}</div>${n > 1 ? `<p class="note pt-hint">Named ${esc((d.acct || 'Account').trim())} #1, #2… (carrying on from the numbers you already have)</p>` : ''}`
+      : `<div class="pt-lab">${ed ? 'Account' : 'Which account' + (k === 'payout' ? '' : 's')} <small>${ed ? '' : 'tap one or more'}</small></div>
+        <div class="pt-ach">${open.length ? open.map(a => { const on = ed ? a.name === d.acct : d.picks.includes(a.name); return `<button type="button" data-acc="${esc(a.name)}" class="${on ? 'on' : ''}" style="--sc:${(STG.find(s => s[0] === a.stage) || [0, 0, '#93a093'])[2]}"><b>${esc(a.name)}</b><small>${a.stage}</small></button>`; }).join('') : `<p class="note">No open ${esc(d.firm)} accounts yet. Type a name below.</p>`}</div>
+        <label class="pt-or">or type a name<input name="acct" maxlength="40" list="ptaccts" value="${esc(ed || !d.picks.length ? d.acct : '')}" placeholder="e.g. 50K #1"></label>`}
+      ${st ? '' : `<div class="pt-lab">${k === 'buy' && !ed ? 'Price per account' : 'Amount'}</div><div class="pt-amt2"><span>$</span><input name="amt" type="number" step="0.01" min="0" inputmode="decimal" value="${d.amt}" placeholder="0.00">${last && +d.amt !== last ? `<button type="button" data-last="${last}">Last time ${money(last)}</button>` : ''}</div>`}
+      <div class="pt-lab">Date</div><div class="pt-dch"><button type="button" data-day="${today}" class="${d.at === today ? 'on' : ''}">Today</button><button type="button" data-day="${yday}" class="${d.at === yday ? 'on' : ''}">Yesterday</button><input name="at" type="date" value="${d.at}"></div>
+      <details class="pt-more"${d.note || e.rcpt || d.rc ? ' open' : ''}><summary>Note & receipt</summary>
+        <label>Note<input name="note" maxlength="300" placeholder="optional" value="${esc(d.note)}"></label>
+        <div class="pt-lab">Receipt <small>for your taxes · picture or PDF</small></div><div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt || d.rc ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${d.rc ? '<small class="pos">✓ receipt added</small>' : d.rc === null ? '<small class="note">Receipt will be removed when you save.</small>' : e.rcpt && !e.sample ? '<button type="button" class="jr-x" data-rview>🧾 View</button><button type="button" class="jr-x" data-rdel>Remove</button>' : ''}</span></div></details>
+      <p class="jr-err" hidden></p>
+      <div class="pt-sum"><span>${esc(sum)}</span></div>
+      <div class="jr-btns"><button class="btn" type="submit">${ed ? 'Save changes' : n > 1 ? `Add ${n}` : 'Add'}</button>${ed ? '<button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn ghost jr-del" data-del>Delete</button>' : ''}</div>
+      <datalist id="ptaccts">${[...new Set(accounts(S.entries).filter(a => !a.sample && a.firm === d.firm).map(a => a.name))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></form>`;
+  }
+  function wireForm() {
+    const f = root.querySelector('.pt-af'); if (!f) return; const d = draft(), val = n => (f.elements[n] ? f.elements[n].value : '');
+    const grab = () => { ['acct', 'cnt', 'amt', 'at', 'note'].forEach(n => { if (f.elements[n]) d[n] = f.elements[n].value; }); if (f.elements.ofirm) d.firm = f.elements.ofirm.value.trim() || d.firm; };
+    const redo = (keep) => { if (!keep) grab(); const box = f.parentNode; box.innerHTML = form(); wireForm(); };
+    f.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { grab(); const was = d.kind; d.kind = b.dataset.k; S.kind = d.kind; if (KIND[d.kind][1] !== 'st' && !S.edit && (!+d.amt || +d.amt === lastAmt(d.firm, was))) d.amt = lastAmt(d.firm, d.kind) || ''; redo(true); });
+    f.querySelectorAll('[data-firm]').forEach(b => b.onclick = () => { grab(); d.firm = b.dataset.firm; d.other = false; d.picks = []; d.acct = ''; if (!S.edit) d.amt = lastAmt(d.firm, d.kind) || ''; redo(true); });
+    f.querySelector('[data-fother]').onclick = () => { d.other = true; d.picks = []; redo(); f.parentNode.querySelector('[name=ofirm]')?.focus(); };
+    f.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { grab(); const a = b.dataset.acc; if (S.edit) d.acct = a; else { d.picks = d.picks.includes(a) ? d.picks.filter(x => x !== a) : [...d.picks, a]; d.acct = ''; } redo(true); });
+    f.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { grab(); d.cnt = Math.max(1, Math.min(50, (Math.floor(+d.cnt) || 1) + +b.dataset.cnt)); redo(true); });
+    f.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { grab(); d.at = b.dataset.day; redo(true); });
+    f.querySelector('[data-last]')?.addEventListener('click', ev => { grab(); d.amt = ev.target.dataset.last; redo(true); });
+    ['amt', 'cnt'].forEach(n => f.elements[n] && f.elements[n].addEventListener('input', () => { grab(); f.querySelector('.pt-sum span').textContent = sumText(d); if (!S.edit) f.querySelector('[type=submit]').textContent = dN(d) > 1 ? `Add ${dN(d)}` : 'Add'; }));
+    f.elements.acct && f.elements.acct.addEventListener('input', () => { if (!S.edit && d.picks.length && f.elements.acct.value) { d.picks = []; f.querySelectorAll('[data-acc].on').forEach(x => x.classList.remove('on')); } });
+    const rin = f.querySelector('.pt-rcb input'), rname = f.querySelector('.pt-rcn');
+    rin.onchange = async () => { const file = rin.files[0]; if (!file) return; rname.innerHTML = '<small class="note">Adding…</small>';
+      try { d.rc = /pdf$/i.test(file.type) ? await pdfUrl(file) : await shrink(file); rname.innerHTML = `<small class="pos">✓ ${esc(file.name.slice(0, 40))} added</small>`; }
+      catch (x) { d.rc = undefined; rname.innerHTML = `<small class="neg">${x.message === 'big' ? 'That file is too big. Keep PDFs under 650 KB, or upload a picture.' : 'That file didn\'t work. Try a picture or a PDF.'}</small>`; } };
+    f.querySelector('[data-rview]')?.addEventListener('click', () => openRc(S.edit.id));
+    f.querySelector('[data-rdel]')?.addEventListener('click', () => { d.rc = null; rname.innerHTML = '<small class="note">Receipt will be removed when you save.</small>'; });
+    f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; S.fd = null; draw(); });
+    const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: S.edit.id }); S.edit = null; S.fd = null; load(); };
+    f.onsubmit = async ev => { ev.preventDefault(); grab(); const er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
+      const kind = d.kind, firm = (f.elements.ofirm ? val('ofirm').trim() : d.firm), st = KIND[kind][1] === 'st', amt = st ? 0 : +d.amt, at = new Date(d.at + 'T12:00').getTime(), ed = S.edit && !S.edit.sample ? S.edit : null;
+      if (!firm) return say('Pick or type the firm.'); if (!st && !(amt > 0)) return say('Add the amount.'); if (!at) return say('Pick the date.');
+      const names = kind === 'buy' || ed ? [] : d.picks.length ? d.picks : [d.acct.trim()];
+      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Saving…'; LS('oneind_prop_firm', firm); S.firm = firm;
+      const cnt = kind === 'buy' && !ed ? Math.max(1, Math.min(50, Math.floor(+d.cnt) || 1)) : 1; let r;
+      if (cnt > 1) { // bulk buy (J 9:09pm ET 14 Dec): one purchase per account, named "<name> #n" after the ones you already have
+        const base = d.acct.trim() || 'Account', re = new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' #(\\d+)$');
+        let start = Math.max(0, ...S.entries.filter(x => !x.sample && x.firm === firm).map(x => +((String(x.acct || '').match(re) || [])[1] || 0)));
+        r = await post({ action: 'addmany', rcpt: d.rc || undefined, entries: Array.from({ length: cnt }, () => ({ kind, firm, amt, at, acct: `${base} #${++start}`, note: d.note })) });
+      } else if (names.length > 1) r = await post({ action: 'addmany', rcpt: d.rc || undefined, entries: names.map(acct => ({ kind, firm, amt, at, acct, note: d.note })) });
+      else r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, rcpt: d.rc, entry: { kind, firm, amt, at, acct: ed || kind === 'buy' ? d.acct.trim() : names[0], note: d.note } });
+      if (!r || !r.ok) { b.disabled = false; b.textContent = 'Add'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
+      S.y = new Date(at).getFullYear(); S.edit = null; S.fd = null; load(); };
+  }
   function wire() {
     root.querySelector('[data-y]').onchange = e => { S.y = +e.target.value; draw(); };
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
     root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
-    root.querySelector('[data-new]').onclick = () => { S.edit = null; S.fe = false; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); (f.elements.amt.closest('[hidden]') ? f.elements.acct : f.elements.amt).focus({ preventScroll: true }); };
+    root.querySelector('[data-new]').onclick = () => { S.edit = null; S.fe = false; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); (f.elements.amt || f.elements.acct)?.focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/props', x => `${esc(fd(x.at))} · ${esc(x.firm)}${x.acct ? ' ' + esc(x.acct) : ''} · ${KIND[x.kind] ? KIND[x.kind][0] : ''}${x.amt ? ' ' + money(x.amt) : ''}`, load)));
     root.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); });
     root.querySelector('[data-all]')?.addEventListener('click', () => { S.all = !S.all; draw(); });
     root.querySelectorAll('.pt-ebox tr[data-id]').forEach(tr => tr.onclick = () => { const x = S.entries.find(e => String(e.id) === tr.dataset.id); if (!x || x.sample) return; S.fe = false; S.edit = S.edit === x ? null : x; draw(); root.querySelector('.pt-ebox .jr-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-    const f = root.querySelector('.jr-form'), val = n => f.elements[n].value; if (!f) return;
-    const bulk = () => { const on = kind === 'buy' && !S.edit; f.querySelector('.pt-bulk').hidden = !on; f.querySelector('.pt-al').textContent = on ? 'Price per account ($)' : 'Amount ($)'; tot(); };
-    const tot = () => { const n = Math.floor(+val('cnt')) || 1, a = +val('amt'), t = f.querySelector('.pt-tot'); t.textContent = kind === 'buy' && n > 1 ? (a > 0 ? `${n} accounts × ${money(a)} = ${money(n * a)} total. Each one gets its own account on the timeline.` : `${n} accounts, each one on the timeline.`) : ''; };
-    f.elements.cnt.oninput = tot; f.elements.amt.addEventListener('input', tot);
-    let kind = f.querySelector('.pt-kinds .on').dataset.k, rc;   // rc: undefined = unchanged, null = remove, string = new receipt
-    const rin = f.querySelector('.pt-rcb input'), rname = f.querySelector('.pt-rcn');
-    rin.onchange = async () => { const file = rin.files[0]; if (!file) return; rname.innerHTML = '<small class="note">Adding…</small>';
-      try { rc = /pdf$/i.test(file.type) ? await pdfUrl(file) : await shrink(file); rname.innerHTML = `<small class="pos">✓ ${esc(file.name.slice(0, 40))} added</small>`; }
-      catch (x) { rc = undefined; rname.innerHTML = `<small class="neg">${x.message === 'big' ? 'That file is too big. Keep PDFs under 650 KB, or upload a picture.' : 'That file didn\'t work. Try a picture or a PDF.'}</small>`; } };
-    f.querySelector('[data-rview]')?.addEventListener('click', () => openRc(S.edit.id));
-    f.querySelector('[data-rdel]')?.addEventListener('click', () => { rc = null; rname.innerHTML = '<small class="note">Receipt will be removed when you save.</small>'; });
-    f.querySelector('.pt-kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; S.kind = kind; f.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); f.querySelector('.pt-amt').hidden = KIND[kind][1] === 'st'; bulk(); };
-    f.elements.firm.onchange = () => { f.querySelector('.pt-oth').hidden = val('firm') !== '_'; };
-    f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
-    const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: S.edit.id }); S.edit = null; load(); };
-    f.onsubmit = async e => { e.preventDefault(); const er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
-      const firm = val('firm') === '_' ? val('ofirm').trim() : val('firm'), st = KIND[kind][1] === 'st', amt = st ? 0 : +val('amt'), at = new Date(val('at') + 'T12:00').getTime();
-      if (!firm) return say('Add the firm name.'); if (!st && !(amt > 0)) return say('Add the amount.'); if (!at) return say('Add the date.');
-      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Saving…'; LS('oneind_prop_firm', firm); S.firm = firm;
-      const ed = S.edit && !S.edit.sample ? S.edit : null, cnt = kind === 'buy' && !ed ? Math.max(1, Math.min(50, Math.floor(+val('cnt')) || 1)) : 1;
-      let r;
-      if (cnt > 1) { // bulk buy (J 9:09pm ET 14 Dec "buy 5 accts at a time"): one purchase per account, named "<name> #n" after the ones you already have
-        const base = val('acct').trim() || 'Account', re = new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' #(\\d+)$');
-        let start = Math.max(0, ...S.entries.filter(x => !x.sample && x.firm === firm).map(x => +((String(x.acct || '').match(re) || [])[1] || 0)));
-        r = await post({ action: 'addmany', rcpt: rc || undefined, entries: Array.from({ length: cnt }, () => ({ kind, firm, amt, at, acct: `${base} #${++start}`, note: val('note') })) });
-      } else r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, rcpt: rc, entry: { kind, firm, amt, at, acct: val('acct'), note: val('note') } });
-      if (!r || !r.ok) { b.disabled = false; b.textContent = 'Add'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
-      S.y = new Date(at).getFullYear(); S.edit = null; load(); };
+    wireForm();
   }
   // receipts: pictures are shrunk to a JPEG in the browser, PDFs kept as they are (up to ~650 KB)
   const shrink = file => new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); const sc = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
