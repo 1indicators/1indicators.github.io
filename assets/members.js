@@ -703,7 +703,7 @@
       // The box that was in that corner gives up 2 of its columns; the bull box is as tall as that box.
       const src2 = JSON.parse(JSON.stringify(src)), tr = Object.keys(src2).filter(k => src2[k].y === 0 && src2[k].x + src2[k].w === COLS && src2[k].w >= 6)[0], bb = mid.querySelector('[data-b=bull]');
       if (tr && bb) { src2[tr].w -= 2; src2.bull = { x: COLS - 2, y: 0, w: 2, h: src2[tr].h };
-        if (!bb.querySelector('.dbull')) { const o = document.querySelector('.pagehead .dbull') || document.querySelector('.dbull'); if (o) { const c = o.cloneNode(true); c.removeAttribute('style'); c.querySelectorAll('canvas').forEach(x => x.remove()); bb.append(c); } } }
+        if (!bb.querySelector('.dbull')) bb.insertAdjacentHTML('beforeend', '<div class="dbull"><img src="/hero.jpg" alt="" width="1200" height="900"><svg viewBox="0 0 1200 900"><defs><radialGradient id="bhg2"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#bhg2)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#bhg2)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>'); } // the plain bull: no holiday look in full screen (J 12:02pm ET 15 Dec) }
       fitCore(src2, room, z, 0, src2.bull ? { bull: tr } : null);
       if (LY.it.bull && tr && LY.it[tr]) { LY.it.bull.h = LY.it[tr].h; lyApply(); }
       fitting = false; };
