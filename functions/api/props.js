@@ -7,7 +7,6 @@ import { currentUser, json, db, sameOrigin } from '../_lib.js';
 // receipt (J 9:20pm ET 14 Dec "a receipt option ... for writing off taxes", "just a simple file upload"): a picture or PDF kept as a data URL
 const MAX_RCPT = 900000, rcpt = p => (typeof p === 'string' && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= MAX_RCPT ? p : null);
 const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout', 'pass', 'golive', 'blown'], STATUS = ['pass', 'golive', 'blown'];
-const TRASH_MS = 30 * 864e5;
 async function table(d) {
   await d.prepare('CREATE TABLE IF NOT EXISTS prop_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)').run();
   await d.prepare('CREATE INDEX IF NOT EXISTS prop_entries_uid ON prop_entries (uid, at)').run();
@@ -37,7 +36,7 @@ export async function onRequestGet(context) {
   const [u, no] = await member(context); if (no) return no;
   const d = await db(context.env); await table(d);
   if (new URL(context.request.url).searchParams.get('trash')) {
-    const t = await d.prepare('SELECT id, data, del FROM prop_entries WHERE uid = ? AND del IS NOT NULL AND del > ? ORDER BY del DESC LIMIT 200').bind(u.id, Date.now() - TRASH_MS).all();
+    const t = await d.prepare('SELECT id, data, del FROM prop_entries WHERE uid = ? AND del IS NOT NULL ORDER BY del DESC LIMIT 500').bind(u.id).all();
     return json({ trash: (t.results || []).map(x => { try { return { ...JSON.parse(x.data), id: x.id, del: x.del }; } catch { return null; } }).filter(Boolean) });
   }
   const one = new URL(context.request.url).searchParams.get('rcpt');
@@ -55,7 +54,7 @@ export async function onRequestPost(context) {
     // J 10:15pm ET 14 Dec: anything with a receipt stays on the member's records
     const h = await d.prepare('SELECT rcpt IS NOT NULL AS hr FROM prop_entries WHERE id = ? AND uid = ?').bind(+x.id || 0, u.id).first(); if (h && h.hr) return json({ error: 'receipt' }, 400);
     await d.prepare('UPDATE prop_entries SET del = ? WHERE id = ? AND uid = ?').bind(now, +x.id || 0, u.id).run();
-    await d.prepare('DELETE FROM prop_entries WHERE uid = ? AND del IS NOT NULL AND del < ?').bind(u.id, now - TRASH_MS).run(); // gone for good after 30 days
+    // J 10:16pm ET 14 Dec: nothing is ever removed for good automatically; deleted rows stay in Recently deleted
     return json({ ok: true }); }
   if (x.action === 'restore') { await d.prepare('UPDATE prop_entries SET del = NULL WHERE id = ? AND uid = ?').bind(+x.id || 0, u.id).run(); return json({ ok: true }); }
   // rename a firm on every one of this member's entries (firm editor, J 9:09pm ET 14 Dec)

@@ -13,7 +13,7 @@ const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈',
 const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game HUD'], ['term', 'Terminal']];
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
-import * as TR from '/assets/trash.js?v=1';
+import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=2';
 import { accounts as propAccts } from '/assets/propcore.js?v=1';
 // settings follow the member's account (acct-prefs.js), not just this browser

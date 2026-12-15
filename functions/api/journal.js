@@ -5,7 +5,6 @@ import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
 const MAX_TRADES = 3000, MAX_PIC = 400000, TICKERS = /^[A-Z0-9]{1,6}$/;
-const TRASH_MS = 30 * 864e5;
 async function table(d) {
   await d.prepare('CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, pic TEXT, made INTEGER)').run();
   await d.prepare('CREATE INDEX IF NOT EXISTS journal_uid ON journal (uid, at)').run();
@@ -41,7 +40,7 @@ export async function onRequestGet(context) {
   const one = new URL(context.request.url).searchParams.get('pic');
   if (one) { const r = await d.prepare('SELECT pic FROM journal WHERE id = ? AND uid = ?').bind(+one || 0, u.id).first(); return json({ pic: (r && r.pic) || null }); }
   if (new URL(context.request.url).searchParams.get('trash')) {
-    const t = await d.prepare('SELECT id, data, del FROM journal WHERE uid = ? AND del IS NOT NULL AND del > ? ORDER BY del DESC LIMIT 200').bind(u.id, Date.now() - TRASH_MS).all();
+    const t = await d.prepare('SELECT id, data, del FROM journal WHERE uid = ? AND del IS NOT NULL ORDER BY del DESC LIMIT 500').bind(u.id).all();
     return json({ trash: (t.results || []).map(x => { try { return { ...JSON.parse(x.data), id: x.id, del: x.del }; } catch { return null; } }).filter(Boolean) });
   }
   const r = await d.prepare('SELECT id, data, pic IS NOT NULL AS hp FROM journal WHERE uid = ? AND del IS NULL ORDER BY at DESC LIMIT ?').bind(u.id, MAX_TRADES).all();
@@ -58,7 +57,7 @@ export async function onRequestPost(context) {
   const now = Math.floor(Date.now() / 1000);
   if (x.action === 'delete') { const now = Date.now();
     await d.prepare('UPDATE journal SET del = ? WHERE id = ? AND uid = ?').bind(now, +x.id || 0, u.id).run();
-    await d.prepare('DELETE FROM journal WHERE uid = ? AND del IS NOT NULL AND del < ?').bind(u.id, now - TRASH_MS).run(); // gone for good after 30 days
+    // J 10:16pm ET 14 Dec: nothing is ever removed for good automatically; deleted rows stay in Recently deleted
     return json({ ok: true }); }
   if (x.action === 'restore') { await d.prepare('UPDATE journal SET del = NULL WHERE id = ? AND uid = ?').bind(+x.id || 0, u.id).run(); return json({ ok: true }); }
   const t = cleanTrade(x.trade); if (!t) return json({ error: 'trade' }, 400);
