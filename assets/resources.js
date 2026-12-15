@@ -1,4 +1,4 @@
-// Resources tab: a picker (pills on desktop, a dropdown on phones) for the Discord quickstart and each course.
+// Resources tab: cards for the Discord quickstart and each course (J 15 Dec); the old picker is kept hidden for its state.
 import { COURSES } from '/assets/courses.js?v=5';
 import { parse as parseQS } from '/assets/qs-themes.js?v=10';
 
@@ -25,14 +25,26 @@ export function mount(out, opts = {}) {
       <button type="button" class="rx-drop" aria-expanded="false"><span class="rx-drop-ic"></span><span class="rx-drop-tx"><small>Resources</small><b></b></span><span class="rx-chev">▾</span></button>
       <nav class="rx-menu">${ITEMS.map(it => `<button type="button" data-r="${it.id}"${it.locked ? ' class="lk"' : ''}${it.color ? ` style="--cc:${it.color}"` : ''}><span class="rx-ic">${it.icon}</span><span><b>${esc(it.name)}</b><small>${esc(it.tag)}</small></span></button>`).join('')}</nav>
     </div>
+    <div class="rx-top" hidden><button type="button" class="rx-back">← All resources</button></div>
     <div class="rx-view"></div></div>`;
   const root = out.querySelector('.rx'), view = root.querySelector('.rx-view'), pick = root.querySelector('.rx-pick'), drop = root.querySelector('.rx-drop');
   const setOpen = o => { pick.classList.toggle('open', o); drop.setAttribute('aria-expanded', o); };
   drop.onclick = () => setOpen(!pick.classList.contains('open'));
   document.addEventListener('click', e => { if (!pick.contains(e.target)) setOpen(false); });
   let qsData = null;
+  // Resources start as CARDS, like the Members zone welcome page (J 7:00pm ET 15 Dec); a card opens that guide or course, "← All resources" comes back.
+  const top = root.querySelector('.rx-top');
+  const home = (push = true) => { top.hidden = true; root.classList.add('home'); if (push) history.replaceState(null, '', location.pathname + location.search);
+    view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
+    view.innerHTML = `<div class="rxc-head"><h2>Resources</h2><p class="note">Pick where to start. Each card opens its own page with the videos and key points.</p></div><div class="rxc">${ITEMS.map(it => {
+      const vids = it.videos ? Object.keys(it.videos).length : 0, n = it.parts ? it.parts.filter(p => p[2] !== 'soon').length : 0, G = it.layout === 'grid';
+      const meta = it.id === 'quickstart' ? 'Step by step setup' : it.locked ? 'ALL-ACCESS only' : `${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}`;
+      const flag = it.id === 'quickstart' ? 'START HERE' : it.id === 'psych' ? 'NEW MONTHLY' : '';
+      return `<a class="rxc-card${it.locked ? ' lk' : ''}" href="${it.locked ? '/pricing/' : '#' + it.id}" data-card="${it.id}" style="--c:${it.locked ? '#ffd400' : it.color || '#39ff14'}">${flag ? `<i class="rxc-flag">${flag}</i>` : ''}<b class="rxc-t">${esc(it.name)}</b><span class="rxc-art"><span class="rxc-ic">${it.icon}</span></span><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${meta}</small><em>${it.locked ? 'Upgrade ›' : 'Open ›'}</em></span></a>`; }).join('')}</div>`;
+    view.querySelectorAll('[data-card]').forEach(a => a.onclick = e => { const it = ITEMS.find(x => x.id === a.dataset.card); if (it && it.locked) return; e.preventDefault(); go(a.dataset.card); scrollTo(0, 0); }); };
+  top.querySelector('.rx-back').onclick = () => { home(); scrollTo(0, 0); };
   const go = async (id, part, push = true) => {
-    const it = ITEMS.find(x => x.id === id) || ITEMS[0];
+    const it = ITEMS.find(x => x.id === id) || ITEMS[0]; top.hidden = false; root.classList.remove('home');
     root.querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', b.dataset.r === it.id));
     drop.querySelector('.rx-drop-ic').innerHTML = it.icon; drop.style.setProperty('--cc', it.color || '#39ff14'); drop.querySelector('b').textContent = it.name;
     setOpen(false);
@@ -55,7 +67,7 @@ export function mount(out, opts = {}) {
   };
   root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => go(b.dataset.r));
   const [h, p] = location.hash.slice(1).split('/');
-  go(ITEMS.some(x => x.id === h) ? h : 'quickstart', p, false);
+  if (ITEMS.some(x => x.id === h)) go(h, p, false); else home(false);
   return { go, setQsTier: t => mount(out, { ...opts, qsTier: t }) };
 }
 

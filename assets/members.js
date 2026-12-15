@@ -716,7 +716,7 @@
       // ONE smooth arc (J 6:41pm ET 14 Dec): red fading lighter into a grey-white neutral at the top, then into green; the needle
       // sits on the rating (-1..1) and the word takes the arc's colour right under the needle. Drawn by us when the feed answers;
       // TradingView's own gauge stays underneath as the fallback.
-      const GS = [[0, [255, 31, 31]], [.25, [255, 118, 118]], [.5, [215, 220, 215]], [.75, [125, 255, 138]], [1, [57, 255, 20]]];
+      const GS = [[0, [255, 31, 31]], [.18, [255, 104, 104]], [.36, [236, 196, 196]], [.5, [222, 226, 222]], [.64, [198, 236, 201]], [.82, [118, 255, 132]], [1, [57, 255, 20]]]; // wide grey-white middle, slow fade out of neutral (J 7:01pm ET 14 Dec)
       const gcol = v => { const t = Math.max(0, Math.min(1, (v + 1) / 2)); let k = 1; while (k < GS.length - 1 && t > GS[k][0]) k++;
         const [t0, a] = GS[k - 1], [t1, b] = GS[k], f = (t - t0) / (t1 - t0 || 1); return 'rgb(' + a.map((x, j) => Math.round(x + (b[j] - x) * f)).join(',') + ')'; };
       function gaSvg(i) { const id = 'hxgg' + i, st = GS.map(([o, c]) => `<stop offset="${o}" stop-color="rgb(${c})"/>`).join('');
@@ -730,7 +730,7 @@
         if (want !== iv) return; const R = (r && r.ratings) || {}, ok = SY.every(([sy]) => R[sy] && R[sy].word);
         ga.classList.toggle('rated', ok); [...ga.children].forEach((b, i) => { const x = R[SY[i][0]], w = b.querySelector('.hxgr'); if (!w) return; w.textContent = ok ? x.word : ''; w.className = 'hxgr' + (ok ? ' r-' + RC[x.word] : '');
           const v = ok && typeof x.v === 'number' ? x.v : 0, col = gcol(v), nd = b.querySelector('.hxgs .nd'); w.style.color = ok ? col : ''; w.style.textShadow = ok && Math.abs(v) > .5 ? `0 0 8px ${col}` : '';
-          if (nd) { nd.style.transform = `rotate(${(v * 90).toFixed(1)}deg)`; nd.style.color = col; } });
+          if (nd) nd.style.transform = `rotate(${(v * 90).toFixed(1)}deg)`; });
         rT = setTimeout(tick, POLL[iv] || 60000); };
       // near-live (J 6:45pm ET 14 Dec): short timeframes re-read every 10s, the needle glides between readings; paused while the tab is hidden
       const POLL = { '1m': 10000, '5m': 10000, '15m': 20000, '1h': 30000, '1D': 60000 };
@@ -786,7 +786,7 @@
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
-    Promise.all([import('/assets/resources.js?v=13'), css('/assets/qs-themes.css?v=29')]).then(([R]) => {
+    Promise.all([import('/assets/resources.js?v=14'), css('/assets/qs-themes.css?v=29')]).then(([R]) => {
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin });
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
