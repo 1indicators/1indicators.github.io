@@ -1,5 +1,5 @@
 // Resources tab: cards for the Discord quickstart and each course (J 15 Dec); the old picker is kept hidden for its state.
-import { COURSES } from '/assets/courses.js?v=5';
+import { COURSES } from '/assets/courses.js?v=6';
 import { parse as parseQS } from '/assets/qs-themes.js?v=10';
 
 // Neon line icons for the courses (J's pick 13 Dec: candles, level bounce, toolbox, brain), drawn in each course color.
@@ -36,11 +36,14 @@ export function mount(out, opts = {}) {
   const top = root.querySelector('.rx-top');
   const home = (push = true) => { top.hidden = true; root.classList.add('home'); if (push) history.replaceState(null, '', location.pathname + location.search);
     view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
-    view.innerHTML = `<div class="rxc-head"><h2>Resources</h2><p class="note">Pick where to start. Each card opens its own page with the videos and key points.</p></div><div class="rxc">${ITEMS.map(it => {
+    // courses with a cover (J 2:00am ET 15 Dec: his 4 covers, all the same size, each card glowing in its own colour) sit in their own row under the quickstart cards
+    const cv = it => { const vids = it.videos ? Object.keys(it.videos).length : 0, n = it.parts ? it.parts.filter(p => p[2] !== 'soon').length : 0, G = it.layout === 'grid';
+      return `<a class="rxc-cv" href="#${it.id}" data-card="${it.id}" style="--c:${it.color}">${it.series ? `<i class="rxc-flag">${it.series}</i>` : ''}<span class="rxc-img"><img src="${it.cover}" alt="${esc(it.name)}" loading="lazy"></span><span class="rxc-cb"><b class="rxc-t">${esc(it.name)}</b><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}</small><em>Open ›</em></span></span></a>`; };
+    view.innerHTML = `<div class="rxc-head"><h2>Resources</h2><p class="note">Pick where to start. Each card opens its own page with the videos and key points.</p></div><div class="rxc rxc-setup">${ITEMS.filter(it => !it.cover).map(it => {
       const vids = it.videos ? Object.keys(it.videos).length : 0, n = it.parts ? it.parts.filter(p => p[2] !== 'soon').length : 0, G = it.layout === 'grid';
       const meta = it.id === 'quickstart' ? 'Step by step setup' : it.locked ? 'ALL-ACCESS only' : `${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}`;
       const flag = it.id === 'quickstart' ? 'START HERE' : it.id === 'psych' ? 'NEW MONTHLY' : '';
-      return `<a class="rxc-card${it.locked ? ' lk' : ''}" href="${it.locked ? '/pricing/' : '#' + it.id}" data-card="${it.id}" style="--c:${it.locked ? '#ffd400' : it.color || '#39ff14'};--cc:${it.locked ? '#ffd400' : it.color || '#39ff14'}">${flag ? `<i class="rxc-flag">${flag}</i>` : ''}<b class="rxc-t">${esc(it.name)}</b><span class="rxc-art"><span class="rxc-ic">${it.icon}</span></span><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${meta}</small><em>${it.locked ? 'Upgrade ›' : 'Open ›'}</em></span></a>`; }).join('')}</div>`;
+      return `<a class="rxc-card${it.locked ? ' lk' : ''}" href="${it.locked ? '/pricing/' : '#' + it.id}" data-card="${it.id}" style="--c:${it.locked ? '#ffd400' : it.color || '#39ff14'};--cc:${it.locked ? '#ffd400' : it.color || '#39ff14'}">${flag ? `<i class="rxc-flag">${flag}</i>` : ''}<b class="rxc-t">${esc(it.name)}</b><span class="rxc-art"><span class="rxc-ic">${it.icon}</span></span><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${meta}</small><em>${it.locked ? 'Upgrade ›' : 'Open ›'}</em></span></a>`; }).join('')}</div><h3 class="rxc-sub">Courses</h3><div class="rxc-cvs">${ITEMS.filter(it => it.cover).map(cv).join('')}</div>`;
     view.querySelectorAll('[data-card]').forEach(a => a.onclick = e => { const it = ITEMS.find(x => x.id === a.dataset.card); if (it && it.locked) return; e.preventDefault(); go(a.dataset.card); scrollTo(0, 0); }); };
   top.querySelector('.rx-back').onclick = () => { home(); scrollTo(0, 0); };
   const go = async (id, part, push = true) => {
@@ -75,7 +78,7 @@ export function mount(out, opts = {}) {
 function course(view, c, n, go) {
   const P = c.parts.filter(p => p[2] !== 'soon'), G = c.layout === 'grid';
   view.innerHTML = `<div class="cx${G ? ' solo' : ''}" style="--cc:${c.color}">
-    <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${P.length} ${G ? (P.length === 1 ? 'LESSON' : 'LESSONS') : P.length === 1 ? 'PART' : 'PARTS'}</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div></header>
+    <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${c.series ? c.series + ' · ' : ''}${P.length} ${G ? (P.length === 1 ? 'LESSON' : 'LESSONS') : P.length === 1 ? 'PART' : 'PARTS'}</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div>${c.cover ? `<img class="cx-cov" src="${c.cover}" alt="">` : ''}</header>
     <div class="qa cx-grid">
       <aside class="qa-side cx-side"><div class="qa-prog"><button type="button" class="qa-drop" aria-expanded="false"><span class="qa-now"></span><span class="qa-chev">▾</span></button><span class="cx-count">${esc(c.name)} · ${P.length} ${G ? 'lessons' : 'parts'}</span></div>
         <div class="qa-list">${P.map(([t], i) => `<a class="qa-li${i + 1 < n ? ' past' : ''}${i + 1 === n ? ' cur' : ''}" href="#${c.id}/${i + 1}" data-p="${i + 1}"><span class="qa-dot"></span>${G ? '' : `<em>${i + 1}</em>`}${esc(t)}</a>`).join('')}</div></aside>
@@ -99,7 +102,7 @@ function course(view, c, n, go) {
 function grid(view, c, go) {
   const P = c.parts, n = P.filter(p => p[2] !== 'soon').length;
   view.innerHTML = `<div class="cx" style="--cc:${c.color}">
-    <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${n} ${n === 1 ? 'LESSON' : 'LESSONS'} · WATCH IN ANY ORDER</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div></header>
+    <header class="cx-head"><span class="cx-ic">${c.icon}</span><div><p class="cx-kick">${c.series ? c.series + ' · ' : ''}${n} ${n === 1 ? 'LESSON' : 'LESSONS'} · WATCH IN ANY ORDER</p><h2>${esc(c.name)}</h2><p class="note">${esc(c.about)}</p></div>${c.cover ? `<img class="cx-cov" src="${c.cover}" alt="">` : ''}</header>
     <div class="cx-cards">${P.map(([t, pts, f], i) => f === 'soon'
       ? `<div class="cx-card soon"><div class="cx-thumb"><span>＋</span></div><div class="cx-cb"><p class="cx-kick">COMING SOON</p><h3>${esc(t)}</h3><p class="note">${esc(pts[0])}</p></div></div>`
       : `<a class="cx-card" href="#${c.id}/${i + 1}" data-p="${i + 1}">${c.videos && c.videos[i + 1] ? `<div class="cx-thumb has" style="background-image:linear-gradient(#0003,#0008),url(https://i.ytimg.com/vi/${c.videos[i + 1]}/hqdefault.jpg)"><span>▶</span><small>Watch the lesson</small></div>` : `<div class="cx-thumb"><span>▶</span><small>Video coming soon</small></div>`}<div class="cx-cb"><p class="cx-kick">LESSON</p><h3>${esc(t)}</h3><p class="cx-teaser">${esc(pts[0])}</p><div class="cx-meta"><span>${pts.length} key ${pts.length === 1 ? 'point' : 'points'}</span><b class="cx-open">Open lesson →</b></div></div></a>`).join('')}</div></div>`;

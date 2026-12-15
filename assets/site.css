@@ -2453,3 +2453,20 @@ body[data-page=dash] .dgbull{display:none}
 
 /* equity curve period switch (J 2:08am ET 15 Dec) */
 .jr-eqp{display:inline-flex;gap:3px;margin-left:auto;float:right}.jr-eqp button{background:#050705;border:1px solid #2a382b;color:#cfd8cf;font:600 11px/1 inherit;padding:5px 8px;border-radius:7px;cursor:pointer}.jr-eqp button:hover{border-color:#39ff14aa}.jr-eqp button.on{background:#39ff14;color:#041004;border-color:#39ff14}.jr-eql{color:#8a9a8a;font-weight:500;font-size:11.5px;text-transform:none;letter-spacing:0}
+
+/* Resources course covers (J 2:00am ET 15 Dec): 4 cards, same 16:9 size, each glows in its own colour */
+.rxc-setup{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.rxc-setup .rxc-card{flex-direction:row;text-align:left;min-height:0;padding:16px 18px;gap:16px;align-items:center;flex-wrap:wrap}
+.rxc-setup .rxc-art{flex:0 0 84px;min-height:84px;height:84px;width:84px;border-radius:50%;background:none;border:0}.rxc-setup .rxc-ic{width:76px;height:76px}.rxc-setup .rxc-ic svg{width:38px;height:38px}
+.rxc-setup .rxc-t{order:2;flex:1;min-height:0;justify-content:flex-start;font-size:22px}.rxc-setup .rxc-art{order:1}.rxc-setup .rxc-d{order:3;flex:1 1 100%;min-height:0}.rxc-setup .rxc-f{order:4}.rxc-setup .rxc-flag{top:-9px;right:14px}
+.rxc-sub{font:400 22px/1 Anton,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#fff;margin:30px 0 14px}
+.rxc-cvs{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.rxc-cv{position:relative;display:flex;flex-direction:column;border:1px solid color-mix(in srgb,var(--c) 55%,#000);border-radius:16px;overflow:visible;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 8%,#060906),#050705 65%);text-decoration:none;color:#fff;box-shadow:0 0 22px color-mix(in srgb,var(--c) 26%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--c) 12%,transparent);transition:transform .15s,box-shadow .15s,border-color .15s}
+.rxc-cv:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 0 40px color-mix(in srgb,var(--c) 45%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+.rxc-img{display:block;aspect-ratio:16/9;border-radius:15px 15px 0 0;overflow:hidden;border-bottom:1px solid color-mix(in srgb,var(--c) 35%,#000)}.rxc-img img{width:100%;height:100%;object-fit:cover;display:block}
+.rxc-cb{display:flex;flex-direction:column;gap:8px;padding:14px 16px 14px;flex:1}.rxc-cv .rxc-t{min-height:0;justify-content:flex-start;font-size:22px}.rxc-cv .rxc-d{min-height:0;flex:1}.rxc-cv .rxc-flag{top:-9px;right:14px;z-index:1}
+.cx-cov{margin-left:auto;width:min(300px,32%);aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid color-mix(in srgb,var(--cc) 50%,#000);box-shadow:0 0 26px color-mix(in srgb,var(--cc) 30%,transparent);align-self:center;flex:none}
+@media (max-width:1100px){.rxc-cvs{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){.rxc-setup{grid-template-columns:1fr}.rxc-setup .rxc-card{flex-direction:row}.rxc-setup .rxc-art{flex:0 0 60px;height:60px;min-height:60px;width:60px}.rxc-setup .rxc-ic{width:56px;height:56px}.rxc-setup .rxc-f{flex-direction:row}.rxc-setup .rxc-flag{right:14px;transform:none}.cx-cov{display:none}.rxc-cvs{gap:12px}.rxc-cv .rxc-t{font-size:17px}.rxc-cb{padding:10px 12px}.rxc-cv .rxc-d{font-size:12px}}
+@media (max-width:520px){.rxc-cvs{grid-template-columns:1fr}}
+.rxc-setup .rxc-card{display:grid;grid-template-columns:84px 1fr;column-gap:18px;row-gap:4px;align-items:center;padding:14px 18px}.rxc-setup .rxc-art{grid-row:1/3;grid-column:1}.rxc-setup .rxc-t{grid-column:2;grid-row:1;align-self:end}.rxc-setup .rxc-d{grid-column:2;grid-row:2;align-self:start;margin:0}.rxc-setup .rxc-f{grid-column:1/3;grid-row:3;margin-top:8px;padding-top:10px}
+@media (max-width:760px){.rxc-setup .rxc-card{grid-template-columns:60px 1fr;column-gap:12px}.rxc-setup .rxc-f{flex-direction:row}}
