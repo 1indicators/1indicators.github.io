@@ -150,6 +150,7 @@ export function mount(el) {
     t = t || {}; const fee = LS('oneind_jr_fee') || '', sym = t.sym || LS('oneind_jr_sym') || 'ES', other = !TICKS.includes(sym);
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     return `<form class="jr-card jr-form jr-lf" autocomplete="off"><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
+      <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>add a screenshot of your fills or chart</small></button>
       <div class="jr-r2"><label>Ticker<select name="sym">${TICKS.map(x => `<option${x === sym ? ' selected' : ''}>${x}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label>
         <label>Side<span class="jr-seg" data-seg="side"><button type="button" data-v="L" class="${t.side !== 'S' ? 'on' : ''}">Long</button><button type="button" data-v="S" class="${t.side === 'S' ? 'on r' : ''}">Short</button></span></label></div>
       <div class="jr-r2 jr-oth"${other ? '' : ' hidden'}><label>Symbol<input name="osym" maxlength="6" value="${other ? esc(sym) : ''}" placeholder="e.g. ZN"></label><label>$ per point<input name="pv" type="number" step="any" min="0" value="${t.pv || ''}"></label></div>
@@ -375,7 +376,7 @@ export function mount(el) {
       try { const img = await createImageBitmap(file), k = Math.min(1, 1400 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         let q = .82, u = c.toDataURL('image/jpeg', q); while (u.length > 380000 && q > .35) { q -= .12; u = c.toDataURL('image/jpeg', q); }
         if (u.length > 395000) throw new Error('big'); st.pic = u; drop.classList.add('has'); drop.querySelector('span').innerHTML = `<img src="${u}" alt=""> Picture added · tap to change`;
-        f.querySelector('.jr-ai').hidden = false; f.querySelector('.jr-aiout').innerHTML = '';
+        f.querySelector('.jr-ai').hidden = false; f.querySelector('.jr-aiout').innerHTML = ''; if (st.aiAuto) { st.aiAuto = false; f.querySelector('[data-ai]').click(); }
       } catch { drop.querySelector('span').textContent = 'That picture didn\'t work. Try a smaller screenshot.'; } };
     fin.onchange = () => take(fin.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
@@ -391,6 +392,7 @@ export function mount(el) {
       else { f.elements.partials.checked = false; setv('exit', t.exit ?? (t.exits && t.exits[0] ? t.exits[0].p : null)); setv('qty', t.qty); }
       if (t.date) { const tm = t.time ? t.time.padStart(5, '0') : val('at').slice(11, 16) || '09:30'; setv('at', t.date + 'T' + tm); }
       ptSync(); res(); };
+    f.querySelector('[data-aitop]').onclick = () => { if (st.pic) { f.querySelector('[data-ai]').click(); f.querySelector('.jr-ai').scrollIntoView({ block: 'nearest' }); } else { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } }; // AI button always visible at the top (J 12:27am ET 15 Dec)
     f.querySelector('[data-ai]').onclick = async () => { const b = f.querySelector('[data-ai]'), o = f.querySelector('.jr-aiout'); if (!st.pic) return; b.disabled = true; b.textContent = 'Reading…'; o.innerHTML = '';
       let r; try { r = await (await fetch('/api/journal-read', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pic: st.pic }) })).json(); } catch { r = { error: 'ai' }; }
       b.disabled = false; b.textContent = '✨ Fill in from the picture';

@@ -2285,3 +2285,6 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-ft2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}.pt-ft2{align-items:start;margin-top:12px}.pt-ft2>.pt-more2{margin:0;min-width:0}.pt-ft2 .pt-more2in>*{overflow:auto}@media(max-width:1100px){.pt-ft2{grid-template-columns:minmax(0,1fr)}}
 .pt-ft2:has(>.pt-more2[open]+.pt-more2[open]){align-items:stretch}.pt-ft2>.pt-more2[open]{display:flex;flex-direction:column}.pt-ft2>.pt-more2[open]>.pt-more2in{flex:1;grid-template-rows:1fr}.pt-ft2>.pt-more2[open]>.pt-more2in>*{box-sizing:border-box;margin:0}
 .pt-ft2{align-items:stretch}.pt-ft2>.pt-more2[open]>.pt-more2in{display:flex;flex-direction:column}.pt-ft2>.pt-more2[open]>.pt-more2in>*{flex:1}
+
+/* journal: AI fill button always visible at the top of Log a trade (J 12:27am ET 15 Dec) */
+.jr-aitop{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;padding:8px 10px;margin:0 0 8px;border:1px solid #b36bff;border-radius:9px;background:#b36bff1c;color:#e6d2ff;font:600 12.5px/1.2 inherit;font-family:inherit;cursor:pointer;text-align:left;box-shadow:0 0 12px #b36bff33}.jr-aitop:hover{background:#b36bff33}.jr-aitop small{font-weight:400;font-size:10.5px;color:#bda6d8}
