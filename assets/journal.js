@@ -14,6 +14,7 @@ const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game 
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=1';
+import * as LAY from '/assets/lay.js?v=1';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 
@@ -172,13 +173,13 @@ export function mount(el) {
       cut: () => 'Some losers ran past the stop you set. Take the stop when it hits.', rash: () => `Tilt and FOMO trades cost you ${money(Math.round(sum(ts.filter(t => RASH.includes(t.setup)))))}. Try a 15 minute break after any red trade.`,
       size: () => 'Your size jumped on some trades. Keep the same size until the week is green.' };
     const gk = 'oneind_jr_goal_' + ymd(S.wk), wl = new Date(S.wk).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    return `<div class="jg-weeks"><button type="button" class="jr-x" data-wk="-1">‹</button>${weeks.map(k => { const s = grades(A.filter(t => t.at >= k && t.at < k + 7 * DAY)).score; return `<button type="button" data-wkat="${k}" class="${k === S.wk ? 'on' : ''}" style="--gc:${gcol(s)}"><b>${letter(s)}</b><small>${new Date(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></button>`; }).join('')}<button type="button" class="jr-x" data-wk="1">›</button></div>
-      <div class="jg"><div class="jr-card jg-grade" style="--gc:${gcol(g.score)}"><small>WEEK OF ${wl.toUpperCase()}</small><b class="jg-l">${letter(g.score)}</b><div class="jg-net ${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${money(Math.round(net))}</div><p class="note">${ts.length} trade${ts.length === 1 ? '' : 's'} · ${ts.length ? Math.round(w.length / ts.length * 100) : 0}% wins · PF ${gl ? (gw / gl).toFixed(1) : gw ? '∞' : '–'}</p></div>
-      <div class="jr-card jg-subs"><h3>Subjects</h3>${g.subs.map(([, l, v]) => `<div class="jg-s"><span>${l}</span><i><em style="width:${v ?? 0}%;background:${gcol(v)}"></em></i><b style="color:${gcol(v)}">${letter(v)}</b></div>`).join('')}</div>
-      <div class="jr-card jg-set"><h3>By setup</h3>${bys.length ? bys.map(([k, b]) => `<div class="jg-r">${k === 'No setup' ? '<span class="note">No setup</span>' : stag(k)}<span>${b.w}/${b.n}</span><b class="${b.p > 0 ? 'pos' : b.p < 0 ? 'neg' : ''}">${money(Math.round(b.p))}</b></div>`).join('') : '<p class="note">No trades this week.</p>'}</div>
-      <div class="jr-card jg-keep"><h3>✓ Keep doing</h3><p>${best ? `${esc(best[0])}: ${best[1].w} for ${best[1].n}, ${money(Math.round(best[1].p))}. Your best money this week.` : ts.length ? 'Find one thing that worked and do more of it.' : 'No trades logged this week.'}</p></div>
-      <div class="jr-card jg-fix"><h3>✗ Fix this</h3><p>${worst ? TIP[worst[0]]() : ts.length ? 'Nothing big. Keep doing what you\'re doing.' : '–'}</p></div>
-      <div class="jr-card jg-goal"><h3>Goal for next week</h3><textarea rows="2" maxlength="200" data-goal="${gk}" placeholder="e.g. Zero FOMO trades. Max 3 trades a day.">${esc(LS(gk) || '')}</textarea></div></div>`;
+    return { top: `<div class="jg-weeks"><button type="button" class="jr-x" data-wk="-1">‹</button>${weeks.map(k => { const s = grades(A.filter(t => t.at >= k && t.at < k + 7 * DAY)).score; return `<button type="button" data-wkat="${k}" class="${k === S.wk ? 'on' : ''}" style="--gc:${gcol(s)}"><b>${letter(s)}</b><small>${new Date(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></button>`; }).join('')}<button type="button" class="jr-x" data-wk="1">›</button></div>`, B: {
+      grade: `<div class="jr-card jg-grade" style="--gc:${gcol(g.score)}"><small>WEEK OF ${wl.toUpperCase()}</small><b class="jg-l">${letter(g.score)}</b><div class="jg-net ${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${money(Math.round(net))}</div><p class="note">${ts.length} trade${ts.length === 1 ? '' : 's'} · ${ts.length ? Math.round(w.length / ts.length * 100) : 0}% wins · PF ${gl ? (gw / gl).toFixed(1) : gw ? '∞' : '–'}</p></div>`,
+      subs: `<div class="jr-card jg-subs"><h3>Subjects</h3>${g.subs.map(([, l, v]) => `<div class="jg-s"><span>${l}</span><i><em style="width:${v ?? 0}%;background:${gcol(v)}"></em></i><b style="color:${gcol(v)}">${letter(v)}</b></div>`).join('')}</div>`,
+      set: `<div class="jr-card jg-set"><h3>By setup</h3>${bys.length ? bys.map(([k, b]) => `<div class="jg-r">${k === 'No setup' ? '<span class="note">No setup</span>' : stag(k)}<span>${b.w}/${b.n}</span><b class="${b.p > 0 ? 'pos' : b.p < 0 ? 'neg' : ''}">${money(Math.round(b.p))}</b></div>`).join('') : '<p class="note">No trades this week.</p>'}</div>`,
+      keep: `<div class="jr-card jg-keep"><h3>✓ Keep doing</h3><p>${best ? `${esc(best[0])}: ${best[1].w} for ${best[1].n}, ${money(Math.round(best[1].p))}. Your best money this week.` : ts.length ? 'Find one thing that worked and do more of it.' : 'No trades logged this week.'}</p></div>`,
+      fix: `<div class="jr-card jg-fix"><h3>✗ Fix this</h3><p>${worst ? TIP[worst[0]]() : ts.length ? 'Nothing big. Keep doing what you\'re doing.' : '–'}</p></div>`,
+      goal: `<div class="jr-card jg-goal"><h3>Goal for next week</h3><textarea rows="2" maxlength="200" data-goal="${gk}" placeholder="e.g. Zero FOMO trades. Max 3 trades a day.">${esc(LS(gk) || '')}</textarea></div>` } };
   }
   function hud() {
     const A = all().sort((a, b) => b.at - a.at), g = grades(A.slice(0, 20)), days = {}; A.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
@@ -199,11 +200,12 @@ export function mount(el) {
       if (out) continue; const a = v == null ? 0 : Math.abs(v) / mxa, c = v == null ? '#141b15' : v > 0 ? (a > .5 ? '#39ff14' : a > .2 ? '#27a80f' : '#1f6a14') : v < 0 ? (a > .5 ? '#ff4d5e' : '#7a2630') : '#2a382b';
       cells.push(`<rect x="${w * 19}" y="${k * 19 + 14}" width="15" height="15" rx="3" fill="${c}"${v != null ? ` data-hday="${key}" class="hd"` : ''}><title>${new Date(key + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}${v != null ? ' · ' + money(Math.round(v)) : ' · no trades'}</title></rect>`); }
     const ml = MONS.map((m, i) => { const t = new Date(S.y, i, 1), wi = Math.floor((t - new Date(y0.getFullYear(), 0, 1 - (y0.getDay() + 6) % 7)) / (7 * DAY)); return `<text x="${wi * 19}" y="10" fill="#93a093" font-size="10">${m}</text>`; }).join('');
-    return `<div class="jh"><div class="jr-card jh-main"><svg viewBox="0 0 170 170" class="jh-ring"><circle cx="85" cy="85" r="72" fill="none" stroke="#18221a" stroke-width="14"/><circle cx="85" cy="85" r="72" fill="none" stroke="${gcol(g.score)}" stroke-width="14" stroke-dasharray="${(sc / 100 * C).toFixed(1)} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 85 85)"/><text x="85" y="92" text-anchor="middle" fill="#eef3ee" font-size="44" font-weight="800">${g.score ?? '–'}</text><text x="85" y="114" text-anchor="middle" fill="#93a093" font-size="10" letter-spacing="2">DISCIPLINE</text></svg>
+    return { B: {
+      main: `<div class="jr-card jh-main"><svg viewBox="0 0 170 170" class="jh-ring"><circle cx="85" cy="85" r="72" fill="none" stroke="#18221a" stroke-width="14"/><circle cx="85" cy="85" r="72" fill="none" stroke="${gcol(g.score)}" stroke-width="14" stroke-dasharray="${(sc / 100 * C).toFixed(1)} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 85 85)"/><text x="85" y="92" text-anchor="middle" fill="#eef3ee" font-size="44" font-weight="800">${g.score ?? '–'}</text><text x="85" y="114" text-anchor="middle" fill="#93a093" font-size="10" letter-spacing="2">DISCIPLINE</text></svg>
       <div class="jh-st">${st('🔥 Green-day streak', gs, gs ? 'pos' : '')}${st('📋 Plan streak', ps)}${st('🧊 Days without tilt', nt)}${st('Net this month', money(Math.round(sum(mo))), sum(mo) > 0 ? 'pos' : sum(mo) < 0 ? 'neg' : '')}${st('Best day ' + S.y, bestD != null ? money(Math.round(bestD)) : '–')}${st('Win rate ' + S.y, yt.length ? pct(yt, t => pnl(t) > 0) + '%' : '–')}</div>
-      <p class="note jh-n">Discipline = your last 20 trades graded on plan, setups, stops, tilt/FOMO and sizing.</p></div>
-      <div class="jr-card jh-b"><h3>Badges</h3><div class="jh-bg">${B.map(([i, l, ok, p]) => `<div class="${ok ? 'on' : ''}" title="${esc(p)}"><span>${i}</span><b>${l}</b><small>${ok ? 'Unlocked' : esc(p)}</small></div>`).join('')}</div></div></div>
-      <div class="jr-card jh-heat"><h3>${S.y} · every trading day <span class="jh-yn"><button type="button" class="jr-x" data-hy="-1">‹</button><button type="button" class="jr-x" data-hy="1">›</button></span></h3><div class="jh-hw"><svg viewBox="0 0 ${53 * 19} 112" class="jh-svg">${ml}${cells.join('')}</svg></div><p class="note">Tap a day to open it in the journal.</p></div>`;
+      <p class="note jh-n">Discipline = your last 20 trades graded on plan, setups, stops, tilt/FOMO and sizing.</p></div>`,
+      badges: `<div class="jr-card jh-b"><h3>Badges</h3><div class="jh-bg">${B.map(([i, l, ok, p]) => `<div class="${ok ? 'on' : ''}" title="${esc(p)}"><span>${i}</span><b>${l}</b><small>${ok ? 'Unlocked' : esc(p)}</small></div>`).join('')}</div></div>`,
+      heat: `<div class="jr-card jh-heat"><h3>${S.y} · every trading day <span class="jh-yn"><button type="button" class="jr-x" data-hy="-1">‹</button><button type="button" class="jr-x" data-hy="1">›</button></span></h3><div class="jh-hw"><svg viewBox="0 0 ${53 * 19} 112" class="jh-svg">${ml}${cells.join('')}</svg></div><p class="note">Tap a day to open it in the journal.</p></div>` } };
   }
   const COLS = [['at', 'Date'], ['sym', 'Sym'], ['side', 'Side'], ['setup', 'Setup'], ['qty', 'Qty'], ['entry', 'Entry'], ['exit', 'Exit'], ['stop', 'Stop'], ['pts', 'Pts'], ['r', 'R'], ['plan', 'Plan'], ['fees', 'Fees'], ['pnl', 'P&L']];
   const cval = (t, k) => k === 'pts' ? pts(t) : k === 'r' ? rOf(t) : k === 'pnl' ? pnl(t) : k === 'plan' ? (t.plan == null ? -1 : +t.plan) : t[k];
@@ -245,18 +247,25 @@ export function mount(el) {
       q.oninput = () => { S.q = q.value; tb.innerHTML = termBody(); wt(); }; wt(); }
   }
 
+  // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
+  // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
+  const LAYS = {
+    journal: LAY.make({ key: 'oneind_jr_lay_journal', LS, def: [['stats', 12], ['cal', 4], ['curve', 8], ['list', 8], ['side', 4]], names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail' } }),
+    report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
+    hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
+  };
   function draw() {
-    const ts = shown(), sel = S.sel && S.trades.find(t => String(t.id) === S.sel);
+    const ts = shown(), sel = S.sel && S.trades.find(t => String(t.id) === S.sel), LY = LAYS[S.view];
     const mname = new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups();
     root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-views" role="tablist">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" class="${S.view === k ? 'on' : ''}">${l}</button>`).join('')}</span>${S.view === 'journal' ? `<span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>` : ''}
       <details class="jr-fd"${S.fOpen ? ' open' : ''}><summary>Filter ${nHidden() ? `<b>${nHidden()} hidden</b>` : '<span>showing all</span>'} ▾</summary><div class="jr-fm">
         ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
-        <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>
-      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>
+        <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
+      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
-      ${S.view === 'report' ? report() : S.view === 'hud' ? hud() : S.view === 'term' ? term() : `${stats(ts)}<div class="jr-grid"><div class="jr-left">${cal()}${curve(ts)}</div>${list(ts)}<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div></div>`}`;
-    wire(sel); wireViews();
+      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
+    wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
   function wire(sel) {

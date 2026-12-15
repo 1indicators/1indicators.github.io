@@ -3,6 +3,7 @@
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=1';
+import * as LAY from '/assets/lay.js?v=1';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -150,43 +151,7 @@ export function mount(el) {
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
   const DEF = [['hero', 12], ['stats', 12], ['race', 8], ['form', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4], ['bars', 5], ['entries', 7]];
   const LAYN = { hero: 'Up / down', stats: 'Tiles', race: 'Break-even race', form: 'Add entry', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', bars: 'By month', entries: 'Entries' };
-  const WLAB = { 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 12: 'Full' };
-  function layout() {
-    let L = null; try { L = JSON.parse(LS('oneind_prop_layout') || 'null'); } catch { L = null; }
-    const ok = Array.isArray(L) ? L.filter(x => x && LAYN[x.k] && Number.isInteger(x.w) && x.w >= 2 && x.w <= 12).map(x => ({ k: x.k, w: x.w, h: Number.isInteger(x.h) && x.h >= 100 && x.h <= 4000 ? x.h : 0 })) : [];
-    const have = new Set(ok.map(x => x.k)); return [...ok, ...DEF.filter(([k]) => !have.has(k)).map(([k, w]) => ({ k, w, h: 0 }))];
-  }
-  const saveLay = L => LS('oneind_prop_layout', JSON.stringify(L.map(({ k, w, h }) => (h ? { k, w, h } : { k, w }))));
-  function wireLay() {
-    root.querySelector('[data-ledit]').onclick = () => { S.lay = !S.lay; draw(); };
-    root.querySelector('[data-lreset]')?.addEventListener('click', () => { LS('oneind_prop_layout', null); draw(); });
-    root.querySelector('[data-lcopy]')?.addEventListener('click', e => { const t = JSON.stringify(layout()); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { e.target.textContent = 'Copied ✓'; }).catch(() => prompt('Copy your layout:', t)); });
-    if (!S.lay) return;
-    const lay = root.querySelector('.pt-lay');
-    lay.querySelectorAll('.pt-blk').forEach(b => {
-      const k = b.dataset.k, L = layout(), i = L.findIndex(x => x.k === k);
-      b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { L[i].w = +x.dataset.w; saveLay(L); draw(); });
-      b.querySelectorAll('[data-mv]').forEach(x => x.onclick = () => { const j = i + +x.dataset.mv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; saveLay(L); draw(); });
-      // pointer drag (mouse, pen or touch): grab the yellow bar, drop on another section (left half = before it, right half = after)
-      const grip = b.querySelector('.pt-eb');
-      grip.onpointerdown = e => { if (e.target.closest('button') || e.button > 0) return; e.preventDefault(); b.classList.add('drag'); let over = null, after = false, last = e, as = setInterval(() => { const y = last.clientY, v = y < 90 ? -18 : y > innerHeight - 90 ? 18 : 0; if (v) { scrollBy(0, v); mv(last); } }, 30);
-        const mv = ev => { last = ev; const el = document.elementFromPoint(ev.clientX, ev.clientY), t = el && el.closest('.pt-blk'); lay.querySelectorAll('.ins').forEach(x => x.classList.remove('ins', 'ins-a')); over = t && t !== b ? t : null;
-          if (over) { const r = over.getBoundingClientRect(); after = over.style.getPropertyValue('--w') === '12' ? ev.clientY > r.top + r.height / 2 : ev.clientX > r.left + r.width / 2; over.classList.add('ins'); over.classList.toggle('ins-a', after); } };
-        const up = () => { clearInterval(as); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); b.classList.remove('drag'); if (!over) return;
-          const L2 = layout(), it = L2.splice(L2.findIndex(x => x.k === k), 1)[0]; let j = L2.findIndex(x => x.k === over.dataset.k); if (after) j++; L2.splice(j, 0, it); saveLay(L2); draw(); };
-        addEventListener('pointermove', mv); addEventListener('pointerup', up); };
-      // resize (J 8:54pm ET 14 Dec): drag the corner, width snaps to the 12 columns, height is free (double-click = auto)
-      const rz = b.querySelector('.pt-rz');
-      rz.ondblclick = () => { const L2 = layout(), it = L2.find(x => x.k === k); it.h = 0; saveLay(L2); draw(); };
-      rz.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const r0 = b.getBoundingClientRect(), gap = 12, col = (lay.getBoundingClientRect().width - gap * 11) / 12, x0 = e.clientX, y0 = e.clientY; let w = +b.style.getPropertyValue('--w'), h = 0;
-        b.classList.add('sizing'); const tip = document.createElement('i'); tip.className = 'pt-rzt'; b.append(tip);
-        const mv = ev => { w = Math.max(2, Math.min(12, Math.round((r0.width + ev.clientX - x0 + gap) / (col + gap)))); h = Math.max(100, Math.round(r0.height + ev.clientY - y0));
-          b.style.setProperty('--w', w); b.style.height = h + 'px'; b.classList.add('fixh'); tip.textContent = `${w}/12 wide · ${h}px tall`; };
-        const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); b.classList.remove('sizing'); tip.remove(); if (!h) return;
-          const L2 = layout(), it = L2.find(x => x.k === k); it.w = w; it.h = h; saveLay(L2); draw(); };
-        addEventListener('pointermove', mv); addEventListener('pointerup', up); };
-    });
-  }
+  const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 
   function draw() {
     const ys = S.entries.filter(e => new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at), accs = accounts(S.entries);
@@ -196,7 +161,7 @@ export function mount(el) {
     const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || 0; fm[e.firm] = f + (isIn(e) ? e.amt : -e.amt); });
     const tile = (l, v, s, c = '') => `<div class="jr-st"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
     const b = Object.entries(fm).sort((x, y) => y[1] - x[1])[0];
-    root.innerHTML = `<div class="jr-hd"><h2>Prop firm tracker</h2><select data-y>${years.map(y => `<option${y === S.y ? ' selected' : ''}>${y}</option>`).join('')}</select><span class="sp"></span><span class="pt-layb">${S.lay ? '<button type="button" class="btn ghost sm" data-lreset>Reset layout</button><button type="button" class="btn ghost sm" data-lcopy>Copy layout</button><button type="button" class="btn sm" data-ledit>Done</button>' : '<button type="button" class="btn ghost sm" data-ledit>Edit layout</button>'}</span>${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Add entry</button></div>${S.lay ? '<p class="pt-lhelp">Drag a section by its top bar to move it. Drag its bottom-right corner to resize (double-click the corner for auto height). Then press Done. Your layout saves to your account.</p>' : ''}
+    root.innerHTML = `<div class="jr-hd"><h2>Prop firm tracker</h2><select data-y>${years.map(y => `<option${y === S.y ? ' selected' : ''}>${y}</option>`).join('')}</select><span class="sp"></span>${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Add entry</button></div>${LY.help(S.lay)}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
         hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${S.y} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
@@ -206,9 +171,9 @@ export function mount(el) {
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
         race: rc.html, form: `<div class="jr-right">${form(S.edit)}</div>`, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
         entries: `<div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3><div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div>` };
-        return `<div class="pt-lay${S.lay ? ' editing' : ''}">${layout().map(x => B[x.k] ? `<section class="pt-blk${x.h ? ' fixh' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h ? `;height:${x.h}px` : ''}">${S.lay ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${LAYN[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span><button type="button" data-mv="-1" title="Move up">↑</button><button type="button" data-mv="1" title="Move down">↓</button></div>` : ''}${S.lay ? '<div class="pt-blkin">' + B[x.k] + '</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>' : B[x.k]}</section>` : '').join('')}</div>`; })()}
+        return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
-    wire(); wireLay();
+    wire(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
   function form(e) {
