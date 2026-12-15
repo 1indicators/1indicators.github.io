@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=322">
+<link rel="stylesheet" href="../assets/site.css?v=323">
 </head>
 <body>
 <header class="top">
@@ -34,6 +34,7 @@
     <div class="cko-pr"><b id="ckoPr">$89.99</b><small>per month, renews until you cancel</small></div>
     <a class="cko-chg" href="/pricing/">Change plan</a>
   </div>
+  <p class="cko-lock" data-lockhide>🔒 Join before Jan 1, 2027 and <b>your price is locked</b>. <b data-lockcd></b> left.</p>
   <p class="cko-who" id="ckoWho" hidden></p>
   <form class="cko-form" method="post" action="/api/agree" id="ckoForm">
     <input type="hidden" name="tier" value="2" id="ckoTier"><input type="hidden" name="code" value="" id="ckoCode">
@@ -45,6 +46,11 @@
     <button class="btn" type="submit" id="ckoGo" disabled>Agree &amp; continue to payment</button>
     <p class="note">Next: secure card payment with Stripe, where you also enter your TradingView username. You must be 18 or older.</p>
   </form>
+  <div class="cko-ans">
+    <div><b>Cancel anytime</b>From Manage plan on your account. Access runs to the end of the paid month.</div>
+    <div><b>What happens next</b>The members zone opens right away. Indicators are switched on, usually within 24 hours.</div>
+    <div><b>Refunds</b>All payments are final. Charged by mistake? Tell us within 14 days and we will fix it.</div>
+  </div>
 </section>
 <script>
 (async () => {
@@ -87,6 +93,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=42" defer></script>
+<script src="/assets/nav.js?v=43" defer></script>
 </body>
 </html>

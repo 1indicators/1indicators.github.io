@@ -8,7 +8,7 @@
     const tm = new Date(x.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
     const el = document.createElement('div'); el.className = 'halc'; el.style.setProperty('--sc', sc);
     el.innerHTML = `<div class="hal-b">${esc(x.sym)}</div><small>ALERT HIT · ${tm} ET</small><div class="hal-px">${esc(x.price)}</div>
-      <a class="hal-lock" href="/pricing/">🔒 <span class="hal-hid" aria-hidden="true">██▲ FBO swp</span><b>Unlock</b></a><button class="hal-x" aria-label="Close">✕</button><i class="hal-bar"></i>`;
+      <a class="hal-lock" href="/pricing/">🔒 <span class="hal-hid" aria-hidden="true">██▲ FBO swp</span><b>Unlock</b></a><span class="hal-more">Members see the full setup.</span><button class="hal-x" aria-label="Close">✕</button><i class="hal-bar"></i>`;
     const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
     el.querySelector('.hal-x').onclick = bye; box().prepend(el); setTimeout(bye, 15000);
     while (box().children.length > 2) box().lastElementChild.remove();

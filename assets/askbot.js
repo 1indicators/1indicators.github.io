@@ -45,13 +45,15 @@ body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 body:has(.lvfloat.mini) .ab-b{bottom:244px}body:has(.lvfloat.mini) .ab-p{bottom:320px}body.hxfull .ab-b,body:has(.tour-inv) .ab-b,body:has(.tour-list) .ab-b{display:none}
 @keyframes abscan{0%{transform:translateX(-22px)}100%{transform:translateX(14px)}}
 .ab-scan{animation:abscan 2.6s ease-in-out infinite alternate}
+.ab-quiet .ab-scan{animation:none}
 @media(prefers-reduced-motion:reduce){.ab-scan{animation:none}}
 @media print{.ab-b,.ab-p{display:none!important}}`;
   document.head.append(css);
   const b = document.createElement('button'); b.className = 'ab-b'; b.type = 'button'; b.setAttribute('aria-label', 'Chat with Robo Bull');
   b.innerHTML = av(mode, 'abv1');
   document.body.append(b);
-  if (!sessionStorage.getItem('oneind_ask_tipped')) setTimeout(() => { if (p) return; const t = document.createElement('span'); t.className = 'ab-tip'; t.textContent = mode === 'member' ? 'Ask your coach 🐂' : 'Questions? Ask me 🐂'; b.append(t); sessionStorage.setItem('oneind_ask_tipped', '1'); setTimeout(() => t.remove(), 6000); }, 4000);
+  const QUIET = /^\/(checkout|account)\//.test(location.pathname); if (QUIET) document.documentElement.classList.add('ab-quiet');
+  if (!QUIET && !sessionStorage.getItem('oneind_ask_tipped')) setTimeout(() => { if (p) return; const t = document.createElement('span'); t.className = 'ab-tip'; t.textContent = mode === 'member' ? 'Ask your coach 🐂' : 'Questions? Ask me 🐂'; b.append(t); sessionStorage.setItem('oneind_ask_tipped', '1'); setTimeout(() => t.remove(), 6000); }, 4000);
   let p = null, busy = false, pic = null;
   const shrink = f => new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => res(null); im.src = r.result; }; r.readAsDataURL(f); });
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
