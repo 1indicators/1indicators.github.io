@@ -2231,3 +2231,9 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 @container (min-width:900px){.pt-ebox{min-height:600px}.pt-ebox>.jr-right{display:flex}.pt-ebox>.jr-right>.pt-nf2{flex:1;justify-content:space-between}}
 /* J 11:54pm ET 14 Dec "i just wanted you to slim down the box": New account is only as tall as its rows; Your accounts keeps its own height */
 @container (min-width:900px){.pt-ebox>.jr-right{display:block;align-self:start}.pt-ebox>.jr-right>.pt-nf2{justify-content:flex-start}}
+/* J 11:54pm ET 14 Dec "slim it so its vertical": New account = narrow column down the left, Your accounts takes the rest */
+@container (min-width:900px){.pt-ebox{grid-template-columns:270px minmax(0,1fr);min-height:0}.pt-ebox>.jr-right{align-self:stretch;display:flex}.pt-ebox>.jr-right>.pt-nf2{flex:1}}
+.pt-nf2 .pt-g2{grid-template-columns:minmax(0,1fr)}.pt-nf2 .pt-g3{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.pt-nf2 .pt-sz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.pt-nf2 .pt-sz .pt-amt2{width:auto;grid-column:span 2}
+.pt-nf2 .jr-btns{margin-top:auto}.pt-nf2 .jr-btns .pt-pline{flex:1 1 100%}.pt-nf2 .jr-btns .btn[type=submit]{flex:1}
+.pt-nf2 .pt-g3>:nth-child(3){grid-column:1/-1}
