@@ -32,7 +32,7 @@
   if (LOCKED.length) document.querySelectorAll('.subnav').forEach(n => { const j = n.querySelector('a[href="/members/journal/"]'); if (j) n.prepend(j); const op = [...n.querySelectorAll('a:not(.lktab)')].pop(), lk = n.querySelector('a.lktab'); if (op && lk) op.after(Object.assign(document.createElement('span'), { className: 'tsep', textContent: 'ALL-ACCESS' })); });
   // tab style previews: ?tabs=a..h (kept on this browser until ?tabs=0)
   { const q = new URLSearchParams(location.search).get('tabs'); if (q != null) { if (q === '0') localStorage.removeItem('oneind_tabs_try'); else localStorage.setItem('oneind_tabs_try', q); }
-    const ts = localStorage.getItem('oneind_tabs_try');
+    const ts = localStorage.getItem('oneind_tabs_try') || 'h'; // H corner brackets = the tabs for everyone (J 3:21pm ET 15 Dec "i like H lets try it"); ?tabs=old shows the old pills, ?tabs=a..g the other looks, ?tabs=0 back to H
     const TI = { '/members/': '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', '/members/digest/': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>', '/members/journal/': '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4"/>', '/members/props/': '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>', '/members/live/': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5z"/>' };
     document.querySelectorAll('.subnav a').forEach(a => { const d = TI[a.getAttribute('href')]; if (d && !a.querySelector('.ti')) a.insertAdjacentHTML('afterbegin', '<svg class="ti" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'); });
     if (ts && /^[a-h]$/.test(ts)) document.body.classList.add('tabs-' + ts); }
@@ -735,7 +735,11 @@
       if (!on && was && fullPrev) { clearTimeout(fullT); { const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk'); } zset(fullPrev.z, false); LY.rh = fullPrev.rh; LY.it = fullPrev.it; lyApply(); fullPrev = null; } el.querySelectorAll('.hxfb').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '✕ Exit full screen' : '⛶ Full screen'; }); };
     // Two ways in (J 1:11pm ET 15 Dec): Full screen = the whole monitor; Fill window (win) = only this browser window, no browser full screen.
     const fullTog = win => { const de = document.documentElement, on = !document.body.classList.contains('hxfull');
-      if (on) { fullSet(true); if (win !== true && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); }
+      const fx = el.querySelector('.hxfx'); if (fx) fx.textContent = win === true ? '✕ Exit fill window' : '✕ Exit full screen';
+      // when the browser refuses real full screen (some built-in browsers do), say so: without this the two buttons look the same (J 3:20pm ET 15 Dec)
+      const noFs = () => { if (fx) fx.textContent = '✕ Exit fill window'; let n = document.querySelector('.hxfsno'); if (!n) { n = document.createElement('div'); n.className = 'hxfsno'; document.body.append(n); }
+        n.innerHTML = '<b>This browser blocked full screen</b>, so the Dashboard filled the window instead. Press <kbd>F11</kbd> for the whole monitor, or open the site in Chrome.'; clearTimeout(n._t); n._t = setTimeout(() => n.remove(), 9000); n.onclick = () => n.remove(); };
+      if (on) { fullSet(true); if (win !== true && !document.fullscreenElement) { if (de.requestFullscreen) de.requestFullscreen().catch(noFs); else noFs(); } }
       else { fullSet(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('hxfull')) fullSet(false); });
     el.querySelector('.hxfb1').onclick = () => fullTog(); el.querySelector('.hxfb2').onclick = () => fullTog(true);

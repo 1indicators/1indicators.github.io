@@ -2867,3 +2867,7 @@ body.tabs-h .subnav a.on{color:var(--g);background:
  linear-gradient(var(--g),var(--g)) right bottom/14px 2px no-repeat,linear-gradient(var(--g),var(--g)) right bottom/2px 14px no-repeat,
  color-mix(in srgb,var(--g) 9%,transparent);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--g) 45%,transparent))}
 @media(max-width:700px){body:is(.tabs-f,.tabs-h) .subnav a .ti{display:none}body.tabs-f .subnav a{padding:8px 6px}body.tabs-g .subnav{gap:8px}body.tabs-g .subnav a{font-size:10px}body.tabs-g .subnav a::before,body.tabs-g .subnav a.on::before{content:""}body.tabs-h .subnav a{padding:8px 5px}}
+
+.hxfsno{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9500;max-width:min(560px,92vw);background:#0b120b;color:#e8eee8;border:1px solid #ffd60a;border-radius:12px;padding:10px 14px;font:500 13.5px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer}
+.hxfsno b{color:#ffd60a}.hxfsno kbd{border:1px solid #3a463a;border-radius:5px;padding:0 5px;background:#050705;font:700 12px ui-monospace,monospace}
+@media(max-width:700px){body.tabs-h .subnav{gap:2px;overflow-x:auto;scrollbar-width:none}body.tabs-h .subnav a{padding:8px 3px;font-size:9.5px;letter-spacing:0;justify-content:center;gap:2px;min-width:0;flex:1 0 auto;white-space:nowrap}body.tabs-h .subnav a .lk{width:9px;height:9px;margin-left:1px}}
