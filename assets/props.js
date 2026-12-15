@@ -202,7 +202,7 @@ export function mount(el) {
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
         race: rc.html, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
-        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form(S.edit)}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
+        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form(S.edit)}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}${e.rcpt ? ' <button type="button" class="pt-ri" data-rc="' + e.id + '" title="Open receipt">🧾</button>' : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
         return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -219,6 +219,7 @@ export function mount(el) {
       <div class="jr-r2"><label>Date<input name="at" type="date" required value="${loc}"></label><label>Account name<input name="acct" maxlength="40" list="ptaccts" placeholder="e.g. 50K #1" value="${esc(e.acct || '')}"><datalist id="ptaccts">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
       <p class="note pt-hint">Use the same account name for its purchase, resets, payouts and pass/blown so the timeline can follow it.</p>
       <label>Note<input name="note" maxlength="300" placeholder="optional" value="${esc(e.note || '')}"></label>
+      <label>Receipt <small class="pt-rs">for your taxes · picture or PDF</small></label><div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${e.rcpt && !e.sample ? '<button type="button" class="jr-x" data-rview>🧾 View</button><button type="button" class="jr-x" data-rdel>Remove</button>' : '<small class="note">optional</small>'}</span></div>
       <p class="jr-err" hidden></p><div class="jr-btns"><button class="btn" type="submit">${e.id ? 'Save changes' : 'Add'}</button>${e.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn ghost jr-del" data-del>Delete</button>' : ''}</div></form>`;
   }
 
@@ -230,13 +231,20 @@ export function mount(el) {
     root.querySelector('[data-new]').onclick = () => { S.edit = null; S.fe = false; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); (f.elements.amt.closest('[hidden]') ? f.elements.acct : f.elements.amt).focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/props', x => `${esc(fd(x.at))} · ${esc(x.firm)}${x.acct ? ' ' + esc(x.acct) : ''} · ${KIND[x.kind] ? KIND[x.kind][0] : ''}${x.amt ? ' ' + money(x.amt) : ''}`, load)));
+    root.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); });
     root.querySelector('[data-all]')?.addEventListener('click', () => { S.all = !S.all; draw(); });
     root.querySelectorAll('.pt-ebox tr[data-id]').forEach(tr => tr.onclick = () => { const x = S.entries.find(e => String(e.id) === tr.dataset.id); if (!x || x.sample) return; S.fe = false; S.edit = S.edit === x ? null : x; draw(); root.querySelector('.pt-ebox .jr-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     const f = root.querySelector('.jr-form'), val = n => f.elements[n].value; if (!f) return;
     const bulk = () => { const on = kind === 'buy' && !S.edit; f.querySelector('.pt-bulk').hidden = !on; f.querySelector('.pt-al').textContent = on ? 'Price per account ($)' : 'Amount ($)'; tot(); };
     const tot = () => { const n = Math.floor(+val('cnt')) || 1, a = +val('amt'), t = f.querySelector('.pt-tot'); t.textContent = kind === 'buy' && n > 1 ? (a > 0 ? `${n} accounts × ${money(a)} = ${money(n * a)} total. Each one gets its own account on the timeline.` : `${n} accounts, each one on the timeline.`) : ''; };
     f.elements.cnt.oninput = tot; f.elements.amt.addEventListener('input', tot);
-    let kind = f.querySelector('.pt-kinds .on').dataset.k;
+    let kind = f.querySelector('.pt-kinds .on').dataset.k, rc;   // rc: undefined = unchanged, null = remove, string = new receipt
+    const rin = f.querySelector('.pt-rcb input'), rname = f.querySelector('.pt-rcn');
+    rin.onchange = async () => { const file = rin.files[0]; if (!file) return; rname.innerHTML = '<small class="note">Adding…</small>';
+      try { rc = /pdf$/i.test(file.type) ? await pdfUrl(file) : await shrink(file); rname.innerHTML = `<small class="pos">✓ ${esc(file.name.slice(0, 40))} added</small>`; }
+      catch (x) { rc = undefined; rname.innerHTML = `<small class="neg">${x.message === 'big' ? 'That file is too big. Keep PDFs under 650 KB, or upload a picture.' : 'That file didn\'t work. Try a picture or a PDF.'}</small>`; } };
+    f.querySelector('[data-rview]')?.addEventListener('click', () => openRc(S.edit.id));
+    f.querySelector('[data-rdel]')?.addEventListener('click', () => { rc = null; rname.innerHTML = '<small class="note">Receipt will be removed when you save.</small>'; });
     f.querySelector('.pt-kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; S.kind = kind; f.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); f.querySelector('.pt-amt').hidden = KIND[kind][1] === 'st'; bulk(); };
     f.elements.firm.onchange = () => { f.querySelector('.pt-oth').hidden = val('firm') !== '_'; };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
@@ -250,11 +258,19 @@ export function mount(el) {
       if (cnt > 1) { // bulk buy (J 9:09pm ET 14 Dec "buy 5 accts at a time"): one purchase per account, named "<name> #n" after the ones you already have
         const base = val('acct').trim() || 'Account', re = new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' #(\\d+)$');
         let start = Math.max(0, ...S.entries.filter(x => !x.sample && x.firm === firm).map(x => +((String(x.acct || '').match(re) || [])[1] || 0)));
-        r = await post({ action: 'addmany', entries: Array.from({ length: cnt }, () => ({ kind, firm, amt, at, acct: `${base} #${++start}`, note: val('note') })) });
-      } else r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, entry: { kind, firm, amt, at, acct: val('acct'), note: val('note') } });
-      if (!r || !r.ok) { b.disabled = false; b.textContent = 'Add'; return say('That didn\'t save. Try again.'); }
+        r = await post({ action: 'addmany', rcpt: rc || undefined, entries: Array.from({ length: cnt }, () => ({ kind, firm, amt, at, acct: `${base} #${++start}`, note: val('note') })) });
+      } else r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, rcpt: rc, entry: { kind, firm, amt, at, acct: val('acct'), note: val('note') } });
+      if (!r || !r.ok) { b.disabled = false; b.textContent = 'Add'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
       S.y = new Date(at).getFullYear(); S.edit = null; load(); };
   }
+  // receipts: pictures are shrunk to a JPEG in the browser, PDFs kept as they are (up to ~650 KB)
+  const shrink = file => new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); const sc = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    let q = .85, d = c.toDataURL('image/jpeg', q); while (d.length > 850000 && q > .35) { q -= .1; d = c.toDataURL('image/jpeg', q); } d.length > 890000 ? no(new Error('big')) : ok(d); }; im.onerror = () => no(new Error('bad')); im.src = u; });
+  const pdfUrl = file => new Promise((ok, no) => { if (file.size > 660000) return no(new Error('big')); const r = new FileReader(); r.onload = () => ok(String(r.result).replace(/^data:[^;]*;/, 'data:application/pdf;')); r.onerror = () => no(new Error('bad')); r.readAsDataURL(file); });
+  async function openRc(id) { const w = window.open('', '_blank'); let r; try { r = await (await fetch('/api/props?rcpt=' + encodeURIComponent(id), { credentials: 'same-origin' })).json(); } catch { r = null; }
+    if (!r || !r.rcpt) { if (w) w.close(); return; } const bin = atob(r.rcpt.split(',')[1]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([a], { type: r.rcpt.slice(5, r.rcpt.indexOf(';')) })); if (w) w.location = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 60000); }
   async function post(b) { try { return await (await fetch('/api/props', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json(); } catch { return null; } }
   function csv() {
     const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };

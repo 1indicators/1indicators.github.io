@@ -4,6 +4,8 @@ import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
+// receipt (J 9:20pm ET 14 Dec "a receipt option ... for writing off taxes", "just a simple file upload"): a picture or PDF kept as a data URL
+const MAX_RCPT = 900000, rcpt = p => (typeof p === 'string' && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= MAX_RCPT ? p : null);
 const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout', 'pass', 'blown'], STATUS = ['pass', 'blown'];
 const TRASH_MS = 30 * 864e5;
 async function table(d) {
@@ -11,6 +13,7 @@ async function table(d) {
   await d.prepare('CREATE INDEX IF NOT EXISTS prop_entries_uid ON prop_entries (uid, at)').run();
   // soft delete (J 8:47pm ET 14 Dec: "make sure noone's stuff gets erased"): deleted rows stay 30 days and can be restored
   try { await d.prepare('ALTER TABLE prop_entries ADD COLUMN del INTEGER').run(); } catch { /* already there */ }
+  try { await d.prepare('ALTER TABLE prop_entries ADD COLUMN rcpt TEXT').run(); } catch { /* already there */ }
 }
 const str = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
 export function cleanEntry(e) {
@@ -32,8 +35,10 @@ export async function onRequestGet(context) {
     const t = await d.prepare('SELECT id, data, del FROM prop_entries WHERE uid = ? AND del IS NOT NULL AND del > ? ORDER BY del DESC LIMIT 200').bind(u.id, Date.now() - TRASH_MS).all();
     return json({ trash: (t.results || []).map(x => { try { return { ...JSON.parse(x.data), id: x.id, del: x.del }; } catch { return null; } }).filter(Boolean) });
   }
-  const r = await d.prepare('SELECT id, data FROM prop_entries WHERE uid = ? AND del IS NULL ORDER BY at DESC LIMIT ?').bind(u.id, MAX).all();
-  return json({ entries: (r.results || []).map(x => { try { return { ...JSON.parse(x.data), id: x.id }; } catch { return null; } }).filter(Boolean) });
+  const one = new URL(context.request.url).searchParams.get('rcpt');
+  if (one) { const x = await d.prepare('SELECT rcpt FROM prop_entries WHERE id = ? AND uid = ?').bind(+one || 0, u.id).first(); return json({ rcpt: (x && x.rcpt) || null }); }
+  const r = await d.prepare('SELECT id, data, rcpt IS NOT NULL AS hr FROM prop_entries WHERE uid = ? AND del IS NULL ORDER BY at DESC LIMIT ?').bind(u.id, MAX).all();
+  return json({ entries: (r.results || []).map(x => { try { return { ...JSON.parse(x.data), id: x.id, rcpt: !!x.hr }; } catch { return null; } }).filter(Boolean) });
 }
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -59,13 +64,19 @@ export async function onRequestPost(context) {
     const list = Array.isArray(x.entries) ? x.entries.slice(0, 50).map(cleanEntry) : []; if (!list.length || list.some(e => !e)) return json({ error: 'entry' }, 400);
     const c = await d.prepare('SELECT COUNT(*) AS n FROM prop_entries WHERE uid = ? AND del IS NULL').bind(u.id).first();
     if (c && c.n + list.length > MAX) return json({ error: 'full' }, 400);
-    for (const e of list) await d.prepare('INSERT INTO prop_entries (uid, at, data) VALUES (?, ?, ?)').bind(u.id, e.at, JSON.stringify(e)).run();
+    const rb = x.rcpt ? rcpt(x.rcpt) : null; if (x.rcpt && !rb) return json({ error: 'big' }, 400);
+    for (const [i, e] of list.entries()) await d.prepare('INSERT INTO prop_entries (uid, at, data, rcpt) VALUES (?, ?, ?, ?)').bind(u.id, e.at, JSON.stringify(e), i === 0 ? rb : null).run();
     return json({ ok: true, n: list.length });
   }
   const e = cleanEntry(x.entry); if (!e) return json({ error: 'entry' }, 400);
-  if (x.action === 'update') { await d.prepare('UPDATE prop_entries SET at = ?, data = ? WHERE id = ? AND uid = ?').bind(e.at, JSON.stringify(e), +x.id || 0, u.id).run(); return json({ ok: true }); }
+  if (x.rcpt !== undefined && x.rcpt !== null && !rcpt(x.rcpt)) return json({ error: 'big' }, 400);
+  const rc = x.rcpt === undefined ? undefined : x.rcpt === null ? null : rcpt(x.rcpt);
+  if (x.action === 'update') {
+    if (rc === undefined) await d.prepare('UPDATE prop_entries SET at = ?, data = ? WHERE id = ? AND uid = ?').bind(e.at, JSON.stringify(e), +x.id || 0, u.id).run();
+    else await d.prepare('UPDATE prop_entries SET at = ?, data = ?, rcpt = ? WHERE id = ? AND uid = ?').bind(e.at, JSON.stringify(e), rc, +x.id || 0, u.id).run();
+    return json({ ok: true }); }
   const c = await d.prepare('SELECT COUNT(*) AS n FROM prop_entries WHERE uid = ? AND del IS NULL').bind(u.id).first();
   if (c && c.n >= MAX) return json({ error: 'full' }, 400);
-  const r = await d.prepare('INSERT INTO prop_entries (uid, at, data) VALUES (?, ?, ?)').bind(u.id, e.at, JSON.stringify(e)).run();
+  const r = await d.prepare('INSERT INTO prop_entries (uid, at, data, rcpt) VALUES (?, ?, ?, ?)').bind(u.id, e.at, JSON.stringify(e), rc || null).run();
   return json({ ok: true, id: r.meta && r.meta.last_row_id });
 }
