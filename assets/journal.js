@@ -105,7 +105,17 @@ export function mount(el) {
     const d = ys.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' '), up = c >= 0, col = up ? '#39ff14' : '#ff4d5e';
     const dots = ys.map((v, i) => i ? `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="7" class="hit"><title>${esc(fdt(a[i - 1].at))} · ${a[i - 1].sym} ${money(pnl(a[i - 1]))} → ${money(v)}</title></circle>` : '').join('');
     return `<div class="jr-card"><h3>Equity curve <span class="${up ? 'pos' : 'neg'}">${money(c)}</span></h3><svg viewBox="0 0 ${W} ${H}" class="jr-eq" preserveAspectRatio="none"><defs><linearGradient id="jrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      <line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" stroke="#2a382b" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#jrg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg></div>`;
+      <line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" stroke="#2a382b" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#jrg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>${eqStats(a)}</div>`;
+  }
+  // under the curve: the numbers behind it, so a tall box fills with something useful (J 1:19am ET 15 Dec "put something there, don't just make the thing bigger")
+  function eqStats(a) {
+    let c = 0, pk = 0, dd = 0; a.forEach(t => { c += pnl(t); pk = Math.max(pk, c); dd = Math.min(dd, c - pk); });
+    const days = {}; a.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); }); const dv = Object.values(days), gd = dv.filter(v => v > 0).length;
+    const w = a.filter(t => pnl(t) > 0), l = a.filter(t => pnl(t) < 0); let sw = 0, sl = 0, cw = 0, cl = 0; a.forEach(t => { if (pnl(t) > 0) { cw++; cl = 0; } else if (pnl(t) < 0) { cl++; cw = 0; } sw = Math.max(sw, cw); sl = Math.max(sl, cl); });
+    const it = (lb, v, cl2 = '') => `<div><small>${lb}</small><b class="${cl2}">${v}</b></div>`, m = v => money(Math.round(v));
+    return `<div class="jr-eqs">${it('Peak', m(pk), pk > 0 ? 'pos' : '')}${it('Max drawdown', dd ? m(dd) : '$0', dd < 0 ? 'neg' : '')}${it('Best day', dv.length ? m(Math.max(...dv)) : '–', 'pos')}${it('Worst day', dv.length ? m(Math.min(...dv)) : '–', Math.min(...dv) < 0 ? 'neg' : '')}
+      ${it('Green days', `${gd} of ${dv.length}`)}${it('Avg per trade', a.length ? m(sum(a) / a.length) : '–', sum(a) >= 0 ? 'pos' : 'neg')}${it('Biggest win', w.length ? m(Math.max(...w.map(pnl))) : '–', 'pos')}${it('Biggest loss', l.length ? m(Math.min(...l.map(pnl))) : '–', l.length ? 'neg' : '')}
+      ${it('Win streak', sw)}${it('Loss streak', sl, sl ? 'neg' : '')}</div>`;
   }
   function list(ts) {
     const rows = (S.day ? ts.filter(t => tday(t.at) === S.day) : ts);
