@@ -160,7 +160,7 @@
         <span class="acr-l">${LV ? 'Level ' + lvn + (nx ? ' · ' + (nx.level - lvn) + ' to ' + esc(nx.name) : ' · Top rank') : (u.discord ? 'Chat in the Discord to earn XP' : 'Chat in Channels to earn XP')}</span>
         <em class="acr-go">See your level ›</em></a>
       <div class="mcard acacc"><small class="note">YOUR ACCOUNT</small><span class="big">${esc([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Your account')}</span><p class="note">${esc(u.email)}</p>
-        <p class="ac-btns"><a class="btn ghost sm" href="/account/">Name, email &amp; password</a>${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''}<a class="btn ghost sm" href="/auth/logout">Log out</a></p>
+        <p class="ac-btns">${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''}<a class="btn ghost sm" href="/auth/logout">Log out</a></p>
         <div class="acdc"><small class="note">DISCORD</small>${u.discord ? `<b>@${esc(u.discord.username)}</b><span class="note">Linked. Your role and channels are on.</span><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
         : `<b>Not linked</b><span class="note">Link it to get your role and member channels.</span><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div></div>
       <div class="mcard achelp"><h3>🛟 Need help?</h3><p class="note">Open a ticket in the Discord support channel and the team will sort it out, or send us a message.</p>

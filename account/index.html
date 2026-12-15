@@ -204,6 +204,9 @@
     const f1 = document.getElementById(!u.firstName ? 'fn' : !u.lastName ? 'ln' : 'un'); if (f1) f1.focus();
     return;
   }
+  // members never see this summary (J 2:33am ET 15 Dec "this page should be nonexistent"): their account page is the Members zone one.
+  // Right after buying: no Discord yet → that account page (it has Link Discord), else the Members zone welcome (the tutorial asks there).
+  if (me.access && me.access.tier && !nameForm) { location.replace(q.get('welcome') && d ? '/members/welcome/' : '/members/account/'); return; }
   out.innerHTML = who + nameForm + body + earn + disc;
 })();
 </script>
