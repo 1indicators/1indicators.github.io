@@ -2176,3 +2176,13 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 @keyframes ptrise{from{opacity:0}to{opacity:1}}
 .pt.nofx .pt-lay>.pt-blk{animation:none}
 @media(prefers-reduced-motion:reduce){.pt-hero::after,.pt .pt-lay>.pt-blk{animation:none}.pt .jr-st:hover,.pt-firm:hover{transform:none}}
+/* J 11:37pm ET 14 Dec: tick boxes are black (green tick when on), never white; dropdowns dark too */
+.jr input[type=checkbox]{-webkit-appearance:none;appearance:none;width:16px!important;height:16px;min-width:16px;flex:none;margin:0;padding:0!important;border:1.5px solid #3a4a3b;border-radius:4px;background:#050705;cursor:pointer;display:inline-grid;place-content:center;transition:border-color .15s,box-shadow .15s,background .15s;vertical-align:middle}
+.jr input[type=checkbox]:hover{border-color:var(--g)}
+.jr input[type=checkbox]::after{content:'';width:9px;height:5px;border-left:2px solid var(--g);border-bottom:2px solid var(--g);transform:rotate(-45deg) translate(1px,-1px) scale(0);transition:transform .12s}
+.jr input[type=checkbox]:checked{border-color:var(--g);background:#0a160b;box-shadow:0 0 8px #39ff1466}
+.jr input[type=checkbox]:checked::after{transform:rotate(-45deg) translate(1px,-1px) scale(1)}
+.jr input[type=checkbox]:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.jr input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
+.jr select{background-color:#050705;color:var(--text);color-scheme:dark;border:1px solid var(--line)}.jr select option{background:#050705;color:#e8efe8}
+.pt-ac2 .pt-selc{width:14px!important;height:14px;min-width:14px}
