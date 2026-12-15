@@ -664,5 +664,7 @@ globalThis.fetch = realFetch;
     assert(LV.pick({ set: 'sssssssssss', mode: 'pin', own, setStatus: 'ended', list }).video === 'bbbbbbbbbbb', 'live: Always mode also falls to a backup when ended');
     assert(LV.pick({ set: 'sssssssssss', mode: 'backup', own, setStatus: 'ended', list: [list[0]] }).video === 'sssssssssss', 'live: no live backup keeps the link');
     assert(LV.pick({ set: 'sssssssssss', mode: 'backup', own: { live: true, video: 'ooooooooooo' }, setStatus: 'ended', list }).video === 'ooooooooooo', 'live: our own stream still comes first');
+    assert(LV.parseStatus('"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you’re not a bot"') === 'unknown' && LV.parseStatus('"playabilityStatus":{"status":"UNPLAYABLE","reason":"This live stream recording is not available."') === 'ended', 'live: bot wall = unknown, missing recording = ended');
+    assert(LV.pick({ set: 'sssssssssss', mode: 'backup', own, setStatus: 'ended', list: [list[0], { id: 'ccccccccccc', status: 'unknown' }] }).video === 'ccccccccccc' && LV.pick({ set: 'sssssssssss', mode: 'backup', own, setStatus: 'unknown', list }).video === 'sssssssssss', 'live: unchecked backup can take over; unchecked Show this stays');
     assert(LV.pick({ set: null, mode: 'backup', own, setStatus: null, list }).video === 'bbbbbbbbbbb' && LV.readList('["aaaaaaaaaaa","bad"]').length === 5, 'live: backups also cover no link; 5 slots'); }
 }

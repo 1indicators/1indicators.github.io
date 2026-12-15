@@ -34,6 +34,9 @@ export function parseLive(html) {
 // live | upcoming | ended (was a live stream, now over) | bad (private, removed) | video (a normal upload) | unknown (couldn't check)
 export function parseStatus(html) {
   if (/"isLiveNow":true/.test(html)) return 'live';
+  // YouTube often answers a server with "Sign in to confirm you're not a bot": that tells us nothing (checked live 15 Dec)
+  if (/"playabilityStatus":\{"status":"LOGIN_REQUIRED","reason":"[^"]*bot/.test(html)) return 'unknown';
+  if (/"playabilityStatus":\{"status":"UNPLAYABLE","reason":"[^"]*live stream recording/.test(html)) return 'ended';
   if (/"playabilityStatus":\{"status":"(ERROR|LOGIN_REQUIRED|UNPLAYABLE)"/.test(html)) return 'bad';
   if (/"isUpcoming":true/.test(html)) return 'upcoming';
   if (/"isLiveContent":true/.test(html)) return 'ended';
@@ -54,7 +57,8 @@ export const readList = v => { let a; try { a = JSON.parse(v || '[]'); } catch {
 // the first backup slot that is live right now takes over.
 export function pick({ set, mode, own, setStatus, list }) {
   const off = setStatus === 'ended' || setStatus === 'bad';
-  const bk = () => { const b = list.find(x => x.id && x.id !== set && x.status === 'live'); return b ? { live: true, video: b.id, source: 'list', slot: list.indexOf(b) + 1 } : null; };
+  // a backup we KNOW is live wins; else the first one YouTube wouldn't let us check (it is not known to be over)
+  const bk = () => { const ok = x => x.id && x.id !== set, b = list.find(x => ok(x) && x.status === 'live') || list.find(x => ok(x) && x.status === 'unknown'); return b ? { live: true, video: b.id, source: 'list', slot: list.indexOf(b) + 1 } : null; };
   if (set && mode === 'pin') return (off && bk()) || { live: true, video: set, source: 'admin' };
   if (own.live) return { ...own, source: 'youtube' };
   if (set) return (off && bk()) || { live: true, video: set, source: 'backup' };
@@ -68,12 +72,6 @@ export async function onRequestGet(context) {
   const a = await accessFor(env, user);
   const adm = isAdmin(env, user);
   if (a.tier < 2 && !adm) return json({ error: 'tier', tier: a.tier }, 403);
-  const dbg = new URL(context.request.url).searchParams.get('why');
-  if (adm && dbg && /^[\w-]{11}$/.test(dbg)) { // admin check: what YouTube answers our server for one video
-    try { const r = await fetch('https://www.youtube.com/watch?v=' + dbg, { headers: { 'Accept-Language': 'en-US', 'User-Agent': 'Mozilla/5.0' } }), h = await r.text();
-      const th = {}; for (const n of ['hqdefault_live', 'maxresdefault_live', 'hqdefault']) th[n] = await fetch(`https://i.ytimg.com/vi/${dbg}/${n}.jpg`, { method: 'HEAD' }).then(x => x.status + ' ' + (x.headers.get('content-length') || '')).catch(() => 'err');
-      return json({ th, http: r.status, len: h.length, status: parseStatus(h), play: (/"playabilityStatus":\{"status":"(\w+)"(?:,"reason":"([^"]{0,160})")?/.exec(h) || []).slice(1), liveNow: /"isLiveNow":true/.test(h), liveContent: (/"isLiveContent":(true|false)/.exec(h) || [])[1] || null, consent: /consent\.youtube|before you continue/i.test(h) });
-    } catch (e) { return json({ error: String(e).slice(0, 120) }); } }
   const d = await db(env), get = k => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
   const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup', ids = readList(await get('live_list'));
   const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL;
