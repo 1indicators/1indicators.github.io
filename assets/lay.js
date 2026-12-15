@@ -29,13 +29,13 @@ export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold =
   const html = (B, on) => { const F = fold(); return `<div class="pt-lay free${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h && !(F.includes(x.k) && !on) ? ' fixh' : ''}${F.includes(x.k) && !on ? ' col' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h && !(F.includes(x.k) && !on) ? `;height:${x.h}px` : ''}">${on || !canFold || nofold.includes(x.k) ? '' : `<button type="button" class="pt-colb" data-col="${x.k}" title="${F.includes(x.k) ? 'Open' : 'Collapse'} ${names[x.k]}" aria-expanded="${!F.includes(x.k)}"><i>▾</i><span>${names[x.k]}</span></button>`}${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`; };
 
   // Work out where every section goes. first = a section just dropped: it takes its spot, the rest make room.
-  function resolve(L, rows, first) {
+  function resolve(L, rows, first, L0Given) {
     const placed = [], fits = q => !placed.some(p => hit(q, p));
     const it = L.filter(x => rows[x.k] != null).map(x => ({ ...x, r: rows[x.k] }));
     const ex = it.filter(q => q.x != null).sort((a, b) => (b.k === first) - (a.k === first) || a.y - b.y || a.x - b.x), im = it.filter(q => q.x == null);
-    ex.forEach(q => { while (!fits(q)) q.y++; placed.push(q); });
+    const rowMode = !L0Given && !LS(key); let ey = 0, ly = null, base = 0; ex.forEach(q => { if (rowMode) { if (q.y !== ly) { ly = q.y; base = ey; } q.y = Math.max(q.y, base); } while (!fits(q)) q.y++; ey = Math.max(ey, rowMode ? q.y + q.r : q.y); placed.push(q); }); // rows stay in order: a box never jumps into a gap above a box that comes before it
     im.forEach(q => { for (let y = 0; ; y++) { let done = false; for (let x = 0; x + q.w <= 12; x++) { q.x = x; q.y = y; if (fits(q)) { done = true; break; } } if (done) break; } placed.push(q); });
-    placed.sort((a, b) => a.y - b.y || a.x - b.x).forEach(q => { while (q.y > 0) { q.y--; if (placed.some(p => p !== q && hit(q, p))) { q.y++; break; } } });
+    let fl = 0; if (!rowMode) placed.sort((a, b) => a.y - b.y || a.x - b.x).forEach(q => { const top = fl; while (q.y > top) { q.y--; if (placed.some(p => p !== q && hit(q, p))) { q.y++; break; } } fl = Math.max(fl, q.y); }); // a box never floats above one placed before it (keeps the rows in order)
     return placed;
   }
   // measure, place, paint
@@ -45,7 +45,7 @@ export function make({ key, def, names, LS, nofold = [], foldDef = [], canFold =
       bs.forEach(b => { b.style.gridRow = ''; b.style.gridColumn = ''; b.style.order = rk(b.dataset.k); }); return; }
     bs.forEach(b => { if (b.classList.contains('fill')) { b.classList.remove('fill'); b.style.height = ''; } });
     const rows = {}; bs.forEach(b => { rows[b.dataset.k] = Math.max(1, Math.ceil((b.offsetHeight + GAP) / RU)); });
-    const P = resolve(L0 || get(), rows, first); pos = {};
+    const P = resolve(L0 || get(), rows, first, !!L0); pos = {};
     // NO DEAD SPACE (J 1:08am ET 15 Dec): a box grows down to the box under it (or to the bottom row), so row-mates end level.
     // Not while editing, and never for a box the member sized by hand.
     const ed = lay.classList.contains('editing'), bot = Math.max(...P.map(q => q.y + q.r)), fh = {};

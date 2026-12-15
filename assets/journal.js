@@ -14,7 +14,7 @@ const VIEWS = [['journal', 'Journal'], ['term', 'Trade history']]; // Report car
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
-import * as LAY from '/assets/lay.js?v=7';
+import * as LAY from '/assets/lay.js?v=8';
 import { accounts as propAccts } from '/assets/propcore.js?v=3';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
@@ -310,8 +310,8 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal7', LS, def: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 4, 0, 2], ['curve', 8, 4, 2], ['list', 12, 0, 3]],
-      names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
+    journal: LAY.make({ key: 'oneind_jr_lay_journal8', LS, def: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 4, 0, 2], ['curve', 8, 4, 2], ['list', 12, 0, 3], ['rweeks', 12, 0, 4], ['rgrade', 4, 0, 5], ['rsubs', 4, 4, 5], ['rset', 4, 8, 5], ['rkeep', 4, 0, 6], ['rfix', 4, 4, 6], ['rgoal', 4, 8, 6], ['hmain', 8, 0, 7], ['hbadges', 4, 8, 7], ['hheat', 12, 0, 8]],
+      names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail', rweeks: 'Week picker', rgrade: 'Week grade', rsubs: 'Subjects', rset: 'By setup (week)', rkeep: 'Keep doing', rfix: 'Fix this', rgoal: 'Goal for next week', hmain: 'Discipline + streaks', hbadges: 'Badges', hheat: 'Year heat map' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
   };
@@ -332,7 +332,7 @@ export function mount(el) {
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div><div class="tr-box" hidden></div>' : ''}
-      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
+      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { B: { ...(R => ({ rweeks: `<div class="jr-card jr-rw"><h3>Report card · pick a week</h3>${R.top}</div>`, rgrade: R.B.grade, rsubs: R.B.subs, rset: R.B.set, rkeep: R.B.keep, rfix: R.B.fix, rgoal: R.B.goal }))(report()), ...(H => ({ hmain: H.B.main, hbadges: H.B.badges, hheat: H.B.heat }))(hud()), stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
     wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
