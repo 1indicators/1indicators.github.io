@@ -2249,3 +2249,9 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-yrs button{padding:5px 13px}
 /* J 11:57pm ET 14 Dec "put the new accounts on the right side": Your accounts left, narrow New account column right */
 @container (min-width:900px){.pt-ebox{grid-template-columns:minmax(0,1fr) 270px}.pt-ebox>.jr-right{order:2}.pt-ebox>.pt-eright{order:1}}
+/* collapse v2 (J 12:00am ET 15 Dec "i cant see the collapse"): a clear labelled button in its own slim strip above each box, never clipped */
+.pt-blk>.pt-colb{position:static;display:flex;margin:0 2px 4px auto;opacity:1;flex:none;font-size:11px;font-weight:700;padding:4px 10px;color:var(--g);border-color:#39ff1466;background:#071008;gap:5px}
+.pt-blk>.pt-colb span{display:inline}.pt-blk>.pt-colb span::before{content:"Collapse "}
+.pt-blk>.pt-colb:hover{background:#39ff141f;border-color:var(--g)}
+.pt-blk.col>.pt-colb{margin:0;justify-content:flex-start}.pt-blk.col>.pt-colb span::before{content:""}.pt-blk.col>.pt-colb::after{content:"open";margin-left:auto;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.pt-lay.free{padding-top:0}
