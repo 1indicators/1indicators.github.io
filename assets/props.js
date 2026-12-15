@@ -313,9 +313,9 @@ export function mount(el) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['entries', 12], ['statsx', 12], ['firms', 12], ['timeline', 12], ['taxes', 12]]; // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
-  const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', taxes: 'Summary & taxes', entries: 'Accounts' };
-  const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS, canFold: true, nofold: ['hero', 'stats', 'entries', 'statsx'], foldDef: ['firms', 'timeline', 'taxes'] }); // J 12:02am ET 15 Dec
+  const DEF = [['hero', 12], ['stats', 12], ['entries', 12], ['statsx', 12]]; // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
+  const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', entries: 'Accounts' };
+  const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
 
   // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
   function draw() {
@@ -347,9 +347,9 @@ export function mount(el) {
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
-        statsx: statsBox(ys, accs, rc, inn, out), firms: firmCards(ys, accs), timeline: timeline(accs), taxes: `<div class="pt-tx2">${sh.sheet}${sh.side}</div>`, 
+        statsx: statsBox(ys, accs, rc, inn, out), 
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
-        return LY.html(B, S.lay); })()}
+        return LY.html(B, S.lay) + `<details class="pt-more2" data-more${LS('oneind_prop_more') === '1' ? ' open' : ''}><summary><i>▾</i><b>By firm · Account timeline · Summary &amp; taxes</b><span></span></summary><div class="pt-more2in">${firmCards(ys, accs)}${timeline(accs)}<div class="pt-tx2">${sh.sheet}${sh.side}</div></div></details>`; })()}
       ${report(accs)}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -570,6 +570,7 @@ export function mount(el) {
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
     root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { S.edit = null; S.fe = false; S.nd = null; S.jump = true; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
+    { const mr = root.querySelector('[data-more]'); if (mr) mr.ontoggle = () => LS('oneind_prop_more', mr.open ? '1' : '0'); }
     { const rp = root.querySelector('[data-rep]'), A = accounts(S.entries); if (rp) { rp.ontoggle = () => { S.repOpen = rp.open; };
       rp.querySelectorAll('[data-rep-p]').forEach(b => b.onclick = () => { S.rep = b.dataset.repP; S.repOpen = true; draw(); });
       rp.querySelector('[data-rep-csv]').onclick = () => repCsv(A);

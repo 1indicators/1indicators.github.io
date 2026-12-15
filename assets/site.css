@@ -2273,3 +2273,9 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-tx2>.pt-side{grid-template-rows:auto 1fr;align-content:stretch}.pt-tx2>.pt-side>.jr-card{margin:0}
 @container (max-width:800px){.pt-tx2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.pt-tx2{grid-template-columns:minmax(0,1fr)}}
+/* one collapse for By firm and everything below it (J 12:08am ET 15 Dec) */
+.pt-more2{margin-top:12px}.pt-more2>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid #39ff1455;border-radius:12px;background:linear-gradient(180deg,#0c120d,#070a08);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.pt-more2>summary::-webkit-details-marker{display:none}.pt-more2>summary i{font-style:normal;color:var(--g);transform:rotate(-90deg);transition:transform .15s}.pt-more2[open]>summary i{transform:none}
+.pt-more2>summary span{margin-left:auto;font-size:10px;color:var(--muted);letter-spacing:.04em}.pt-more2>summary span::after{content:"open"}.pt-more2[open]>summary span::after{content:"collapse"}
+.pt-more2>summary:hover{border-color:var(--g)}
+.pt-more2in{display:grid;gap:12px;margin-top:12px}.pt-more2in>.jr-card{margin:0}
