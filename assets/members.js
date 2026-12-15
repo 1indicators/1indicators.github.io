@@ -473,8 +473,8 @@
     const t2 = A.tier >= 2 || u.admin;
     const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
-    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><button type="button" data-z="full" class="hxfb" title="Dashboard takes over the whole screen (Esc to leave)">⛶ Full screen</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><i class="hxzsep"></i><span class="hxtpl"><select id="hxtsel" aria-label="Dashboard template" title="Your saved templates"><option value="">Default</option></select><button type="button" data-z="tsave" title="Save this layout and size as a template">Save template</button><button type="button" data-z="tdel" title="Delete this template" hidden>Delete</button></span><span class="hxtname" hidden><input maxlength="30" placeholder="Template name" aria-label="Template name"><button type="button" data-z="tok">Save</button><button type="button" data-z="tno" aria-label="Cancel">✕</button></span></div><div class="hx">
-      <div class="hx-top">
+    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><i class="hxzsep"></i><span class="hxtpl"><select id="hxtsel" aria-label="Dashboard template" title="Your saved templates"><option value="">Default</option></select><button type="button" data-z="tsave" title="Save this layout and size as a template">Save template</button><button type="button" data-z="tdel" title="Delete this template" hidden>Delete</button></span><span class="hxtname" hidden><input maxlength="30" placeholder="Template name" aria-label="Template name"><button type="button" data-z="tok">Save</button><button type="button" data-z="tno" aria-label="Cancel">✕</button></span></div><div class="hx">
+      <div class="hx-top"><button type="button" class="hxfb hxfb1" title="Dashboard takes over the whole screen (Esc to leave)">⛶ Full screen</button>
         <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
       <div class="hx-mid">
@@ -574,12 +574,32 @@
         LY.rh = t.rh || RH0; }
       else if (BUILT[TP.active]) lyDefault(BUILT[TP.active]);
       else { TP.active = null; lyDefault(); }
-      autoZ = !t; dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : zAuto()) : 1); lyApply(); tplUi(); };
+      autoZ = !t; dirty = false; zset(matchMedia('(min-width:1101px)').matches ? (t ? (t.z || 1) : zAuto()) : 1); lyApply(); tplUi(); if (!t) { requestAnimationFrame(() => autoFit()); setTimeout(autoFit, 700); } };
     // Default 1 scales itself to the screen (J 6:46pm ET 14 Dec): J's "YEP" layout was set at 70% on a ~1470px Mac window, so the zoom is the
     // dashboard's width over that same logical width; every screen sees the same picture, just bigger or smaller. A saved template keeps its own zoom.
     // Pressing the zoom buttons turns auto off until the page is reloaded or Default 1 is picked again.
     let autoZ = true, W0 = 0; const zAuto = () => zclamp(el.clientWidth / (W0 || 2040));
-    addEventListener('resize', () => { if (!autoZ || document.body.classList.contains('hxfull') || !matchMedia('(min-width:1101px)').matches) return; const z = zAuto(); if (Math.abs(z - (+hx.dataset.z || 1)) > .01) { zset(z); lyApply(); } });
+    // SCREEN FIT (J 2:17am ET 15 Dec "fit to your computer screen the best it can, keeping the integrity of the info"): Default 1 also
+    // stretches or squeezes its ROW height so the whole dashboard lands on one screen. Rows never go under 62% or over 150% of normal,
+    // so text and charts stay readable; a screen too short for that just scrolls. A saved template keeps its own rows.
+    const autoFit = () => { if (!autoZ || TP.active || document.body.classList.contains('hxfull') || !matchMedia('(min-width:1101px)').matches || hx.classList.contains('edit') || !el.offsetWidth) return;
+      const z = zAuto(); if (Math.abs(z - (+hx.dataset.z || 1)) > .01) zset(z); lyDefault();
+      const top = mid.getBoundingClientRect().top + scrollY, room = (innerHeight - top - 14) / z;
+      const fitRows = () => { LY.rh = Math.max(Math.round(RH0 * .62), Math.min(Math.round(RH0 * 1.5), Math.floor(room / lyRows() * 10) / 10)); lyApply(); };
+      fitRows();
+      // the Momentum gauges are a fixed picture: draw them a little smaller (down to 80%); if they still don't fit, that box gets more rows
+      // (the boxes under it move down) and the rows are fitted again, so nothing is ever cut off
+      const gb = mid.querySelector('[data-b=gauge]'), ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) return; gb.style.removeProperty('--gk');
+      const over = () => ga2.scrollHeight > ga2.clientHeight + 1;
+      for (let n = 0; n < 5 && over(); n++) {
+        let k = 1; for (let i = 0; i < 4 && over(); i++) { k = Math.max(.8, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .8) break; }
+        if (!over()) break;
+        const d = Math.max(1, Math.ceil((ga2.scrollHeight - ga2.clientHeight) / LY.rh)), bot = g.y + g.h;
+        for (const o in LY.it) { const q = LY.it[o]; if (o !== 'gauge' && q.y >= bot && q.x < g.x + g.w && q.x + q.w > g.x) q.y += d; }
+        for (const o in LY.it) { const q = LY.it[o]; if (o === 'gauge' || q.y >= bot + d) continue;
+          for (const r in LY.it) { const w = LY.it[r]; if (r !== o && r !== 'gauge' && w.y >= bot + d && w.y < q.y + q.h && q.y < w.y + w.h && w.x < q.x + q.w && q.x < w.x + w.w) w.y = q.y + q.h; } }
+        g.h += d; gb.style.removeProperty('--gk'); fitRows(); } };
+    let afT = 0; addEventListener("resize", () => { clearTimeout(afT); afT = setTimeout(autoFit, 120); }); addEventListener('mtab', () => { if (document.body.dataset.page === 'home') setTimeout(autoFit, 60); });
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
     sel.onchange = () => { TP.active = sel.value || null; tplApply(); tplPut(); };
@@ -616,6 +636,7 @@
       if (on) { fullSet(true); if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); }
       else { fullSet(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('hxfull')) fullSet(false); });
+    el.querySelector('.hxfb1').onclick = fullTog; // Full screen sits top left of the dashboard (J 2:18am ET 15 Dec)
     { const x = document.createElement('button'); x.type = 'button'; x.className = 'hxfx'; x.textContent = '✕ Exit full screen'; x.onclick = fullTog; el.append(x); }
     el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
       if (k === 'full') { fullTog(); return; }
