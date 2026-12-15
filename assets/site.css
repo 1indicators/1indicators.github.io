@@ -2446,10 +2446,10 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jx .jr-lf .jr-dropl,.jx .jr-lf .jr-drop{display:none!important}
 /* bull in the corner of the tabs row on Market Digest, Journal, Prop tracker, Livestream (J 2:02am ET 15 Dec) */
 .subnav{position:relative}.subnav>.nbull{display:none}
-body:is([data-page=journal],[data-page=dash],[data-page=live],[data-page=props]) .subnav>.nbull{display:block;position:absolute;right:0;top:50%;transform:translateY(-36%);width:clamp(120px,10vw,160px);margin:0;pointer-events:none;z-index:2}
-body:is([data-page=journal],[data-page=dash],[data-page=live],[data-page=props]) .subnav{padding-right:clamp(140px,12vw,190px);margin-bottom:46px!important}
+body:not([data-page=welcome]) .subnav>.nbull{display:block;position:absolute;right:0;top:50%;transform:translateY(-36%);width:clamp(120px,10vw,160px);margin:0;pointer-events:none;z-index:2}
+body:not([data-page=welcome]) .subnav{padding-right:clamp(140px,12vw,190px);margin-bottom:46px!important}
 body[data-page=dash] .dgbull{display:none}
-@media(max-width:700px){body .subnav>.nbull{display:none!important}body:is([data-page=journal],[data-page=dash],[data-page=live],[data-page=props]) .subnav{padding-right:0;margin-bottom:0!important}}
+@media(max-width:700px){body .subnav>.nbull{display:none!important}body:not([data-page=welcome]) .subnav{padding-right:0;margin-bottom:0!important}}
 
 /* equity curve period switch (J 2:08am ET 15 Dec) */
 .jr-eqp{display:inline-flex;gap:3px;margin-left:auto;float:right}.jr-eqp button{background:#050705;border:1px solid #2a382b;color:#cfd8cf;font:600 11px/1 inherit;padding:5px 8px;border-radius:7px;cursor:pointer}.jr-eqp button:hover{border-color:#39ff14aa}.jr-eqp button.on{background:#39ff14;color:#041004;border-color:#39ff14}.jr-eql{color:#8a9a8a;font-weight:500;font-size:11.5px;text-transform:none;letter-spacing:0}
@@ -2894,3 +2894,6 @@ body.tabs-h :is(.hxtpl>select,.hxhmsel,.jr-mon,.pt-fsel){border-radius:0}
 
 /* prop tracker New account column: small switches keep normal case so they fit */
 body.tabs-h :is(.pt-seg2,.pt-sz,.pt-pmode)>button{text-transform:none;letter-spacing:0}
+
+/* One bull spot for every Members zone page: the end of the tabs row (J 6:21pm ET 15 Dec). The Dashboard no longer has its own lower one. */
+@media(min-width:701px){body[data-page=home] .hx-top>.dbull{display:none}}
