@@ -133,6 +133,7 @@ export function mount(el) {
       <label>Notes<textarea name="notes" rows="2" maxlength="2000" placeholder="Why I took it, how I managed it">${esc(t.notes || '')}</textarea></label>
       <label>What I'd do differently<input name="lesson" maxlength="500" value="${esc(t.lesson || '')}" placeholder="optional"></label>
       <label>Chart picture</label><label class="jr-drop"><input type="file" accept="image/*" hidden><span>${t.pic ? 'Picture saved · drop a new one to replace' : 'Drop, paste or tap to add a screenshot'}</span></label>
+      <div class="jr-ai" hidden><button type="button" class="btn ghost sm" data-ai>✨ Fill in from the picture</button><small>AI reads your fills or chart. Check it before you save.</small><div class="jr-aiout"></div></div>
       <div class="jr-res" aria-live="polite"></div><p class="jr-err" hidden></p>
       <div class="jr-btns"><button class="btn" type="submit">${t.id ? 'Save changes' : 'Save trade'}</button>${t.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' : ''}</div></form>`;
   }
@@ -208,11 +209,31 @@ export function mount(el) {
       try { const img = await createImageBitmap(file), k = Math.min(1, 1400 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         let q = .82, u = c.toDataURL('image/jpeg', q); while (u.length > 380000 && q > .35) { q -= .12; u = c.toDataURL('image/jpeg', q); }
         if (u.length > 395000) throw new Error('big'); st.pic = u; drop.classList.add('has'); drop.querySelector('span').innerHTML = `<img src="${u}" alt=""> Picture added · tap to change`;
+        f.querySelector('.jr-ai').hidden = false; f.querySelector('.jr-aiout').innerHTML = '';
       } catch { drop.querySelector('span').textContent = 'That picture didn\'t work. Try a smaller screenshot.'; } };
     fin.onchange = () => take(fin.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files[0]); };
     f.onpaste = e => { const it = [...(e.clipboardData?.items || [])].find(x => /^image\//.test(x.type)); if (it) { e.preventDefault(); take(it.getAsFile()); } };
+    // AI reads the picture and fills the form (J 8:12pm ET 14 Dec). Nothing is saved until the member presses Save.
+    const setv = (n, v) => { if (v != null && f.elements[n]) f.elements[n].value = v; };
+    const fill = t => { if (t.sym) { if (TICKS.includes(t.sym)) setv('sym', t.sym); else { setv('sym', '_'); setv('osym', t.sym); } f.querySelector('.jr-oth').hidden = val('sym') !== '_'; }
+      if (t.side === 'L' || t.side === 'S') f.querySelector(`[data-seg=side] [data-v="${t.side}"]`).click();
+      setv('entry', t.entry);
+      const parts = f.querySelector('.jr-parts');
+      if (t.exits && t.exits.length > 1) { f.elements.partials.checked = true; parts.querySelectorAll('.jr-prow').forEach(r => r.remove()); t.exits.forEach(e => parts.querySelector('.jr-addp').insertAdjacentHTML('beforebegin', prow(e))); }
+      else { f.elements.partials.checked = false; setv('exit', t.exit ?? (t.exits && t.exits[0] ? t.exits[0].p : null)); setv('qty', t.qty); }
+      if (t.date) { const tm = t.time ? t.time.padStart(5, '0') : val('at').slice(11, 16) || '09:30'; setv('at', t.date + 'T' + tm); }
+      ptSync(); res(); };
+    f.querySelector('[data-ai]').onclick = async () => { const b = f.querySelector('[data-ai]'), o = f.querySelector('.jr-aiout'); if (!st.pic) return; b.disabled = true; b.textContent = 'Reading…'; o.innerHTML = '';
+      let r; try { r = await (await fetch('/api/journal-read', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pic: st.pic }) })).json(); } catch { r = { error: 'ai' }; }
+      b.disabled = false; b.textContent = '✨ Fill in from the picture';
+      if (r.error) { o.innerHTML = `<p class="jr-err">${{ off: 'AI reading isn\'t switched on yet.', limit: 'You\'ve used today\'s picture reads. Try again tomorrow.', pic: 'That picture can\'t be read. Try a screenshot.' }[r.error] || 'The AI couldn\'t read it. Try again or fill it in yourself.'}</p>`; return; }
+      const ts = (r.trades || []).filter(t => t.entry != null || t.exit != null || (t.exits && t.exits.length));
+      if (!ts.length) { o.innerHTML = `<p class="note">No trade found on the picture.${r.note ? ' ' + esc(r.note) : ''}</p>`; return; }
+      fill(ts[0]);
+      o.innerHTML = `<p class="note">Filled in ${ts.length > 1 ? 'trade 1 of ' + ts.length : 'the trade'}. Check every number before saving.</p>` + (ts.length > 1 ? `<div class="jr-chips">${ts.map((t, i) => `<button type="button" data-pick="${i}" class="${i ? '' : 'on'}">${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'} ${t.entry != null ? '@ ' + px(t.entry) : ''}</button>`).join('')}</div>` : '');
+      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); }); };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
     f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (t.entry == null || t.exit == null) return say('Add the entry and exit price.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('Add at least one exit: contracts and price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
