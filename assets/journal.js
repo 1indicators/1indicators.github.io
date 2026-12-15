@@ -9,6 +9,8 @@ const TICKS = ['ES', 'MES', 'NQ', 'MNQ', 'YM', 'MYM', 'GC', 'MGC', 'CL', 'MCL', 
 const SETUPS = ['FBD', 'FBO', 'Reclaim', 'A+', 'Short', 'Long', 'Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'];
 const SCOL = { FBD: '#39ff14', FBO: '#ff4d5e', Reclaim: '#b36bff', 'A+': '#00e5ff', Short: '#c0262f', Long: '#3d8bff', 'Tilted 😈': '#8a948a', 'Guessed 🤔': '#8a948a', 'FOMO 🙃': '#8a948a' };
 const scol = x => SCOL[x] || '#93a093', stag = x => `<span class="jr-tag" style="--sc:${scol(x)}">${esc(x)}</span>`;
+const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈', 'FOMO 🙃'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game HUD'], ['term', 'Terminal']];
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
@@ -46,7 +48,7 @@ function sample() {
 }
 
 export function mount(el) {
-  const S = { trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '' };
+  const S = { view: (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')), wk: null, q: '', sort: { k: 'at', d: -1 }, trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '' };
   el.innerHTML = '<div class="jr"><p class="note">Loading your journal…</p></div>';
   const root = el.firstChild;
   const load = async () => {
@@ -138,18 +140,120 @@ export function mount(el) {
       <div class="jr-btns"><button class="btn" type="submit">${t.id ? 'Save changes' : 'Save trade'}</button>${t.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' : ''}</div></form>`;
   }
 
+  // ===== extra views (J 8:24pm ET 14 Dec: looks G report card, H game HUD, I terminal) =====
+  const setView = v => { S.view = v; LS('oneind_jr_view', v); draw(); };
+  const all = () => S.trades.filter(pass);
+  const DAY = 864e5, wkStart = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+  const pct = (a, f) => a.length ? Math.round(a.filter(f).length / a.length * 100) : null;
+  function grades(ts) {
+    const losers = ts.filter(t => pnl(t) < 0), lr = losers.map(rOf).filter(v => v != null), med = {};
+    [...new Set(ts.map(t => t.sym))].forEach(k => { const q = ts.filter(t => t.sym === k).map(t => t.qty).sort((a, b) => a - b); med[k] = q[Math.floor(q.length / 2)]; });
+    const W = ts.filter(t => pnl(t) > 0), aw = W.length ? W.reduce((a, t) => a + pnl(t), 0) / W.length : 0, al = losers.length ? -losers.reduce((a, t) => a + pnl(t), 0) / losers.length : 0;
+    const subs = [['plan', 'Followed the plan', pct(ts.filter(t => t.plan != null), t => t.plan)], ['wait', 'Waited for setups', pct(ts, t => t.setup && !BAD.includes(t.setup))],
+      ['cut', 'Cut losers fast', !ts.length ? null : !losers.length ? 100 : lr.length ? pct(lr, r => r >= -1.15) : al ? Math.min(100, Math.round(aw / al * 60)) : 100],
+      ['rash', 'No FOMO / tilt', pct(ts, t => !RASH.includes(t.setup))], ['size', 'Sizing', pct(ts, t => t.qty <= med[t.sym] * 1.5)]];
+    const v = subs.filter(x => x[2] != null); return { subs, score: v.length ? Math.round(v.reduce((a, x) => a + x[2], 0) / v.length) : null };
+  }
+  const letter = s => s == null ? '–' : ([[97, 'A+'], [93, 'A'], [90, 'A−'], [87, 'B+'], [83, 'B'], [80, 'B−'], [77, 'C+'], [73, 'C'], [70, 'C−'], [60, 'D']].find(x => s >= x[0]) || [0, 'F'])[1];
+  const gcol = s => s == null ? '#93a093' : s >= 80 ? '#39ff14' : s >= 70 ? '#ffd60a' : '#ff4d5e';
+  const sum = ts => ts.reduce((a, t) => a + pnl(t), 0);
+  function report() {
+    const A = all(); if (S.wk == null) { const now = wkStart(Date.now()); S.wk = A.some(t => t.at >= now) || !A.length ? now : wkStart(Math.max(...A.map(t => t.at))); }
+    const ts = A.filter(t => t.at >= S.wk && t.at < S.wk + 7 * DAY), g = grades(ts), net = sum(ts), w = ts.filter(t => pnl(t) > 0), gw = sum(w), gl = -sum(ts.filter(t => pnl(t) < 0));
+    const weeks = [...new Set(A.map(t => wkStart(t.at)))].sort((a, b) => b - a).slice(0, 8).reverse();
+    const by = {}; ts.forEach(t => { const k = t.setup || 'No setup'; const b = by[k] = by[k] || { n: 0, w: 0, p: 0 }; b.n++; b.p += pnl(t); if (pnl(t) > 0) b.w++; });
+    const bys = Object.entries(by).sort((a, b) => b[1].p - a[1].p), best = bys.find(x => x[1].p > 0 && !BAD.includes(x[0]));
+    const worst = g.subs.filter(x => x[2] != null && x[2] < 90).sort((a, b) => a[2] - b[2])[0], bad = ts.filter(t => BAD.includes(t.setup));
+    const TIP = { plan: n => `Only ${ts.filter(t => t.plan).length} of ${ts.filter(t => t.plan != null).length} trades followed your plan. Write the plan before the open and trade only that.`,
+      wait: () => `${bad.length} trade${bad.length === 1 ? '' : 's'} had no real setup (guessed, FOMO or tilt) and made ${money(Math.round(sum(bad)))}. Wait for your setups.`,
+      cut: () => 'Some losers ran past the stop you set. Take the stop when it hits.', rash: () => `Tilt and FOMO trades cost you ${money(Math.round(sum(ts.filter(t => RASH.includes(t.setup)))))}. Try a 15 minute break after any red trade.`,
+      size: () => 'Your size jumped on some trades. Keep the same size until the week is green.' };
+    const gk = 'oneind_jr_goal_' + ymd(S.wk), wl = new Date(S.wk).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `<div class="jg-weeks"><button type="button" class="jr-x" data-wk="-1">‹</button>${weeks.map(k => { const s = grades(A.filter(t => t.at >= k && t.at < k + 7 * DAY)).score; return `<button type="button" data-wkat="${k}" class="${k === S.wk ? 'on' : ''}" style="--gc:${gcol(s)}"><b>${letter(s)}</b><small>${new Date(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></button>`; }).join('')}<button type="button" class="jr-x" data-wk="1">›</button></div>
+      <div class="jg"><div class="jr-card jg-grade" style="--gc:${gcol(g.score)}"><small>WEEK OF ${wl.toUpperCase()}</small><b class="jg-l">${letter(g.score)}</b><div class="jg-net ${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${money(Math.round(net))}</div><p class="note">${ts.length} trade${ts.length === 1 ? '' : 's'} · ${ts.length ? Math.round(w.length / ts.length * 100) : 0}% wins · PF ${gl ? (gw / gl).toFixed(1) : gw ? '∞' : '–'}</p></div>
+      <div class="jr-card jg-subs"><h3>Subjects</h3>${g.subs.map(([, l, v]) => `<div class="jg-s"><span>${l}</span><i><em style="width:${v ?? 0}%;background:${gcol(v)}"></em></i><b style="color:${gcol(v)}">${letter(v)}</b></div>`).join('')}</div>
+      <div class="jr-card jg-set"><h3>By setup</h3>${bys.length ? bys.map(([k, b]) => `<div class="jg-r">${k === 'No setup' ? '<span class="note">No setup</span>' : stag(k)}<span>${b.w}/${b.n}</span><b class="${b.p > 0 ? 'pos' : b.p < 0 ? 'neg' : ''}">${money(Math.round(b.p))}</b></div>`).join('') : '<p class="note">No trades this week.</p>'}</div>
+      <div class="jr-card jg-keep"><h3>✓ Keep doing</h3><p>${best ? `${esc(best[0])}: ${best[1].w} for ${best[1].n}, ${money(Math.round(best[1].p))}. Your best money this week.` : ts.length ? 'Find one thing that worked and do more of it.' : 'No trades logged this week.'}</p></div>
+      <div class="jr-card jg-fix"><h3>✗ Fix this</h3><p>${worst ? TIP[worst[0]]() : ts.length ? 'Nothing big. Keep doing what you\'re doing.' : '–'}</p></div>
+      <div class="jr-card jg-goal"><h3>Goal for next week</h3><textarea rows="2" maxlength="200" data-goal="${gk}" placeholder="e.g. Zero FOMO trades. Max 3 trades a day.">${esc(LS(gk) || '')}</textarea></div></div>`;
+  }
+  function hud() {
+    const A = all().sort((a, b) => b.at - a.at), g = grades(A.slice(0, 20)), days = {}; A.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
+    const dk = Object.keys(days).sort().reverse(); let gs = 0; for (const k of dk) { if (days[k] > 0) gs++; else break; }
+    let ps = 0; for (const t of A) { if (t.plan === true) ps++; else break; }
+    let nt = 0; for (const k of dk) { if (A.some(t => tday(t.at) === k && RASH.includes(t.setup))) break; nt++; }
+    let mx = 0, run = 0; dk.slice().reverse().forEach(k => { run = days[k] > 0 ? run + 1 : 0; mx = Math.max(mx, run); });
+    const now = new Date(), mo = A.filter(t => { const d = new Date(t.at); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); }), yt = A.filter(t => new Date(t.at).getFullYear() === S.y);
+    const yd = dk.filter(k => +k.slice(0, 4) === S.y).map(k => days[k]), bestD = yd.length ? Math.max(...yd) : null;
+    const months = {}; A.forEach(t => { const k = ymd(t.at).slice(0, 7); months[k] = (months[k] || 0) + pnl(t); });
+    const wks = {}; A.forEach(t => { const k = wkStart(t.at); (wks[k] = wks[k] || []).push(t); });
+    const ap = A.filter(t => t.setup === 'A+').length, gd = Object.values(days).filter(v => v > 0).length;
+    const B = [['🎯', '10 A+ trades', ap >= 10, `${ap}/10`], ['🧊', 'No-tilt week', Object.values(wks).some(w => w.length >= 3 && !w.some(t => RASH.includes(t.setup))), '3+ trades, no tilt or FOMO'], ['📈', '$10k month', Object.values(months).some(v => v >= 10000), 'best ' + money(Math.round(Math.max(0, ...Object.values(months))))],
+      ['🔥', '5 green days in a row', mx >= 5, `best ${mx}`], ['🏆', '20 green days', gd >= 20, `${gd}/20`], ['👑', '100 trades logged', A.length >= 100, `${A.length}/100`]];
+    const sc = g.score ?? 0, C = 2 * Math.PI * 72, st = (l, v, c = '') => `<div><small>${l}</small><b class="${c}">${v}</b></div>`;
+    const y0 = new Date(S.y, 0, 1), cells = [], mxa = Math.max(1, ...yd.map(Math.abs)); const d = new Date(y0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    for (let w = 0; w < 53; w++) for (let k = 0; k < 7; k++, d.setDate(d.getDate() + 1)) { if (k > 4) continue; const key = ymd(d), v = days[key], out = d.getFullYear() !== S.y;
+      if (out) continue; const a = v == null ? 0 : Math.abs(v) / mxa, c = v == null ? '#141b15' : v > 0 ? (a > .5 ? '#39ff14' : a > .2 ? '#27a80f' : '#1f6a14') : v < 0 ? (a > .5 ? '#ff4d5e' : '#7a2630') : '#2a382b';
+      cells.push(`<rect x="${w * 19}" y="${k * 19 + 14}" width="15" height="15" rx="3" fill="${c}"${v != null ? ` data-hday="${key}" class="hd"` : ''}><title>${new Date(key + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}${v != null ? ' · ' + money(Math.round(v)) : ' · no trades'}</title></rect>`); }
+    const ml = MONS.map((m, i) => { const t = new Date(S.y, i, 1), wi = Math.floor((t - new Date(y0.getFullYear(), 0, 1 - (y0.getDay() + 6) % 7)) / (7 * DAY)); return `<text x="${wi * 19}" y="10" fill="#93a093" font-size="10">${m}</text>`; }).join('');
+    return `<div class="jh"><div class="jr-card jh-main"><svg viewBox="0 0 170 170" class="jh-ring"><circle cx="85" cy="85" r="72" fill="none" stroke="#18221a" stroke-width="14"/><circle cx="85" cy="85" r="72" fill="none" stroke="${gcol(g.score)}" stroke-width="14" stroke-dasharray="${(sc / 100 * C).toFixed(1)} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 85 85)"/><text x="85" y="92" text-anchor="middle" fill="#eef3ee" font-size="44" font-weight="800">${g.score ?? '–'}</text><text x="85" y="114" text-anchor="middle" fill="#93a093" font-size="10" letter-spacing="2">DISCIPLINE</text></svg>
+      <div class="jh-st">${st('🔥 Green-day streak', gs, gs ? 'pos' : '')}${st('📋 Plan streak', ps)}${st('🧊 Days without tilt', nt)}${st('Net this month', money(Math.round(sum(mo))), sum(mo) > 0 ? 'pos' : sum(mo) < 0 ? 'neg' : '')}${st('Best day ' + S.y, bestD != null ? money(Math.round(bestD)) : '–')}${st('Win rate ' + S.y, yt.length ? pct(yt, t => pnl(t) > 0) + '%' : '–')}</div>
+      <p class="note jh-n">Discipline = your last 20 trades graded on plan, setups, stops, tilt/FOMO and sizing.</p></div>
+      <div class="jr-card jh-b"><h3>Badges</h3><div class="jh-bg">${B.map(([i, l, ok, p]) => `<div class="${ok ? 'on' : ''}" title="${esc(p)}"><span>${i}</span><b>${l}</b><small>${ok ? 'Unlocked' : esc(p)}</small></div>`).join('')}</div></div></div>
+      <div class="jr-card jh-heat"><h3>${S.y} · every trading day <span class="jh-yn"><button type="button" class="jr-x" data-hy="-1">‹</button><button type="button" class="jr-x" data-hy="1">›</button></span></h3><div class="jh-hw"><svg viewBox="0 0 ${53 * 19} 112" class="jh-svg">${ml}${cells.join('')}</svg></div><p class="note">Tap a day to open it in the journal.</p></div>`;
+  }
+  const COLS = [['at', 'Date'], ['sym', 'Sym'], ['side', 'Side'], ['setup', 'Setup'], ['qty', 'Qty'], ['entry', 'Entry'], ['exit', 'Exit'], ['stop', 'Stop'], ['pts', 'Pts'], ['r', 'R'], ['plan', 'Plan'], ['fees', 'Fees'], ['pnl', 'P&L']];
+  const cval = (t, k) => k === 'pts' ? pts(t) : k === 'r' ? rOf(t) : k === 'pnl' ? pnl(t) : k === 'plan' ? (t.plan == null ? -1 : +t.plan) : t[k];
+  function tq(ts) {
+    const toks = S.q.toLowerCase().trim().split(/\s+/).filter(Boolean); if (!toks.length) return ts;
+    return ts.filter(t => toks.every(tok => { const m = tok.match(/^(\w+)[=:](.*)$/); if (!m) return [t.sym, t.setup, t.notes, t.lesson].join(' ').toLowerCase().includes(tok);
+      const vs = m[2].split(',').filter(Boolean), k = m[1]; if (!vs.length) return true;
+      if (k === 'sym' || k === 'ticker') return vs.includes(String(t.sym).toLowerCase());
+      if (k === 'setup') return vs.some(v => String(t.setup || '').toLowerCase().startsWith(v));
+      if (k === 'side') return vs.some(v => (t.side === 'S' ? 'short' : 'long').startsWith(v));
+      if (k === 'plan') return vs.some(v => ['yes', 'y', '1', 'true'].includes(v) ? t.plan === true : ['no', 'n', '0', 'false'].includes(v) ? t.plan === false : false);
+      if (k === 'win') return vs.some(v => ['yes', 'y', '1'].includes(v) ? pnl(t) > 0 : pnl(t) <= 0);
+      return true; }));
+  }
+  function termBody() {
+    const ts = tq(all()).sort((a, b) => { const x = cval(a, S.sort.k), y = cval(b, S.sort.k); return (x == null) - (y == null) || (x < y ? -1 : x > y ? 1 : 0) * S.sort.d; });
+    const w = ts.filter(t => pnl(t) > 0), gw = sum(w), gl = -sum(ts.filter(t => pnl(t) < 0)), rs = ts.map(rOf).filter(v => v != null); let c = 0, pk = 0, dd = 0;
+    ts.slice().sort((a, b) => a.at - b.at).forEach(t => { c += pnl(t); pk = Math.max(pk, c); dd = Math.min(dd, c - pk); });
+    const cell = (t, k) => { const v = cval(t, k); if (k === 'at') return fdt(t.at); if (k === 'side') return `<span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span>`; if (k === 'setup') return t.setup ? `<span style="color:${scol(t.setup)}">${esc(t.setup)}</span>` : '';
+      if (k === 'plan') return t.plan == null ? '–' : t.plan ? '<span class="pos">✓</span>' : '<span class="neg">✗</span>'; if (k === 'pnl') return `<b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</b>`;
+      if (k === 'pts' || k === 'r') return v == null ? '–' : `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${(v > 0 ? '+' : '') + (k === 'r' ? v.toFixed(1) : px(Math.round(v * 100) / 100))}</span>`; if (k === 'fees') return v ? money(v, false) : '–'; return k === 'sym' ? esc(v) : px(v); };
+    return `<div class="jr-tw"><table class="jt"><thead><tr>${COLS.map(([k, l]) => `<th data-sort="${k}" class="${S.sort.k === k ? 'on' : ''}${k === 'pnl' ? ' r' : ''}">${l}${S.sort.k === k ? (S.sort.d > 0 ? ' ▴' : ' ▾') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${ts.slice(0, 500).map(t => `<tr data-tid="${t.id}">${COLS.map(([k]) => `<td${k === 'pnl' ? ' class="r"' : ''}>${cell(t, k)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${COLS.length}" class="note">No trades match.</td></tr>`}</tbody></table></div>
+      <div class="jt-sum"><span>ROWS ${ts.length}</span><span>NET <b class="${c > 0 ? 'pos' : c < 0 ? 'neg' : ''}">${money(Math.round(sum(ts)))}</b></span><span>WIN ${ts.length ? Math.round(w.length / ts.length * 100) : 0}%</span><span>PF ${gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–'}</span><span>AVG R ${rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(2) : '–'}</span><span>MAX DD <b class="neg">${money(Math.round(dd))}</b></span></div>`;
+  }
+  function term() {
+    return `<div class="jr-card jt-wrap"><div class="jt-q"><span>&gt;</span><input data-q value="${esc(S.q)}" placeholder="filter: setup=A+,FBD side=long plan=yes sym=ES win=no  (or any word from your notes)" spellcheck="false" autocomplete="off"></div><div class="jt-body">${termBody()}</div></div>`;
+  }
+  function wireViews() {
+    root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+    root.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { S.wk += +b.dataset.wk * 7 * DAY; S.wk = wkStart(S.wk + DAY / 2); draw(); });
+    root.querySelectorAll('[data-wkat]').forEach(b => b.onclick = () => { S.wk = +b.dataset.wkat; draw(); });
+    root.querySelector('[data-goal]')?.addEventListener('input', e => LS(e.target.dataset.goal, e.target.value));
+    root.querySelectorAll('[data-hy]').forEach(b => b.onclick = () => { S.y += +b.dataset.hy; draw(); });
+    root.querySelectorAll('[data-hday]').forEach(r => r.onclick = () => { const k = r.dataset.hday; S.y = +k.slice(0, 4); S.m = +k.slice(5, 7) - 1; S.day = k; S.sel = null; setView('journal'); });
+    const q = root.querySelector('[data-q]'), tb = root.querySelector('.jt-body');
+    if (q) { const wt = () => { tb.querySelectorAll('[data-sort]').forEach(h => h.onclick = () => { const k = h.dataset.sort; S.sort = S.sort.k === k ? { k, d: -S.sort.d } : { k, d: k === 'at' || k === 'pnl' ? -1 : 1 }; tb.innerHTML = termBody(); wt(); });
+        tb.querySelectorAll('tr[data-tid]').forEach(r => r.onclick = () => { const t = S.trades.find(x => String(x.id) === r.dataset.tid); if (!t) return; const d = new Date(t.at); S.y = d.getFullYear(); S.m = d.getMonth(); S.day = ''; S.sel = String(t.id); S.edit = null; setView('journal'); }); };
+      q.oninput = () => { S.q = q.value; tb.innerHTML = termBody(); wt(); }; wt(); }
+  }
+
   function draw() {
     const ts = shown(), sel = S.sel && S.trades.find(t => String(t.id) === S.sel);
     const mname = new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups();
-    root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>
+    root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-views" role="tablist">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" class="${S.view === k ? 'on' : ''}">${l}</button>`).join('')}</span>${S.view === 'journal' ? `<span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>` : ''}
       <details class="jr-fd"${S.fOpen ? ' open' : ''}><summary>Filter ${nHidden() ? `<b>${nHidden()} hidden</b>` : '<span>showing all</span>'} ▾</summary><div class="jr-fm">
         ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div>' : ''}
-      ${stats(ts)}<div class="jr-grid"><div class="jr-left">${cal()}${curve(ts)}</div>${list(ts)}<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div></div>`;
-    wire(sel);
+      ${S.view === 'report' ? report() : S.view === 'hud' ? hud() : S.view === 'term' ? term() : `${stats(ts)}<div class="jr-grid"><div class="jr-left">${cal()}${curve(ts)}</div>${list(ts)}<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div></div>`}`;
+    wire(sel); wireViews();
   }
 
   function wire(sel) {
@@ -164,7 +268,7 @@ export function mount(el) {
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = r.dataset.id; S.edit = null; draw(); if (innerWidth < 1100) root.querySelector('.jr-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
+    root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     const det = root.querySelector('.jr-det');
     if (det) {

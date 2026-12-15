@@ -3,19 +3,54 @@
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
-const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'] };
-const money = (v, sign) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) % 1 ? 2 : 0 });
-const isIn = e => e.kind === 'payout';
+const FCOL = { Apex: '#ff8a1f', Topstep: '#3d8bff', Tradeify: '#b36bff', Lucid: '#00e5ff', 'Take Profit Trader': '#ffd60a', MyFundedFutures: '#39ff14', 'Alpha Futures': '#c9d1c9', Bulenox: '#ff4d5e', 'FundedNext Futures': '#ff6bd6', Earn2Trade: '#7dd3fc' };
+const fcol = f => FCOL[f] || '#93a093';
+// money kinds + two status kinds (passed eval, blown) that carry no amount (J 8:24pm ET 14 Dec: account timeline)
+const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Passed eval', 'st'], blown: ['Blown / failed', 'st'] };
+const money = (v, sign) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 || !(Math.abs(v) % 1) ? 0 : 2 });
+const isIn = e => e.kind === 'payout', isSt = e => KIND[e.kind] && KIND[e.kind][1] === 'st', isCost = e => !isIn(e) && !isSt(e);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fd = ms => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 function sample() {
-  const y = new Date().getFullYear(), m = new Date().getMonth(), out = [];
-  const rows = [[0, 3, 'buy', 'Apex', 167, '50K eval'], [0, 9, 'buy', 'Apex', 167, '50K eval'], [0, 20, 'activation', 'Apex', 85, '50K PA'], [1, 2, 'fee', 'Topstep', 49, ''], [1, 6, 'buy', 'Topstep', 165, '100K combine'],
-    [1, 25, 'payout', 'Apex', 1850, 'First payout'], [2, 4, 'reset', 'Topstep', 99, ''], [2, 18, 'buy', 'Tradeify', 199, '100K'], [3, 8, 'payout', 'Apex', 2400, ''], [3, 22, 'buy', 'Apex', 167, '50K eval'],
-    [4, 10, 'payout', 'Tradeify', 1500, ''], [5, 3, 'reset', 'Apex', 80, ''], [5, 27, 'payout', 'Topstep', 2100, ''], [6, 12, 'buy', 'Lucid', 150, '50K'], [7, 5, 'payout', 'Apex', 3200, ''], [8, 9, 'buy', 'Apex', 167, '50K eval'],
-    [8, 14, 'fee', 'Topstep', 49, ''], [9, 2, 'payout', 'Lucid', 1200, ''], [10, 11, 'buy', 'Tradeify', 199, '100K'], [10, 20, 'payout', 'Apex', 2750, ''], [11, 4, 'reset', 'Tradeify', 99, ''], [11, 9, 'payout', 'Tradeify', 1650, '']];
-  rows.forEach(([mo, d, kind, firm, amt, acct], i) => { if (mo > m) return; out.push({ id: 's' + i, sample: true, kind, firm, amt, acct, note: '', at: new Date(y, mo, Math.min(d, new Date().getDate() + (mo < m ? 31 : 0)), 12).getTime() }); });
+  const y = new Date().getFullYear(), now = Date.now(), out = [];
+  const A = [['Apex', '50K #1', [[0, 4, 'buy', 167], [1, 10, 'pass'], [1, 11, 'activation', 85], [2, 12, 'payout', 1850], [3, 9, 'payout', 2400], [3, 20, 'blown']]],
+    ['Topstep', '50K', [[0, 15, 'buy', 165], [1, 2, 'fee', 49], [1, 18, 'blown']]],
+    ['Topstep', '100K', [[1, 21, 'buy', 165], [2, 4, 'reset', 99], [2, 20, 'pass'], [4, 1, 'payout', 2100], [5, 15, 'payout', 1600], [6, 22, 'blown']]],
+    ['Tradeify', '100K', [[2, 12, 'buy', 199], [2, 28, 'blown']]],
+    ['Apex', '50K #2', [[3, 6, 'buy', 167], [4, 4, 'pass'], [4, 5, 'activation', 85], [6, 7, 'payout', 3200], [8, 2, 'payout', 2750], [10, 12, 'payout', 2400]]],
+    ['Take Profit Trader', '50K', [[4, 1, 'buy', 150], [4, 22, 'blown']]],
+    ['Lucid', '50K', [[5, 3, 'buy', 150], [5, 28, 'pass'], [7, 10, 'payout', 1200]]],
+    ['MyFundedFutures', '50K', [[6, 2, 'buy', 165], [6, 14, 'blown']]],
+    ['Tradeify', '50K', [[7, 6, 'buy', 129], [8, 1, 'pass'], [9, 20, 'payout', 1500], [11, 9, 'payout', 1650]]],
+    ['Bulenox', '50K', [[8, 3, 'buy', 115], [8, 20, 'reset', 80], [8, 28, 'blown']]],
+    ['Topstep', '150K', [[9, 1, 'buy', 375], [9, 3, 'fee', 49], [10, 5, 'pass']]],
+    ['Take Profit Trader', '100K', [[10, 10, 'buy', 200], [10, 24, 'blown']]],
+    ['Lucid', '50K #2', [[11, 3, 'buy', 150]]]];
+  let i = 0;
+  A.forEach(([firm, acct, rows]) => rows.forEach(([mo, d, kind, amt]) => { const at = new Date(y, mo, d, 12).getTime(); if (at <= now) out.push({ id: 's' + i++, sample: true, kind, firm, acct, amt: amt || 0, note: '', at }); }));
   return out;
+}
+
+// Accounts from the entries: each "Account purchase" is one account. Other entries attach by firm + account name,
+// or (no name) to that firm's newest account open on that date.
+function accounts(all) {
+  const L = [], key = (f, n) => f.toLowerCase() + '|' + String(n || '').toLowerCase().trim();
+  const mk = (e, ghost) => { const n = (e.acct || '').trim() || e.firm + ' #' + (L.filter(a => a.firm === e.firm).length + 1);
+    const a = { firm: e.firm, name: n, key: key(e.firm, n), start: e.at, pass: null, end: null, pays: [], resets: [], cost: 0, paid: 0, ghost }; L.push(a); return a; };
+  all.slice().sort((a, b) => a.at - b.at).forEach(e => {
+    let a;
+    if (e.kind === 'buy') a = mk(e);
+    else if (e.acct) a = L.slice().reverse().find(x => x.key === key(e.firm, e.acct)) || mk(e, true);
+    else a = L.slice().reverse().find(x => x.firm === e.firm && x.start <= e.at && (!x.end || x.end >= e.at));
+    if (!a) return;
+    if (isIn(e)) { a.pays.push(e); a.paid += e.amt; if (!a.pass) a.pass = e.at; }
+    else if (e.kind === 'pass' || e.kind === 'activation') { if (!a.pass) a.pass = e.at; if (e.kind === 'activation') a.cost += e.amt; }
+    else if (e.kind === 'blown') a.end = e.at;
+    else { a.cost += e.amt; if (e.kind === 'reset') a.resets.push(e); }
+  });
+  L.forEach(a => { a.st = a.end ? 'blown' : a.pass ? 'live' : 'eval'; });
+  return L;
 }
 
 export function mount(el) {
@@ -29,47 +64,113 @@ export function mount(el) {
   };
   const rate = () => { const v = parseFloat(LS('oneind_prop_tax')); return Number.isFinite(v) && v >= 0 && v <= 70 ? v : 25; };
   const firms = () => [...new Set([...FIRMS, ...S.entries.map(e => e.firm)])];
+  const yr = () => [new Date(S.y, 0, 1).getTime(), new Date(S.y + 1, 0, 1).getTime() - 1];
 
-  function chart(ys) {
-    const by = MON.map(() => ({ i: 0, o: 0 })); ys.forEach(e => { const k = new Date(e.at).getMonth(); if (isIn(e)) by[k].i += e.amt; else by[k].o += e.amt; });
+  // LOOK D: break-even race, cumulative payouts vs spent, net dashed, the day you crossed into profit
+  function race(ys) {
+    const a = ys.filter(e => !isSt(e)).sort((x, y) => x.at - y.at), [t0, t1] = yr(), tn = Math.min(Date.now(), t1);
+    let ci = 0, co = 0, cross = null, was = 0; const P = [{ at: t0, i: 0, o: 0 }];
+    a.forEach(e => { if (isIn(e)) ci += e.amt; else co += e.amt; const n = ci - co; if (was < 0 && n >= 0 && !cross) cross = e.at; was = n; P.push({ at: e.at, i: ci, o: co, e }); });
+    P.push({ at: tn, i: ci, o: co });
+    const W = 760, H = 300, L = 54, B = H - 24, lo = Math.min(0, ...P.map(p => p.i - p.o)), hi = Math.max(1, ...P.map(p => Math.max(p.i, p.o)));
+    const X = t => L + (t - t0) / (t1 - t0) * (W - L - 10), Y = v => 10 + (hi - v) / ((hi - lo) || 1) * (B - 10);
+    const step = (f) => P.map((p, k) => (k ? `L${X(p.at).toFixed(1)} ${Y(f(P[k - 1])).toFixed(1)} L` : 'M') + `${X(p.at).toFixed(1)} ${Y(f(p)).toFixed(1)}`).join(' ');
+    const nice = v => { const m = Math.pow(10, Math.floor(Math.log10(v || 1))); return [1, 2, 2.5, 5, 10].map(k => k * m).find(k => v / k <= 5); }, gs = nice((hi - lo) || 1), grid = [];
+    for (let v = Math.ceil(lo / gs) * gs; v <= hi; v += gs) grid.push(`<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#5c6b5c' : '#1e2a1f'}"${v === 0 ? ' stroke-dasharray="4 4"' : ''}/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" fill="#93a093" font-size="10">${v < 0 ? '−' : ''}$${Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : Math.abs(v)}</text>`);
+    const mons = MON.map((m, k) => `<text x="${X(new Date(S.y, k, 1).getTime()) + 2}" y="${H - 6}" fill="#93a093" font-size="10">${m}</text>`).join('');
+    const hits = P.filter(p => p.e).map(p => `<circle cx="${X(p.at).toFixed(1)}" cy="${Y(isIn(p.e) ? p.i : p.o).toFixed(1)}" r="6" class="hit"><title>${fd(p.at)} · ${esc(p.e.firm)} ${KIND[p.e.kind][0].toLowerCase()} ${isIn(p.e) ? '+' : '−'}${money(p.e.amt)} · net ${money(p.i - p.o, true)}</title></circle>`).join('');
+    const cx = cross ? `<circle cx="${X(cross)}" cy="${Y(0)}" r="6" fill="#ffd60a"/><text x="${X(cross) + (X(cross) > W - 190 ? -10 : 10)}" y="${Y(0) - 10}" fill="#ffd60a" font-size="12" font-weight="700" text-anchor="${X(cross) > W - 190 ? 'end' : 'start'}">Break-even · ${fd(cross)}</text>` : '';
+    return { cross, html: `<div class="jr-card pt-race"><h3>Break-even race <span class="pt-lg"><i style="background:#39ff14"></i>Paid out <i style="background:#ff4d5e"></i>Spent <i class="dash"></i>Net</span></h3>
+      ${a.length ? `<svg viewBox="0 0 ${W} ${H}" class="pt-ch">${grid.join('')}${mons}<path d="${step(p => p.o)}" fill="none" stroke="#ff4d5e" stroke-width="2.2"/><path d="${step(p => p.i)}" fill="none" stroke="#39ff14" stroke-width="2.5"/><path d="${step(p => p.i - p.o)}" fill="none" stroke="#eef3ee" stroke-width="1.6" stroke-dasharray="6 4"/>${cx}${hits}</svg>` : '<p class="note">Add a purchase or payout to start the race.</p>'}</div>` };
+  }
+  // LOOK A: one card per firm
+  function firmCards(ys, accs) {
+    const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || { i: 0, o: 0, n: 0 }; if (isIn(e)) f.i += e.amt; else f.o += e.amt; });
+    Object.keys(fm).forEach(f => { fm[f].live = accs.filter(a => a.firm === f && a.st !== 'blown').length; });
+    const L = Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o));
+    if (!L.length) return '<div class="jr-card"><h3>By firm</h3><p class="note">Nothing this year yet.</p></div>';
+    return `<div class="jr-card"><h3>By firm</h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
+      return `<div class="pt-firm" style="--fc:${fcol(n)}"><div class="pt-fh"><b>${esc(n)}</b><small>${f.live} open acct${f.live === 1 ? '' : 's'}</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
+        <div class="pt-fio"><span>In ${money(f.o)}</span><span>Out <b>${money(f.i)}</b></span></div><div class="pt-fb"><i style="width:${sh.toFixed(1)}%"></i></div>
+        <small class="note">${f.i ? (f.o ? 'Paid back ' + (f.i / f.o).toFixed(1) + 'x' : 'All profit') : 'Still chasing the first payout'}</small></div>`; }).join('')}</div></div>`;
+  }
+  // LOOK B: every account from purchase to passed, payouts or blown
+  function timeline(accs) {
+    const [t0, t1] = yr(), tn = Math.min(Date.now(), t1), A = accs.filter(a => a.start <= t1 && (a.end || tn) >= t0);
+    const inY = t => t && t >= t0 && t <= t1, c = { b: A.filter(a => inY(a.start) && !a.ghost).length, p: A.filter(a => inY(a.pass)).length, pd: A.filter(a => a.pays.some(e => inY(e.at))).length, bl: A.filter(a => inY(a.end)).length, al: A.filter(a => a.st !== 'blown').length };
+    const tile = (l, v, cl = '', sub = '') => `<div class="jr-st"><small>${l}</small><b class="${cl}">${v}${sub ? ` <i>${sub}</i>` : ''}</b></div>`;
+    const head = `<div class="pt-cnt">${tile('Accounts bought', c.b)}${tile('Passed eval', c.p, '', c.b ? Math.round(c.p / c.b * 100) + '%' : '')}${tile('Got paid', c.pd, 'pos')}${tile('Blown', c.bl, 'neg')}${tile('Still open', c.al, 'gd')}</div>`;
+    if (!A.length) return `<div class="jr-card"><h3>Account timeline</h3>${head}<p class="note">Log an account purchase (give it a name like "50K #1") to see it here.</p></div>`;
+    const W = 1000, LW = 150, RH = 28, H = 26 + A.length * RH, X = t => LW + (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0) * (W - LW - 52);
+    const mons = MON.map((m, k) => { const x = X(new Date(S.y, k, 1).getTime()); return `<line x1="${x}" x2="${x}" y1="18" y2="${H}" stroke="#1e2a1f"/><text x="${x + 3}" y="12" fill="#93a093" font-size="10">${m}</text>`; }).join('');
+    const rows = A.map((a, k) => { const y = 22 + k * RH, e = a.end || tn, p = a.pass && a.pass <= e ? a.pass : null, cm = a.st === 'blown' ? '#ff4d5e' : a.pays.length ? '#39ff14' : '#ffd60a';
+      const pays = a.pays.filter(x => inY(x.at)).map(x => `<text x="${X(x.at) - 7}" y="${y + 14}" font-size="13">💰<title>${fd(x.at)} payout ${money(x.amt)}</title></text>`).join('');
+      const rs = a.resets.filter(x => inY(x.at)).map(x => `<text x="${X(x.at) - 4}" y="${y + 13}" font-size="11" fill="#eef3ee">↺<title>${fd(x.at)} reset ${money(x.amt)}</title></text>`).join('');
+      const end = a.st === 'blown' ? `<text x="${X(e) + 5}" y="${y + 14}" fill="#ff4d5e" font-size="11" font-weight="800">✕ blown</text>` : `<text x="${X(e) + 5}" y="${y + 14}" fill="${a.st === 'live' ? '#ffd60a' : '#3d8bff'}" font-size="10" font-weight="800">${a.st === 'live' ? 'OPEN' : 'EVAL'}</text>`;
+      return `<g><text x="0" y="${y + 14}" fill="#eef3ee" font-size="12">${esc((a.firm + ' ' + a.name).replace(a.firm + ' ' + a.firm, a.firm).slice(0, 24))}<title>${esc(a.firm)} · ${esc(a.name)} · spent ${money(a.cost)} · paid ${money(a.paid)}</title></text>
+        <rect x="${X(a.start)}" y="${y + 4}" width="${Math.max(3, X(p || e) - X(a.start))}" height="12" rx="6" fill="#3d8bff" opacity=".4"/>
+        ${p ? `<rect x="${X(p)}" y="${y + 4}" width="${Math.max(3, X(e) - X(p))}" height="12" rx="6" fill="${cm}" opacity="${a.st === 'blown' ? .45 : .6}"/>` : ''}
+        ${inY(a.start) && !a.ghost ? `<circle cx="${X(a.start)}" cy="${y + 10}" r="5" fill="#3d8bff"><title>Bought ${fd(a.start)}</title></circle>` : ''}${p && inY(p) ? `<text x="${X(p) + 3}" y="${y + 13.5}" fill="#000" font-size="8" font-weight="800">PASSED</text>` : ''}${rs}${pays}${end}</g>`; }).join('');
+    return `<div class="jr-card"><h3>Account timeline <span class="pt-lg"><i style="background:#3d8bff"></i>Eval <i style="background:#39ff14"></i>Paid <i style="background:#ffd60a"></i>Funded <i style="background:#ff4d5e"></i>Blown</span></h3>${head}<div class="pt-tlw"><svg viewBox="0 0 ${W} ${H + 4}" class="pt-tl">${mons}${rows}</svg></div></div>`;
+  }
+  function bars(ys) {
+    const by = MON.map(() => ({ i: 0, o: 0 })); ys.forEach(e => { if (isSt(e)) return; const k = new Date(e.at).getMonth(); if (isIn(e)) by[k].i += e.amt; else by[k].o += e.amt; });
     const mx = Math.max(1, ...by.map(b => Math.max(b.i, b.o))), W = 600, H = 170, bw = 16, gx = W / 12, sy = v => v / mx * (H - 34);
-    const bars = by.map((b, k) => { const x = k * gx + gx / 2; return `<g><rect x="${x - bw - 1}" y="${H - 18 - sy(b.i)}" width="${bw}" height="${Math.max(0, sy(b.i))}" rx="3" fill="#39ff14"><title>${MON[k]} payouts ${money(b.i)}</title></rect>
-      <rect x="${x + 1}" y="${H - 18 - sy(b.o)}" width="${bw}" height="${Math.max(0, sy(b.o))}" rx="3" fill="#ff4d5e"><title>${MON[k]} costs ${money(b.o)}</title></rect>
+    const b = by.map((b, k) => { const x = k * gx + gx / 2; return `<g><rect x="${x - bw - 1}" y="${H - 18 - sy(b.i)}" width="${bw}" height="${Math.max(0, sy(b.i))}" rx="3" fill="#39ff14"></rect>
+      <rect x="${x + 1}" y="${H - 18 - sy(b.o)}" width="${bw}" height="${Math.max(0, sy(b.o))}" rx="3" fill="#ff4d5e"></rect>
       <rect x="${x - gx / 2}" y="0" width="${gx}" height="${H}" fill="transparent"><title>${MON[k]}: payouts ${money(b.i)}, costs ${money(b.o)}, net ${money(b.i - b.o, true)}</title></rect>
       <text x="${x}" y="${H - 4}" text-anchor="middle" fill="#93a093" font-size="10">${MON[k]}</text></g>`; }).join('');
-    return `<div class="jr-card"><h3>By month <span class="pt-lg"><i style="background:#39ff14"></i>Payouts <i style="background:#ff4d5e"></i>Costs</span></h3><svg viewBox="0 0 ${W} ${H}" class="pt-ch"><line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="#2a382b"/>${bars}</svg></div>`;
+    return `<div class="jr-card"><h3>By month <span class="pt-lg"><i style="background:#39ff14"></i>Payouts <i style="background:#ff4d5e"></i>Costs</span></h3><svg viewBox="0 0 ${W} ${H}" class="pt-ch"><line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="#2a382b"/>${b}</svg></div>`;
+  }
+  // LOOK C: tax year sheet you can print for your accountant + quarterly estimates
+  const qKey = () => 'oneind_prop_qpaid_' + S.y, qPaid = () => { try { return JSON.parse(LS(qKey()) || '[]'); } catch { return []; } };
+  function sheet(ys, inn, out, net, r) {
+    const k = {}; ys.forEach(e => { if (isSt(e)) return; const x = k[e.kind] = k[e.kind] || { n: 0, v: 0 }; x.n++; x.v += e.amt; });
+    const line = (l, n, v, c = '') => `<tr><td>${l}</td><td>${n}</td><td class="r ${c}">${v}</td></tr>`;
+    const qs = [0, 1, 2, 3].map(q => { const qn = ys.filter(e => !isSt(e) && Math.floor(new Date(e.at).getMonth() / 3) === q).reduce((a, e) => a + (isIn(e) ? e.amt : -e.amt), 0); return { q, net: qn, tax: Math.max(0, qn) * r / 100 }; });
+    const due = ['Apr 15', 'Jun 15', 'Sep 15', 'Jan 15'], pd = qPaid(), firms = {}; ys.forEach(e => { if (isSt(e)) return; firms[e.firm] = (firms[e.firm] || 0) + (isIn(e) ? e.amt : -e.amt); });
+    return `<div class="pt-sheetrow"><div class="pt-sheet"><div class="pt-sh"><div><b>PROP FIRM SUMMARY · ${S.y}</b><span>Made with #1 Indicators</span></div><div class="r"><span>Jan 1 to ${S.y === new Date().getFullYear() ? fd(Date.now()) : 'Dec 31'}, ${S.y}</span><span>Rough guide, not tax advice</span></div></div>
+      <table>${line('Payouts received', k.payout ? k.payout.n : 0, money(inn), 'pos')}${['buy', 'reset', 'activation', 'fee'].map(x => line(KIND[x][0] + (x === 'buy' ? 's' : x === 'reset' ? 's' : 's'), k[x] ? k[x].n : 0, money(-(k[x] ? k[x].v : 0)))).join('')}
+      <tr class="tot"><td>Total spent</td><td></td><td class="r">${money(-out)}</td></tr></table>
+      <div class="pt-net"><b>Net profit</b><b class="${net >= 0 ? 'pos' : 'neg'}">${money(net)}</b></div>
+      <p class="pt-byf">By firm: ${Object.entries(firms).sort((a, b) => b[1] - a[1]).map(([f, v]) => `${esc(f)} ${money(v, true)}`).join(' · ') || '–'}</p>
+      <div class="pt-shb"><button type="button" class="btn sm" data-print>Print / save as PDF</button></div></div>
+      <div class="pt-side"><div class="jr-card"><h3>Set aside for taxes</h3><div class="pt-keep"><b class="gd">${money(Math.max(0, net) * r / 100)}</b><span>at <input type="number" min="0" max="70" step="0.5" value="${r}" data-rate aria-label="Your tax rate"> %</span></div>
+        <div class="pt-fb gold"><i style="width:${Math.min(100, r)}%"></i></div><div class="pt-fio"><span>Keep ${money(net - Math.max(0, net) * r / 100)}</span><span>Tax ${money(Math.max(0, net) * r / 100)}</span></div></div>
+      <div class="jr-card"><h3>Quarterly estimates</h3><table class="pt-q">${qs.map(q => `<tr><td>Q${q.q + 1} · ${due[q.q]}</td><td class="note">${money(q.net, true)} net</td><td class="r ${pd.includes(q.q) ? 'pos' : q.tax ? 'gd' : 'note'}">${money(q.tax)}</td><td><label class="pt-pd"><input type="checkbox" data-qp="${q.q}"${pd.includes(q.q) ? ' checked' : ''}${q.tax ? '' : ' disabled'}> paid</label></td></tr>`).join('')}</table><p class="note">Each quarter's net × your rate. Tick when you've paid it.</p></div></div></div>`;
   }
 
   function draw() {
-    const ys = S.entries.filter(e => new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at);
-    const inn = ys.filter(isIn).reduce((a, e) => a + e.amt, 0), out = ys.filter(e => !isIn(e)).reduce((a, e) => a + e.amt, 0), net = inn - out, r = rate();
-    const accts = ys.filter(e => e.kind === 'buy').length, pays = ys.filter(isIn).length, tax = Math.max(0, net) * r / 100;
+    const ys = S.entries.filter(e => new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at), accs = accounts(S.entries);
+    const inn = ys.filter(isIn).reduce((a, e) => a + e.amt, 0), out = ys.filter(isCost).reduce((a, e) => a + e.amt, 0), net = inn - out, r = rate();
+    const accts = ys.filter(e => e.kind === 'buy').length, pays = ys.filter(isIn).length, tax = Math.max(0, net) * r / 100, rc = race(ys);
     const years = [...new Set([S.y, new Date().getFullYear(), ...S.entries.map(e => new Date(e.at).getFullYear())])].sort((a, b) => b - a);
-    const fm = {}; ys.forEach(e => { const f = fm[e.firm] = fm[e.firm] || { i: 0, o: 0, n: 0, p: 0 }; if (isIn(e)) { f.i += e.amt; f.p++; } else { f.o += e.amt; if (e.kind === 'buy') f.n++; } });
+    const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || 0; fm[e.firm] = f + (isIn(e) ? e.amt : -e.amt); });
     const tile = (l, v, s, c = '') => `<div class="jr-st"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
+    const b = Object.entries(fm).sort((x, y) => y[1] - x[1])[0];
     root.innerHTML = `<div class="jr-hd"><h2>Prop firm tracker</h2><select data-y>${years.map(y => `<option${y === S.y ? ' selected' : ''}>${y}</option>`).join('')}</select><span class="sp"></span>${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Add entry</button></div>
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.</span></div>' : ''}
-      <div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${S.y} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}</span></div>
+      <div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${S.y} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>
       <div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg')}
-        ${(() => { const b = Object.entries(fm).sort((x, y) => (y[1].i - y[1].o) - (x[1].i - x[1].o))[0]; return tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1].i - b[1].o, true) + ' net' : 'no entries yet'); })()}
-        ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}
-        <div class="jr-st pt-tax"><small>Tax estimate</small><b>${money(tax)}</b><span>at <input type="number" min="0" max="70" step="0.5" value="${r}" data-rate aria-label="Your tax rate"> % of your net</span></div>
+        ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
+        ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>
-      <div class="pt-grid"><div class="pt-left">${chart(ys)}
-        <div class="jr-card"><h3>By firm</h3>${Object.keys(fm).length ? `<div class="jr-tw"><table><thead><tr><th>Firm</th><th>Accounts</th><th class="r">Spent</th><th class="r">Payouts</th><th class="r">Net</th></tr></thead><tbody>${Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o)).map(([n, f]) => `<tr><td class="tk">${esc(n)}</td><td>${f.n}</td><td class="r neg">${money(f.o)}</td><td class="r pos">${money(f.i)}</td><td class="r ${f.i - f.o >= 0 ? 'pos' : 'neg'}">${money(f.i - f.o, true)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Nothing this year yet.</p>'}</div></div>
-      <div class="jr-card jr-list"><h3>Entries · ${S.y}</h3>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${ys.map(e => `<tr data-id="${e.id}"><td>${new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : 'neg'}">${isIn(e) ? '+' : '−'}${money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">No entries this year.</p>'}</div>
-      <div class="jr-right">${form(S.edit)}</div></div>
+      <div class="pt-top">${rc.html}<div class="jr-right">${form(S.edit)}</div></div>
+      ${firmCards(ys, accs)}${timeline(accs)}${sheet(ys, inn, out, net, r)}
+      <div class="pt-bot">${bars(ys)}<div class="jr-card jr-list"><h3>Entries · ${S.y}</h3>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire();
   }
 
   function form(e) {
     e = e || {}; const k = e.kind || S.kind, d = new Date(e.at || Date.now()), loc = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), fs = firms(), firm = e.firm || S.firm || LS('oneind_prop_firm') || 'Apex', other = !fs.includes(firm);
+    const names = [...new Set(accounts(S.entries).filter(a => !a.sample).map(a => a.name))];
     return `<form class="jr-card jr-form" autocomplete="off"><h3>${e.id ? 'Edit entry' : 'Add entry'}</h3>
       <label>What</label><div class="pt-kinds">${Object.entries(KIND).map(([key, [lab, t]]) => `<button type="button" data-k="${key}" class="${k === key ? 'on ' : ''}${t}">${lab}</button>`).join('')}</div>
-      <div class="jr-r2"><label>Firm<select name="firm">${fs.map(x => `<option${x === firm ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label><label>Amount ($)<input name="amt" type="number" step="0.01" min="0" required value="${e.amt ?? ''}"></label></div>
+      <div class="jr-r2"><label>Firm<select name="firm">${fs.map(x => `<option${x === firm ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="_"${other ? ' selected' : ''}>Other…</option></select></label><label class="pt-amt"${KIND[k][1] === 'st' ? ' hidden' : ''}>Amount ($)<input name="amt" type="number" step="0.01" min="0" value="${e.amt || ''}"></label></div>
       <label class="pt-oth"${other ? '' : ' hidden'}>Firm name<input name="ofirm" maxlength="40" value="${other ? esc(firm) : ''}"></label>
-      <div class="jr-r2"><label>Date<input name="at" type="date" required value="${loc}"></label><label>Account <small>(optional)</small><input name="acct" maxlength="40" placeholder="e.g. 50K eval" value="${esc(e.acct || '')}"></label></div>
+      <div class="jr-r2"><label>Date<input name="at" type="date" required value="${loc}"></label><label>Account name<input name="acct" maxlength="40" list="ptaccts" placeholder="e.g. 50K #1" value="${esc(e.acct || '')}"><datalist id="ptaccts">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
+      <p class="note pt-hint">Use the same account name for its purchase, resets, payouts and pass/blown so the timeline can follow it.</p>
       <label>Note<input name="note" maxlength="300" placeholder="optional" value="${esc(e.note || '')}"></label>
       <p class="jr-err" hidden></p><div class="jr-btns"><button class="btn" type="submit">${e.id ? 'Save changes' : 'Add'}</button>${e.id ? '<button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn ghost jr-del" data-del>Delete</button>' : ''}</div></form>`;
   }
@@ -77,18 +178,21 @@ export function mount(el) {
   function wire() {
     root.querySelector('[data-y]').onchange = e => { S.y = +e.target.value; draw(); };
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
-    root.querySelector('[data-new]').onclick = () => { S.edit = null; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.elements.amt.focus({ preventScroll: true }); };
+    root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
+    root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
+    root.querySelector('[data-new]').onclick = () => { S.edit = null; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); (f.elements.amt.closest('[hidden]') ? f.elements.acct : f.elements.amt).focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
+    root.querySelector('[data-all]')?.addEventListener('click', () => { S.all = !S.all; draw(); });
     root.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { S.edit = S.entries.find(e => String(e.id) === b.closest('tr').dataset.id); draw(); root.querySelector('.jr-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     const f = root.querySelector('.jr-form'), val = n => f.elements[n].value;
     let kind = f.querySelector('.pt-kinds .on').dataset.k;
-    f.querySelector('.pt-kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; S.kind = kind; f.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); };
+    f.querySelector('.pt-kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; S.kind = kind; f.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); f.querySelector('.pt-amt').hidden = KIND[kind][1] === 'st'; };
     f.elements.firm.onchange = () => { f.querySelector('.pt-oth').hidden = val('firm') !== '_'; };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
     const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: S.edit.id }); S.edit = null; load(); };
     f.onsubmit = async e => { e.preventDefault(); const er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
-      const firm = val('firm') === '_' ? val('ofirm').trim() : val('firm'), amt = +val('amt'), at = new Date(val('at') + 'T12:00').getTime();
-      if (!firm) return say('Add the firm name.'); if (!(amt > 0)) return say('Add the amount.'); if (!at) return say('Add the date.');
+      const firm = val('firm') === '_' ? val('ofirm').trim() : val('firm'), st = KIND[kind][1] === 'st', amt = st ? 0 : +val('amt'), at = new Date(val('at') + 'T12:00').getTime();
+      if (!firm) return say('Add the firm name.'); if (!st && !(amt > 0)) return say('Add the amount.'); if (!at) return say('Add the date.');
       const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Saving…'; LS('oneind_prop_firm', firm); S.firm = firm;
       const ed = S.edit && !S.edit.sample ? S.edit : null;
       const r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, entry: { kind, firm, amt, at, acct: val('acct'), note: val('note') } });
@@ -98,7 +202,7 @@ export function mount(el) {
   async function post(b) { try { return await (await fetch('/api/props', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json(); } catch { return null; } }
   function csv() {
     const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const rows = [['Date', 'Firm', 'Account', 'Type', 'Amount', 'In/Out', 'Note']].concat(S.entries.slice().sort((a, b) => a.at - b.at).map(e => [new Date(e.at).toISOString().slice(0, 10), e.firm, e.acct, KIND[e.kind][0], e.amt, isIn(e) ? 'In' : 'Out', e.note]));
+    const rows = [['Date', 'Firm', 'Account', 'Type', 'Amount', 'In/Out', 'Note']].concat(S.entries.slice().sort((a, b) => a.at - b.at).map(e => [new Date(e.at).toISOString().slice(0, 10), e.firm, e.acct, KIND[e.kind][0], isSt(e) ? '' : e.amt, isIn(e) ? 'In' : isSt(e) ? '' : 'Out', e.note]));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'prop-tracker.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   load();

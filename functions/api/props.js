@@ -4,7 +4,7 @@ import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
-const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout'];
+const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout', 'pass', 'blown'], STATUS = ['pass', 'blown'];
 async function table(d) {
   await d.prepare('CREATE TABLE IF NOT EXISTS prop_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)').run();
   await d.prepare('CREATE INDEX IF NOT EXISTS prop_entries_uid ON prop_entries (uid, at)').run();
@@ -12,8 +12,8 @@ async function table(d) {
 const str = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
 export function cleanEntry(e) {
   if (!e || typeof e !== 'object' || !KINDS.includes(e.kind)) return null;
-  const at = +e.at, amt = +e.amt;
-  if (!Number.isFinite(at) || at < 1e12 || at > 1e13 || !Number.isFinite(amt) || amt <= 0 || amt > 1e7) return null;
+  const at = +e.at, st = STATUS.includes(e.kind), amt = st ? 0 : +e.amt; // passed eval / blown carry no money
+  if (!Number.isFinite(at) || at < 1e12 || at > 1e13 || !Number.isFinite(amt) || (!st && amt <= 0) || amt > 1e7) return null;
   const firm = str(e.firm, 40); if (!firm) return null;
   return { kind: e.kind, at: Math.round(at), amt: Math.round(amt * 100) / 100, firm, acct: str(e.acct, 40), note: str(e.note, 300) };
 }
