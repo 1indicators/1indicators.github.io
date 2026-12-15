@@ -2120,3 +2120,8 @@ details.pt-sg>summary:hover{filter:brightness(1.25)}
 .pt-rdy{font-style:normal;font-size:10.5px;font-weight:800;color:#06140a;background:var(--sc);border-radius:20px;padding:1px 8px;box-shadow:0 0 10px var(--sc);animation:ptbar 1.8s ease-in-out infinite}
 details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-fall{font-size:11.5px}
+/* the open Edit menu sits above the neighbouring cards (J 11:19pm ET 14 Dec: menu was hidden behind the next card) */
+.pt-ac2:has(.pt-emenu[open]),.pt-ac2:focus-within{z-index:40;transform:none}
+.pt-sg:has(.pt-emenu[open]){position:relative;z-index:40}
+.pt-emenu>div{z-index:50}
+.pt-ac2:hover{z-index:5}
