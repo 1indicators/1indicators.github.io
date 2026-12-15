@@ -71,7 +71,8 @@ export async function onRequestGet(context) {
   const dbg = new URL(context.request.url).searchParams.get('why');
   if (adm && dbg && /^[\w-]{11}$/.test(dbg)) { // admin check: what YouTube answers our server for one video
     try { const r = await fetch('https://www.youtube.com/watch?v=' + dbg, { headers: { 'Accept-Language': 'en-US', 'User-Agent': 'Mozilla/5.0' } }), h = await r.text();
-      return json({ http: r.status, len: h.length, status: parseStatus(h), play: (/"playabilityStatus":\{"status":"(\w+)"(?:,"reason":"([^"]{0,160})")?/.exec(h) || []).slice(1), liveNow: /"isLiveNow":true/.test(h), liveContent: (/"isLiveContent":(true|false)/.exec(h) || [])[1] || null, consent: /consent\.youtube|before you continue/i.test(h) });
+      const th = {}; for (const n of ['hqdefault_live', 'maxresdefault_live', 'hqdefault']) th[n] = await fetch(`https://i.ytimg.com/vi/${dbg}/${n}.jpg`, { method: 'HEAD' }).then(x => x.status + ' ' + (x.headers.get('content-length') || '')).catch(() => 'err');
+      return json({ th, http: r.status, len: h.length, status: parseStatus(h), play: (/"playabilityStatus":\{"status":"(\w+)"(?:,"reason":"([^"]{0,160})")?/.exec(h) || []).slice(1), liveNow: /"isLiveNow":true/.test(h), liveContent: (/"isLiveContent":(true|false)/.exec(h) || [])[1] || null, consent: /consent\.youtube|before you continue/i.test(h) });
     } catch (e) { return json({ error: String(e).slice(0, 120) }); } }
   const d = await db(env), get = k => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
   const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup', ids = readList(await get('live_list'));
