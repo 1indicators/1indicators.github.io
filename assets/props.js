@@ -103,7 +103,7 @@ export function mount(el) {
       <div class="jr-btns"><button type="button" class="jr-x" data-freset>Back to the standard list</button></div><p class="jr-err" hidden></p></div>`;
   }
   function wireFe() {
-    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); S.fe = true; draw(); root.querySelector('.pt-fe')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); S.fe = true; S.jump = true; draw(); root.querySelector('.pt-fe')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     const box = root.querySelector('.pt-fe'); if (!box) return;
     const L = myFirms(), save = () => { LS('oneind_prop_firms', JSON.stringify(L)); draw(); }, er = box.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
     box.querySelector('[data-fe-close]').onclick = () => { S.fe = false; draw(); };
@@ -302,7 +302,15 @@ export function mount(el) {
   const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', entries: 'Accounts' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 
+  // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
   function draw() {
+    const sy = window.scrollY, bx = root.querySelector('.pt-eright>.jr-card'), bs = bx ? bx.scrollTop : 0, h0 = root.offsetHeight;
+    if (h0) root.style.minHeight = h0 + 'px';
+    draw0(); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
+    back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
+  }
+  function draw0() {
     const ys = S.entries.filter(e => new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at), accs = accounts(S.entries);
     const inn = ys.filter(isIn).reduce((a, e) => a + e.amt, 0), out = ys.filter(isCost).reduce((a, e) => a + e.amt, 0), net = inn - out, r = rate();
     const accts = ys.filter(e => e.kind === 'buy').length, pays = ys.filter(isIn).length, tax = Math.max(0, net) * r / 100, rc = race(ys);
@@ -513,7 +521,7 @@ export function mount(el) {
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
     root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
-    root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { S.edit = null; S.fe = false; S.nd = null; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { S.edit = null; S.fe = false; S.nd = null; S.jump = true; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/props', x => `${esc(fd(x.at))} · ${esc(x.firm)}${x.acct ? ' ' + esc(x.acct) : ''} · ${KIND[x.kind] ? KIND[x.kind][0] : ''}${x.amt ? ' ' + money(x.amt) : ''}`, load)));
     root.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); });
