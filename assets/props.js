@@ -16,7 +16,7 @@ let MYF = null;
 const fcol = f => (MYF && (MYF.find(x => x.n === f) || {}).c) || FCOL[f] || '#93a093';
 const HEX = /^#[0-9a-f]{6}$/i;
 // money kinds + two status kinds (passed eval, blown) that carry no amount (J 8:24pm ET 14 Dec: account timeline)
-const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Passed eval', 'st'], golive: ['Went live', 'st'], blown: ['Blown / failed', 'st'] };
+const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Funded (passed eval)', 'st'], golive: ['Went live', 'st'], blown: ['Blown / failed', 'st'] };
 const money = (v, sign) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 || !(Math.abs(v) % 1) ? 0 : 2 });
 const isIn = e => e.kind === 'payout', isSt = e => KIND[e.kind] && KIND[e.kind][1] === 'st', isCost = e => !isIn(e) && !isSt(e);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -168,7 +168,7 @@ export function mount(el) {
     const [t0, t1] = yr(), tn = Math.min(Date.now(), t1), A = accs.filter(a => a.start <= t1 && (a.end || tn) >= t0);
     const inY = t => t && t >= t0 && t <= t1, c = { b: A.filter(a => inY(a.start) && !a.ghost).length, p: A.filter(a => inY(a.pass)).length, pd: A.filter(a => a.pays.some(e => inY(e.at))).length, bl: A.filter(a => inY(a.end)).length, al: A.filter(a => a.st !== 'blown').length };
     const tile = (l, v, cl = '', sub = '') => `<div class="jr-st"><small>${l}</small><b class="${cl}">${v}${sub ? ` <i>${sub}</i>` : ''}</b></div>`;
-    const head = `<div class="pt-cnt">${tile('Accounts bought', c.b)}${tile('Passed eval', c.p, '', c.b ? Math.round(c.p / c.b * 100) + '%' : '')}${tile('Got paid', c.pd, 'pos')}${tile('Blown', c.bl, 'neg')}${tile('Still open', c.al, 'gd')}</div>`;
+    const head = `<div class="pt-cnt">${tile('Accounts bought', c.b)}${tile('Funded', c.p, '', c.b ? Math.round(c.p / c.b * 100) + '%' : '')}${tile('Got paid', c.pd, 'pos')}${tile('Blown', c.bl, 'neg')}${tile('Still open', c.al, 'gd')}</div>`;
     if (!A.length) return `<div class="jr-card"><h3>Account timeline</h3>${head}<p class="note">Log an account purchase (give it a name like "50K #1") to see it here.</p></div>`;
     const W = 1000, LW = 150, RH = 28, H = 26 + A.length * RH, X = t => LW + (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0) * (W - LW - 52);
     const mons = MON.map((m, k) => { const x = X(new Date(S.y, k, 1).getTime()); return `<line x1="${x}" x2="${x}" y1="18" y2="${H}" stroke="#1e2a1f"/><text x="${x + 3}" y="12" fill="#93a093" font-size="10">${m}</text>`; }).join('');
@@ -190,9 +190,9 @@ export function mount(el) {
     const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', rs = ys.filter(e => e.kind === 'reset').length;
     const k = (l, v, s, c = '') => `<div class="pt-kpi"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
     return `<div class="jr-card pt-stx"><h3>Statistics · ${S.y}</h3><div class="pt-kpis">
-      ${k('Pass rate', pc(P.length, n), `${P.length} of ${n} accounts passed`, P.length && P.length / n >= .3 ? 'pos' : '')}
+      ${k('Funded rate', pc(P.length, n), `${P.length} of ${n} accounts funded`, P.length && P.length / n >= .3 ? 'pos' : '')}
       ${k('Blown', pc(B.length, n), `${B.length} account${B.length === 1 ? '' : 's'}`, B.length ? 'neg' : '')}
-      ${k('Days to pass', days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : '–', 'average')}
+      ${k('Days to funded', days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : '–', 'average')}
       ${k('Cost per account', n ? money(out / n) : '–', `incl. resets & fees${rs ? ' · ' + rs + ' reset' + (rs === 1 ? '' : 's') : ''}`)}
       ${k('Avg payout', pays.length ? money(inn / pays.length) : '–', `${pays.length} payout${pays.length === 1 ? '' : 's'}`, pays.length ? 'pos' : '')}
       ${k('Return', out ? (inn / out).toFixed(2) + 'x' : '–', 'paid out ÷ spent', inn >= out ? 'pos' : 'neg')}
@@ -229,7 +229,7 @@ export function mount(el) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['accts', 12], ['statsx', 8], ['entries', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4]];
+  const DEF = [['hero', 12], ['stats', 12], ['accts', 12], ['entries', 6], ['statsx', 6], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4]];
   const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', entries: 'Add + edit entries', accts: 'Open accounts' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 
@@ -259,7 +259,7 @@ export function mount(el) {
   // ADD / EDIT ENTRY v2 (J 9:31pm ET 14 Dec "i want the add entry to be better"): tap tiles and chips instead of dropdowns and typing.
   // A draft (S.fd) holds what you've picked, so switching type or firm redraws the box without losing it.
   const KI = { buy: '🛒', reset: '↺', activation: '⚡', fee: '📅', payout: '💰', pass: '✅', golive: '🚀', blown: '✕' };
-  const KSHORT = { buy: 'Buy account', reset: 'Reset', activation: 'Activation', fee: 'Monthly fee', payout: 'Payout', pass: 'Passed eval', golive: 'Went live', blown: 'Blown' };
+  const KSHORT = { buy: 'Buy account', reset: 'Reset', activation: 'Activation', fee: 'Monthly fee', payout: 'Payout', pass: 'Funded', golive: 'Went live', blown: 'Blown' };
   const ymdL = t => { const d = new Date(t); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   function draft() {
     const e = S.edit, id = e ? e.id : 'new';
@@ -278,9 +278,9 @@ export function mount(el) {
     const sum = sumText(d);
     return `<form class="jr-card jr-form pt-af" autocomplete="off"><h3>${ed ? 'Edit entry' : 'Add entry'}</h3>
       <div class="pt-kt">${Object.keys(KIND).map(x => `<button type="button" data-k="${x}" class="${x === k ? 'on ' : ''}${KIND[x][1]}${x === 'golive' ? ' gl' : ''}"><i>${KI[x]}</i><span>${KSHORT[x]}</span></button>`).join('')}</div>
-      <div class="pt-lab">Firm <button type="button" class="pt-fel" data-fe>edit list</button></div>
-      <div class="pt-fch">${fs.map(f => `<button type="button" data-firm="${esc(f)}" class="${f === d.firm && !d.other ? 'on' : ''}" style="--fc:${fcol(f)}"><i class="pt-mono">${esc(mono(f))}</i>${esc(f)}</button>`).join('')}<button type="button" data-fother class="${d.other || !inList ? 'on' : ''}">+ Other</button></div>
-      ${d.other || !inList ? `<label>Firm name<input name="ofirm" maxlength="40" value="${inList ? '' : esc(d.firm)}" placeholder="e.g. Elite Trader Funding"></label>` : ''}
+      <div class="pt-afg"><div class="pt-afr"><div class="pt-lab">Firm <button type="button" class="pt-fel" data-fe>edit list</button></div>
+      <div class="pt-fch">${fs.map(f => `<button type="button" data-firm="${esc(f)}" class="${f === d.firm && !d.other ? 'on' : ''}" style="--fc:${fcol(f)}"><i class="pt-mono">${esc(mono(f))}</i><span>${esc(f)}</span>${(c => c ? `<small>${c} open</small>` : '')(accounts(S.entries).filter(a => !a.sample && a.firm === f && a.stage !== 'blown').length)}</button>`).join('')}<button type="button" data-fother class="${d.other || !inList ? 'on' : ''}">+ Other</button></div>
+      ${d.other || !inList ? `<label>Firm name<input name="ofirm" maxlength="40" value="${inList ? '' : esc(d.firm)}" placeholder="e.g. Elite Trader Funding"></label>` : ''}</div><div class="pt-afl">
       ${k === 'buy' ? `<div class="jr-r2"><label>Account name<input name="acct" maxlength="40" placeholder="e.g. 50K" value="${esc(d.acct)}"></label>${ed ? '' : `<label>How many<span class="pt-step"><button type="button" data-cnt="-1">−</button><input name="cnt" type="number" min="1" max="50" value="${n}"><button type="button" data-cnt="1">+</button></span></label>`}</div>${n > 1 ? `<p class="note pt-hint">Named ${esc((d.acct || 'Account').trim())} #1, #2… (carrying on from the numbers you already have)</p>` : ''}`
       : `<div class="pt-lab">${ed ? 'Account' : 'Which account' + (k === 'payout' ? '' : 's')} <small>${ed ? '' : 'tap one or more'}</small></div>
         <div class="pt-ach">${open.length ? open.map(a => { const on = ed ? a.name === d.acct : d.picks.includes(a.name); return `<button type="button" data-acc="${esc(a.name)}" class="${on ? 'on' : ''}" style="--sc:${(STG.find(s => s[0] === a.stage) || [0, 0, '#93a093'])[2]}"><b>${esc(a.name)}</b><small>${a.stage}</small></button>`; }).join('') : `<p class="note">No open ${esc(d.firm)} accounts yet. Type a name below.</p>`}</div>
@@ -290,7 +290,7 @@ export function mount(el) {
       <details class="pt-more"${d.note || e.rcpt || d.rc ? ' open' : ''}><summary>Note & receipt</summary>
         <label>Note<input name="note" maxlength="300" placeholder="optional" value="${esc(d.note)}"></label>
         <div class="pt-lab">Receipt <small>for your taxes · picture or PDF</small></div><div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt || d.rc ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${d.rc ? '<small class="pos">✓ receipt added</small>' : d.rc === null ? '<small class="note">Receipt will be removed when you save.</small>' : e.rcpt && !e.sample ? '<button type="button" class="jr-x" data-rview>🧾 View</button><button type="button" class="jr-x" data-rdel>Remove</button>' : ''}</span></div></details>
-      <p class="jr-err" hidden></p>
+      </div></div><p class="jr-err" hidden></p>
       <div class="pt-sum"><span>${esc(sum)}</span></div>
       <div class="jr-btns"><button class="btn" type="submit">${ed ? 'Save changes' : n > 1 ? `Add ${n}` : 'Add'}</button>${ed ? '<button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn ghost jr-del" data-del>Delete</button>' : ''}</div>
       <datalist id="ptaccts">${[...new Set(accounts(S.entries).filter(a => !a.sample && a.firm === d.firm).map(a => a.name))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></form>`;
