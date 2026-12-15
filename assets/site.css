@@ -2340,3 +2340,10 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-pin{flex:1;min-width:0;height:100%;border:0!important;background:transparent!important;color:#fff;font-size:12.5px;padding:0;outline:none;caret-color:transparent}.jr-pv.has .jr-pin::placeholder{color:var(--g);opacity:1}
 .jr-pv [data-pvx]{position:static!important;display:none!important;width:24px!important;height:24px!important;flex:0 0 auto;font-size:12px!important}.jr-pv.has [data-pvx]{display:grid!important}
 .jr-lf .jr-ai{display:grid!important}
+/* compact trade detail under its row (J 1:26am ET 15 Dec "make the pop up smaller") */
+.jr-dtr .jr-det{padding:10px 12px;font-size:12.5px}
+@media(min-width:861px){.jr-dtr .jr-det{grid-template-columns:minmax(0,1fr) auto;column-gap:16px}.jr-dtr .jr-det>.jr-img{grid-column:2}.jr-dtr .jr-det>.jr-img img{max-height:190px!important;max-width:340px!important;border-radius:8px}}
+.jr-dtr .jr-dh{margin:0}.jr-dtr .jr-dh h3{font-size:12px;margin:0}.jr-dtr .jr-big{font-size:20px;line-height:1.1;margin:4px 0 0;display:inline-block}.jr-dtr .jr-sub{display:inline-block;margin:0 0 0 8px;font-size:11.5px}
+.jr-dtr .jr-dl{display:grid;grid-template-columns:repeat(4,max-content minmax(0,1fr));gap:3px 10px;margin:8px 0 4px;font-size:12px}.jr-dtr .jr-dl dt{color:var(--muted)}.jr-dtr .jr-dl dd{margin:0}
+@media(max-width:860px){.jr-dtr .jr-dl{grid-template-columns:repeat(2,max-content minmax(0,1fr))}}
+.jr-dtr .jr-det h4{font-size:10px;margin:6px 0 2px}.jr-dtr .jr-txt{font-size:12px;margin:0;line-height:1.45}.jr-dtr .jr-btns{margin-top:8px;display:flex;gap:6px}.jr-dtr .jr-btns .btn{padding:5px 14px;font-size:12px;min-height:0;width:auto;flex:0 0 auto}
