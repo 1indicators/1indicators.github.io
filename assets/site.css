@@ -2381,3 +2381,4 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-qf{display:flex;gap:6px}.jr-qf input{flex:1;min-width:0;background:#050705;color:#fff;border:1px solid #2a382b;border-radius:8px;padding:6px 9px;color-scheme:dark}
 .jr-qf .btn{width:auto;min-height:0;padding:6px 14px;font-size:12.5px}
 .jr-qerr{color:#ff6b7a;font-size:12px;margin:6px 0 0}
+.jr .jr-qc[data-qe]{padding:2px 4px;border-radius:5px}.jr .jr-qc[data-qe]:hover{background:rgba(57,255,20,.08);outline:1px dashed rgba(57,255,20,.5)}
