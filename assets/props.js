@@ -145,7 +145,7 @@ export function mount(el) {
       live: '<div class="pt-aa" data-st="live"><button type="button" class="jr-x" data-go="blown">Blown</button></div>' };
     return `<div class="jr-card pt-board"><h3>Open accounts · ${open.length}</h3>${S.sample ? '<p class="note">Sample accounts. Add your first account purchase to use this.</p>' : '<p class="note">Tick accounts, then move them on. Paying an activation fee? Type it in and only the ticked accounts get it.</p>'}
       <div class="pt-cols">${STG.map(([k, l, c]) => { const A = open.filter(a => a.stage === k), n = A.filter(a => sel.has(a.key)).length;
-        return `<div class="pt-col" style="--sc:${c}"><div class="pt-ch"><b>${l}</b><span>${A.length}</span>${A.length && !S.sample ? `<button type="button" class="jr-x" data-all-st="${k}">${A.every(a => sel.has(a.key)) ? 'none' : 'all'}</button>` : ''}</div>
+        return `<div class="pt-col" style="--sc:${c}"><div class="pt-chd"><b>${l}</b><span>${A.length}</span>${A.length && !S.sample ? `<button type="button" class="jr-x" data-all-st="${k}">${A.every(a => sel.has(a.key)) ? 'none' : 'all'}</button>` : ''}</div>
           <div class="pt-cl">${A.map(card).join('') || '<p class="note">None</p>'}</div>${n ? `<small class="pt-nt">${n} ticked</small>` + act[k] : ''}</div>`; }).join('')}</div><p class="jr-err" hidden></p></div>`;
   }
   function wireBoard() {
@@ -182,6 +182,24 @@ export function mount(el) {
         ${inY(a.start) && !a.ghost ? `<circle cx="${X(a.start)}" cy="${y + 10}" r="5" fill="#3d8bff"><title>Bought ${fd(a.start)}</title></circle>` : ''}${p && inY(p) ? `<text x="${X(p) + 3}" y="${y + 13.5}" fill="#000" font-size="8" font-weight="800">PASSED</text>` : ''}${rs}${pays}${end}</g>`; }).join('');
     return `<div class="jr-card"><h3>Account timeline <span class="pt-lg"><i style="background:#3d8bff"></i>Eval <i style="background:#39ff14"></i>Paid <i style="background:#ffd60a"></i>Funded <i style="background:#ff4d5e"></i>Blown</span></h3>${head}<div class="pt-tlw"><svg viewBox="0 0 ${W} ${H + 4}" class="pt-tl">${mons}${rows}</svg></div></div>`;
   }
+  // STATISTICS (J 9:32pm ET 14 Dec "put by month and break-even race together into a statistics section with other necessary things")
+  function statsBox(ys, accs, rc, inn, out) {
+    const [t0, t1] = yr(), A = accs.filter(a => !a.sample && !a.ghost && a.start >= t0 && a.start <= t1), n = A.length, P = A.filter(a => a.pass), B = A.filter(a => a.end), pays = ys.filter(isIn);
+    const days = P.map(a => (a.pass - a.start) / 864e5), mo = MON.map(() => 0); ys.forEach(e => { if (!isSt(e)) mo[new Date(e.at).getMonth()] += isIn(e) ? e.amt : -e.amt; });
+    const act = mo.map((v, i) => [v, i]).filter(([v], i) => ys.some(e => new Date(e.at).getMonth() === i)), best = act.slice().sort((a, b) => b[0] - a[0])[0], worst = act.slice().sort((a, b) => a[0] - b[0])[0];
+    const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', rs = ys.filter(e => e.kind === 'reset').length;
+    const k = (l, v, s, c = '') => `<div class="pt-kpi"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
+    return `<div class="jr-card pt-stx"><h3>Statistics · ${S.y}</h3><div class="pt-kpis">
+      ${k('Pass rate', pc(P.length, n), `${P.length} of ${n} accounts passed`, P.length && P.length / n >= .3 ? 'pos' : '')}
+      ${k('Blown', pc(B.length, n), `${B.length} account${B.length === 1 ? '' : 's'}`, B.length ? 'neg' : '')}
+      ${k('Days to pass', days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : '–', 'average')}
+      ${k('Cost per account', n ? money(out / n) : '–', `incl. resets & fees${rs ? ' · ' + rs + ' reset' + (rs === 1 ? '' : 's') : ''}`)}
+      ${k('Avg payout', pays.length ? money(inn / pays.length) : '–', `${pays.length} payout${pays.length === 1 ? '' : 's'}`, pays.length ? 'pos' : '')}
+      ${k('Return', out ? (inn / out).toFixed(2) + 'x' : '–', 'paid out ÷ spent', inn >= out ? 'pos' : 'neg')}
+      ${k('Best month', best && best[0] > 0 ? money(best[0], true) : '–', best && best[0] > 0 ? MON[best[1]] : 'no green month yet', 'pos')}
+      ${k('Worst month', worst && worst[0] < 0 ? money(worst[0], true) : '–', worst && worst[0] < 0 ? MON[worst[1]] : 'no red month', 'neg')}</div>
+      <div class="pt-stg">${rc.html}${bars(ys)}</div></div>`;
+  }
   function bars(ys) {
     const by = MON.map(() => ({ i: 0, o: 0 })); ys.forEach(e => { if (isSt(e)) return; const k = new Date(e.at).getMonth(); if (isIn(e)) by[k].i += e.amt; else by[k].o += e.amt; });
     const mx = Math.max(1, ...by.map(b => Math.max(b.i, b.o))), W = 600, H = 170, bw = 16, gx = W / 12, sy = v => v / mx * (H - 34);
@@ -211,8 +229,8 @@ export function mount(el) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['accts', 12], ['race', 8], ['entries', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4], ['bars', 12]];
-  const LAYN = { hero: 'Up / down', stats: 'Tiles', race: 'Break-even race', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', bars: 'By month', entries: 'Add + edit entries', accts: 'Open accounts' };
+  const DEF = [['hero', 12], ['stats', 12], ['accts', 12], ['statsx', 8], ['entries', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4]];
+  const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', entries: 'Add + edit entries', accts: 'Open accounts' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 
   function draw() {
@@ -231,7 +249,7 @@ export function mount(el) {
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
-        accts: board(accs), race: rc.html, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
+        accts: board(accs), statsx: statsBox(ys, accs, rc, inn, out), firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, 
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form()}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}${e.rcpt ? ' <button type="button" class="pt-ri" data-rc="' + e.id + '" title="Open receipt">🧾</button>' : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'golive' ? '#39ff14' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
         return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;

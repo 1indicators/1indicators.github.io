@@ -1910,7 +1910,7 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 /* open accounts board: Eval → Funded → Live (J 9:25pm ET 14 Dec) */
 .pt-board .note{font-size:12px;margin:0 0 10px}.pt-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pt-col{border:1px solid var(--line);border-top:3px solid var(--sc);border-radius:12px;padding:8px;background:#070a08;display:flex;flex-direction:column;gap:6px;min-width:0}
-.pt-ch{display:flex;align-items:center;gap:8px;padding:2px 4px 4px}.pt-ch b{color:var(--sc);font-size:13px;letter-spacing:.08em;text-transform:uppercase}.pt-ch span{font-size:12px;color:var(--muted);background:#141b15;border-radius:9px;padding:1px 8px}.pt-ch .jr-x{margin:0 0 0 auto}
+.pt-chd{display:flex;align-items:center;gap:8px;padding:2px 4px 4px}.pt-chd b{color:var(--sc);font-size:13px;letter-spacing:.08em;text-transform:uppercase}.pt-chd span{font-size:12px;color:var(--muted);background:#141b15;border-radius:9px;padding:1px 8px}.pt-chd .jr-x{margin:0 0 0 auto}
 .pt-cl{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow:auto}
 .pt-ac{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-left:3px solid var(--fc);border-radius:9px;padding:6px 8px;cursor:pointer;background:var(--card);margin:0!important;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--text)!important}
 .pt-ac.on{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 9%,var(--card))}.pt-ac input{accent-color:var(--sc);width:auto!important;flex:none}.pt-ac .pt-mono{min-width:26px;height:26px;font-size:9.5px}
@@ -1944,3 +1944,11 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .pt-sum{margin:12px 0 4px;padding:9px 12px;border-radius:10px;background:#0c140d;border:1px solid #1d3a1a;font-size:13.5px;font-weight:700}
 .pt-af .jr-btns .btn[type=submit]{flex:1}
 @container (max-width:360px){.pt-kt{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Statistics section = key numbers + break-even race + by month (J 9:32pm ET 14 Dec) */
+.pt-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+.pt-kpi{border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#070a08;display:flex;flex-direction:column;gap:2px;min-width:0}.pt-kpi small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.pt-kpi b{font-size:21px;font-weight:800}.pt-kpi span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-stg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.pt-stx .pt-stg>.jr-card{border:0;background:none;padding:0;margin:0;box-shadow:none}.pt-stx .pt-stg>.jr-card h3{font-size:11.5px}
+@container (max-width:720px){.pt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-stg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-stg{grid-template-columns:minmax(0,1fr)}}
