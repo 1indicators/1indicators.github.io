@@ -785,14 +785,16 @@
       ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: chat, alerts, the stream, the game plan and the news.', false],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/channels/', 'Channels', 'channels', 'The Discord chats, right here. Read and reply without leaving the site.', false],
-      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, with the chat beside it.', !t2],
+      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
+      ['/members/journal/', 'Journal', 'journal', 'Log your trades, see your P&L calendar, equity curve and what\'s working.', false],
+      ['/members/props/', 'Prop Tracker', 'props', 'Payouts vs what you spent on prop firms, up or down on the year, tax estimate.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
     el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
       <div class="wl-grid">${APPS.map(([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${lk ? '/pricing/' : href}"${lk ? '' : ' data-go'}><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Upgrade to open it.' : sub}</span></a>`).join('')}</div></div>`;
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     // moving pictures (J's picks 1:15pm 14 Dec): assets/welcome-art.js
-    import('/assets/welcome-art.js?v=3').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});
+    import('/assets/welcome-art.js?v=4').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
   };

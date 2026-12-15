@@ -1807,3 +1807,5 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .pt-disc{font-size:11.5px;margin-top:12px}.jr-list .jr-x{margin:0}
 @media(max-width:1280px){.pt-grid{grid-template-columns:minmax(0,1fr) minmax(300px,.8fr)}.pt-left{grid-column:1/-1;grid-template-columns:1fr 1fr}}
 @media(max-width:860px){.pt-grid{grid-template-columns:minmax(0,1fr)}.pt-left{grid-template-columns:1fr}.pt-hero b{font-size:36px}}
+/* Welcome cards wrap and centre once there are more than 5 (J 8:18pm ET 14 Dec: every new tab gets a card) */
+@media(min-width:981px){.wl-grid{display:flex;flex-wrap:wrap;justify-content:center}.wl-grid>.wl-app{flex:0 0 calc((100% - 3 * 14px) / 4)}}
