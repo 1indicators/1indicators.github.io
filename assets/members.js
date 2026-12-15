@@ -547,7 +547,7 @@
           <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxcd" id="hxcd" hidden></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
-        <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Loading the chart…</span></div></div></div>
+        <div data-b="bull" class="hmc hx-bull" aria-hidden="true"></div><div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Loading the chart…</span></div></div></div>
         <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><b>Momentum</b><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
         <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><select class="hxhmsel" aria-label="Heatmap market"><option value="SPX500">S&amp;P 500</option><option value="NASDAQ100">Nasdaq 100</option><option value="DJDJI">Dow 30</option><option value="ALL3">All three</option></select></div><div id="hxhm" class="hxhm locked"></div></div>
       </div>
@@ -699,9 +699,16 @@
       const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk');
       const src = fullPrev.it, rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), room = innerHeight - hx.getBoundingClientRect().top - 12, r1 = room / rows0;
       let z = 1; if (r1 < 26) z = Math.max(.72, r1 / 26); z = Math.round(z * 100) / 100; zset(z, false);
-      fitCore(src, room, z, 0); fitting = false; };
+      // BULL BOX (J 11:56am ET 15 Dec): in full screen the page head (and its bull) is hidden, so a small box with our bull sits top right.
+      // The box that was in that corner gives up 2 of its columns; the bull box is as tall as that box.
+      const src2 = JSON.parse(JSON.stringify(src)), tr = Object.keys(src2).filter(k => src2[k].y === 0 && src2[k].x + src2[k].w === COLS && src2[k].w >= 6)[0], bb = mid.querySelector('[data-b=bull]');
+      if (tr && bb) { src2[tr].w -= 2; src2.bull = { x: COLS - 2, y: 0, w: 2, h: src2[tr].h };
+        if (!bb.querySelector('.dbull')) { const o = document.querySelector('.pagehead .dbull') || document.querySelector('.dbull'); if (o) { const c = o.cloneNode(true); c.removeAttribute('style'); c.querySelectorAll('canvas').forEach(x => x.remove()); bb.append(c); } } }
+      fitCore(src2, room, z, 0, src2.bull ? { bull: tr } : null);
+      if (LY.it.bull && tr && LY.it[tr]) { LY.it.bull.h = LY.it[tr].h; lyApply(); }
+      fitting = false; };
     // minPx = the least height (before zoom) the whole layout may be squeezed to; under that the page scrolls instead
-    function fitCore(src, room, z, minPx) { const rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), rhOf = R => Math.max(2, Math.floor(Math.max(room / z, minPx) / R * 100) / 100);
+    function fitCore(src, room, z, minPx, tie) { /* tie = { box: other }: box always takes other's height (the full screen bull box) */ const rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), rhOf = R => Math.max(2, Math.floor(Math.max(room / z, minPx) / R * 100) / 100);
       LY.it = {}; for (const k in src) { const q = src[k]; LY.it[k] = { x: q.x, y: q.y * FF, w: q.w, h: q.h * FF }; }
       let R = rows0 * FF;
       const need = { gauge: b => { const ga = b.querySelector('.hxga'), c = ga && [...ga.children].filter(e => e.offsetParent); if (!c || !c.length) return 0;
@@ -713,12 +720,13 @@
         let changed = false;
         for (const k in need) { const q = LY.it[k], b = mid.querySelector('[data-b=' + k + ']'); if (!q || !b) continue;
           const px = need[k](b); if (!px) continue; const h = Math.max(FF * 3, Math.ceil((px + 16) / LY.rh)); if (h !== q.h) { q.h = h; changed = true; } }
+        if (tie) for (const k in tie) if (LY.it[k] && LY.it[tie[k]] && LY.it[k].h !== LY.it[tie[k]].h) { LY.it[k].h = LY.it[tie[k]].h; changed = true; }
         Object.keys(LY.it).sort((a, b) => LY.it[a].y - LY.it[b].y).forEach(k => push(k, new Set())); compact();
         const tot = lyRows(), R0 = R; R = Math.max(tot, rows0 * FF);
         // the last box of every column runs to the bottom; a box with another one under it runs down to that one
         Object.keys(LY.it).sort((a, b) => LY.it[b].y - LY.it[a].y).forEach(k => { const q = LY.it[k]; let bot = R;
           for (const o in LY.it) { const w = LY.it[o]; if (o !== k && xo(q, w) && w.y >= q.y + q.h) bot = Math.min(bot, w.y); }
-          if (need[k] && bot !== R) return; q.h = bot - q.y; });
+          if ((need[k] || (tie && tie[k])) && bot !== R) return; q.h = bot - q.y; });
         if (!changed && R === R0) break; }
       LY.rh = rhOf(R); lyApply(); }
     addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });

@@ -2819,3 +2819,8 @@ nav.subnav a{text-transform:capitalize;letter-spacing:.2px}
 .hxgqp b{font:700 12.5px Inter,system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums}.hxgqp i{font:700 11px Inter,system-ui,sans-serif;font-style:normal;color:#cfd8cf;font-variant-numeric:tabular-nums}.hxgqp i.pos{color:#39ff14}.hxgqp i.neg{color:#ff4d5e}
 .hxgqc{position:relative;flex:1;min-width:0;height:32px;overflow:hidden;pointer-events:none;container-type:inline-size}
 .hxgqi{position:absolute;left:0;top:0;width:250%;height:80px;transform-origin:0 0;transform:scale(.4)}.hxgqi .tradingview-widget-container,.hxgqi .tradingview-widget-container__widget{display:block;width:100%;height:100%}
+/* Full screen: small bull box top right (J 11:56am ET 15 Dec) */
+.hx .hx-mid>.hx-bull{display:none}
+body.hxfull .hx .hx-mid>.hx-bull{display:grid;place-items:center;padding:4px;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#0d1a0e,#050806 70%)}
+.hx-bull>.dbull{position:relative;right:auto;top:auto;width:100%;max-width:190px;margin:0;pointer-events:none}.hx-bull .hxh{display:none!important}
+.hx-bull>.dbull{transform:scale(1.45)}
