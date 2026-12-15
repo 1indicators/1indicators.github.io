@@ -10,7 +10,7 @@ const SETUPS = ['FBD', 'FBO', 'Reclaim', 'A+', 'Short', 'Long', 'Tilted 😈', '
 const SCOL = { FBD: '#39ff14', FBO: '#ff4d5e', Reclaim: '#b36bff', 'A+': '#00e5ff', Short: '#c0262f', Long: '#3d8bff', 'Tilted 😈': '#8a948a', 'Guessed 🤔': '#8a948a', 'FOMO 🙃': '#8a948a' };
 const scol = x => SCOL[x] || '#93a093', stag = x => `<span class="jr-tag" style="--sc:${scol(x)}">${esc(x)}</span>`;
 const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈', 'FOMO 🙃'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game HUD'], ['term', 'Terminal']];
+const VIEWS = [['journal', 'Journal'], ['term', 'Terminal']]; // Report card + Game HUD boxes live on the Journal page (J 1:00-1:01am ET 15 Dec)
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
@@ -215,7 +215,7 @@ export function mount(el) {
     A.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); }); const dk = Object.keys(days).sort().reverse();
     let gs = 0; for (const k of dk) { if (days[k] > 0) gs++; else break; } let ps = 0; for (const t of A) { if (t.plan === true) ps++; else break; }
     const d20 = grades(A.slice(0, 20)).score, it = (l, v, c = '') => `<div><small>${l}</small><b class="${c}">${v}</b></div>`;
-    return `<div class="jr-card jr-wk"><h3>This week <button type="button" class="jr-x" data-goview="report">Report card ›</button></h3>
+    return `<div class="jr-card jr-wk"><h3>This week <button type="button" class="jr-x" data-goview="journal">Report card ›</button></h3>
       <div class="jr-wkg"><b class="jr-wkl" style="--gc:${gcol(g.score)}">${letter(g.score)}</b><div class="jr-wkn"><span class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${money(Math.round(net))}</span><small>${ts.length} trade${ts.length === 1 ? '' : 's'} · ${ts.length ? pct(ts, t => pnl(t) > 0) + '% wins' : 'no trades yet'}</small></div></div>
       <div class="jr-wks">${it('🔥 Green days', gs, gs ? 'pos' : '')}${it('📋 Plan streak', ps)}${it('🎯 Discipline', d20 == null ? '–' : d20 + '%', '')}</div></div>`;
   }
@@ -284,6 +284,7 @@ export function mount(el) {
   }
   function wireViews() {
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+    root.querySelectorAll('[data-jsec]').forEach(d => d.ontoggle = () => LS('oneind_jr_secs', [...root.querySelectorAll('[data-jsec][open]')].map(x => x.dataset.jsec).join(',')));
     root.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { S.wk += +b.dataset.wk * 7 * DAY; S.wk = wkStart(S.wk + DAY / 2); draw(); });
     root.querySelectorAll('[data-wkat]').forEach(b => b.onclick = () => { S.wk = +b.dataset.wkat; draw(); });
     root.querySelectorAll('[data-goal]').forEach(g => g.addEventListener('input', e => LS(e.target.dataset.goal, e.target.value)));
@@ -295,10 +296,19 @@ export function mount(el) {
       q.oninput = () => { S.q = q.value; tb.innerHTML = termBody(); wt(); }; wt(); }
   }
 
+  // Report card + Game HUD as two collapsible sections under the journal (J 1:02am ET 15 Dec "make it two collapsable sections but fit everything into the section")
+  function moreSecs() {
+    const OP = (LS('oneind_jr_secs') || '').split(','), R = report(), H = hud();
+    const sec = (k, n, sm, body) => `<details class="pt-more2 jr-sec" data-jsec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
+    return sec('report', 'Report card', 'your week graded, what to keep and what to fix', `<div class="jr-card jr-rw">${R.top}</div><div class="jr-sg3">${R.B.grade}${R.B.subs}${R.B.set}</div><div class="jr-sg3">${R.B.keep}${R.B.fix}${R.B.goal}</div>`)
+      + sec('hud', 'Game HUD', 'discipline, streaks, badges and your year', `<div class="jr-sg2">${H.B.main}${H.B.badges}</div>${H.B.heat}`);
+  }
+
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal2', LS, def: [['stats', 12, 0, 0], ['cal', 4, 0, 1], ['curve', 4, 4, 1], ['side', 4, 8, 1], ['week', 4, 4, 2], ['list', 8, 0, 3], ['setups', 4, 8, 3], ['goal', 4, 8, 4]], names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail', week: 'This week', setups: 'By setup', goal: 'Goal for this week' } }), // J 12:55am ET 15 Dec "make it make sense": Log a trade top right, trades under the calendar + curve (new key resets old saves)
+    journal: LAY.make({ key: 'oneind_jr_lay_journal4', LS, def: [['stats', 12, 0, 0], ['cal', 4, 0, 1], ['curve', 4, 4, 1], ['side', 4, 8, 1], ['list', 8, 0, 2]],
+      names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
   };
@@ -319,7 +329,7 @@ export function mount(el) {
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div><div class="tr-box" hidden></div>' : ''}
-      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), week: weekBox(), setups: setupBox(ts), goal: goalBox(), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
+      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div>` } })}`;
     wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
