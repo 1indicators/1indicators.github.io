@@ -783,10 +783,10 @@
     // Pictures are assets/welcome/<key>.jpg (placeholders shot from the test site until J sends his own; same file names).
     const APPS = [
       ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: chat, alerts, the stream, the game plan and the news.', false],
+      ['/members/journal/', 'Journal', 'journal', 'Log your trades, see your P&L calendar, equity curve and what\'s working.', false],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/channels/', 'Channels', 'channels', 'The Discord chats, right here. Read and reply without leaving the site.', false],
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
-      ['/members/journal/', 'Journal', 'journal', 'Log your trades, see your P&L calendar, equity curve and what\'s working.', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Payouts vs what you spent on prop firms, up or down on the year, tax estimate.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
