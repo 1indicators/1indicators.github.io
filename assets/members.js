@@ -465,7 +465,7 @@
     // admin: set a link for every ALL-ACCESS member; "Backup" = it only plays while our own YouTube Live is off (J 2:35pm ET 14 Dec)
     const admin = L.admin ? `<form class="lvadmin"><b>Admin</b><input name="v" placeholder="YouTube link (unlisted stream or a backup stream)" value="${L.set ? 'https://youtu.be/' + L.set : ''}"><button class="btn sm" type="submit">Show this</button>${L.set ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}
       <div class="lvmode"><label><input type="radio" name="mode" value="backup"${L.mode !== 'pin' ? ' checked' : ''}><span><b>Backup</b>: our own live stream comes first; this link plays when ours is off or ends</span></label><label><input type="radio" name="mode" value="pin"${L.mode === 'pin' ? ' checked' : ''}><span><b>Always</b>: this link plays even while we're live</span></label></div>
-      <small class="note">Goes out to every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player). ${L.set ? (L.source === 'youtube' ? 'Right now: our own stream is live, your link is waiting as backup.' : 'Right now: your link is playing.') : 'Empty = the page shows your public YouTube Live on its own.'}</small></form>` : '';
+      <small class="note">Goes out to every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player). ${L.set ? (L.source === 'youtube' ? 'Right now: OUR OWN stream is live, so your link is NOT showing. Pick "Always" to show your link now.' : 'Right now: your link is playing.') : 'Empty = the page shows your public YouTube Live on its own.'}</small></form>` : '';
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
       el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
@@ -486,8 +486,16 @@
     }
     const af = el.querySelector('.lvadmin');
     if (af) {
-      const post = async video => { await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video }) }); liveTab(el); };
-      af.onsubmit = e => { e.preventDefault(); post(af.v.value.trim()); };
+      // "Show this" now says what happened (J 11:28am ET 15 Dec "it didn't stick"): a link we can't read keeps your text and says so,
+      // a saved link switches the Livestream page AND the Dashboard right away, and Backup mode explains when our own stream is in front.
+      const say = (txt, bad) => { let m = af.querySelector('.lvmsg'); if (!m) { m = document.createElement('p'); m.className = 'lvmsg'; af.querySelector('.lvmode').before(m); } m.textContent = txt; m.classList.toggle('bad', !!bad); };
+      const post = async video => { const btn = af.querySelector('[type=submit]'); btn.disabled = true; let r, bad = false;
+        try { const res = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video }) }); r = await res.json(); bad = !res.ok; } catch { bad = true; r = { error: 'net' }; }
+        btn.disabled = false;
+        if (bad || (r && r.error)) { say(r && r.error === 'badvideo' ? 'That link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...), not a channel or playlist link.' : r && r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and press Show this again.', true); return; }
+        dispatchEvent(new Event('livechanged')); await liveTab(el);
+        const a2 = el.querySelector('.lvadmin'); if (a2) { const m = document.createElement('p'); m.className = 'lvmsg'; m.textContent = video ? '✓ Saved. Members see it within a minute.' : '✓ Cleared.'; a2.querySelector('.lvmode').before(m); } };
+      af.onsubmit = e => { e.preventDefault(); const val = af.v.value.trim(); if (!val) { say('Paste a YouTube link first.', true); return; } post(val); };
       af.querySelector('[data-clear]')?.addEventListener('click', () => post(''));
       af.querySelectorAll('[name=mode]').forEach(r => r.onchange = async () => { await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: r.value }) }); liveTab(el); });
     }
@@ -741,6 +749,7 @@
       const poll = () => J('/api/live').then(L => { if (!L || L.error) return; const was = LIVE && LIVE.video; LIVE = L; dashLive();
         if (!L.video && FL && FL.dataset.v && was) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; } });
       poll(); setInterval(() => { if (!document.hidden) poll(); }, 60000);
+      addEventListener('livechanged', poll);
       addEventListener('mtab', () => setTimeout(() => { if (document.body.dataset.page === 'home') dashLive(); }, 0));
     }
     // Market heatmap (J 2:31-2:34pm ET 14 Dec): live TradingView stock heatmap, a wide strip across the bottom.

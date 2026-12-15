@@ -7,7 +7,7 @@ import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 
 const CHANNEL = 'UCze_rstBAOWHfRe3qK07dgw'; // YouTube #1indicators
-export const videoId = v => { const s = String(v || '').trim(); const m = /(?:v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/.exec(s); return m ? m[1] : /^[\w-]{11}$/.test(s) ? s : null; };
+export const videoId = v => { const s = String(v || '').trim(); const m = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/|\/video\/|\/v\/)([\w-]{11})(?![\w-])/.exec(s); return m ? m[1] : /^[\w-]{11}$/.test(s) ? s : null; };
 
 // What the channel's /live page points at right now. Cached 60s.
 export async function channelLive(env) {
