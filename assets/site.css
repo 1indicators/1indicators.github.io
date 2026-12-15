@@ -2247,3 +2247,5 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-lay.free{padding-top:9px}
 @media print{.pt-colb{display:none!important}}
 .pt-yrs button{padding:5px 13px}
+/* J 11:57pm ET 14 Dec "put the new accounts on the right side": Your accounts left, narrow New account column right */
+@container (min-width:900px){.pt-ebox{grid-template-columns:minmax(0,1fr) 270px}.pt-ebox>.jr-right{order:2}.pt-ebox>.pt-eright{order:1}}
