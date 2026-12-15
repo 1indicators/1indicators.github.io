@@ -16,7 +16,7 @@ let MYF = null;
 const fcol = f => (MYF && (MYF.find(x => x.n === f) || {}).c) || FCOL[f] || '#93a093';
 const HEX = /^#[0-9a-f]{6}$/i;
 // money kinds + two status kinds (passed eval, blown) that carry no amount (J 8:24pm ET 14 Dec: account timeline)
-const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Passed eval', 'st'], blown: ['Blown / failed', 'st'] };
+const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Passed eval', 'st'], golive: ['Went live', 'st'], blown: ['Blown / failed', 'st'] };
 const money = (v, sign) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 || !(Math.abs(v) % 1) ? 0 : 2 });
 const isIn = e => e.kind === 'payout', isSt = e => KIND[e.kind] && KIND[e.kind][1] === 'st', isCost = e => !isIn(e) && !isSt(e);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -47,7 +47,7 @@ function sample() {
 function accounts(all) {
   const L = [], key = (f, n) => f.toLowerCase() + '|' + String(n || '').toLowerCase().trim();
   const mk = (e, ghost) => { const n = (e.acct || '').trim() || e.firm + ' #' + (L.filter(a => a.firm === e.firm).length + 1);
-    const a = { firm: e.firm, name: n, key: key(e.firm, n), start: e.at, pass: null, end: null, pays: [], resets: [], cost: 0, paid: 0, ghost }; L.push(a); return a; };
+    const a = { firm: e.firm, name: n, key: key(e.firm, n), start: e.at, pass: null, live: null, end: null, pays: [], resets: [], cost: 0, paid: 0, ghost }; L.push(a); return a; };
   all.slice().sort((a, b) => a.at - b.at).forEach(e => {
     let a;
     if (e.kind === 'buy') a = mk(e);
@@ -56,10 +56,11 @@ function accounts(all) {
     if (!a) return;
     if (isIn(e)) { a.pays.push(e); a.paid += e.amt; if (!a.pass) a.pass = e.at; }
     else if (e.kind === 'pass' || e.kind === 'activation') { if (!a.pass) a.pass = e.at; if (e.kind === 'activation') a.cost += e.amt; }
+    else if (e.kind === 'golive') { a.live = a.live || e.at; if (!a.pass) a.pass = e.at; }
     else if (e.kind === 'blown') a.end = e.at;
     else { a.cost += e.amt; if (e.kind === 'reset') a.resets.push(e); }
   });
-  L.forEach(a => { a.st = a.end ? 'blown' : a.pass ? 'live' : 'eval'; });
+  L.forEach(a => { a.st = a.end ? 'blown' : a.pass ? 'live' : 'eval'; a.stage = a.end ? 'blown' : a.live ? 'live' : a.pass ? 'funded' : 'eval'; });
   return L;
 }
 
@@ -133,6 +134,35 @@ export function mount(el) {
       const c = box.querySelector('[data-fcnew]').value; L.push({ n, c: c === '#93a093' ? '' : c }); save(); };
     box.querySelector('[data-fnew]').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); box.querySelector('[data-fadd]').click(); } };
   }
+  // OPEN ACCOUNTS (J 9:25pm ET 14 Dec): Eval → Funded → Live columns. Tick accounts, then move them on (with an activation
+  // fee per account if the firm charges one), or mark them blown. Each move is saved as entries, so the timeline and taxes follow.
+  const STG = [['eval', 'Eval', '#ffd60a'], ['funded', 'Funded', '#3d8bff'], ['live', 'Live', '#39ff14']];
+  function board(accs) {
+    const open = accs.filter(a => a.stage !== 'blown'), sel = S.pick || (S.pick = new Set());
+    const card = a => `<label class="pt-ac${sel.has(a.key) ? ' on' : ''}" style="--fc:${fcol(a.firm)}"><input type="checkbox" data-pk="${esc(a.key)}"${sel.has(a.key) ? ' checked' : ''}${S.sample ? ' disabled' : ''}><i class="pt-mono">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)} · ${Math.max(0, Math.round((Date.now() - a.start) / 864e5))}d</small></span><em>${a.paid ? `<b class="pos">+${money(a.paid)}</b>` : ''}<small>spent ${money(a.cost)}</small></em></label>`;
+    const act = { eval: `<div class="pt-aa" data-st="eval"><label>Activation fee each <input type="number" min="0" step="0.01" data-afee placeholder="0 if none" value="${S.afee || ''}"></label><button type="button" class="btn sm" data-go="funded">Move to Funded →</button><button type="button" class="jr-x" data-go="blown">Blown</button></div>`,
+      funded: '<div class="pt-aa" data-st="funded"><button type="button" class="btn sm" data-go="live">Move to Live →</button><button type="button" class="jr-x" data-go="blown">Blown</button></div>',
+      live: '<div class="pt-aa" data-st="live"><button type="button" class="jr-x" data-go="blown">Blown</button></div>' };
+    return `<div class="jr-card pt-board"><h3>Open accounts · ${open.length}</h3>${S.sample ? '<p class="note">Sample accounts. Add your first account purchase to use this.</p>' : '<p class="note">Tick accounts, then move them on. Paying an activation fee? Type it in and only the ticked accounts get it.</p>'}
+      <div class="pt-cols">${STG.map(([k, l, c]) => { const A = open.filter(a => a.stage === k), n = A.filter(a => sel.has(a.key)).length;
+        return `<div class="pt-col" style="--sc:${c}"><div class="pt-ch"><b>${l}</b><span>${A.length}</span>${A.length && !S.sample ? `<button type="button" class="jr-x" data-all-st="${k}">${A.every(a => sel.has(a.key)) ? 'none' : 'all'}</button>` : ''}</div>
+          <div class="pt-cl">${A.map(card).join('') || '<p class="note">None</p>'}</div>${n ? `<small class="pt-nt">${n} ticked</small>` + act[k] : ''}</div>`; }).join('')}</div><p class="jr-err" hidden></p></div>`;
+  }
+  function wireBoard() {
+    const bx = root.querySelector('.pt-board'); if (!bx) return; const sel = S.pick, accs = accounts(S.entries).filter(a => a.stage !== 'blown');
+    bx.querySelector('[data-afee]')?.addEventListener('input', e => { S.afee = e.target.value; });
+    bx.querySelectorAll('[data-pk]').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.pk) : sel.delete(c.dataset.pk); draw(); });
+    bx.querySelectorAll('[data-all-st]').forEach(b => b.onclick = ev => { ev.preventDefault(); const A = accs.filter(a => a.stage === b.dataset.allSt), on = A.every(a => sel.has(a.key)); A.forEach(a => on ? sel.delete(a.key) : sel.add(a.key)); draw(); });
+    bx.querySelectorAll('[data-go]').forEach(b => b.onclick = async () => { const st = b.closest('.pt-aa').dataset.st, to = b.dataset.go, A = accs.filter(a => a.stage === st && sel.has(a.key)); if (!A.length) return;
+      const er = bx.querySelector('.jr-err'), fee = +(b.closest('.pt-aa').querySelector('[data-afee]') || {}).value || 0, at = Date.now(), E = [];
+      if (to === 'blown' && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = `Tap again: ${A.length} blown`; return; }
+      A.forEach(a => { const base = { firm: a.firm, acct: a.name, at, note: '' };
+        if (to === 'funded') { E.push({ ...base, kind: 'pass', amt: 0 }); if (fee > 0) E.push({ ...base, kind: 'activation', amt: fee }); }
+        else E.push({ ...base, kind: to === 'live' ? 'golive' : 'blown', amt: 0 }); });
+      b.disabled = true; const r = await post({ action: 'addmany', entries: E });
+      if (!r || !r.ok) { b.disabled = false; er.textContent = 'That didn\'t save. Try again.'; er.hidden = false; return; }
+      A.forEach(a => sel.delete(a.key)); load(); });
+  }
   // LOOK B: every account from purchase to passed, payouts or blown
   function timeline(accs) {
     const [t0, t1] = yr(), tn = Math.min(Date.now(), t1), A = accs.filter(a => a.start <= t1 && (a.end || tn) >= t0);
@@ -181,8 +211,8 @@ export function mount(el) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['race', 8], ['entries', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4], ['bars', 12]];
-  const LAYN = { hero: 'Up / down', stats: 'Tiles', race: 'Break-even race', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', bars: 'By month', entries: 'Add + edit entries' };
+  const DEF = [['hero', 12], ['stats', 12], ['accts', 12], ['race', 8], ['entries', 4], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4], ['bars', 12]];
+  const LAYN = { hero: 'Up / down', stats: 'Tiles', race: 'Break-even race', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', bars: 'By month', entries: 'Add + edit entries', accts: 'Open accounts' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 
   function draw() {
@@ -201,11 +231,11 @@ export function mount(el) {
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
-        race: rc.html, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
-        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form(S.edit)}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}${e.rcpt ? ' <button type="button" class="pt-ri" data-rc="' + e.id + '" title="Open receipt">🧾</button>' : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
+        accts: board(accs), race: rc.html, firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, bars: bars(ys),
+        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : form(S.edit)}</div><div class="jr-card jr-list"><h3>Entries · ${S.y}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box above."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}${e.rcpt ? ' <button type="button" class="pt-ri" data-rc="' + e.id + '" title="Open receipt">🧾</button>' : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'golive' ? '#39ff14' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</div></div>` };
         return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
-    wire(); wireFe(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
+    wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
   function form(e) {

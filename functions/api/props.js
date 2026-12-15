@@ -6,7 +6,7 @@ import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
 // receipt (J 9:20pm ET 14 Dec "a receipt option ... for writing off taxes", "just a simple file upload"): a picture or PDF kept as a data URL
 const MAX_RCPT = 900000, rcpt = p => (typeof p === 'string' && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= MAX_RCPT ? p : null);
-const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout', 'pass', 'blown'], STATUS = ['pass', 'blown'];
+const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout', 'pass', 'golive', 'blown'], STATUS = ['pass', 'golive', 'blown'];
 const TRASH_MS = 30 * 864e5;
 async function table(d) {
   await d.prepare('CREATE TABLE IF NOT EXISTS prop_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)').run();
@@ -61,7 +61,7 @@ export async function onRequestPost(context) {
   }
   // bulk buy: up to 50 entries in one go ("buy 5 accts at a time")
   if (x.action === 'addmany') {
-    const list = Array.isArray(x.entries) ? x.entries.slice(0, 50).map(cleanEntry) : []; if (!list.length || list.some(e => !e)) return json({ error: 'entry' }, 400);
+    const list = Array.isArray(x.entries) ? x.entries.slice(0, 120).map(cleanEntry) : []; if (!list.length || list.some(e => !e)) return json({ error: 'entry' }, 400);
     const c = await d.prepare('SELECT COUNT(*) AS n FROM prop_entries WHERE uid = ? AND del IS NULL').bind(u.id).first();
     if (c && c.n + list.length > MAX) return json({ error: 'full' }, 400);
     const rb = x.rcpt ? rcpt(x.rcpt) : null; if (x.rcpt && !rb) return json({ error: 'big' }, 400);
