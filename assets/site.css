@@ -2333,3 +2333,10 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 @media(min-width:1101px){.pt-blk.fill .jr-eq{flex:0 0 auto;height:140px;min-height:0}.pt-blk.fill .jr-card:has(>.jr-eq){justify-content:flex-start}}
 .jr-list tr.jr-dtr>td{padding:4px 0 10px;border-bottom:1px solid #1f2a20}.jr-list tr.jr-dtr .jr-det{margin:0;border-color:#39ff1455;box-shadow:0 0 0 1px #39ff1422 inset}.jr-list tr.on>td{background:#0f1a10}
 @media(min-width:861px){.jr-dtr .jr-det{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);column-gap:22px;align-items:start}.jr-dtr .jr-det>*{grid-column:1}.jr-dtr .jr-det>.jr-img{grid-column:2;grid-row:1/span 30}.jr-dtr .jr-det>.jr-img img{max-height:520px;width:auto;max-width:100%}}
+/* one-line paste box (J 1:25am ET 15 Dec "like a one line text box") replaces the big preview */
+.jr-pv{display:flex!important;align-items:center;gap:8px;height:36px;padding:0 4px 0 6px;border:1px solid #2a382b;border-radius:9px;background:#050705;overflow:visible;line-height:normal;position:relative}.jr-pv:focus-within{border-color:var(--g)}.jr-pv.has{border-color:#39ff1477}
+.jr-pv .jr-pvt{display:none;flex:0 0 auto;position:relative}.jr-pv.has .jr-pvt{display:block}.jr-pv .jr-pvt img{display:block;height:26px;width:auto;max-width:60px;max-height:none;border-radius:4px;border:1px solid #2a382b;object-fit:cover}
+.jr-pv .jr-pvt:hover img{position:absolute;left:0;top:30px;height:auto;width:360px;max-width:none;z-index:50;box-shadow:0 12px 40px #000c;border-color:var(--g)}
+.jr-pin{flex:1;min-width:0;height:100%;border:0!important;background:transparent!important;color:#fff;font-size:12.5px;padding:0;outline:none;caret-color:transparent}.jr-pv.has .jr-pin::placeholder{color:var(--g);opacity:1}
+.jr-pv [data-pvx]{position:static!important;display:none!important;width:24px!important;height:24px!important;flex:0 0 auto;font-size:12px!important}.jr-pv.has [data-pvx]{display:grid!important}
+.jr-lf .jr-ai{display:grid!important}
