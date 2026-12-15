@@ -625,6 +625,10 @@ export function mount(el) {
     f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; unask(); f.querySelector('.jr-man').open = true; };
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('You ticked "Took partials": add each exit (contracts @ price), or untick it.'); if (t.entry == null) return say('Add the entry price.'); if (t.exit == null) return say('Add the exit price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
       if (!TICKS.includes(t.sym) && !PV[t.sym] && !t.pv) return say('Add the $ per point for ' + t.sym + '.');
+      // A price far from the entry is nearly always a missing digit (J 2:36pm ET 15 Dec: 2690 typed for 26290 saved a win as a huge loss). Warn once; Save again keeps it.
+      { const far = [...(t.exits && t.exits.length ? t.exits.map(x => ['Exit', x.p]) : [['Exit', t.exit]]), ['Stop', t.stop]].filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && t.entry > 0 && Math.abs(v - t.entry) / t.entry > 0.1);
+        const sig = far.map(x => x[1]).join(',') + '|' + t.entry;
+        if (far.length && f.dataset.farOk !== sig) { f.dataset.farOk = sig; return say(far.map(([n, v]) => n + ' ' + v.toLocaleString('en-US')).join(' and ') + (far.length > 1 ? ' are' : ' is') + ' a long way from your entry ' + t.entry.toLocaleString('en-US') + '. Check for a missing digit. If it is right, press Save again.'); } }
       const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
       if (val('sym') !== '_') LS('oneind_jr_sym', t.sym); if (!S.edit) { LS('oneind_jr_fee', val('fee')); LS('oneind_jr_pa', JSON.stringify(Object.fromEntries(st.pa.filter(id => f.querySelector(`[data-pa="${id}"]`)).map(id => [id, st.pm[id] || 1])))); }
       const editing = S.edit && !S.edit.sample ? S.edit : null;
