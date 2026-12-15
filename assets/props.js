@@ -423,12 +423,16 @@ export function mount(el) {
       <span class="pt-pvs">${fu ? 'Funded' : 'Eval'}</span>
       <div class="pt-pvr"><span><small>${fu ? 'Payout target' : 'Profit target'}</small><b>${tgt > 0 ? money(tgt) : '—'}</b></span><span><small>Drawdown</small><b>${+d.dd > 0 ? money(+d.dd) : '—'}${+d.dd > 0 && ddl ? ` <em>${ddl}</em>` : ''}</b></span><span><small>${ed ? 'Paid' : n > 1 ? 'You pay' : 'Price'}</small><b class="${tot > 0 ? 'neg' : ''}">${tot > 0 ? '−' + money(tot) : '—'}${!ed && n > 1 && tot > 0 ? ` <em>${money(Math.round(tot / n * 100) / 100)} each</em>` : ''}</b></span></div>`;
   }
+  // one slim line beside the Add button (J 11:49pm ET 14 Dec: "more concise, the buttons are too big")
+  function pline(d) {
+    const ed = !!(S.edit && S.edit.kind === 'buy'), firm = d.firm || 'Firm', n = nN(d), nm = ed ? [d.name || S.edit.acct || ''] : nNames(d, firm), amt = +d.amt || 0, tot = ed ? amt : d.pm === 'total' ? amt : amt * n;
+    return `<b>${esc(firm)} ${esc(nm[0])}${nm.length > 1 ? ' to #' + esc(nm[nm.length - 1].split('#').pop()) : ''}</b>${tot > 0 ? ` <em class="neg">−${money(tot)}</em>${!ed && n > 1 ? ` <small>${money(Math.round(tot / n * 100) / 100)} each</small>` : ''}` : ''}`;
+  }
   function acctForm() {
     const d = ndraft(), ed = !!(S.edit && S.edit.kind === 'buy'), e = ed ? S.edit : {}, fs = firms(), inList = fs.includes(d.firm), n = nN(d), fu = d.start === 'funded';
     const today = ymdL(Date.now()), yday = ymdL(Date.now() - 864e5), last = !ed && lastAmt(d.firm, 'buy');
     const money2 = (nm, l, v, ph, extra = '') => `<label class="pt-m"><span>${l}</span><span class="pt-amt2 sm"><span>$</span><input name="${nm}" type="number" step="0.01" min="0" inputmode="decimal" value="${v}" placeholder="${ph}"></span>${extra}</label>`;
     return `<form class="jr-card jr-form pt-af pt-nf pt-nf2" autocomplete="off"><h3>${ed ? 'Edit account' : 'New account'}<span class="pt-sum" hidden><span></span></span></h3>
-      <div class="pt-prev ${fu ? 'fu' : 'ev'}">${prevHtml(d)}</div>
       <div class="pt-g pt-g2">
         <div class="pt-m"><span>Firm <button type="button" class="pt-fel" data-fe>edit list</button></span>
           <div class="pt-fsel" style="--fc:${d.other || !inList ? '#93a093' : fcol(d.firm)}"><i class="pt-mono">${esc(d.other || !inList ? '+' : mono(d.firm))}</i><select name="firmsel" aria-label="Firm">${fs.map(f => `<option value="${esc(f)}"${f === d.firm && !d.other ? ' selected' : ''}>${esc(f)}${(c => c ? ` · ${c} open` : '')(accounts(S.entries).filter(a => a.firm === f && a.stage !== 'blown' && !S.sample).length)}</option>`).join('')}<option value="_other"${d.other || !inList ? ' selected' : ''}>+ Other firm…</option></select></div></div>
@@ -450,7 +454,7 @@ export function mount(el) {
         <label class="pt-m"><span>Note</span><input name="note" maxlength="300" placeholder="optional" value="${esc(d.note)}"></label></div>
         <div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt || d.rc ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${d.rc ? '<small class="pos">✓ receipt added</small>' : d.rc === null ? '<small class="note">Receipt will be removed when you save.</small>' : e.rcpt && !e.sample ? '<button type="button" class="jr-x" data-rview>🧾 View</button>' : '<small class="note">for your taxes · picture or PDF</small>'}</span></div></details>
       <p class="jr-err" hidden></p>
-      <div class="jr-btns"><button class="btn" type="submit">${ed ? 'Save changes' : n > 1 ? `Add ${n} accounts` : 'Add account'}</button>${ed ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' + (e.rcpt ? '<small class="pt-keep2">🧾 Has a receipt, so it stays on your records</small>' : '<button type="button" class="btn ghost jr-del" data-del>Delete</button>') : ''}</div></form>`;
+      <div class="jr-btns"><span class="pt-prev pt-pline">${pline(d)}</span><button class="btn sm" type="submit">${ed ? 'Save changes' : n > 1 ? `Add ${n} accounts` : 'Add account'}</button>${ed ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' + (e.rcpt ? '<small class="pt-keep2">🧾 Has a receipt, so it stays on your records</small>' : '<button type="button" class="btn ghost jr-del" data-del>Delete</button>') : ''}</div></form>`;
   }
   function wireAcct() {
     const f = root.querySelector('.pt-nf'); if (!f) return; const d = ndraft();
@@ -467,7 +471,7 @@ export function mount(el) {
     f.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { grab(); d.cnt = Math.max(1, Math.min(50, (Math.floor(+d.cnt) || 1) + +b.dataset.cnt)); redo(); });
     f.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { grab(); d.at = b.dataset.day; redo(); });
     f.querySelector('[data-last]')?.addEventListener('click', ev => { grab(); d.amt = ev.target.dataset.last; redo(); });
-    f.addEventListener('input', () => { grab(); const pv = f.querySelector('.pt-prev'); if (pv) pv.innerHTML = prevHtml(d); if (!S.edit) f.querySelector('[type=submit]').textContent = nN(d) > 1 ? `Add ${nN(d)} accounts` : 'Add account'; });
+    f.addEventListener('input', () => { grab(); const pv = f.querySelector('.pt-prev'); if (pv) pv.innerHTML = pline(d); if (!S.edit) f.querySelector('[type=submit]').textContent = nN(d) > 1 ? `Add ${nN(d)} accounts` : 'Add account'; });
     const rin = f.querySelector('.pt-rcb input'), rname = f.querySelector('.pt-rcn');
     rin.onchange = async () => { const file = rin.files[0]; if (!file) return; rname.innerHTML = '<small class="note">Adding…</small>';
       try { d.rc = /pdf$/i.test(file.type) ? await pdfUrl(file) : await shrink(file); rname.innerHTML = `<small class="pos">✓ ${esc(file.name.slice(0, 40))} added</small>`; }

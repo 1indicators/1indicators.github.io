@@ -2206,3 +2206,15 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-apan input:not([type=checkbox]),.pt-bpan input:not([type=checkbox]){color:var(--text);color-scheme:dark;caret-color:var(--g)}
 .pt-apan input:not([type]),.pt-apan input[type=text],.pt-bpan input:not([type]),.pt-bpan input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:3px;background:#070a08;border:1px solid var(--line);border-radius:7px}
 .pt-apan .pt-amt2 input{background:none}
+/* New account box v4 (J 11:49pm ET 14 Dec): concise, small buttons, no preview card */
+.pt-nf2{gap:8px;padding:12px 13px}.pt-nf2 .pt-g{gap:8px}
+.pt-nf2 .pt-m{gap:2px}.pt-nf2 .pt-m>span:first-child{font-size:9.5px;min-height:16px}
+.pt-nf2 .pt-seg2{gap:4px}.pt-nf2 .pt-seg2 button,.pt-nf2 .pt-seg2.three button,.pt-nf2 .pt-sz button{font-size:11.5px;font-weight:600;padding:5px 4px;border-radius:7px;min-height:0;line-height:1.3}
+.pt-nf2 .pt-sz{gap:4px}.pt-nf2 .pt-sz .pt-amt2{width:84px}
+.pt-nf2 .pt-amt2.sm{padding:0 5px 0 8px;border-radius:7px}.pt-nf2 .pt-amt2.sm>span{font-size:12px}.pt-nf2 .pt-amt2.sm input,.pt-af.pt-nf2 .pt-amt2.sm input{font-size:13px!important;font-weight:700;padding:4px 0!important}
+.pt-nf2 .pt-fsel{padding:0 4px 0 6px;border-radius:7px}.pt-nf2 .pt-fsel .pt-mono{min-width:20px;height:20px;font-size:8px}.pt-nf2 .pt-fsel select{font-size:12.5px!important;padding:4px 2px!important}
+.pt-nf2 .pt-step button{width:26px;font-size:14px}.pt-af.pt-nf2 .pt-step input,.pt-af.pt-nf2 input[type=date],.pt-af.pt-nf2 .pt-more input:not([type=file]){font-size:12.5px!important;padding:4px 6px!important;min-height:0}
+.pt-nf2 .pt-pmode button{font-size:9.5px;padding:1px 7px}.pt-nf2 .pt-lastb{font-size:10px;padding:2px 7px;align-self:flex-start}
+.pt-nf2 .pt-more{padding-top:6px}.pt-nf2 .pt-more summary{font-size:11.5px}.pt-nf2 .pt-rcb{padding:4px 9px;font-size:11.5px}
+.pt-nf2 .jr-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pt-nf2 .jr-btns .btn,.pt-nf2 .jr-btns .btn[type=submit]{flex:none;padding:6px 14px;font-size:12.5px;min-height:0;width:auto}
+.pt-pline{all:unset;flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.pt-pline b{color:var(--text)}.pt-pline em{font-style:normal;font-weight:700;color:#ff6b78}.pt-pline small{font-size:10.5px}
