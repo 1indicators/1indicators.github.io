@@ -2873,3 +2873,24 @@ body.tabs-h .subnav a.on{color:var(--g);background:
 @media(max-width:700px){body.tabs-h .subnav{gap:2px;overflow-x:auto;scrollbar-width:none}body.tabs-h .subnav a{padding:8px 2px;font-size:8.6px;letter-spacing:0!important;justify-content:center;gap:2px;min-width:0;flex:1 0 auto;white-space:nowrap}body.tabs-h .subnav a .lk{width:9px;height:9px;margin-left:1px}}
 /* Top menu drop-downs in Title Case, not all caps (J 5:39pm ET 15 Dec) */
 .menu .medrop a:not(.md-plan):not(.md-rank):not(.md-notes):not(.md-bank):not(.md-ok),.menu .medrop .md-accrow a.md-acct{text-transform:capitalize;letter-spacing:.2px}
+/* === Members zone matches the corner-bracket tabs (J 6:09pm ET 15 Dec "keep the sameish theme, i like the way you did the tabs").
+   Scoped to body.tabs-h, so ?tabs=old shows the old look. Resources is left alone. === */
+body.tabs-h{--bk0:linear-gradient(#2f3b2f,#2f3b2f);--bk1:linear-gradient(var(--g),var(--g))}
+/* in-page switches: brackets, not filled pills */
+body.tabs-h :is(.hxseg,.hmseg,.ztf,.jr-views,.jr-eqp,.pt-seg3,.pt-pmode){border:0;border-radius:0;background:none;box-shadow:none;padding:0;gap:4px;overflow:visible}
+body.tabs-h :is(.hxseg,.hmseg,.ztf,.jr-views,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz)>button{border:0!important;border-radius:0!important;box-shadow:none!important;color:#aab3aa;text-transform:uppercase;letter-spacing:.05em;
+ background:var(--bk0) left top/7px 1px no-repeat,var(--bk0) left top/1px 7px no-repeat,var(--bk0) right bottom/7px 1px no-repeat,var(--bk0) right bottom/1px 7px no-repeat}
+body.tabs-h :is(.hxseg,.hmseg,.ztf,.jr-views,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz)>button:hover{color:#fff}
+body.tabs-h :is(.hxseg,.hmseg,.ztf,.jr-views,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz)>button.on{color:var(--g)!important;text-shadow:0 0 10px color-mix(in srgb,var(--g) 55%,transparent);
+ background:var(--bk1) left top/9px 2px no-repeat,var(--bk1) left top/2px 9px no-repeat,var(--bk1) right bottom/9px 2px no-repeat,var(--bk1) right bottom/2px 9px no-repeat,color-mix(in srgb,var(--g) 10%,transparent)}
+body.tabs-h .jr-views button+button{border-left:0!important}
+/* outline buttons: brackets in place of the rounded outline */
+body.tabs-h :is(.btn.ghost,.hxfb1,.hxz>button,.hxtpl>button,.wgbtn,.cpy,.jr-x,.jr-fd>summary){border:0!important;border-radius:0!important;box-shadow:none!important;
+ background:var(--bk1) left top/8px 1px no-repeat,var(--bk1) left top/1px 8px no-repeat,var(--bk1) right bottom/8px 1px no-repeat,var(--bk1) right bottom/1px 8px no-repeat,rgba(57,255,20,.04)!important}
+body.tabs-h :is(.btn.ghost,.hxfb1,.hxz>button,.hxtpl>button,.wgbtn,.cpy,.jr-x,.jr-fd>summary):hover{color:var(--g);background-color:rgba(57,255,20,.1)!important}
+/* solid buttons and boxes: squarer corners to sit with the brackets */
+body.tabs-h #mout .btn:not(.ghost),body.tabs-h .jr .btn:not(.ghost),body.tabs-h .jr-aitop{border-radius:3px}
+body.tabs-h :is(.hxtpl>select,.hxhmsel,.jr-mon,.pt-fsel){border-radius:0}
+
+/* prop tracker New account column: small switches keep normal case so they fit */
+body.tabs-h :is(.pt-seg2,.pt-sz,.pt-pmode)>button{text-transform:none;letter-spacing:0}

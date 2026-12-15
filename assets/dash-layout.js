@@ -14,7 +14,7 @@ export const DEFAULTS = [
   // then daily and 4-hour side by side.
   // J 3:48am ET 13 Dec: a little Market Maker box on top of the markets column (markets pushed down a bit); alerts shorter.
   ['pdf1', 'L'], ['news', '4'], ['schedule', '3.5'], ['gauges', '1.5'], ['audio', '3'], ['markets', '3'],
-  ['prevday', '9'], ['alerts', '3'], ['outlook', '12'],
+  ['prevday', '9'], ['outlook', '12'],
   ['gameplan', '8'], ['daily', '4'], ['h4', '4'], ['pdf2', 'L'],
 ]
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -52,7 +52,7 @@ export function mount(root, widgets, onShow) {
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
   // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
   // under it (no dead space, and a short card never stretches to match a tall neighbour).
-  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], FIT = ['h4', 'gameplan'], ALIGN = [['alerts', 'prevday'], ['h4', 'gameplan'], ['gameplan', 'h4']];  // only these grow (J 11:32pm ET 12-12)
+  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], FIT = ['h4', 'gameplan'], ALIGN = [['h4', 'gameplan'], ['gameplan', 'h4']];  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
     if (busy || !grid.offsetParent) return; busy = true;

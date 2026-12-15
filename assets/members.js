@@ -200,8 +200,7 @@
 
   // ---- Dashboard: Market Maker audio, the digest in sections, current inputs, live alerts ----
   const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
-  const dash = () => `<div class="dgrid"><div class="dmain" id="dmain"><div class="dcard"><p class="note" style="margin:0">Loading today's digest…</p></div></div>
-    <aside class="dside"><div class="dcard alerts"><div class="dh"><b>🚨 Live alerts</b><small>RADAR · updates every minute</small></div><ul id="alist"><li class="note">Loading…</li></ul></div></aside></div>`;
+  const dash = () => `<div class="dgrid solo"><div class="dmain" id="dmain"><div class="dcard"><p class="note" style="margin:0">Loading today's digest…</p></div></div></div>`;
   // ES red, NQ blue, YM purple, GC gold, CL white (same as the digest tiles)
   const symColor = sym => ({ ES: '#ff3b3b', MES: '#ff3b3b', NQ: '#4a9dff', MNQ: '#4a9dff', YM: '#b78cff', MYM: '#b78cff', GC: '#ffd400', MGC: '#ffd400', CL: '#ffffff', MCL: '#ffffff' })[String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '')] || '#e8eaf0';
   const symRoot = sym => String(sym || '').toUpperCase().replace(/[^A-Z].*$/, '').replace(/^M(ES|NQ|YM|GC|CL)$/, '$1');
@@ -309,9 +308,9 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=29'), import('/assets/dash-layout.js?v=29')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=29'), import('/assets/dash-layout.js?v=30')]);
         const ws = m.digestWidgets(r.web);
-        ws.push({ id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' });
+        // no Live alerts card on Market Digest (J 6:10pm ET 15 Dec); the Dashboard has them
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
         const big = matchMedia('(min-width:701px)').matches;
         if (big) ws.push({ id: 'audio', title: '🎧 Market Maker', sub: 'the daily audio rundown', html: `<div class="mmbox mms-${Math.min(5, Math.max(1, +q.get('mm') || 2))}" id="mmslot"></div>` });
@@ -326,10 +325,9 @@
     if (D) {
       const ws = [
         { id: 'pdf1', title: '📰 The day at the close', sub: 'news, markets, Fear & Greed, and the day against its levels', html: '<p class="note">Loading…</p><canvas data-p="1"></canvas>' },
-        { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' },
-        { id: 'alerts', title: '🚨 Live alerts', sub: 'RADAR · updates every minute', html: '<div class="alerts"><ul id="alist" class="walist"><li class="note">Loading…</li></ul></div>' }];
+        { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=29');
+        const L = await import('/assets/dash-layout.js?v=30');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); digestBar(web); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
