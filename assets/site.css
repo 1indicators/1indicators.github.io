@@ -2813,3 +2813,9 @@ nav.subnav a{text-transform:capitalize;letter-spacing:.2px}
 /* Game plan box > Live: free TradingView chart + Open my TradingView (J 11:50am ET 15 Dec) */
 .hxtv{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}.hxtvb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hxtvb span{flex:1;min-width:180px;font-size:12.5px;color:var(--muted)}
 .hxtvc{flex:1;min-height:320px;border:1px solid #1b261c;border-radius:12px;overflow:hidden;background:#050806}.hxtvc iframe{display:block}
+/* Momentum: price, today's % and a tiny chart on one slim line under each gauge (J 11:54am ET 15 Dec) */
+.hxgq{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:2px 8px 4px;min-height:34px}
+.hxgqp{display:flex;flex-direction:column;line-height:1.15;min-width:52px;visibility:hidden}.hxgq.has .hxgqp{visibility:visible}
+.hxgqp b{font:700 12.5px Inter,system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums}.hxgqp i{font:700 11px Inter,system-ui,sans-serif;font-style:normal;color:#cfd8cf;font-variant-numeric:tabular-nums}.hxgqp i.pos{color:#39ff14}.hxgqp i.neg{color:#ff4d5e}
+.hxgqc{position:relative;flex:1;min-width:0;height:32px;overflow:hidden;pointer-events:none;container-type:inline-size}
+.hxgqi{position:absolute;left:0;top:0;width:250%;height:80px;transform-origin:0 0;transform:scale(.4)}.hxgqi .tradingview-widget-container,.hxgqi .tradingview-widget-container__widget{display:block;width:100%;height:100%}

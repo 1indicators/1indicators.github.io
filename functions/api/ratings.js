@@ -15,10 +15,11 @@ export async function onRequestGet(context) {
   const hit = await cache.match(key); if (hit) return hit;
   try {
     const r = await fetch('https://scanner.tradingview.com/america/scan', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ symbols: { tickers: SYMS, query: { types: [] } }, columns: ['Recommend.All' + suf] }) });
+      body: JSON.stringify({ symbols: { tickers: SYMS, query: { types: [] } }, columns: ['Recommend.All' + suf, 'close', 'change'] }) });
     if (!r.ok) throw new Error('scanner ' + r.status);
     const d = await r.json(), out = {};
-    for (const row of d.data || []) { const v = row.d && row.d[0]; out[row.s] = { v: typeof v === 'number' ? Math.round(v * 1000) / 1000 : null, word: ratingWord(v) }; }
+    for (const row of d.data || []) { const v = row.d && row.d[0]; const px = row.d && row.d[1], ch = row.d && row.d[2]; // last price + today's % change, for the line under each gauge (J 11:54am ET 15 Dec)
+      out[row.s] = { v: typeof v === 'number' ? Math.round(v * 1000) / 1000 : null, word: ratingWord(v), px: typeof px === 'number' ? Math.round(px * 100) / 100 : null, ch: typeof ch === 'number' ? Math.round(ch * 100) / 100 : null }; }
     const res = json({ iv: iv in SUF ? iv : '1D', ratings: out, at: Date.now() });
     res.headers.set('cache-control', 'public, max-age=' + (suf === '|1' || suf === '|5' ? 8 : suf === '' ? 30 : 15)); // short timeframes stay fresh for the 10s poll
     context.waitUntil(cache.put(key, res.clone()));

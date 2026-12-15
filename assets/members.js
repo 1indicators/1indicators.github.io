@@ -822,7 +822,12 @@
       let iv = '1D'; try { iv = localStorage.getItem(GK) || iv; } catch { /* private */ } // default 1D (J 5:36pm ET 14 Dec; new key so everyone starts on 1D)
       const draw = () => { gb.querySelectorAll('.hmseg button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
         // only the needle + its Buy / Neutral / Sell word: the widget is drawn at a fixed 240x420 and cropped to the gauge (J 3:10pm ET 14 Dec)
-        ga.innerHTML = SY.map(([, n, c], i) => `<div class="hxgab" style="--sc:${c}"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div><i class="gz gz1"></i><i class="gz gz2"></i><i class="gz gz3"></i><i class="gz gz4"></i>${gaSvg(i)}</div><b class="hxgr"></b></div>`).join(''); rate();
+        ga.innerHTML = SY.map(([, n, c], i) => `<div class="hxgab" style="--sc:${c}"><b class="hxgn">${n}</b><div class="hxgw"><div class="hxgi"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div><i class="gz gz1"></i><i class="gz gz2"></i><i class="gz gz3"></i><i class="gz gz4"></i>${gaSvg(i)}</div><b class="hxgr"></b><div class="hxgq"><span class="hxgqp"><b></b><i></i></span><span class="hxgqc"><span class="hxgqi"><span class="tradingview-widget-container"><span class="tradingview-widget-container__widget"></span></span></span></span></div></div>`).join(''); rate();
+        // price + today's % and a tiny chart on one slim line under each gauge (J 11:54am ET 15 Dec, draft B): the numbers come with our
+        // ratings feed, the line is TradingView's free mini chart (today, chart only), drawn at a fixed size and shrunk to fit
+        [...ga.children].forEach((b, i) => { const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js'; sc.async = true;
+          sc.textContent = JSON.stringify({ symbol: SY[i][0], width: '100%', height: '100%', locale: 'en', dateRange: '1D', colorTheme: 'dark', isTransparent: true, autosize: true, chartOnly: true, noTimeScale: true, largeChartUrl: '' });
+          b.querySelector('.hxgqi .tradingview-widget-container').append(sc); });
         [...ga.children].forEach((b, i) => { const sc = document.createElement('script'); sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js'; sc.async = true;
           sc.textContent = JSON.stringify({ interval: iv, width: '100%', height: '100%', isTransparent: true, symbol: SY[i][0], showIntervalTabs: false, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
           b.querySelector('.tradingview-widget-container').append(sc); }); };
@@ -845,7 +850,8 @@
         if (want !== iv) return; const R = (r && r.ratings) || {}, ok = SY.every(([sy]) => R[sy] && R[sy].word);
         ga.classList.toggle('rated', ok); [...ga.children].forEach((b, i) => { const x = R[SY[i][0]], w = b.querySelector('.hxgr'); if (!w) return; w.textContent = ok ? x.word : ''; w.className = 'hxgr' + (ok ? ' r-' + RC[x.word] : '');
           const v = ok && typeof x.v === 'number' ? x.v : 0, col = gcol(v), nd = b.querySelector('.hxgs .nd'); w.style.color = ok ? col : ''; w.style.textShadow = ok && Math.abs(v) > .5 ? `0 0 8px ${col}` : '';
-          if (nd) nd.style.transform = `rotate(${(v * 90).toFixed(1)}deg)`; });
+          if (nd) nd.style.transform = `rotate(${(v * 90).toFixed(1)}deg)`;
+          const q = b.querySelector('.hxgq'); if (q) { const has = x && typeof x.px === 'number'; q.classList.toggle('has', !!has); if (has) { q.querySelector('b').textContent = x.px.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); const c = q.querySelector('i'), ch = typeof x.ch === 'number' ? x.ch : null; c.textContent = ch == null ? '' : (ch > 0 ? '+' : '') + ch.toFixed(2) + '%'; c.className = ch > 0 ? 'pos' : ch < 0 ? 'neg' : ''; } } });
         rT = setTimeout(tick, POLL[iv] || 60000); };
       // near-live (J 6:45pm ET 14 Dec): short timeframes re-read every 10s, the needle glides between readings; paused while the tab is hidden
       const POLL = { '1m': 10000, '5m': 10000, '15m': 20000, '1h': 30000, '1D': 60000 };
