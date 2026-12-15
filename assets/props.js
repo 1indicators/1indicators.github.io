@@ -304,7 +304,7 @@ export function mount(el) {
     const money2 = (nm, l, v, ph, extra = '') => `<label class="pt-m"><span>${l}</span><span class="pt-amt2 sm"><span>$</span><input name="${nm}" type="number" step="0.01" min="0" inputmode="decimal" value="${v}" placeholder="${ph}"></span>${extra}</label>`;
     return `<form class="jr-card jr-form pt-af pt-nf" autocomplete="off"><h3>${ed ? 'Edit account' : 'New account'}</h3>
       <div class="pt-lab">Firm <button type="button" class="pt-fel" data-fe>edit list</button></div>
-      <div class="pt-fch">${fs.map(f => `<button type="button" data-firm="${esc(f)}" class="${f === d.firm && !d.other ? 'on' : ''}" style="--fc:${fcol(f)}"><i class="pt-mono">${esc(mono(f))}</i><span>${esc(f)}</span>${(c => c ? `<small>${c} open</small>` : '')(accounts(S.entries).filter(a => a.firm === f && a.stage !== 'blown' && !S.sample).length)}</button>`).join('')}<button type="button" data-fother class="${d.other || !inList ? 'on' : ''}">+ Other</button></div>
+      <div class="pt-fsel" style="--fc:${d.other || !inList ? '#93a093' : fcol(d.firm)}"><i class="pt-mono">${esc(d.other || !inList ? '+' : mono(d.firm))}</i><select name="firmsel" aria-label="Firm">${fs.map(f => `<option value="${esc(f)}"${f === d.firm && !d.other ? ' selected' : ''}>${esc(f)}${(c => c ? ` · ${c} open` : '')(accounts(S.entries).filter(a => a.firm === f && a.stage !== 'blown' && !S.sample).length)}</option>`).join('')}<option value="_other"${d.other || !inList ? ' selected' : ''}>+ Other firm…</option></select></div>
       ${d.other || !inList ? `<label>Firm name<input name="ofirm" maxlength="40" value="${inList ? '' : esc(d.firm)}" placeholder="e.g. Elite Trader Funding"></label>` : ''}
       <div class="pt-lab">Account size</div><div class="pt-sz">${SIZES.map(z => `<button type="button" data-size="${z}" class="${+d.size === z ? 'on' : ''}">${kfmt(z)}</button>`).join('')}<span class="pt-amt2 sm"><span>$</span><input name="size" type="number" step="1000" min="0" value="${SIZES.includes(+d.size) ? '' : d.size}" placeholder="other"></span></div>
       <div class="pt-lab">Type</div><div class="pt-seg2"><button type="button" data-start="eval" class="${fu ? '' : 'on'}">Eval</button><button type="button" data-start="funded" class="${fu ? 'on' : ''}">Straight to funded</button></div>
@@ -325,8 +325,7 @@ export function mount(el) {
     const grab = () => { ['target', 'dd', 'ptgt', 'amt', 'cnt', 'name', 'at', 'note'].forEach(n => { if (f.elements[n]) d[n] = f.elements[n].value; }); if (f.elements.size && f.elements.size.value) d.size = +f.elements.size.value; if (f.elements.ofirm) d.firm = f.elements.ofirm.value.trim() || d.firm; };
     const redo = () => { const box = f.parentNode; box.innerHTML = acctForm(); wireAcct(); };
     const pre = () => { if (!S.edit) preset(d); };
-    f.querySelectorAll('[data-firm]').forEach(b => b.onclick = () => { grab(); d.firm = b.dataset.firm; d.other = false; pre(); redo(); });
-    f.querySelector('[data-fother]').onclick = () => { grab(); d.other = true; redo(); f.parentNode.querySelector('[name=ofirm]')?.focus(); };
+    f.elements.firmsel.onchange = () => { grab(); const v = f.elements.firmsel.value; if (v === '_other') { d.other = true; redo(); root.querySelector('.pt-nf [name=ofirm]')?.focus(); return; } d.firm = v; d.other = false; pre(); redo(); };
     f.querySelector('[data-fe]').onclick = ev => { ev.preventDefault(); S.fe = true; draw(); };
     f.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { grab(); d.size = +b.dataset.size; pre(); redo(); });
     f.elements.size.onchange = () => { grab(); pre(); redo(); };
