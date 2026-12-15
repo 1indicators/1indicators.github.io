@@ -403,7 +403,7 @@ export function mount(el) {
       ptSync(); res(); };
     f.querySelector('[data-aitop]').onclick = () => { if (st.pic) { f.querySelector('[data-ai]').click(); f.querySelector('.jr-ai').scrollIntoView({ block: 'nearest' }); } else { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } }; // AI button always visible at the top (J 12:27am ET 15 Dec)
     f.querySelector('[data-ai]').onclick = async () => { const b = f.querySelector('[data-ai]'), o = f.querySelector('.jr-aiout'); if (!st.pic) return; b.disabled = true; b.textContent = 'Reading…'; o.innerHTML = '';
-      let r; try { r = await (await fetch('/api/journal-read', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pic: st.pic }) })).json(); } catch { r = { error: 'ai' }; }
+      let r; try { r = await (await fetch('/api/journal-read', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pic: st.pic, last: LS('oneind_jr_sym') || '' }) })).json(); } catch { r = { error: 'ai' }; }
       b.disabled = false; b.textContent = '✨ Fill in from the picture';
       if (r.error) { o.innerHTML = `<p class="jr-err">${{ off: 'AI reading isn\'t switched on yet.', limit: 'You\'ve used today\'s picture reads. Try again tomorrow.', pic: 'That picture can\'t be read. Try a screenshot.' }[r.error] || 'The AI couldn\'t read it. Try again or fill it in yourself.'}</p>`; return; }
       const ts = (r.trades || []).filter(t => t.entry != null || t.exit != null || (t.exits && t.exits.length));

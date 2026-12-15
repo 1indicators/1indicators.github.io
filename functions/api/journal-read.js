@@ -24,6 +24,7 @@ Extract every completed trade you can see. Rules:
 - READING A CHART (TradingView, NinjaTrader, Tradovate, Sierra, thinkorswim and similar), when there is no fill list:
   - Price axis: prices are on the right edge. To price a mark, line or box edge, find the two axis labels around it and work out where it sits between them. Use every printed price you can see first: a price label on a line, a tag on the axis, the text beside an arrow, an order or position label. Round to the instrument's tick (ES/MES 0.25, NQ/MNQ 0.25, YM/MYM 1, RTY/M2K 0.1, GC 0.1, MGC 0.1, CL/MCL 0.01).
   - Ticker: read it from the chart header, the tab, the watermark or the order panel (ESH7, MNQ 03-27, CME_MINI:NQ1! and so on); drop the month code. Use the price-scale guess only when nothing names it.
+  - Ticker from the price axis: when nothing names the instrument, ALWAYS work it out from the axis and return it in sym (do not leave sym null on a chart). Use the size of the prices and the spacing of the axis labels and of price moves: around 5,000 to 9,000 with 0.25 steps = ES; around 18,000 to 32,000 with 0.25 steps = NQ; around 35,000 to 60,000 in whole points = YM; around 1,800 to 3,500 with 0.1 steps = RTY; around 2,000 to 6,000 with 0.1 steps and gold-like moves = GC; around 30 to 150 with 0.01 steps = CL; around 50,000 to 200,000 in steps of 5 = BTC. The axis cannot tell a mini from its micro (ES/MES, NQ/MNQ, YM/MYM, RTY/M2K, GC/MGC, CL/MCL): when the member's usual ticker (given in the request) is in the same family, return that one, otherwise return the mini. Say in note that the ticker came from the price axis.
   - Executions drawn on the chart: buy marks (up arrows or triangles, usually green or blue, under the bar, often with "Buy" or +qty) and sell marks (down arrows, usually red or magenta, above the bar, with "Sell" or -qty). The first mark in time is the entry: buy first = long, sell first = short. Later opposite marks are the exits; several exits at different prices go in exits. A line joining two marks is one trade (green or blue line = winner, red = loser on most platforms).
   - Open-position and order lines: a position line with a quantity and running P&L gives side, qty and entry (average price). A line tagged Stop, SL or a red order line on the losing side gives stop. A line tagged Target, TP, Limit or a green order line on the winning side is the target; use it as exit only when the trade is shown as closed there or nothing else marks the exit, and say so in note.
   - Hand-drawn marks: horizontal lines, arrows or text such as "entry", "in", "out", "TP", "SL", "stop" count the same way as the platform's own marks.
@@ -54,6 +55,7 @@ export async function onRequestPost(context) {
   let x; try { x = await request.json(); } catch { return json({ error: 'bad' }, 400); }
   const m = typeof x.pic === 'string' && x.pic.length <= MAX_PIC && x.pic.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!m) return json({ error: 'pic' }, 400);
+  const last = typeof x.last === 'string' && /^[A-Z0-9]{1,6}$/.test(x.last) ? x.last : '';
   // daily limit per member
   const d = await db(env);
   await d.prepare('CREATE TABLE IF NOT EXISTS ai_reads (uid TEXT NOT NULL, at INTEGER NOT NULL)').run();
@@ -71,7 +73,7 @@ export async function onRequestPost(context) {
         model: env.JOURNAL_AI_MODEL || 'claude-opus-5-5', max_tokens: 4000, fallbacks: 'default',
         output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
         system: PROMPT,
-        messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: 'Read the trades on this screenshot.' }] }],
+        messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: 'Read the trades on this screenshot.' + (last ? ` The member\'s usual ticker is ${last}.` : '') }] }],
       }),
     });
   } catch { return json({ error: 'ai' }, 502); }
