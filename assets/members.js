@@ -26,7 +26,7 @@
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
   // Discord XP rank: badge under the welcome line (the highest level role they hold)
   // unread messages: total on the Channels tab (J 2:06pm ET 14 Dec), filled by chat.js while a chat is on screen
-  document.addEventListener('cxunread', e => { document.querySelectorAll('.subnav a[href="/members/channels/"]').forEach(a => { let b = a.querySelector('.tabn'); if (!b) { b = document.createElement('span'); b.className = 'tabn'; a.append(b); } b.textContent = e.detail > 99 ? '99+' : e.detail || ''; b.hidden = !e.detail; }); });
+  document.addEventListener('cxunread', e => { document.querySelectorAll('.subnav a[href="/members/"]').forEach(a => { let b = a.querySelector('.tabn'); if (!b) { b = document.createElement('span'); b.className = 'tabn'; a.append(b); } b.textContent = e.detail > 99 ? '99+' : e.detail || ''; b.hidden = !e.detail; }); });
   const LV = me.level, LVS = me.levels || [];
   const RANKS = !!(u.discord || u.username); // site-only members rank from site XP (J 1:36pm ET 14 Dec)
   if (RANKS) {
@@ -645,7 +645,7 @@
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=15').then(C => { C.mount($('hxchat'), { stack: true, hide: ['1570863868090253554', NEWS_CH, '1578340176294453348'] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=15').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -782,10 +782,9 @@
     // J's sketch 12:32pm 14 Dec: four tall cards in a row = title on top, a picture of the page, a short description under it.
     // Pictures are assets/welcome/<key>.jpg (placeholders shot from the test site until J sends his own; same file names).
     const APPS = [
-      ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: chat, alerts, the stream, the game plan and the news.', false],
+      ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: every Discord channel, alerts, the stream, the game plan and the news.', false],
       ['/members/journal/', 'Journal', 'journal', 'Log your trades, see your P&L calendar, equity curve and what\'s working.', false],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
-      ['/members/channels/', 'Channels', 'channels', 'The Discord chats, right here. Read and reply without leaving the site.', false],
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
       ['/members/props/', 'Prop Tracker', 'props', 'Payouts vs what you spent on prop firms, up or down on the year, tax estimate.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
@@ -861,7 +860,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/channels/': ['channels', 'Channels'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
