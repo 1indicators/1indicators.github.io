@@ -42,7 +42,7 @@
 .ab-fine{padding:0 14px 8px;color:#6d746d;font-size:10.5px}
 body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 @media(max-width:600px){.ab-b{width:54px;height:54px;right:12px;bottom:12px}.ab-b svg{width:44px;height:44px}.ab-p{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 150px)}}
-body:has(.lvfloat.mini) .ab-b{bottom:276px}body:has(.lvfloat.mini) .ab-p{bottom:352px}@media(max-width:700px){body:has(.lvfloat.mini) .ab-b{bottom:calc(min(240px,60vw) * 9 / 16 + 54px)}body:has(.lvfloat.mini) .ab-p{bottom:calc(min(240px,60vw) * 9 / 16 + 118px)}}body.hxfull .ab-b,body:has(.tour-inv) .ab-b,body:has(.tour-list) .ab-b{display:none}
+body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:not([hidden])) .ab-p{bottom:352px}@media(max-width:700px){body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:calc(min(240px,60vw) * 9 / 16 + 54px)}body:has(.lvfloat.mini:not([hidden])) .ab-p{bottom:calc(min(240px,60vw) * 9 / 16 + 118px)}}body.hxfull .ab-b,body:has(.tour-inv) .ab-b,body:has(.tour-list) .ab-b{display:none}
 @keyframes abscan{0%{transform:translateX(-22px)}100%{transform:translateX(14px)}}
 .ab-scan{animation:abscan 2.6s ease-in-out infinite alternate}
 .ab-quiet .ab-scan{animation:none}

@@ -517,7 +517,7 @@ export function mount(el) {
       const d = e.target.closest('[data-delp]'); if (d && f.querySelectorAll('.jr-prow').length > 1) { d.parentNode.remove(); ptSync(); res(); } };
     f.querySelector('.jr-parts').addEventListener('input', ptSync); ptSync();
     f.addEventListener('input', res); res();
-    f.elements.sym.onchange = () => { f.querySelector('.jr-oth').hidden = val('sym') !== '_'; res(); };
+    f.elements.sym.onchange = () => { st.needSize = false; f.querySelector('.jr-size')?.remove(); f.querySelector('.jr-oth').hidden = val('sym') !== '_'; res(); };
     f.querySelectorAll('[data-seg]').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = g.dataset.seg, on = !b.classList.contains('on') || k === 'side';
       g.querySelectorAll('button').forEach(x => x.classList.remove('on', 'r')); if (on) { b.classList.add('on'); if (b.dataset.v === 'S' || b.dataset.v === '0') b.classList.add('r'); }
       st[k] = k === 'side' ? b.dataset.v : on ? b.dataset.v === '1' : null; res(); });
@@ -581,6 +581,15 @@ export function mount(el) {
       ptSync(); res(); };
     // AFTER AN AI READ: show only what it missed; "Edit more" shows every box (J 1:27am ET 15 Dec)
     const man = f.querySelector('.jr-man'), mb = man.querySelector('summary b'), MB = mb.textContent;
+    // The picture often can't show mini vs micro: then the member picks the size before saving (J 2:39pm ET 15 Dec "it needs to ask if micro or mini or nano")
+    const FAMS = [['ES', 'MES'], ['NQ', 'MNQ'], ['YM', 'MYM'], ['RTY', 'M2K'], ['GC', 'MGC'], ['CL', 'MCL']];
+    const sizeAsk = t => { const o = f.querySelector('.jr-aiout'); o.querySelector('.jr-size')?.remove(); st.needSize = false;
+      const fam = t && (t.est || []).includes('sym') && FAMS.find(x => x.includes(t.sym)); if (!fam) return;
+      st.needSize = true; o.insertAdjacentHTML('beforeend', `<div class="jr-size"><b>Which contract size was it?</b><div class="jr-chips"><button type="button" data-sz="${fam[0]}">Mini · ${fam[0]}</button><button type="button" data-sz="${fam[1]}">Micro · ${fam[1]}</button><button type="button" data-sz="_">Nano / other</button></div><small>The picture doesn't show the size, so pick it.</small></div>`);
+      o.querySelectorAll('[data-sz]').forEach(b => b.onclick = () => { o.querySelectorAll('[data-sz]').forEach(y => y.classList.toggle('on', y === b)); st.needSize = false; const er = f.querySelector('.jr-err'); if (er) er.hidden = true;
+        if (b.dataset.sz === '_') { setv('sym', '_'); setv('osym', ''); f.querySelector('.jr-oth').hidden = false; f.querySelector('.jr-man').open = true; f.elements.osym && f.elements.osym.focus(); }
+        else { setv('sym', b.dataset.sz); f.querySelector('.jr-oth').hidden = true; }
+        f.dispatchEvent(new Event('input', { bubbles: true })); const sm = o.querySelector('[data-sum] b'); if (sm && b.dataset.sz !== '_') sm.textContent = sm.textContent.replace(/^\S+/, b.dataset.sz); }); };
     const unask = () => { man.classList.remove('jr-ask'); f.querySelectorAll('.need').forEach(x => x.classList.remove('need')); mb.textContent = MB; };
     f.elements.partials.addEventListener('change', () => { if (!man.classList.contains('jr-ask')) return; const on = f.elements.partials.checked; f.querySelector('.jr-parts').classList.toggle('need', on); f.elements.qty.closest('label').classList.toggle('need', !on); });
     // POSITION BOX: red hit without green = loss (exit at stop), green without red = win (exit at target);
@@ -607,7 +616,7 @@ export function mount(el) {
     man.querySelector('[data-more]').onclick = () => { unask(); man.open = true; };
     // preview ✕: take the picture off so a new one can go in (J 12:47am ET 15 Dec); boxes already filled stay as they are
     f.querySelector('.jr-pin').oninput = e => { e.target.value = ''; };
-    f.querySelector('[data-pvx]').onclick = () => { unask(); delete st.pic; delete st.aiPic; st.aiAuto = false; f.querySelector('.jr-pv').classList.remove('has'); f.querySelector('.jr-pv img').removeAttribute('src'); f.querySelector('.jr-pin').placeholder = '📋 Paste a screenshot here (Ctrl+V)'; f.querySelector('[data-ai]').hidden = true; f.querySelector('.jr-aiout').innerHTML = ''; drop.classList.remove('has'); drop.querySelector('span').textContent = 'Drop, paste or tap to add a screenshot'; fin.value = ''; };
+    f.querySelector('[data-pvx]').onclick = () => { unask(); st.needSize = false; delete st.pic; delete st.aiPic; st.aiAuto = false; f.querySelector('.jr-pv').classList.remove('has'); f.querySelector('.jr-pv img').removeAttribute('src'); f.querySelector('.jr-pin').placeholder = '📋 Paste a screenshot here (Ctrl+V)'; f.querySelector('[data-ai]').hidden = true; f.querySelector('.jr-aiout').innerHTML = ''; drop.classList.remove('has'); drop.querySelector('span').textContent = 'Drop, paste or tap to add a screenshot'; fin.value = ''; };
     f.querySelector('.jr-man').ontoggle = e => { if (!S.edit) LS('oneind_jr_man', e.target.open ? '1' : '0'); };
     f.querySelector('[data-aitop]').onclick = () => { if (st.pic && !f.querySelector('[data-ai]').hidden) { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } else { st.aiAuto = true; f.querySelector('.jr-drop input').click(); } }; // AI button always visible at the top (J 12:27am ET 15 Dec)
     f.querySelector('[data-ai]').onclick = async () => { const b = f.querySelector('[data-ai]'), o = f.querySelector('.jr-aiout'); if (!st.pic) return; b.disabled = true; b.textContent = 'Reading…'; o.innerHTML = '';
@@ -620,9 +629,11 @@ export function mount(el) {
       const sumOf = t => `<p class="jr-aisum"><b>${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'}</b>${t.setup ? ` <i>${esc(t.setup)}</i>` : ''}${t.entry != null ? ' · in ' + ap(t, 'entry') + px(t.entry) : ''}${t.exit != null ? ' · out ' + ap(t, 'exit') + px(t.exit) : t.exits && t.exits.length ? ' · ' + t.exits.length + ' exits' : ''}${t.stop != null ? ' · stop ' + ap(t, 'stop') + px(t.stop) : ''}${t.qty != null ? ' · ' + t.qty + ' contract' + (t.qty === 1 ? '' : 's') : ''}</p>`;
       fill(ts[0]); ask(ts[0]); hitAsk(ts[0]);
       o.innerHTML = `<div data-sum>${sumOf(ts[0])}</div><p class="note">${ts.some(t => (t.est || []).length) ? "≈ = measured off the price axis, so check it. " : ""}Filled in ${ts.length > 1 ? 'trade 1 of ' + ts.length : 'the trade'}. Check every number before saving.${r.note ? ' ' + esc(r.note) : ''}</p>` + (ts.length > 1 ? `<div class="jr-chips">${ts.map((t, i) => `<button type="button" data-pick="${i}" class="${i ? '' : 'on'}">${esc(t.sym || '?')} ${t.side === 'S' ? 'short' : 'long'} ${t.entry != null ? '@ ' + px(t.entry) : ''}</button>`).join('')}</div>` : '');
-      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); ask(ts[+x.dataset.pick]); hitAsk(ts[+x.dataset.pick]); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); }); };
+      sizeAsk(ts[0]);
+      o.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { o.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); fill(ts[+x.dataset.pick]); ask(ts[+x.dataset.pick]); hitAsk(ts[+x.dataset.pick]); o.querySelector('[data-sum]').innerHTML = sumOf(ts[+x.dataset.pick]); sizeAsk(ts[+x.dataset.pick]); }); };
     f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; draw(); });
     f.onsubmit = async e => { e.preventDefault(); const t = tr(), er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; unask(); f.querySelector('.jr-man').open = true; };
+      if (st.needSize) return say('Pick the contract size (mini or micro) under the AI result first.');
       if (!t.sym || !/^[A-Z0-9]{1,6}$/.test(t.sym)) return say('Pick a ticker.'); if (f.elements.partials.checked && (!t.exits || !t.exits.length)) return say('You ticked "Took partials": add each exit (contracts @ price), or untick it.'); if (t.entry == null) return say('Add the entry price.'); if (t.exit == null) return say('Add the exit price.'); if (!(t.qty > 0)) return say('Add how many contracts.'); if (!t.at) return say('Add the date and time.');
       if (!TICKS.includes(t.sym) && !PV[t.sym] && !t.pv) return say('Add the $ per point for ' + t.sym + '.');
       // A price far from the entry is nearly always a missing digit (J 2:36pm ET 15 Dec: 2690 typed for 26290 saved a win as a huge loss). Warn once; Save again keeps it.
