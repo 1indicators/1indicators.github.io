@@ -4,8 +4,9 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=8';
+import * as MF from '/assets/mfold.js?v=1';
 import { accounts, progress } from '/assets/propcore.js?v=3';
-import { pnl } from '/assets/journal.js?v=63';
+import { pnl } from '/assets/journal.js?v=64';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -323,7 +324,7 @@ export function mount(el, opts = {}) {
   function draw() {
     const sy = window.scrollY, bx = root.querySelector('.pt-eright>.jr-card'), bs = bx ? bx.scrollTop : 0, h0 = root.offsetHeight;
     if (h0) root.style.minHeight = h0 + 'px';
-    draw0(); if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    draw0(); MF.apply(root, [['pt-new', '.pt-ebox>.jr-right>.jr-form', true]]); if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
@@ -574,7 +575,7 @@ export function mount(el, opts = {}) {
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
     root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
-    root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { S.edit = null; S.fe = false; S.nd = null; S.jump = true; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { MF.open(root, 'pt-new', '.pt-ebox>.jr-right>.jr-form'); S.edit = null; S.fe = false; S.nd = null; S.jump = true; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     const evenFT = () => { const c = [...root.querySelectorAll('.pt-ft2 .pt-more2in>*')]; c.forEach(x => x.style.minHeight = ''); if (c.length === 2 && c.every(x => x.offsetHeight) && c[0].getBoundingClientRect().top === c[1].getBoundingClientRect().top) { const h = Math.max(...c.map(x => x.offsetHeight)); c.forEach(x => x.style.minHeight = h + 'px'); } }; evenFT(); requestAnimationFrame(evenFT);
     root.querySelectorAll('[data-sec]').forEach(d => { d.ontoggle = () => { const pr = { firms: 'timeline', timeline: 'firms' }[d.dataset.sec], o = pr && root.querySelector(`[data-sec="${pr}"]`); if (o && o.open !== d.open) o.open = d.open; /* By firm + timeline open and close as a pair (J 12:23am ET 15 Dec) */ evenFT(); LS('oneind_prop_secs', [...root.querySelectorAll('[data-sec][open]')].map(x => x.dataset.sec).join(',')); }; });

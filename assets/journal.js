@@ -16,6 +16,7 @@ const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nerv
 import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=8';
+import * as MF from '/assets/mfold.js?v=1';
 import { accounts as propAccts } from '/assets/propcore.js?v=3';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
@@ -439,9 +440,11 @@ export function mount(el) {
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
   };
   // keep the page where it was on every redraw (J 11:00pm ET 14 Dec: nothing should jolt you back to the top)
+  // phone: these cards fold from their header (Log a trade opens from + Log trade)
+  const JMF = [['jr-log', '.pt-blk[data-k=side] .jr-form', true], ['jr-cal', '.pt-blk[data-k=cal] .jr-card', false], ['jr-curve', '.pt-blk[data-k=curve] .jr-card', true], ['jr-list', '.pt-blk[data-k=list] .jr-card', false]];
   function draw() {
     const sy = window.scrollY, h0 = root.offsetHeight; if (h0) root.style.minHeight = h0 + 'px';
-    draw0(); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    draw0(); MF.apply(root, JMF); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
@@ -479,7 +482,7 @@ export function mount(el) {
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = S.sel === r.dataset.id && !S.edit ? null : r.dataset.id; S.edit = null; draw(); }); // the trade opens under its own row in Trades (J 1:23am ET 15 Dec)
     root.querySelectorAll('[data-goview]').forEach(b => b.onclick = () => { S.jump = true; setView(b.dataset.goview); scrollTo({ top: 0, behavior: 'smooth' }); });
     root.querySelector('[data-imp]').onclick = e => { e.stopPropagation(); impOpen(e.currentTarget); };
-    root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
+    root.querySelector('[data-new]').onclick = () => { MF.open(root, 'jr-log', '.pt-blk[data-k=side] .jr-form'); S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
     const det = root.querySelector('.jr-det');

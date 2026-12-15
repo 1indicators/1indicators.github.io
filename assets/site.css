@@ -2589,3 +2589,57 @@ html.tour-lock{overflow:hidden}
 .medrop .medsep{display:block;padding:8px 14px 2px;font:800 10px/1 inherit;letter-spacing:.16em;color:#ffd400;opacity:.8}.medrop a.lkd2{color:#8a8f80}
 .wl-split .wl-main{display:grid;width:100%;max-width:none;justify-content:stretch}.wl-split .wl-main .wl-app{max-width:none;width:auto}.wl-side .wl-app b,.wl-side .wl-app .wl-d{text-align:left;justify-content:flex-start}
 @media(min-width:1200px){.sd-ks{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* PHONE: journal + prop tracker (J 2:51am ET 15 Dec "optimize for mobile ... smooth ... add more collapsables") */
+@media(max-width:700px){
+  .mfc>.mfh{cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;user-select:none;-webkit-tap-highlight-color:transparent}
+  .mfc>.mfh::after{content:'▾';margin-left:auto;font-size:13px;color:#39ff14;transition:transform .2s}
+  .mfc.mf>.mfh::after{transform:rotate(-90deg)}
+  .mfc.mf>:not(.mfh){display:none!important}
+  .mfc.mf{padding-bottom:12px!important;min-height:0!important;height:auto!important}
+  .pt-blk:has(.mfc.mf){height:auto!important;min-height:0!important}
+  /* page head */
+  #jrout,#ptout{margin-top:10px}
+  .jr-hd{gap:8px;margin-bottom:10px}.jr-hd h2{font-size:22px;width:100%;margin:0}
+  .jr-hd .btn{padding:9px 12px;font-size:13.5px}
+  .jr-views{flex:1}.jr-views button{flex:1}
+  .jr-sample{padding:10px 12px!important;font-size:12.5px}
+  /* stat tiles: 3 small across */
+  .jr-stats,.pt .jr-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+  .jr-st{padding:9px 9px 8px!important;min-width:0}
+  .jr-st small{font-size:9.5px!important;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .jr-st>b{font-size:17px!important;line-height:1.15}
+  .jr-st>span{font-size:10.5px!important;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pt-hero{padding:16px!important}.pt-hero>b{font-size:38px!important}.pt-hero>span{font-size:12.5px}
+  /* every card a bit tighter */
+  .pt-lay .jr-card{padding:14px!important}
+  .pt-lay{gap:10px}
+  /* equity curve: buttons on their own line */
+  .jr-card h3 .jr-eqp{width:100%;display:flex;margin-top:6px}.jr-card h3 .jr-eqp button{flex:1}
+  .mfc.mf>.mfh .jr-eqp{display:none}
+  /* trades table -> cards */
+  .jx .jr-list .jr-tw{overflow:visible}
+  .jx .jr-list .jr-tw table:not(.jt),.jx .jr-list .jr-tw table:not(.jt)>tbody{display:block;width:100%}
+  .jx .jr-list .jr-tw table:not(.jt)>thead{display:none}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"tk sd st pl" "dt dt px lk";gap:5px 8px;align-items:center;padding:10px 10px 10px 12px;margin-bottom:8px;border:1px solid #1c271d;border-radius:12px;background:#080c08}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td{display:block;padding:0!important;border:0!important;background:none!important;min-width:0}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(1){grid-area:dt;font-size:11.5px;color:#9aa39a}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(2){grid-area:tk}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(3){grid-area:sd}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(4){grid-area:px;font-size:11.5px;color:#cfd8cf;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(5){display:none}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(6){grid-area:st;overflow:hidden;white-space:nowrap}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(7){grid-area:pl;text-align:right;font-weight:800}
+  .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td:nth-child(8){grid-area:lk;justify-self:end}
+  .jx .jr-list .jr-tw table:not(.jt) tr:not([data-id]){display:block}
+  .jx .jr-list .jr-tw table:not(.jt) tr:not([data-id])>td{display:block;padding:0 0 10px!important}
+  /* prop tracker: accounts first, New account folds under them (+ New account opens it) */
+  .pt-ebox{display:flex!important;flex-direction:column;gap:10px}
+  .pt-ebox>.pt-eright{order:-1}
+  .pt-ebox>.jr-right>.jr-card{border-radius:14px!important;border-bottom:1px solid var(--line)!important}
+  .pt-eright>.jr-card{max-height:none!important;height:auto!important;overflow:visible!important}
+  .pt-bh{flex-wrap:wrap;gap:8px}
+  .pt-cols{grid-template-columns:1fr!important}
+  .pt-more2>summary{padding:12px 14px!important}
+}
+@media(max-width:700px){.jr-hd .jr-views{flex:1 1 100%;display:flex;width:100%}.jr-hd .jr-views button{flex:1;padding:9px 6px}.jr-st>b{white-space:normal;overflow-wrap:anywhere}}
+@media(max-width:700px){.pt-board .pt-cl{max-height:none!important;overflow:visible!important}}
