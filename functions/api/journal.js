@@ -15,7 +15,9 @@ export function cleanTrade(t) {
   if (!t || typeof t !== 'object') return null;
   const sym = str(t.sym, 6).toUpperCase(), at = num(t.at, 1e12, 1e13), entry = num(t.entry), exit = num(t.exit), qty = num(t.qty, 0.01, 10000);
   if (!TICKERS.test(sym) || !at || entry == null || exit == null || !qty) return null;
+  // partials: the exits must add up to the contracts (the page sends exit = their average)
   return {
+    exits: Array.isArray(t.exits) && t.exits.length > 1 ? t.exits.slice(0, 20).map(e => ({ q: num(e && e.q, 0.01, 10000), p: num(e && e.p) })).filter(e => e.q && e.p != null) : undefined,
     sym, at: Math.round(at), side: t.side === 'S' ? 'S' : 'L', entry, exit, qty, stop: num(t.stop), fees: num(t.fees, 0, 1e5) || 0,
     pv: num(t.pv, 0.01, 1e5), setup: str(t.setup, 30), plan: t.plan === false ? false : t.plan === true ? true : null,
     mood: Number.isInteger(t.mood) && t.mood >= 1 && t.mood <= 5 ? t.mood : null, notes: str(t.notes, 2000), lesson: str(t.lesson, 500),
