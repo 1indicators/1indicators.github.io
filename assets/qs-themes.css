@@ -549,3 +549,8 @@ a.cx-card:hover{transform:translateY(-3px);border-color:var(--cc);box-shadow:0 1
 /* quickstart steps: show the step number in the tile (lesson notes use icons) */
 .nst-19 .qx-steps .cx-num{font-size:18px!important;font-family:Anton,Impact,sans-serif;color:var(--cc)!important;-webkit-text-stroke:0!important}
 .nst-19 .qx-steps .cx-num::before{content:none}
+/* finished parts: a tick in the circle, in the course colour (J 15 Dec) */
+.cx .qa-li.done .qa-dot{background:var(--cc);border-color:var(--cc);box-shadow:0 0 8px color-mix(in srgb,var(--cc) 60%,transparent);animation:none}
+.cx .qa-li.done .qa-dot::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:900;color:#000;line-height:1}
+.cx .qa-li.done{color:#cfd8cf;text-decoration:none}.cx .qa-li.done.cur{color:#fff}
+.cx .qa-li.done.cur .qa-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--cc) 18%,transparent),0 0 12px var(--cc)}

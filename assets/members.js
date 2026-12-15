@@ -642,22 +642,34 @@
     // (never below 72%). Your saved size and layout come back when you leave; nothing is saved while full.
     let fullPrev = null, fullT = 0;
     let fitting = false;
-    const fitFull = () => { if (!document.body.classList.contains('hxfull')) return; fitting = true; scrollTo(0, 0); const rows = lyRows(), room = innerHeight - hx.getBoundingClientRect().top - 12, r1 = room / rows;
-      let z = 1; if (r1 < 26) z = Math.max(.72, r1 / 26); z = Math.round(z * 100) / 100;
-      zset(z, false); LY.rh = Math.max(10, Math.min(60, Math.floor(room / z / rows * 10) / 10)); lyApply(); fitting = false; };
-    // the Momentum gauges are a fixed TradingView crop: in full screen draw them a bit smaller (--gk, down to 80%); if they still don't fit,
-    // give that box more rows and push the boxes under it (same columns) down, then fit again
-    const fitFullAll = () => { if (!document.body.classList.contains('hxfull')) return; const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk'); fitFull();
-      const ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) return;
-      const over = () => ga2.scrollHeight > ga2.clientHeight + 1;
-      for (let n = 0; n < 4 && over(); n++) {
-        let k = 1; for (let i = 0; i < 4 && over(); i++) { k = Math.max(.8, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .8) break; }
-        if (!over()) break;
-        const d = Math.max(1, Math.ceil((ga2.scrollHeight - ga2.clientHeight) / LY.rh)), bot = g.y + g.h;
-        for (const o in LY.it) { const q = LY.it[o]; if (o !== 'gauge' && q.y >= bot && q.x < g.x + g.w && q.x + q.w > g.x) q.y += d; }
-        for (const o in LY.it) { const q = LY.it[o]; if (o === 'gauge' || q.y >= bot + d) continue; // a box beside the gauge's bottom edge that a pushed box now overlaps moves too
-          for (const r in LY.it) { const w = LY.it[r]; if (r !== o && r !== 'gauge' && w.y >= bot + d && w.y < q.y + q.h && q.y < w.y + w.h && w.x < q.x + q.w && q.x < w.x + w.w) w.y = q.y + q.h; } }
-        g.h += d; gb.style.removeProperty('--gk'); lyApply(); fitFull(); } };
+    // FULL SCREEN FIT v2 (J 11:22am ET 15 Dec "no dead space in the boxes and no distortion"): works on a 4x finer row grid, built fresh
+    // from the member's own layout each time. Boxes whose content has a fixed shape get exactly the height it needs (the stream = 16:9
+    // for its width, Momentum = its gauges at full size); the boxes under them slide up, and the last box in every column is stretched
+    // to the bottom of the screen. Lists, the chart and the heat map fill whatever box they are given, so nothing is squashed or left empty.
+    const FF = 4;
+    const fitFullAll = () => { if (!document.body.classList.contains('hxfull') || !fullPrev) return; fitting = true; scrollTo(0, 0);
+      const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk');
+      const src = fullPrev.it, rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), room = innerHeight - hx.getBoundingClientRect().top - 12, r1 = room / rows0;
+      let z = 1; if (r1 < 26) z = Math.max(.72, r1 / 26); z = Math.round(z * 100) / 100; zset(z, false);
+      LY.it = {}; for (const k in src) { const q = src[k]; LY.it[k] = { x: q.x, y: q.y * FF, w: q.w, h: q.h * FF }; }
+      let R = rows0 * FF;
+      const need = { gauge: b => { const ga = b.querySelector('.hxga'), c = ga && [...ga.children].filter(e => e.offsetParent); if (!c || !c.length) return 0;
+          return b.offsetHeight - ga.clientHeight + (Math.max(...c.map(e => e.offsetTop + e.offsetHeight)) - Math.min(...c.map(e => e.offsetTop))) + 4; },
+        stream: b => { const v = b.querySelector('.hxvid'); if (!v || !v.clientWidth) return 0; return Math.min(b.offsetHeight - v.clientHeight + v.clientWidth * 9 / 16 + 2, src.stream.h * FF * LY.rh * 1.25); } };
+      const xo = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w;
+      for (let pass = 0; pass < 4; pass++) {
+        LY.rh = Math.max(2, Math.floor(room / z / R * 100) / 100); lyApply();
+        let changed = false;
+        for (const k in need) { const q = LY.it[k], b = mid.querySelector('[data-b=' + k + ']'); if (!q || !b) continue;
+          const px = need[k](b); if (!px) continue; const h = Math.max(FF * 3, Math.ceil((px + 16) / LY.rh)); if (h !== q.h) { q.h = h; changed = true; } }
+        Object.keys(LY.it).sort((a, b) => LY.it[a].y - LY.it[b].y).forEach(k => push(k, new Set())); compact();
+        const tot = lyRows(), R0 = R; R = Math.max(tot, rows0 * FF);
+        // the last box of every column runs to the bottom; a box with another one under it runs down to that one
+        Object.keys(LY.it).sort((a, b) => LY.it[b].y - LY.it[a].y).forEach(k => { const q = LY.it[k]; let bot = R;
+          for (const o in LY.it) { const w = LY.it[o]; if (o !== k && xo(q, w) && w.y >= q.y + q.h) bot = Math.min(bot, w.y); }
+          if (need[k] && bot !== R) return; q.h = bot - q.y; });
+        if (!changed && R === R0) break; }
+      LY.rh = Math.max(2, Math.floor(room / z / R * 100) / 100); lyApply(); fitting = false; };
     addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
     const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
       if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
@@ -872,7 +884,7 @@
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
-    Promise.all([import('/assets/resources.js?v=18'), css('/assets/qs-themes.css?v=29')]).then(([R]) => {
+    Promise.all([import('/assets/resources.js?v=19'), css('/assets/qs-themes.css?v=30')]).then(([R]) => {
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin, full: A.tier >= 2 || u.admin });
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {

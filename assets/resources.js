@@ -1,4 +1,10 @@
 import { lockPage } from './lockpg.js?v=1';
+import * as AP from '/assets/acct-prefs.js?v=2';
+// Finished parts (J 11:23am ET 15 Dec): pressing Next ticks that part's circle in the side list. Saved on the account, per course.
+const doneKey = id => 'oneind_tour_crs_' + String(id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+const doneGet = id => { try { const a = JSON.parse(AP.get(doneKey(id)) || '[]'); return new Set(Array.isArray(a) ? a.map(Number) : []); } catch { return new Set(); } };
+const doneAdd = (id, n) => { const s = doneGet(id); n = +n; if (!n || s.has(n)) return; s.add(n); AP.set(doneKey(id), JSON.stringify([...s].sort((a, b) => a - b))); };
+const donePaint = (view, id) => { const s = doneGet(id); view.querySelectorAll('.qa-li[data-p]').forEach(a => a.classList.toggle('done', s.has(+a.dataset.p))); };
 // Resources tab: cards for the Discord quickstart and each course (J 15 Dec); the old picker is kept hidden for its state.
 import { COURSES } from '/assets/courses.js?v=6';
 import { parse as parseQS } from '/assets/qs-themes.js?v=10';
@@ -94,7 +100,7 @@ function course(view, c, n, go) {
         ${c.videos && c.videos[n] ? `<div class="cx-video has"><iframe src="https://www.youtube-nocookie.com/embed/${c.videos[n]}?rel=0&modestbranding=1" title="${esc(P[n - 1][0])}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : `<div class="cx-video"><div><span>▶</span><b>Video coming soon</b><small>This lesson's video will play right here.</small></div></div>`}
         <div class="cx-notes"><div class="cx-nh"><h4>${G ? 'Lesson notes' : 'In this part'}</h4><span>${P[n - 1][1].length} key ${P[n - 1][1].length === 1 ? 'point' : 'points'}</span></div>
           <ol class="cx-pts">${P[n - 1][1].map((b, i) => `<li${i === 0 ? ' class="cx-key"' : ''} style="--d:${i * 60}ms"><span class="cx-num" data-ic="${icon(b, i)}">${String(i + 1).padStart(2, '0')}</span><p>${esc(b)}</p></li>`).join('')}</ol></div>
-        <nav class="cx-nav">${G ? `<button type="button" class="btn ghost" data-back>← All lessons</button>` : n > 1 ? `<button type="button" class="btn ghost" data-go="${n - 1}">← Part ${n - 1}</button>` : '<span></span>'}${n < P.length ? `<button type="button" class="btn" data-go="${n + 1}">Part ${n + 1}: ${esc(P[n][0])} →</button>` : ''}</nav>
+        <nav class="cx-nav">${G ? `<button type="button" class="btn ghost" data-back>← All lessons</button>` : n > 1 ? `<button type="button" class="btn ghost" data-go="${n - 1}">← Part ${n - 1}</button>` : '<span></span>'}${n < P.length ? `<button type="button" class="btn" data-go="${n + 1}">Part ${n + 1}: ${esc(P[n][0])} →</button>` : G ? '' : `<button type="button" class="btn" data-fin>${doneGet(c.id).has(n) ? '✓ Course finished' : 'Finish the course ✓'}</button>`}</nav>
       </article></div></div>`;
   const side = view.querySelector('.cx-side'), dropB = side.querySelector('.qa-drop');
   side.querySelector('.qa-now').textContent = G ? P[n - 1][0] : `Part ${n}: ${P[n - 1][0]}`;
@@ -102,7 +108,9 @@ function course(view, c, n, go) {
   const setOpen = o => { side.classList.toggle('open', o); dropB.setAttribute('aria-expanded', o); };
   dropB.onclick = () => setOpen(!side.classList.contains('open'));
   view.querySelectorAll('[data-p]').forEach(a => a.onclick = e => { e.preventDefault(); go(c.id, a.dataset.p); });
-  view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { go(c.id, b.dataset.go); view.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (+b.dataset.go > n) doneAdd(c.id, n); go(c.id, b.dataset.go); view.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  { const f = view.querySelector('[data-fin]'); if (f) f.onclick = () => { doneAdd(c.id, n); donePaint(view, c.id); f.textContent = '✓ Course finished'; }; }
+  donePaint(view, c.id); AP.pull().then(() => donePaint(view, c.id));
 }
 
 // A course whose lessons stand alone (not in order): a grid of lesson cards; a card opens that lesson.
@@ -142,13 +150,15 @@ function quick(view, q, tier, n, go) {
         ${ch.intro ? `<div class="qx-intro">${ch.intro}</div>` : ''}
         ${steps.length ? `<div class="cx-notes"><div class="cx-nh"><h4>Steps</h4><span>${steps.length} ${steps.length === 1 ? 'step' : 'steps'}</span></div>
         <ol class="qx-steps">${steps.map((s, i) => `<li style="--d:${i * 60}ms"><span class="cx-num">${String(i + 1).padStart(2, '0')}</span><div class="qx-b"><h5>${s.title}</h5>${s.body}${s.videos.map(vid).join('')}${s.media}</div></li>`).join('')}</ol></div>` : ''}
-        <nav class="cx-nav">${n > 1 ? `<button type="button" class="btn ghost" data-go="${n - 1}">← ${esc(C[n - 2].text)}</button>` : '<span></span>'}${n < C.length ? `<button type="button" class="btn" data-go="${n + 1}">Next: ${esc(C[n].text)} →</button>` : ''}</nav>
+        <nav class="cx-nav">${n > 1 ? `<button type="button" class="btn ghost" data-go="${n - 1}">← ${esc(C[n - 2].text)}</button>` : '<span></span>'}${n < C.length ? `<button type="button" class="btn" data-go="${n + 1}">Next: ${esc(C[n].text)} →</button>` : `<button type="button" class="btn" data-fin>${doneGet('quickstart' + tier).has(n) ? '✓ All done' : 'Finish ✓'}</button>`}</nav>
       </article></div></div>`;
   const side = view.querySelector('.cx-side'), dropB = side.querySelector('.qa-drop');
   side.querySelector('.qa-now').textContent = `${n}. ${ch.text}`;
   dropB.onclick = () => { const o = !side.classList.contains('open'); side.classList.toggle('open', o); dropB.setAttribute('aria-expanded', o); };
   view.querySelectorAll('[data-p]').forEach(a => a.onclick = e => { e.preventDefault(); go('quickstart', a.dataset.p); });
-  view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { go('quickstart', b.dataset.go); view.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (+b.dataset.go > n) doneAdd('quickstart' + tier, n); go('quickstart', b.dataset.go); view.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  { const f = view.querySelector('[data-fin]'); if (f) f.onclick = () => { doneAdd('quickstart' + tier, n); donePaint(view, 'quickstart' + tier); f.textContent = '✓ All done'; }; }
+  donePaint(view, 'quickstart' + tier); AP.pull().then(() => donePaint(view, 'quickstart' + tier));
 }
 
 // An icon for each lesson point, picked from its words (first match wins).
