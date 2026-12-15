@@ -46,7 +46,7 @@ function sample() {
 }
 
 export function mount(el) {
-  const S = { trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), tick: '', setup: '', day: '', sel: null, edit: null, err: '' };
+  const S = { trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '' };
   el.innerHTML = '<div class="jr"><p class="note">Loading your journal…</p></div>';
   const root = el.firstChild;
   const load = async () => {
@@ -57,7 +57,11 @@ export function mount(el) {
   };
   const setups = () => { let x = []; try { x = JSON.parse(LS('oneind_jr_setups') || '[]'); } catch { x = []; } return [...new Set([...SETUPS, ...x, ...S.trades.map(t => t.setup).filter(Boolean)])]; };
   const inMonth = t => { const d = new Date(t.at); return d.getFullYear() === S.y && d.getMonth() === S.m; };
-  const shown = () => S.trades.filter(t => inMonth(t) && (!S.tick || t.sym === S.tick) && (!S.setup || t.setup === S.setup)).sort((a, b) => b.at - a.at);
+  // tick-box filters (J 8:11pm ET 14 Dec): what's unticked is left out of the list, stats, calendar and equity curve. Saved per browser.
+  const planKey = t => (t.plan == null ? 'Not marked' : t.plan ? 'Followed' : 'Broke it'), sideKey = t => (t.side === 'S' ? 'Short' : 'Long'), setKey = t => t.setup || 'No setup';
+  const pass = t => !S.hide.tick.includes(t.sym) && !S.hide.setup.includes(setKey(t)) && !S.hide.side.includes(sideKey(t)) && !S.hide.plan.includes(planKey(t));
+  const nHidden = () => Object.values(S.hide).reduce((a, v) => a + v.length, 0);
+  const shown = () => S.trades.filter(t => inMonth(t) && pass(t)).sort((a, b) => b.at - a.at);
 
   function stats(ts) {
     const w = ts.filter(t => pnl(t) > 0), l = ts.filter(t => pnl(t) < 0), gw = w.reduce((s, t) => s + pnl(t), 0), gl = -l.reduce((s, t) => s + pnl(t), 0);
@@ -75,7 +79,7 @@ export function mount(el) {
       ${tile('Rules kept', pl.length ? Math.round(pl.filter(t => t.plan).length / pl.length * 100) + '%' : '–', 'followed the plan')}</div>`;
   }
   function cal() {
-    const days = {}; S.trades.filter(t => inMonth(t) && (!S.tick || t.sym === S.tick) && (!S.setup || t.setup === S.setup)).forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
+    const days = {}; S.trades.filter(t => inMonth(t) && pass(t)).forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
     const first = new Date(S.y, S.m, 1), last = new Date(S.y, S.m + 1, 0).getDate(), today = ymd(Date.now()), cells = [];
     let lead = first.getDay() - 1; if (lead < 0 || lead > 4) lead = 0;
     for (let i = 0; i < lead; i++) cells.push('<i></i>');
@@ -135,10 +139,12 @@ export function mount(el) {
 
   function draw() {
     const ts = shown(), sel = S.sel && S.trades.find(t => String(t.id) === S.sel);
-    const mname = new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = [...new Set(S.trades.map(t => t.setup).filter(Boolean))].sort();
+    const mname = new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups();
     root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>
-      <select data-f="tick"><option value="">All tickers</option>${ticks.map(x => `<option${S.tick === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
-      <select data-f="setup"><option value="">All setups</option>${sets.map(x => `<option${S.setup === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="sp"></span>
+      <details class="jr-fd"${S.fOpen ? ' open' : ''}><summary>Filter ${nHidden() ? `<b>${nHidden()} hidden</b>` : '<span>showing all</span>'} ▾</summary><div class="jr-fm">
+        ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
+          .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
+        <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ Log trade</button></div>
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.</span></div>' : ''}
       ${stats(ts)}<div class="jr-grid"><div class="jr-left">${cal()}${curve(ts)}</div>${list(ts)}<div class="jr-right">${sel && S.edit !== sel ? detail(sel) : form(S.edit)}</div></div>`;
@@ -147,7 +153,13 @@ export function mount(el) {
 
   function wire(sel) {
     root.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { S.m += +b.dataset.mo; if (S.m < 0) { S.m = 11; S.y--; } if (S.m > 11) { S.m = 0; S.y++; } S.day = ''; draw(); });
-    root.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { S[s.dataset.f] = s.value; draw(); });
+    const saveHide = () => { LS('oneind_jr_hide', JSON.stringify(S.hide)); S.fOpen = true; draw(); };
+    const fd = root.querySelector('.jr-fd'); fd.ontoggle = () => { S.fOpen = fd.open; };
+    fd.querySelectorAll('[data-fk]').forEach(c => c.onchange = () => { const k = c.dataset.fk; S.hide[k] = c.checked ? S.hide[k].filter(v => v !== c.value) : [...S.hide[k], c.value]; saveHide(); });
+    fd.querySelectorAll('[data-fall]').forEach(b => b.onclick = () => { S.hide[b.dataset.fall] = []; saveHide(); });
+    fd.querySelectorAll('[data-fnone]').forEach(b => b.onclick = () => { const k = b.dataset.fnone; S.hide[k] = [...fd.querySelectorAll(`[data-fk="${k}"]`)].map(c => c.value); saveHide(); });
+    fd.querySelector('[data-freset]').onclick = () => { S.hide = { tick: [], setup: [], side: [], plan: [] }; saveHide(); };
+    if (!root._fdOut) { root._fdOut = true; document.addEventListener('click', e => { const d = root.querySelector('.jr-fd'); if (d && d.open && e.target.isConnected && !d.contains(e.target)) { d.open = false; S.fOpen = false; } }); }
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = r.dataset.id; S.edit = null; draw(); if (innerWidth < 1100) root.querySelector('.jr-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
