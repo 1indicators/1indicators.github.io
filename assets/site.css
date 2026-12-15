@@ -2824,3 +2824,10 @@ nav.subnav a{text-transform:capitalize;letter-spacing:.2px}
 body.hxfull .hx .hx-mid>.hx-bull{display:grid;place-items:center;padding:4px;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#0d1a0e,#050806 70%)}
 .hx-bull>.dbull{position:relative;right:auto;top:auto;width:100%;max-width:190px;margin:0;pointer-events:none}.hx-bull .hxh{display:none!important}
 .hx-bull>.dbull{transform:scale(1.45)}
+
+/* Join voice bar in the chat (J 12:09pm ET 15 Dec) */
+.cx-vbar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #142016;overflow-x:auto;scrollbar-width:none;flex:none}
+.cx-vbar::-webkit-scrollbar{display:none}
+.cx-vbar>b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8d998e;white-space:nowrap;margin-right:2px}
+.cx-vc{flex:none;font:700 12.5px Inter,system-ui,sans-serif;color:#39ff14;border:1px solid rgba(57,255,20,.45);border-radius:999px;padding:4px 10px;text-decoration:none;white-space:nowrap;background:rgba(57,255,20,.06)}
+.cx-vc:hover{background:#39ff14;color:#041004}

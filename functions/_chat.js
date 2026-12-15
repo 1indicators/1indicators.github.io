@@ -14,7 +14,7 @@ export const fixedIds = env => new Set(list(env.CHAT_CHANNELS, FIXED).filter(id 
 const CATS = ['1577566715582353559'];
 const list = (v, d) => (v ? String(v).split(/[,\s]+/).filter(Boolean) : d);
 
-export const P = { ADMIN: 1n << 3n, VIEW: 1n << 10n, SEND: 1n << 11n, ATTACH: 1n << 15n, HISTORY: 1n << 16n };
+export const P = { ADMIN: 1n << 3n, VIEW: 1n << 10n, SEND: 1n << 11n, ATTACH: 1n << 15n, HISTORY: 1n << 16n, CONNECT: 1n << 20n };
 
 const bot = env => ({ Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN });
 async function cached(key, secs, fn) {
@@ -49,6 +49,14 @@ export function pickChannels(env, all) {
     .sort((a, b) => catOrder(a.parent_id) - catOrder(b.parent_id) || a.position - b.position)
     .forEach(c => out.push(c));
   return out;
+}
+
+// Voice (and stage) channels this member can see and connect to, in server order (J 12:09pm ET 15 Dec: "Join voice" on the site).
+export function voiceChannels(guildId, all, roles, member) {
+  const cat = Object.fromEntries(all.filter(c => c.type === 4).map(c => [c.id, c.position]));
+  return all.filter(c => c.type === 2 || c.type === 13)
+    .filter(c => { const p = permsFor(guildId, roles, member, c); return !!(p & P.VIEW && p & P.CONNECT); })
+    .sort((a, b) => (cat[a.parent_id] ?? -1) - (cat[b.parent_id] ?? -1) || a.position - b.position);
 }
 
 // Discord's permission maths for one member in one channel.
