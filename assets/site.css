@@ -2367,3 +2367,17 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-dpic{min-width:0;display:flex}.jr-dpic>*{flex:1}.jr-dpic .jr-img{margin:0;display:flex;align-items:center;justify-content:center;background:#050705;border:1px solid #1f2a20;border-radius:10px;overflow:hidden;min-height:180px}.jr-dpic .jr-img a{display:block;width:100%}.jr-dpic .jr-img img{display:block;width:100%!important;max-width:none!important;height:auto;max-height:380px!important;object-fit:contain;border:0!important;border-radius:0}
 .jr-nopic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px dashed #2a382b;border-radius:10px;min-height:160px;text-align:center;padding:10px}.jr-nopic span{font-size:26px;opacity:.5}
 @media(max-width:860px){.jr-det2{grid-template-columns:minmax(0,1fr)!important}.jr-dg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* journal quick edit pop-over (J 1:42am ET 15 Dec): tap a value on a trade, change it right there */
+.jr [data-qe]{cursor:pointer;transition:background .15s,box-shadow .15s}
+.jr .jr-dg>[data-qe]:hover,.jr .jr-dg>.qe-on{border-color:#39ff14;box-shadow:0 0 0 1px rgba(57,255,20,.35)}
+.jr td[data-qe]:hover,.jr .jr-dname [data-qe]:hover,.jr .qe-on:not(.jr-dg>*){background:rgba(57,255,20,.08);border-radius:6px;outline:1px dashed rgba(57,255,20,.5);outline-offset:1px}
+.jr-qadd{font-size:11px;color:var(--muted);border:1px dashed #2a382b;border-radius:99px;padding:1px 7px}
+.jr-qe{position:absolute;z-index:200;background:rgba(8,12,9,.96);backdrop-filter:blur(10px);border:1px solid #2c4a2e;border-radius:12px;padding:10px;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 18px rgba(57,255,20,.12);color:#fff;font-size:13px}
+.jr-qh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.jr-qh b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9fb59f}
+.jr-qh button{background:none;border:0;color:#9fb59f;cursor:pointer;font-size:13px;padding:2px 4px}
+.jr-qo{display:flex;flex-wrap:wrap;gap:6px}.jr-qo button{background:#050705;color:#fff;border:1px solid #2a382b;border-radius:99px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.jr-qo button:hover{border-color:#39ff14}.jr-qo button.on{border-color:#39ff14;background:rgba(57,255,20,.12)}
+.jr-qs button[style]{border-color:color-mix(in srgb,var(--sc) 55%,#2a382b)}.jr-qs button[style].on{background:color-mix(in srgb,var(--sc) 22%,#050705);border-color:var(--sc)}
+.jr-qf{display:flex;gap:6px}.jr-qf input{flex:1;min-width:0;background:#050705;color:#fff;border:1px solid #2a382b;border-radius:8px;padding:6px 9px;color-scheme:dark}
+.jr-qf .btn{width:auto;min-height:0;padding:6px 14px;font-size:12.5px}
+.jr-qerr{color:#ff6b7a;font-size:12px;margin:6px 0 0}
