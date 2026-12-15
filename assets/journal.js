@@ -5,7 +5,10 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 // dollars per 1.00 point, per contract
 const PV = { ES: 50, MES: 5, NQ: 20, MNQ: 2, YM: 5, MYM: 0.5, RTY: 50, M2K: 5, GC: 100, MGC: 10, CL: 1000, MCL: 100, SI: 5000, ZB: 1000, BTC: 5, MBT: 0.1 };
 const TICKS = ['ES', 'MES', 'NQ', 'MNQ', 'YM', 'MYM', 'GC', 'MGC', 'CL', 'MCL', 'RTY', 'M2K'];
-const SETUPS = ['A+', 'Reclaim', 'Breakdown', 'Breakout', 'Level fade', 'Chase'];
+// J's setups and colours (8:07pm ET 14 Dec)
+const SETUPS = ['FBD', 'FBO', 'Reclaim', 'A+', 'Short', 'Long', 'Tilted 😈', 'Guessed 🤔'];
+const SCOL = { FBD: '#39ff14', FBO: '#ff4d5e', Reclaim: '#b36bff', 'A+': '#00e5ff', Short: '#c0262f', Long: '#3d8bff', 'Tilted 😈': '#8a948a', 'Guessed 🤔': '#8a948a' };
+const scol = x => SCOL[x] || '#93a093', stag = x => `<span class="jr-tag" style="--sc:${scol(x)}">${esc(x)}</span>`;
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
@@ -22,11 +25,11 @@ const fdt = ms => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'n
 // sample trades: the last ~3 weeks of weekdays, made-up but plausible
 function sample() {
   const P = { ES: 6985, NQ: 25480, GC: 4210, YM: 48900, CL: 58.4 };
-  const rows = [['ES', 'L', 13, 2, 'A+', 1, 4, 'Waited for the 3 closes back above the level before going in.'], ['NQ', 'S', 5.75, 1, 'Breakdown', 1, 3, ''], ['ES', 'L', 10.5, 2, 'Reclaim', 1, 4, 'Clean reclaim, held the runner to the first target.'],
-    ['GC', 'S', -0.9, 1, 'Level fade', 0, 2, 'Faded too early, no acceptance yet.'], ['YM', 'L', 29, 1, 'Reclaim', 1, 3, ''], ['ES', 'L', 6.5, 2, 'A+', 1, 5, 'Flush and recover, textbook.'], ['CL', 'L', -0.26, 1, 'Chase', 0, 1, 'Chased the move after the news. Broke my rule.'],
-    ['ES', 'S', -4.5, 2, 'Breakdown', 1, 3, 'Got squeezed, stop did its job.'], ['NQ', 'L', 18.25, 1, 'A+', 1, 4, ''], ['ES', 'L', 4.25, 2, 'Reclaim', 1, 3, ''], ['ES', 'L', -3.75, 2, 'Breakout', 1, 2, 'Breakout failed at the next level.'],
-    ['GC', 'L', 2.4, 1, 'Reclaim', 1, 4, ''], ['ES', 'L', 12.25, 2, 'A+', 1, 5, 'Best trade of the week. Sized right and let it work.'], ['NQ', 'S', -9.5, 1, 'Chase', 0, 1, 'Revenge trade after the loss.'], ['ES', 'S', 7.75, 2, 'Breakdown', 1, 4, ''],
-    ['YM', 'S', 18, 1, 'Level fade', 1, 3, ''], ['ES', 'L', 3, 2, 'Reclaim', 1, 3, ''], ['ES', 'L', 8.5, 2, 'A+', 0, 4, 'Moved my stop early, still worked.'], ['ES', 'L', -2.75, 2, 'Reclaim', 1, 2, '']];
+  const rows = [['ES', 'L', 13, 2, 'A+', 1, 4, 'Waited for the 3 closes back above the level before going in.'], ['NQ', 'S', 5.75, 1, 'FBO', 1, 3, ''], ['ES', 'L', 10.5, 2, 'Reclaim', 1, 4, 'Clean reclaim, held the runner to the first target.'],
+    ['GC', 'S', -0.9, 1, 'Short', 0, 2, 'Faded too early, no acceptance yet.'], ['YM', 'L', 29, 1, 'Reclaim', 1, 3, ''], ['ES', 'L', 6.5, 2, 'FBD', 1, 5, 'Flush and recover, textbook.'], ['CL', 'L', -0.26, 1, 'Tilted 😈', 0, 1, 'Chased the move after the news. Broke my rule.'],
+    ['ES', 'S', -4.5, 2, 'FBO', 1, 3, 'Got squeezed, stop did its job.'], ['NQ', 'L', 18.25, 1, 'Long', 1, 4, ''], ['ES', 'L', 4.25, 2, 'Reclaim', 1, 3, ''], ['ES', 'L', -3.75, 2, 'Guessed 🤔', 1, 2, 'Breakout failed at the next level.'],
+    ['GC', 'L', 2.4, 1, 'Reclaim', 1, 4, ''], ['ES', 'L', 12.25, 2, 'A+', 1, 5, 'Best trade of the week. Sized right and let it work.'], ['NQ', 'S', -9.5, 1, 'Tilted 😈', 0, 1, 'Revenge trade after the loss.'], ['ES', 'S', 7.75, 2, 'FBO', 1, 4, ''],
+    ['YM', 'S', 18, 1, 'Short', 1, 3, ''], ['ES', 'L', 3, 2, 'FBD', 1, 3, ''], ['ES', 'L', 8.5, 2, 'A+', 0, 4, 'Moved my stop early, still worked.'], ['ES', 'L', -2.75, 2, 'Reclaim', 1, 2, '']];
   const out = [], d = new Date(); d.setHours(0, 0, 0, 0); let k = 0;
   for (let back = 0; out.length < rows.length && back < 40; back++) {
     const day = new Date(d); day.setDate(d.getDate() - back); const w = day.getDay(); if (!w || w === 6) continue;
@@ -57,7 +60,7 @@ export function mount(el) {
 
   function stats(ts) {
     const w = ts.filter(t => pnl(t) > 0), l = ts.filter(t => pnl(t) < 0), gw = w.reduce((s, t) => s + pnl(t), 0), gl = -l.reduce((s, t) => s + pnl(t), 0);
-    const by = {}; ts.forEach(t => { const k = (t.setup || 'No setup') + ' ' + (t.side === 'S' ? 'short' : 'long'); (by[k] = by[k] || { n: 0, w: 0, p: 0 }); by[k].n++; by[k].p += pnl(t); if (pnl(t) > 0) by[k].w++; });
+    const by = {}; ts.forEach(t => { const k = t.setup || 'No setup'; (by[k] = by[k] || { n: 0, w: 0, p: 0 }); by[k].n++; by[k].p += pnl(t); if (pnl(t) > 0) by[k].w++; });
     const best = Object.entries(by).filter(([, v]) => v.n >= 2 && v.p > 0).sort((a, b) => b[1].p - a[1].p)[0];
     const pl = ts.filter(t => t.plan != null), rs = ts.map(rOf).filter(v => v != null);
     const net = ts.reduce((s, t) => s + pnl(t), 0);
@@ -67,7 +70,7 @@ export function mount(el) {
       ${tile('Win rate', ts.length ? Math.round(w.length / ts.length * 100) + '%' : '–', `${w.length} W · ${l.length} L`)}
       ${tile('Profit factor', gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–', 'won ÷ lost')}
       ${tile('Avg win / loss', `<span class="pos">${w.length ? money(gw / w.length, false) : '–'}</span><i>/</i><span class="neg">${l.length ? money(gl / l.length, false) : '–'}</span>`, rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1) + ' R average' : 'add a stop to see R')}
-      ${tile('Best setup', best ? esc(best[0]) : '–', best ? `${best[1].w} of ${best[1].n} won · ${money(best[1].p)}` : 'needs 2+ trades', 'cy')}
+      ${tile('Best setup', best ? `<span style="color:${scol(best[0])}!important">${esc(best[0])}</span>` : '–', best ? `${best[1].w} of ${best[1].n} won · ${money(best[1].p)}` : 'needs 2+ trades', 'cy')}
       ${tile('Rules kept', pl.length ? Math.round(pl.filter(t => t.plan).length / pl.length * 100) + '%' : '–', 'followed the plan')}</div>`;
   }
   function cal() {
@@ -94,14 +97,14 @@ export function mount(el) {
     if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'}</p></div>`;
     return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : ''}</h3>
       <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th></tr></thead><tbody>
-      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}"><td>${fdt(t.at)}</td><td class="tk">${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td>${px(t.entry)} → ${px(t.exit)}</td><td>${t.qty}</td><td>${t.setup ? `<span class="jr-tag${/^A\+/.test(t.setup) ? ' a' : ''}">${esc(t.setup)}</span>` : ''}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</td></tr>`; }).join('')}
+      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}"><td>${fdt(t.at)}</td><td class="tk">${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td>${px(t.entry)} → ${px(t.exit)}</td><td>${t.qty}</td><td>${t.setup ? stag(t.setup) : ''}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</td></tr>`; }).join('')}
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture.</p></div>`;
   }
   function detail(t) {
     const v = pnl(t), r = rOf(t);
     return `<div class="jr-card jr-det"><div class="jr-dh"><h3>${esc(t.sym)} <span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span></h3><button type="button" class="jr-x" data-close>✕</button></div>
       <div class="jr-big ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</div><p class="jr-sub">${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''} · ${fdt(t.at)}</p>
-      <dl class="jr-dl"><dt>Entry</dt><dd>${px(t.entry)}</dd><dt>Exit</dt><dd>${px(t.exit)}</dd><dt>Stop</dt><dd>${t.stop != null ? px(t.stop) : '–'}</dd><dt>Contracts</dt><dd>${t.qty}</dd><dt>Fees</dt><dd>${money(t.fees || 0, false)}</dd><dt>Setup</dt><dd>${esc(t.setup || '–')}</dd>
+      <dl class="jr-dl"><dt>Entry</dt><dd>${px(t.entry)}</dd><dt>Exit</dt><dd>${px(t.exit)}</dd><dt>Stop</dt><dd>${t.stop != null ? px(t.stop) : '–'}</dd><dt>Contracts</dt><dd>${t.qty}</dd><dt>Fees</dt><dd>${money(t.fees || 0, false)}</dd><dt>Setup</dt><dd>${t.setup ? stag(t.setup) : '–'}</dd>
       <dt>Followed plan</dt><dd>${t.plan == null ? '–' : t.plan ? '<span class="pos">Yes</span>' : '<span class="neg">No</span>'}</dd><dt>Felt</dt><dd>${t.mood ? MOODS[t.mood - 1] + ' ' + MOODN[t.mood - 1] : '–'}</dd></dl>
       ${t.notes ? `<h4>Notes</h4><p class="jr-txt">${esc(t.notes)}</p>` : ''}${t.lesson ? `<h4>What I'd do differently</h4><p class="jr-txt">${esc(t.lesson)}</p>` : ''}
       ${t.pic ? '<div class="jr-img" data-pic><p class="note">Loading picture…</p></div>' : ''}
@@ -116,7 +119,7 @@ export function mount(el) {
       <div class="jr-r2 jr-oth"${other ? '' : ' hidden'}><label>Symbol<input name="osym" maxlength="6" value="${other ? esc(sym) : ''}" placeholder="e.g. ZN"></label><label>$ per point<input name="pv" type="number" step="any" min="0" value="${t.pv || ''}"></label></div>
       <div class="jr-r3"><label>Entry<input name="entry" type="number" step="any" required value="${t.entry ?? ''}"></label><label>Exit<input name="exit" type="number" step="any" required value="${t.exit ?? ''}"></label><label>Contracts<input name="qty" type="number" step="any" min="0" required value="${t.qty ?? 1}"></label></div>
       <div class="jr-r3"><label>Stop<input name="stop" type="number" step="any" value="${t.stop ?? ''}"></label><label>Fees / contract<input name="fee" type="number" step="any" min="0" value="${t.id ? (t.fees && t.qty ? Math.round(t.fees / t.qty * 100) / 100 : '') : fee}" placeholder="0"></label><label>Date &amp; time<input name="at" type="datetime-local" required value="${loc}"></label></div>
-      <label>Setup</label><div class="jr-chips">${setups().map(x => `<button type="button" data-setup="${esc(x)}" class="${t.setup === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-addsetup>+ add</button></div>
+      <label>Setup</label><div class="jr-chips">${setups().map(x => `<button type="button" data-setup="${esc(x)}" style="--sc:${scol(x)}" class="${t.setup === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-addsetup>+ add</button></div>
       <div class="jr-r2"><label>Followed my plan?<span class="jr-seg" data-seg="plan"><button type="button" data-v="1" class="${t.plan === true ? 'on' : ''}">Yes</button><button type="button" data-v="0" class="${t.plan === false ? 'on r' : ''}">No</button></span></label>
         <label>How I felt<span class="jr-mood">${MOODS.map((m, i) => `<button type="button" data-mood="${i + 1}" title="${MOODN[i]}" class="${t.mood === i + 1 ? 'on' : ''}">${m}</button>`).join('')}</span></label></div>
       <label>Notes<textarea name="notes" rows="2" maxlength="2000" placeholder="Why I took it, how I managed it">${esc(t.notes || '')}</textarea></label>
