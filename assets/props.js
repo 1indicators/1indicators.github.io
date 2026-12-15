@@ -234,7 +234,7 @@ export function mount(el) {
   }
   // LOOK B: every account from purchase to passed, payouts or blown
   function timeline(accs) {
-    const [t0, t1] = yr(), tn = Math.min(Date.now(), t1), A = accs.filter(a => a.start <= t1 && (a.end || tn) >= t0);
+    const [t0, t1] = yr(), tn = Math.min(Date.now(), t1), A = accs.filter(a => a.start <= t1 && (a.end || tn) >= t0).map((a, i) => [a, i]).sort((x, y) => (x[0].st === "blown") - (y[0].st === "blown") || x[1] - y[1]).map(x => x[0]); // blown accounts sink to the bottom (J 10:27pm ET 14 Dec)
     const inY = t => t && t >= t0 && t <= t1, c = { b: A.filter(a => inY(a.start) && !a.ghost).length, p: A.filter(a => inY(a.pass)).length, pd: A.filter(a => a.pays.some(e => inY(e.at))).length, bl: A.filter(a => inY(a.end)).length, al: A.filter(a => a.st !== 'blown').length };
     const tile = (l, v, cl = '', sub = '') => `<div class="jr-st"><small>${l}</small><b class="${cl}">${v}${sub ? ` <i>${sub}</i>` : ''}</b></div>`;
     const head = `<div class="pt-cnt">${tile('Accounts bought', c.b)}${tile('Funded', c.p, '', c.b ? Math.round(c.p / c.b * 100) + '%' : '')}${tile('Got paid', c.pd, 'pos')}${tile('Blown', c.bl, 'neg')}${tile('Still open', c.al, 'gd')}</div>`;
