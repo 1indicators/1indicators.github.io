@@ -6,7 +6,7 @@ import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
 // receipt (J 9:20pm ET 14 Dec "a receipt option ... for writing off taxes", "just a simple file upload"): a picture or PDF kept as a data URL
 const MAX_RCPT = 900000, rcpt = p => (typeof p === 'string' && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= MAX_RCPT ? p : null);
-const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout', 'pass', 'golive', 'blown'], STATUS = ['pass', 'golive', 'blown'];
+const MAX = 5000, KINDS = ['buy', 'reset', 'activation', 'fee', 'payout', 'pass', 'golive', 'blown', 'adj'], STATUS = ['pass', 'golive', 'blown', 'adj'];
 async function table(d) {
   await d.prepare('CREATE TABLE IF NOT EXISTS prop_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)').run();
   await d.prepare('CREATE INDEX IF NOT EXISTS prop_entries_uid ON prop_entries (uid, at)').run();
@@ -25,6 +25,8 @@ export function cleanEntry(e) {
   const n = v => { const x = +v; return Number.isFinite(x) && x > 0 && x <= 1e8 ? Math.round(x * 100) / 100 : 0; };
   if (e.kind === 'buy') { out.size = n(e.size); out.start = e.start === 'funded' ? 'funded' : 'eval'; out.target = n(e.target); out.dd = n(e.dd); out.ddt = ['static', 'eod', 'intraday'].includes(e.ddt) ? e.ddt : 'static'; out.ptgt = n(e.ptgt); }
   if (e.kind === 'pass' && n(e.ptgt)) out.ptgt = n(e.ptgt);
+  // profit adjustment (J 11:47pm ET 14 Dec): moves an account's progress, no money in or out
+  if (e.kind === 'adj') { const pl = +e.pl; if (!Number.isFinite(pl) || !pl || Math.abs(pl) > 1e7) return null; out.pl = Math.round(pl * 100) / 100; }
   return out;
 }
 async function member(context) {

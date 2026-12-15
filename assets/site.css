@@ -2202,3 +2202,7 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-pvs{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sc);border:1px solid color-mix(in srgb,var(--sc) 55%,transparent);border-radius:20px;padding:3px 10px;text-shadow:0 0 10px color-mix(in srgb,var(--sc) 60%,transparent)}
 .pt-pvr{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--sc) 22%,#141a15)}
 .pt-pvr span{display:flex;flex-direction:column;gap:1px;min-width:0}.pt-pvr small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.pt-pvr b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt-pvr b.neg{color:#ff6b78}
+/* card pop-ups: every box dark with white text (Adjust profit, J 14 Dec 11:47pm ET) */
+.pt-apan input:not([type=checkbox]),.pt-bpan input:not([type=checkbox]){color:var(--text);color-scheme:dark;caret-color:var(--g)}
+.pt-apan input:not([type]),.pt-apan input[type=text],.pt-bpan input:not([type]),.pt-bpan input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:3px;background:#070a08;border:1px solid var(--line);border-radius:7px}
+.pt-apan .pt-amt2 input{background:none}

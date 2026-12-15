@@ -4,14 +4,14 @@
 
 const key = (f, n) => String(f).toLowerCase() + '|' + String(n || '').toLowerCase().trim();
 const isIn = e => e.kind === 'payout';
-const ST = ['pass', 'golive', 'blown'];
+const ST = ['pass', 'golive', 'blown', 'adj'];
 
 // Accounts from the entries: each "Account purchase" is one account (its id = that entry's id). Other entries attach by
 // firm + account name, or (no name) to that firm's newest account open on that date.
 export function accounts(all) {
   const L = [];
   const mk = (e, ghost) => { const n = (e.acct || '').trim() || e.firm + ' #' + (L.filter(a => a.firm === e.firm).length + 1);
-    const a = { id: ghost ? null : e.id, firm: e.firm, name: n, key: key(e.firm, n), start: e.at, pass: null, live: null, end: null, pays: [], resets: [], cost: 0, paid: 0, ghost,
+    const a = { id: ghost ? null : e.id, firm: e.firm, name: n, key: key(e.firm, n), start: e.at, pass: null, live: null, end: null, pays: [], resets: [], adjs: [], cost: 0, paid: 0, ghost,
       size: +e.size || 0, direct: e.start === 'funded', target: +e.target || 0, dd: +e.dd || 0, ddt: e.ddt || 'static', ptgt: +e.ptgt || 0, buy: ghost ? null : e, spnl: e.spnl, sfp: e.sfp, ents: [] };
     if (a.direct) a.pass = e.at;
     L.push(a); return a; };
@@ -26,6 +26,7 @@ export function accounts(all) {
     else if (e.kind === 'pass' || e.kind === 'activation') { if (!a.pass) a.pass = e.at; if (e.kind === 'pass' && +e.ptgt) a.ptgt = +e.ptgt; if (e.kind === 'activation') a.cost += e.amt; }
     else if (e.kind === 'golive') { a.live = a.live || e.at; if (!a.pass) a.pass = e.at; }
     else if (e.kind === 'blown') a.end = e.at;
+    else if (e.kind === 'adj') a.adjs.push(e);
     else if (!ST.includes(e.kind)) { a.cost += e.amt; if (e.kind === 'reset') a.resets.push(e); }
   });
   L.forEach(a => { a.st = a.end ? 'blown' : a.pass ? 'live' : 'eval'; a.stage = a.end ? 'blown' : a.live ? 'live' : a.pass ? 'funded' : 'eval'; });
@@ -49,12 +50,14 @@ export function progress(a, trades, pnl0) {
   const lastReset = a.resets.length ? a.resets[a.resets.length - 1].at : 0;
   const p0 = funded ? Math.max(a.pass, lastReset) : Math.max(a.start, lastReset), lastPay = a.pays.length ? a.pays[a.pays.length - 1].at : 0;
   const end = a.end || Infinity, P = T.filter(t => t.at >= p0 && t.at <= end);
+  // profit adjustments ("Adjust profit" on the card) count like a trade of that size on that day
+  const AJ = (a.adjs || []).filter(x => x.at >= p0 && x.at <= end).map(x => ({ at: x.at, v: +x.pl || 0 }));
   const since = funded ? Math.max(p0, lastPay) : p0;
-  const prof = P.filter(t => t.at >= since).reduce((s, t) => s + pnl(t), 0), goal = funded ? a.ptgt : a.target;
+  const prof = P.filter(t => t.at >= since).reduce((s, t) => s + pnl(t), 0) + AJ.filter(x => x.at >= since).reduce((s, x) => s + x.v, 0), goal = funded ? a.ptgt : a.target;
   // drawdown walk
   let ddLeft = null, ddHit = false, bal = a.size, lim = null;
   if (a.dd > 0) {
-    const ev = P.map(t => ({ at: t.at, v: pnl(t) })).concat(funded ? a.pays.filter(x => x.at >= p0).map(x => ({ at: x.at, v: -x.amt, pay: true })) : []).sort((x, y) => x.at - y.at);
+    const ev = P.map(t => ({ at: t.at, v: pnl(t) })).concat(AJ).concat(funded ? a.pays.filter(x => x.at >= p0).map(x => ({ at: x.at, v: -x.amt, pay: true })) : []).sort((x, y) => x.at - y.at);
     let peak = a.size, day = '', dayBal = a.size, floor = a.size - a.dd;
     const dk = ms => new Date(ms).toDateString();
     const trail = () => { if (a.ddt !== 'static') floor = Math.max(floor, Math.min(peak - a.dd, a.size)); };
@@ -66,6 +69,6 @@ export function progress(a, trades, pnl0) {
     });
     if (a.ddt === 'eod' && day && day !== dk(Date.now())) { peak = Math.max(peak, dayBal); trail(); }
     ddLeft = bal - floor; lim = floor;
-  } else bal = a.size + P.reduce((s, t) => s + pnl(t), 0) - (funded ? a.paid : 0);
+  } else bal = a.size + P.reduce((s, t) => s + pnl(t), 0) + AJ.reduce((s, x) => s + x.v, 0) - (funded ? a.paid : 0);
   return { n: P.length, pnl: prof, goal, pct: goal ? Math.max(0, Math.min(1, prof / goal)) : 0, ready: !!goal && prof >= goal, ddLeft, ddHit, bal, lim };
 }

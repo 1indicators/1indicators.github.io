@@ -4,8 +4,8 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=2';
-import { accounts, progress } from '/assets/propcore.js?v=2';
-import { pnl } from '/assets/journal.js?v=18';
+import { accounts, progress } from '/assets/propcore.js?v=3';
+import { pnl } from '/assets/journal.js?v=19';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -18,7 +18,7 @@ let MYF = null;
 const fcol = f => (MYF && (MYF.find(x => x.n === f) || {}).c) || FCOL[f] || '#93a093';
 const HEX = /^#[0-9a-f]{6}$/i;
 // money kinds + two status kinds (passed eval, blown) that carry no amount (J 8:24pm ET 14 Dec: account timeline)
-const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Funded', 'st'], golive: ['Went live', 'st'], blown: ['Blown / failed', 'st'] };
+const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Funded', 'st'], golive: ['Went live', 'st'], blown: ['Blown / failed', 'st'], adj: ['Profit adjustment', 'st'] };
 const money = (v, sign) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 || !(Math.abs(v) % 1) ? 0 : 2 });
 const isIn = e => e.kind === 'payout', isSt = e => KIND[e.kind] && KIND[e.kind][1] === 'st', isCost = e => !isIn(e) && !isSt(e);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -128,8 +128,8 @@ export function mount(el) {
   const DDT = { static: 'Static', eod: 'EOD trailing', intraday: 'Intraday trailing' };
   const kfmt = v => v >= 1000 ? (v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'K' : String(v);
   // J 10:23pm ET 14 Dec: edit on the card itself. Each card has an Edit menu; tick cards (or Select all) to do the same thing to many.
-  const ACTS = { set: '⚙ Account settings', fund: '✅ Mark funded', pay: '💰 Log a payout', reset: '↺ Reset', live: '🚀 Went live', blown: '💥 Blown', del: '🗑 Delete account' };
-  const actsFor = a => a.stage === 'blown' ? ['set', 'del'] : a.stage === 'eval' ? ['set', 'fund', 'reset', 'blown', 'del'] : ['set', 'pay', a.stage === 'funded' ? 'live' : null, 'reset', 'blown', 'del'].filter(Boolean);
+  const ACTS = { set: '⚙ Account settings', fund: '✅ Mark funded', pay: '💰 Log a payout', adj: '± Adjust profit', reset: '↺ Reset', live: '🚀 Went live', blown: '💥 Blown', del: '🗑 Delete account' };
+  const actsFor = a => a.stage === 'blown' ? ['set', 'del'] : a.stage === 'eval' ? ['set', 'adj', 'fund', 'reset', 'blown', 'del'] : ['set', 'adj', 'pay', a.stage === 'funded' ? 'live' : null, 'reset', 'blown', 'del'].filter(Boolean);
   const emenu = a => `<details class="pt-emenu"><summary>Edit ▾</summary><div>${actsFor(a).map(w => `<button type="button" data-act="${w}">${ACTS[w]}</button>`).join('')}</div></details>`;
   const inp = (n, l, v, ph) => `<label>${l}<span class="pt-amt2 sm"><span>$</span><input name="${n}" type="number" step="0.01" min="0" inputmode="decimal" value="${v || ''}" placeholder="${ph || ''}"></span></label>`;
   function panel(w, A, p) {
@@ -143,16 +143,17 @@ export function mount(el) {
         <div class="jr-r2">${inp('dd', 'Drawdown', one ? one.dd : '', one ? '' : 'keep')}${ddsel(one ? one.ddt : '')}</div>`,
       fund: `<b>Mark funded</b>${who}${inp('ptgt', 'Payout target', one ? one.ptgt || cfgFor(one).ptgt || '' : '', 'e.g. 2000')}${inp('fee', 'Activation fee' + each, lastAmt(A[0].firm, 'activation') || '', '0 if none')}${dt}`,
       pay: `<b>Log a payout</b>${who}${inp('amt', 'Payout amount' + each, one && p && p.pnl > 0 ? Math.round(p.pnl) : '', '')}${inp('ptgt', 'Next payout target', one ? one.ptgt : '', one ? '' : 'keep')}${dt}`,
+      adj: `<b>Adjust profit</b>${who}${one && p ? `<small class="note">The bar shows <b class="${p.pnl < 0 ? 'neg' : 'pos'}">${money(Math.round(p.pnl * 100) / 100, true)}</b> from your journal trades.</small>` : ''}<label>Profit should be${each}<span class="pt-amt2 sm"><span>$</span><input name="pl" type="number" step="0.01" inputmode="decimal" value="${one && p ? Math.round(p.pnl * 100) / 100 : ''}" placeholder="what the firm shows"></span></label><label>Note<input name="note" maxlength="300" placeholder="optional · e.g. commissions"></label><small class="note">Type what the firm's dashboard shows. Use a minus for a loss. No money is added to your spending or payouts.</small>`,
       reset: `<b>Reset</b>${who}${inp('amt', 'Reset cost' + each, lastAmt(A[0].firm, 'reset') || '', '')}<small class="note">Progress starts again from that day.</small>${dt}`,
       live: `<b>Went live?</b>${who}${dt}`,
       blown: `<b>Blown. Did you reset ${one ? 'it' : 'them'}?</b>${who}${inp('amt', 'Reset cost' + each, lastAmt(A[0].firm, 'reset') || '', '')}<small class="note">Reset: progress starts again from that day. Not reset: it's hidden under Hide blown.</small>${dt}`,
       del: `<b>Delete ${one ? 'this account' : A.length + ' accounts'}?</b>${who}<small class="note">Accounts with a receipt stay on your records and are skipped. Deleted ones go to Recently deleted.</small>`,
     }[w];
-    const btns = w === 'blown' ? btn('↺ Yes, I reset', 'btn sm', 'reset') + btn('No, it\'s done', 'btn ghost sm pt-nores', 'blown') : btn({ set: 'Save', fund: 'Mark funded', pay: 'Save payout', reset: 'Save reset', live: 'Went live', del: 'Delete' }[w], w === 'del' ? 'btn ghost sm pt-nores' : 'btn sm');
+    const btns = w === 'blown' ? btn('↺ Yes, I reset', 'btn sm', 'reset') + btn('No, it\'s done', 'btn ghost sm pt-nores', 'blown') : btn({ set: 'Save', adj: 'Save profit', fund: 'Mark funded', pay: 'Save payout', reset: 'Save reset', live: 'Went live', del: 'Delete' }[w], w === 'del' ? 'btn ghost sm pt-nores' : 'btn sm');
     return `${body}<div class="jr-btns">${btns}${cancel}</div>`;
   }
   // one history line, changed in place
-  const hrow = x => `<tr class="pt-her"><td colspan="3"><div class="pt-herw" data-hid="${x.id}">${KIND[x.kind][1] === 'st' ? '' : `<span class="pt-amt2 sm"><span>$</span><input name="amt" type="number" step="0.01" min="0" value="${x.amt}"></span>`}<input name="at" type="date" value="${ymdL(x.at)}"><input name="note" maxlength="300" placeholder="note" value="${esc(x.note || '')}">
+  const hrow = x => `<tr class="pt-her"><td colspan="3"><div class="pt-herw" data-hid="${x.id}">${x.kind === 'adj' ? `<span class="pt-amt2 sm"><span>±$</span><input name="pl" type="number" step="0.01" value="${x.pl}"></span>` : KIND[x.kind][1] === 'st' ? '' : `<span class="pt-amt2 sm"><span>$</span><input name="amt" type="number" step="0.01" min="0" value="${x.amt}"></span>`}<input name="at" type="date" value="${ymdL(x.at)}"><input name="note" maxlength="300" placeholder="note" value="${esc(x.note || '')}">
     <div class="jr-btns"><button type="button" class="btn sm" data-hsave>Save</button><button type="button" class="jr-x" data-hcancel>Cancel</button>${x.rcpt ? '<small class="pt-keep2">🧾 kept: has a receipt</small>' : '<button type="button" class="jr-x pt-nores" data-hdel>Delete</button>'}</div></div></td></tr>`;
   async function runAct(w, A, v) { // v(name) reads the panel
     const at = new Date((v('at') || ymdL(Date.now())) + 'T12:00').getTime(), E = [], U = [], D = [], num = n => +v(n) || 0;
@@ -160,6 +161,7 @@ export function mount(el) {
       if (w === 'fund') { E.push({ ...base, kind: 'pass', amt: 0, ptgt: num('ptgt') }); if (num('fee') > 0) E.push({ ...base, kind: 'activation', amt: num('fee') }); }
       else if (w === 'pay') { if (!(num('amt') > 0)) return 'Add the payout amount.'; E.push({ ...base, kind: 'payout', amt: num('amt') }); if (num('ptgt') && num('ptgt') !== a.ptgt) E.push({ ...base, kind: 'pass', amt: 0, ptgt: num('ptgt'), note: 'new payout target' }); }
       else if (w === 'reset') { if (!(num('amt') > 0)) return 'Add what the reset cost.'; E.push({ ...base, kind: 'reset', amt: num('amt') }); }
+      else if (w === 'adj') { if (v('pl') === '' || !Number.isFinite(+v('pl'))) return 'Type what the profit should be.'; const pl = Math.round((+v('pl') - progress(a, S.trades, pnl).pnl) * 100) / 100; if (pl) E.push({ ...base, kind: 'adj', amt: 0, pl, at: Date.now(), note: (v('note') || '').trim() }); }
       else if (w === 'live' || w === 'blown') E.push({ ...base, kind: w === 'live' ? 'golive' : 'blown', amt: 0 });
       else if (w === 'set') { const b = a.buy; if (!b) continue; const e = { kind: 'buy', firm: b.firm, amt: b.amt, at: b.at, acct: A.length === 1 && v('name').trim() ? v('name').trim() : b.acct, note: b.note || '', size: b.size, start: b.start, target: b.target, dd: b.dd, ddt: b.ddt, ptgt: b.ptgt };
         ['target', 'dd', 'ptgt'].forEach(n => { if (v(n) !== '') e[n] = num(n); }); if (v('ddt')) e.ddt = v('ddt'); U.push({ id: b.id, entry: e });
@@ -184,7 +186,7 @@ export function mount(el) {
       <div class="pt-ah">${lk ? `<input type="checkbox" class="pt-selc" data-sel="${esc(a.key)}"${S.sel && S.sel.has(a.key) ? ' checked' : ''} aria-label="Select ${esc(a.name)}">` : ''}<i class="pt-mono" style="--fc:${fcol(a.firm)}">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
       ${lk ? emenu(a) : ''}</div>
       ${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}
-      ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>History · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x) : ''}`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to change it.</small>'}</details>` : ''}
+      ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>History · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${x.kind === 'adj' ? (x.pl < 0 ? 'neg' : 'pos') : isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${x.kind === 'adj' ? money(x.pl, true) : isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x) : ''}`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to change it.</small>'}</details>` : ''}
       <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}</div>`;
   }
   // J 10:09pm ET 14 Dec: no separate accounts box; the account cards sit in the entries box, blown ones hidden unless you untick "Hide blown"
@@ -236,7 +238,7 @@ export function mount(el) {
       const hw = c.querySelector('.pt-herw'); if (hw) { const x = S.entries.find(e => String(e.id) === hw.dataset.hid), v = n => (hw.querySelector(`[name=${n}]`) || {}).value;
         hw.querySelector('[data-hcancel]').onclick = () => { S.hedit = null; draw(); };
         hw.querySelector('[data-hsave]').onclick = async () => { const st = KIND[x.kind][1] === 'st', amt = st ? 0 : +v('amt'); if (!st && !(amt > 0)) return say('Add the amount.');
-          const e = { ...x, amt, at: new Date(v('at') + 'T12:00').getTime(), note: v('note') }; delete e.id; delete e.rcpt; delete e.sample;
+          const e = { ...x, amt, at: ymdL(x.at) === v('at') ? x.at : new Date(v('at') + 'T12:00').getTime(), note: v('note') }; if (x.kind === 'adj') { if (!+v('pl')) return say('Type the adjustment, or delete the line.'); e.pl = +v('pl'); } delete e.id; delete e.rcpt; delete e.sample;
           const r = await post({ action: 'update', id: x.id, entry: e }); if (!r || !r.ok) return say('That didn\'t save. Try again.'); S.hedit = null; load(); };
         const hd = hw.querySelector('[data-hdel]'); if (hd) hd.onclick = async () => { if (!hd.classList.contains('sure')) { hd.classList.add('sure'); hd.textContent = 'Tap again'; return; } await post({ action: 'delete', id: x.id }); S.hedit = null; load(); }; } });
   }
@@ -350,8 +352,8 @@ export function mount(el) {
 
   // ADD / EDIT ENTRY v2 (J 9:31pm ET 14 Dec "i want the add entry to be better"): tap tiles and chips instead of dropdowns and typing.
   // A draft (S.fd) holds what you've picked, so switching type or firm redraws the box without losing it.
-  const KI = { buy: '🛒', reset: '↺', activation: '⚡', fee: '📅', payout: '💰', pass: '✅', golive: '🚀', blown: '✕' };
-  const KSHORT = { buy: 'Buy account', reset: 'Reset', activation: 'Activation', fee: 'Monthly fee', payout: 'Payout', pass: 'Funded', golive: 'Went live', blown: 'Blown' };
+  const KI = { buy: '🛒', reset: '↺', activation: '⚡', fee: '📅', payout: '💰', pass: '✅', golive: '🚀', blown: '✕', adj: '±' };
+  const KSHORT = { buy: 'Buy account', reset: 'Reset', activation: 'Activation', fee: 'Monthly fee', payout: 'Payout', pass: 'Funded', golive: 'Went live', blown: 'Blown', adj: 'Profit adjusted' };
   const ymdL = t => { const d = new Date(t); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   function draft() {
     const e = S.edit, id = e ? e.id : 'new';
