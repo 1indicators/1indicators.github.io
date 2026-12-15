@@ -571,7 +571,7 @@
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
     // (and a wide one only on wide screens); the other kind of screen shows its own default.
-    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 16], alerts: [15, 5, 9, 12], chat: [0, 21, 9, 37], plan: [9, 21, 15, 22], news: [9, 43, 6, 15], heat: [15, 43, 9, 15] }; // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
+    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 16], alerts: [15, 5, 9, 12], plan: [0, 21, 15, 22], news: [0, 43, 6, 15], heat: [6, 43, 9, 15], chat: [15, 21, 9, 37] }; // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
     const PORT = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
     const BUILT = {};
     const LY = { it: {}, rh: RH0 };
