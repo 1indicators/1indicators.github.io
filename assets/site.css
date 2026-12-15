@@ -2643,3 +2643,40 @@ html.tour-lock{overflow:hidden}
 }
 @media(max-width:700px){.jr-hd .jr-views{flex:1 1 100%;display:flex;width:100%}.jr-hd .jr-views button{flex:1;padding:9px 6px}.jr-st>b{white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:700px){.pt-board .pt-cl{max-height:none!important;overflow:visible!important}}
+/* Tier 1 tab separator + tab style previews ?tabs=a..e (J 2:56am ET 15 Dec) */
+.subnav .tsep{display:none}
+.subnav a .ti{display:none}
+body:is(.tabs-a,.tabs-b,.tabs-c,.tabs-d,.tabs-e) .subnav a{box-shadow:none}
+/* A underline */
+body.tabs-a .subnav{gap:2px;border-bottom:1px solid #1f2a1f;flex-wrap:nowrap}
+body.tabs-a .subnav a{border:0;border-radius:0;background:none;padding:12px 18px;color:#9aa39a;position:relative}
+body.tabs-a .subnav a:hover{color:#fff}
+body.tabs-a .subnav a.on{background:none;color:var(--g);text-shadow:0 0 12px color-mix(in srgb,var(--g) 60%,transparent)}
+body.tabs-a .subnav a.on::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px;background:var(--g);box-shadow:0 0 12px var(--g),0 0 24px var(--g)}
+/* B segmented bar */
+body.tabs-b .subnav{gap:0;flex-wrap:nowrap;width:max-content;max-width:100%;padding:5px;border-radius:14px;background:#0a0d0a;border:1px solid #1f2a1f}
+body.tabs-b .subnav a{border:0;border-radius:10px;padding:10px 18px;color:#9aa39a}
+body.tabs-b .subnav a:hover{color:#fff;background:#121812}
+body.tabs-b .subnav a.on{background:var(--g);color:#000;box-shadow:0 0 16px color-mix(in srgb,var(--g) 55%,transparent)}
+/* C icon tiles */
+body.tabs-c .subnav{gap:10px}
+body.tabs-c .subnav a{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:112px;padding:12px 14px 10px;border-radius:14px;border:1px solid #1f2a1f;background:linear-gradient(#0d120d,#070907);font-size:12px;color:#b7c0b7}
+body.tabs-c .subnav a .ti{display:block;width:24px;height:24px;color:var(--g);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--g) 60%,transparent))}
+body.tabs-c .subnav a:hover{border-color:var(--g)}
+body.tabs-c .subnav a.on{background:color-mix(in srgb,var(--g) 14%,#070907);border-color:var(--g);color:#fff;box-shadow:0 0 18px color-mix(in srgb,var(--g) 40%,transparent)}
+body.tabs-c .subnav a.lktab .ti{color:#6d746d;filter:none}
+/* D split: open tabs left, ALL-ACCESS group right */
+body.tabs-d .subnav{align-items:center}
+body.tabs-d .subnav a .ti{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+body.tabs-d .subnav .tsep{display:inline-flex;align-items:center;margin-left:auto;padding:0 6px 0 14px;border-left:1px solid #2a2f20;font-size:10px;letter-spacing:1.5px;color:#ffd60a;font-weight:800}
+body.tabs-d .subnav a.lktab{border-style:dashed;border-color:#3a3a20;color:#8a8f80;font-size:13px;padding:8px 12px}
+body.tabs-d .subnav a.lktab:hover{border-color:#ffd60a;color:#ffd60a}
+/* E glass dock */
+body.tabs-e .subnav{gap:4px;flex-wrap:nowrap;width:max-content;max-width:100%;padding:6px;border-radius:999px;background:rgba(20,28,20,.55);backdrop-filter:blur(10px);border:1px solid rgba(120,255,120,.18);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+body.tabs-e .subnav a{border:0;border-radius:999px;padding:9px 16px;display:inline-flex;align-items:center;gap:7px;color:#c9d1c9}
+body.tabs-e .subnav a .ti{display:block;width:17px;height:17px}
+body.tabs-e .subnav a:hover{background:rgba(255,255,255,.06)}
+body.tabs-e .subnav a.on{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 90%,#fff),var(--g));color:#000;box-shadow:0 0 18px color-mix(in srgb,var(--g) 55%,transparent)}
+@media(max-width:700px){body.tabs-c .subnav a{min-width:0;padding:8px 4px;font-size:9.5px}body.tabs-c .subnav a .ti{width:18px;height:18px}body.tabs-d .subnav .tsep{display:none}body:is(.tabs-b,.tabs-e) .subnav{width:auto}body:is(.tabs-a,.tabs-b,.tabs-e) .subnav a .ti{display:none}}
+body:is(.tabs-b,.tabs-e) .subnav>.nbull{right:auto;left:calc(100% + 30px)}
+@media(max-width:700px){body.tabs-c .subnav a{font-size:8px;letter-spacing:0;white-space:normal;line-height:1.15}}

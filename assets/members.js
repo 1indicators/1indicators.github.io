@@ -28,6 +28,14 @@
   window.__mLocked = LOCKED;
   const lockIt = (el, title, text) => import('/assets/lockpg.js?v=1').then(M => M.lockPage(el, { title, text })).catch(() => {});
   if (LOCKED.length) document.querySelectorAll(LOCKED.map(h => `.subnav a[href="${h}"]`).join(',')).forEach(a => { a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
+  // Tier 1: Journal sits far left, then the locked tabs (J 2:56am ET 15 Dec)
+  if (LOCKED.length) document.querySelectorAll('.subnav').forEach(n => { const j = n.querySelector('a[href="/members/journal/"]'); if (j) n.prepend(j); const op = [...n.querySelectorAll('a:not(.lktab)')].pop(), lk = n.querySelector('a.lktab'); if (op && lk) op.after(Object.assign(document.createElement('span'), { className: 'tsep', textContent: 'ALL-ACCESS' })); });
+  // tab style previews: ?tabs=a..e (kept on this browser until ?tabs=0)
+  { const q = new URLSearchParams(location.search).get('tabs'); if (q != null) { if (q === '0') localStorage.removeItem('oneind_tabs_try'); else localStorage.setItem('oneind_tabs_try', q); }
+    const ts = localStorage.getItem('oneind_tabs_try');
+    const TI = { '/members/': '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', '/members/digest/': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>', '/members/journal/': '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4"/>', '/members/props/': '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>', '/members/live/': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5z"/>' };
+    document.querySelectorAll('.subnav a').forEach(a => { const d = TI[a.getAttribute('href')]; if (d && !a.querySelector('.ti')) a.insertAdjacentHTML('afterbegin', '<svg class="ti" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'); });
+    if (ts && /^[a-e]$/.test(ts)) document.body.classList.add('tabs-' + ts); }
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
   // Discord XP rank: badge under the welcome line (the highest level role they hold)
   // unread messages: total on the Channels tab (J 2:06pm ET 14 Dec), filled by chat.js while a chat is on screen
