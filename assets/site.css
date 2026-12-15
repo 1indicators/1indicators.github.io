@@ -2229,3 +2229,5 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-apan .pt-amt2 input,.pt-bpan .pt-amt2 input{width:100%;min-width:0}.pt-apan select,.pt-bpan select{width:100%;min-width:0;display:block}
 /* J 11:52pm ET 14 Dec "i didnt want you to resize the box": the entries box keeps its earlier height; only the buttons are small */
 @container (min-width:900px){.pt-ebox{min-height:600px}.pt-ebox>.jr-right{display:flex}.pt-ebox>.jr-right>.pt-nf2{flex:1;justify-content:space-between}}
+/* J 11:54pm ET 14 Dec "i just wanted you to slim down the box": New account is only as tall as its rows; Your accounts keeps its own height */
+@container (min-width:900px){.pt-ebox>.jr-right{display:block;align-self:start}.pt-ebox>.jr-right>.pt-nf2{justify-content:flex-start}}
