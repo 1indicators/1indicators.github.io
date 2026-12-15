@@ -51,6 +51,15 @@ export async function onRequestPost(context) {
         if (id && b.done) { const d = await tvTable(env); await d.prepare("UPDATE tv_access SET status = 'done', done_at = ?, done_by = ? WHERE id = ?").bind(Math.floor(Date.now() / 1000), user.email, id).run(); }
         return json({ ok: true, id, message: id ? 'Added to the list.' : 'Already on the list.' });
       }
+      // members chat bot strategy notes (private, kept out of the public repo)
+      case 'bot_kb': {
+        const d = await db(env);
+        await d.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)').run();
+        if (b.get) { const r = await d.prepare("SELECT v FROM settings WHERE k = 'bot_kb'").first(); return json({ ok: true, kb: (r && r.v) || '' }); }
+        const kb = String(b.kb || '').slice(0, 40000);
+        await d.prepare("INSERT INTO settings (k, v) VALUES ('bot_kb', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(kb).run();
+        return json({ ok: true, message: `Saved. The members coach now knows ${kb.length.toLocaleString()} characters of strategy notes.` });
+      }
       case 'digest_web': {
         // Load a digest's web data (export_web.py output) for its date, for when it isn't attached in Discord
         const w = b.web;

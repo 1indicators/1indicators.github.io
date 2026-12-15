@@ -160,3 +160,5 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       const v = I[host]; if (!v) return; a.classList.add('fol'); a.insertAdjacentHTML('afterbegin', `<svg class="fic" viewBox="0 0 24 24" aria-hidden="true" style="--ic:${v[1]}"><path d="${v[0]}"/></svg>`); }); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
+// the chat bull, bottom right (askbot.js)
+(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=1'; s.defer = true; document.body.append(s); })();

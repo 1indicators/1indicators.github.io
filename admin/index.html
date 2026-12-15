@@ -76,6 +76,9 @@
       <select name="tier"><option value="2">Tier 2 · ALL-ACCESS</option><option value="1">Tier 1 · INDICATORS</option></select>
       <input name="note" maxlength="120" placeholder="Note (optional), like giveaway winner"><button class="btn sm" type="submit">Give access</button></form>
     ${compRows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Given</th><th>Note</th><th>Discord</th><th></th></tr></thead><tbody>${compRows}</tbody></table></div>` : ''}
+    <h3>🤖 Robo Bull: members coach notes</h3>
+    <p class="note">Private strategy notes the members coach answers from (members only, never shown to visitors, not in the public code). Paste or edit them here.</p>
+    <form id="botkb" class="assign" style="flex-direction:column;align-items:stretch"><textarea name="kb" rows="8" style="width:100%;background:#050705;color:#fff;border:1px solid #2a352a;border-radius:10px;padding:10px;font:12.5px/1.45 ui-monospace,monospace" placeholder="Loading…"></textarea><div style="display:flex;gap:10px;align-items:center"><button class="btn sm" type="submit">Save notes</button><small class="note" id="botkbn"></small></div></form>
     <h3>Website chat</h3>
     <p class="note">Stop someone posting in the Channels tab from the website (useful for members without Discord, since a Discord ban doesn't reach them). Live stream: set it on the Live tab.</p>
     <form id="chatmute" class="assign"><input name="email" type="email" placeholder="Their site account email" required>
@@ -129,6 +132,10 @@
     catch { res = { error: 'network error' }; }
     toast(res);
   });
+  { const f = document.getElementById('botkb'), n = document.getElementById('botkbn');
+    const call = async body => { try { return await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); } catch { return { error: 'network error' }; } };
+    call({ action: 'bot_kb', get: true }).then(r => { f.kb.value = r.kb || ''; f.kb.placeholder = 'No notes yet'; n.textContent = (r.kb || '').length.toLocaleString() + ' characters'; });
+    f.addEventListener('submit', async e => { e.preventDefault(); const r = await call({ action: 'bot_kb', kb: f.kb.value }); n.textContent = r.ok ? '✅ ' + r.message : '⚠️ ' + (r.error || 'Something went wrong'); }); }
   const sf = document.getElementById('sample');
   if (sf) sf.addEventListener('submit', async e => {
     e.preventDefault();
@@ -174,6 +181,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=41" defer></script>
+<script src="/assets/nav.js?v=42" defer></script>
 </body>
 </html>
