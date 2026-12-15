@@ -3,9 +3,9 @@
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
-import * as LAY from '/assets/lay.js?v=3';
+import * as LAY from '/assets/lay.js?v=4';
 import { accounts, progress } from '/assets/propcore.js?v=3';
-import { pnl } from '/assets/journal.js?v=20';
+import { pnl } from '/assets/journal.js?v=21';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -315,7 +315,7 @@ export function mount(el) {
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
   const DEF = [['hero', 12], ['stats', 12], ['entries', 12], ['statsx', 12], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4]];
   const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', entries: 'Accounts' };
-  const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
+  const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS, nofold: ['hero', 'stats', 'entries'], foldDef: ['firms', 'timeline', 'sheet', 'tax'] }); // J 12:02am ET 15 Dec
 
   // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
   function draw() {

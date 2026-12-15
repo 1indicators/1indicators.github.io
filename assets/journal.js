@@ -14,7 +14,7 @@ const VIEWS = [['journal', 'Journal'], ['report', 'Report card'], ['hud', 'Game 
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
-import * as LAY from '/assets/lay.js?v=3';
+import * as LAY from '/assets/lay.js?v=4';
 import { accounts as propAccts } from '/assets/propcore.js?v=3';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));

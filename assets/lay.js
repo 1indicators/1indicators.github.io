@@ -7,7 +7,7 @@
 const WLAB = { 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 12: 'Full' }, RU = 8, GAP = 12, wide = () => innerWidth > 1100;
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.r && b.y < a.y + a.r;
 
-export function make({ key, def, names, LS }) {
+export function make({ key, def, names, LS, nofold = [], foldDef = [] }) {
   let ro = null, pos = {};
   function get() {
     let L = null; try { L = JSON.parse(LS(key) || 'null'); } catch { L = null; }
@@ -21,11 +21,12 @@ export function make({ key, def, names, LS }) {
   const save = L => LS(key, JSON.stringify(L.map(({ k, w, h, x, y }) => { const o = { k, w }; if (x != null) { o.x = x; o.y = y; } if (h) o.h = h; return o; })));
 
   // collapse (J 11:55pm ET 14 Dec "at the top of the boxes that you can collapse them"): folded section keys, saved on the account
-  const fold = () => { try { const f = JSON.parse(LS(key + '_fold') || '[]'); return Array.isArray(f) ? f.filter(k => names[k]) : []; } catch { return []; } };
+  // nofold = boxes with no collapse button; foldDef = boxes that start collapsed until the member opens or folds anything
+  const fold = () => { try { const f = JSON.parse(LS(key + '_fold') || 'null'); return (Array.isArray(f) ? f : foldDef).filter(k => names[k] && !nofold.includes(k)); } catch { return foldDef; } };
   const bar = on => `<span class="pt-layb">${on ? '<button type="button" class="btn ghost sm" data-lreset>Reset layout</button><button type="button" class="btn ghost sm" data-lcopy>Copy layout</button><button type="button" class="btn sm" data-ledit>Done</button>' : '<button type="button" class="btn ghost sm" data-ledit>Edit layout</button>'}</span>`;
   const help = on => on ? '<p class="pt-lhelp">Drag a section by its yellow bar and drop it anywhere, even under a short section beside a tall one. Drag its bottom-right corner to resize (double-click the corner for auto height). Then press Done. Your layout saves to your account.</p>' : '';
 
-  const html = (B, on) => { const F = fold(); return `<div class="pt-lay free${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h && !(F.includes(x.k) && !on) ? ' fixh' : ''}${F.includes(x.k) && !on ? ' col' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h && !(F.includes(x.k) && !on) ? `;height:${x.h}px` : ''}">${on ? '' : `<button type="button" class="pt-colb" data-col="${x.k}" title="${F.includes(x.k) ? 'Open' : 'Collapse'} ${names[x.k]}" aria-expanded="${!F.includes(x.k)}"><i>▾</i><span>${names[x.k]}</span></button>`}${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`; };
+  const html = (B, on) => { const F = fold(); return `<div class="pt-lay free${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h && !(F.includes(x.k) && !on) ? ' fixh' : ''}${F.includes(x.k) && !on ? ' col' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h && !(F.includes(x.k) && !on) ? `;height:${x.h}px` : ''}">${on || nofold.includes(x.k) ? '' : `<button type="button" class="pt-colb" data-col="${x.k}" title="${F.includes(x.k) ? 'Open' : 'Collapse'} ${names[x.k]}" aria-expanded="${!F.includes(x.k)}"><i>▾</i><span>${names[x.k]}</span></button>`}${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`; };
 
   // Work out where every section goes. first = a section just dropped: it takes its spot, the rest make room.
   function resolve(L, rows, first) {
