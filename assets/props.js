@@ -5,7 +5,10 @@ import * as AP from '/assets/acct-prefs.js?v=1';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
-const FCOL = { Apex: '#ff8a1f', Topstep: '#3d8bff', Tradeify: '#b36bff', Lucid: '#00e5ff', 'Take Profit Trader': '#ffd60a', MyFundedFutures: '#39ff14', 'Alpha Futures': '#c9d1c9', Bulenox: '#ff4d5e', 'FundedNext Futures': '#ff6bd6', Earn2Trade: '#7dd3fc' };
+// each firm's main colour, read off its own website 14 Dec 2026 (J 8:39pm ET). No logos: their marks are theirs.
+const FCOL = { Apex: '#ffb000', Topstep: '#2fe3f3', Tradeify: '#10d48e', Lucid: '#30d68a', 'Take Profit Trader': '#25bf7a', MyFundedFutures: '#2563eb', 'Alpha Futures': '#00e096', Bulenox: '#5b6cf0', 'FundedNext Futures': '#1272ee', Earn2Trade: '#f67504' };
+const MONO = { Apex: 'AP', Topstep: 'TS', Tradeify: 'TF', Lucid: 'LU', 'Take Profit Trader': 'TPT', MyFundedFutures: 'MFF', 'Alpha Futures': 'AF', Bulenox: 'BX', 'FundedNext Futures': 'FN', Earn2Trade: 'E2T' };
+const mono = f => MONO[f] || String(f).replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?';
 const fcol = f => FCOL[f] || '#93a093';
 // money kinds + two status kinds (passed eval, blown) that carry no amount (J 8:24pm ET 14 Dec: account timeline)
 const KIND = { buy: ['Account purchase', 'cost'], reset: ['Reset', 'cost'], activation: ['Activation fee', 'cost'], fee: ['Monthly / data fee', 'cost'], payout: ['Payout', 'in'], pass: ['Passed eval', 'st'], blown: ['Blown / failed', 'st'] };
@@ -92,7 +95,7 @@ export function mount(el) {
     const L = Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o));
     if (!L.length) return '<div class="jr-card"><h3>By firm</h3><p class="note">Nothing this year yet.</p></div>';
     return `<div class="jr-card"><h3>By firm</h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
-      return `<div class="pt-firm" style="--fc:${fcol(n)}"><div class="pt-fh"><b>${esc(n)}</b><small>${f.live} open acct${f.live === 1 ? '' : 's'}</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
+      return `<div class="pt-firm" style="--fc:${fcol(n)}"><div class="pt-fh"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><small title="open accounts">${f.live} open</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
         <div class="pt-fio"><span>In ${money(f.o)}</span><span>Out <b>${money(f.i)}</b></span></div><div class="pt-fb"><i style="width:${sh.toFixed(1)}%"></i></div>
         <small class="note">${f.i ? (f.o ? 'Paid back ' + (f.i / f.o).toFixed(1) + 'x' : 'All profit') : 'Still chasing the first payout'}</small></div>`; }).join('')}</div></div>`;
   }
