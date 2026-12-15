@@ -2385,3 +2385,44 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-plm{color:var(--muted);font-size:10px}
 .jr .jr-ra .jr-lk{opacity:1!important;background:none!important;border:1px solid #243024!important;padding:2px 7px!important;font-size:12px;filter:grayscale(.3)}.jr tr.unl .jr-lk{border-color:#39ff14!important;box-shadow:0 0 8px rgba(57,255,20,.35)}
 .jr .jr-list tr.unl>td{background:rgba(57,255,20,.03)}
+/* ===== JOURNAL REVAMP (J 1:50am ET 15 Dec "go through it and revamp the visuals"), scoped to .jx = the journal page ===== */
+.jx .jr-card,.jx .jr-st{background:linear-gradient(180deg,#0c120d,#070a08);border-color:#1d2a1f;box-shadow:0 1px 0 #ffffff08 inset,0 18px 40px -30px #000}
+.jx .jr-card h3{color:#cfe8cf;letter-spacing:.1em}
+.jx .jr-card h3::before{content:'';width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;flex:none}
+.jx .jr-st{position:relative;overflow:hidden;transition:transform .18s,border-color .25s,box-shadow .25s;--tc:#5f7a61}
+.jx .jr-st.t-g{--tc:#39ff14}.jx .jr-st.t-r{--tc:#ff4d5e}.jx .jr-st.t-c{--tc:#2fe3f3}
+.jx .jr-st::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--tc),transparent);opacity:.8}
+.jx .jr-st::after{content:'';position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tc) 22%,transparent),transparent 70%);pointer-events:none}
+.jx .jr-st:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tc) 45%,#1d2a1f);box-shadow:0 12px 26px -16px var(--tc)}
+.jx .jr-st small{display:flex;align-items:center;gap:6px}.jx .jr-st small em{font-style:normal;font-size:13px;filter:saturate(.9)}
+.jx .jr-st>b{font-size:25px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.jx .jr-st>b.pos{text-shadow:0 0 16px #39ff1460}.jx .jr-st>b.neg{text-shadow:0 0 16px #ff4d5e60}
+.jx .jr-mt{display:block;height:4px;border-radius:4px;background:#ffffff0d;margin-top:8px;overflow:hidden;text-decoration:none}.jx .jr-mt i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 50%,transparent),var(--tc));box-shadow:0 0 8px var(--tc)}
+/* calendar: strength of the day by colour, week totals column */
+.jx .jr-cal{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,.9fr);gap:6px}
+.jx .jr-cal button{border-radius:9px;height:54px;padding:5px 7px;background:#080c09;transition:transform .12s,box-shadow .2s;font-variant-numeric:tabular-nums}
+.jx .jr-cal button:hover{transform:translateY(-1px);border-color:#39ff1466}
+.jx .jr-cal .w{background:linear-gradient(160deg,rgba(57,255,20,calc(var(--a,.4)*.32)),rgba(57,255,20,calc(var(--a,.4)*.08)));border-color:rgba(57,255,20,calc(.15 + var(--a,.4)*.5));box-shadow:0 0 calc(var(--a,.4)*16px) -4px rgba(57,255,20,.6)}
+.jx .jr-cal .lo{background:linear-gradient(160deg,rgba(255,77,94,calc(var(--a,.4)*.32)),rgba(255,77,94,calc(var(--a,.4)*.08)));border-color:rgba(255,77,94,calc(.15 + var(--a,.4)*.5));box-shadow:0 0 calc(var(--a,.4)*16px) -4px rgba(255,77,94,.6)}
+.jx .jr-cal b{font-size:12.5px}.jx .jr-cal .td{outline:2px solid #ffc21a;box-shadow:0 0 12px -2px #ffc21a}
+.jx .jr-wkt{display:flex;align-items:center;justify-content:center;border-radius:9px;border:1px dashed #243024;font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.jx .jr-wkt.w{color:#39ff14;border-color:#39ff1444}.jx .jr-wkt.lo{color:#ff4d5e;border-color:#ff4d5e44}
+/* equity curve */
+.jx .jr-eq{filter:drop-shadow(0 0 6px rgba(57,255,20,.25))}
+.jx .jr-eqs>div{background:#070a08;border-color:#1d2a1f;transition:border-color .2s}.jx .jr-eqs>div:hover{border-color:#39ff1455}.jx .jr-eqs b{font-variant-numeric:tabular-nums}
+/* trades table */
+.jx .jr-list table{border-collapse:separate;border-spacing:0 4px}
+.jx .jr-list thead th{border:0;font-size:10.5px;letter-spacing:.1em;color:#7d917e}
+.jx .jr-list tbody tr[data-id]>td{background:#0a0f0b;border-top:1px solid #182219;border-bottom:1px solid #182219;font-variant-numeric:tabular-nums;transition:background .15s}
+.jx .jr-list tbody tr[data-id]>td:first-child{border-left:3px solid #2a382b;border-radius:9px 0 0 9px}.jx .jr-list tbody tr[data-id]>td:last-child{border-right:1px solid #182219;border-radius:0 9px 9px 0}
+.jx .jr-list tbody tr.rw>td:first-child{border-left-color:#39ff14;box-shadow:-4px 0 10px -6px #39ff14}.jx .jr-list tbody tr.rl>td:first-child{border-left-color:#ff4d5e;box-shadow:-4px 0 10px -6px #ff4d5e}
+.jx .jr-list tbody tr[data-id]:hover>td,.jx .jr-list tbody tr.on>td{background:#0f1710}
+.jx .jr-tkc{display:inline-block;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:6px;background:#ffffff0a;border:1px solid #ffffff14}
+.jx .jr-sdp{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:99px}
+.jx td.L .jr-sdp{color:#39ff14;background:#39ff1414;border:1px solid #39ff1440}.jx td.S .jr-sdp{color:#ff4d5e;background:#ff4d5e14;border:1px solid #ff4d5e40}
+.jx .jr-plp{display:inline-block;font-weight:800;padding:3px 9px;border-radius:7px}
+.jx td.pos .jr-plp{background:#39ff1412;text-shadow:0 0 10px #39ff1455}.jx td.neg .jr-plp{background:#ff4d5e12;text-shadow:0 0 10px #ff4d5e55}
+.jx .jr-list tr.jr-dtr>td{background:none!important;border:0!important;padding:2px 0 8px!important}
+/* collapse bars */
+.jx .jr-sec>summary{background:linear-gradient(90deg,#0d150e,#080b09);transition:border-color .2s,box-shadow .2s}.jx .jr-sec>summary:hover{box-shadow:0 0 18px -8px #39ff14}
+@media(prefers-reduced-motion:reduce){.jx .jr-st:hover,.jx .jr-cal button:hover{transform:none}}
+@media(max-width:600px){.jx .jr-cal{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.jx .jr-cal button{padding:4px;overflow:hidden}.jx .jr-cal b{font-size:10.5px;letter-spacing:-.02em}.jx .jr-cal>small:nth-of-type(6),.jx .jr-wkt{display:none}.jx .jr-st>b{font-size:21px}}

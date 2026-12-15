@@ -55,7 +55,7 @@ function sample() {
 
 export function mount(el) {
   const S = { view: (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')), wk: null, q: '', sort: { k: 'at', d: -1 }, trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '' };
-  el.innerHTML = '<div class="jr"><p class="note">Loading your journal…</p></div>';
+  el.innerHTML = '<div class="jr jx"><p class="note">Loading your journal…</p></div>';
   const root = el.firstChild;
   const load = async () => {
     let r; try { r = await (await fetch('/api/journal', { credentials: 'same-origin' })).json(); } catch { r = null; }
@@ -80,23 +80,30 @@ export function mount(el) {
     const best = Object.entries(by).filter(([, v]) => v.n >= 2 && v.p > 0).sort((a, b) => b[1].p - a[1].p)[0];
     const pl = ts.filter(t => t.plan != null), rs = ts.map(rOf).filter(v => v != null);
     const net = ts.reduce((s, t) => s + pnl(t), 0);
-    const tile = (l, v, s, c = '') => `<div class="jr-st"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
+    // REVAMP (J 1:50am ET 15 Dec): icon, tone glow and a small meter on each tile
+    const tile = (l, v, s, c = '', ic = '', mt = null, tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span>${mt != null ? `<u class="jr-mt"><i style="width:${Math.max(0, Math.min(100, mt))}%"></i></u>` : ''}</div>`;
+    const wr = ts.length ? w.length / ts.length * 100 : null, pf = gl ? gw / gl : null, kept = pl.length ? pl.filter(t => t.plan).length / pl.length * 100 : null;
     return `<div class="jr-stats">
-      ${tile('Net P&amp;L', ts.length ? money(net) : '$0', 'this month · after fees', net > 0 ? 'pos' : net < 0 ? 'neg' : '')}
-      ${tile('Win rate', ts.length ? Math.round(w.length / ts.length * 100) + '%' : '–', `${w.length} W · ${l.length} L`)}
-      ${tile('Profit factor', gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–', 'won ÷ lost')}
-      ${tile('Avg win / loss', `<span class="pos">${w.length ? money(gw / w.length, false) : '–'}</span><i>/</i><span class="neg">${l.length ? money(gl / l.length, false) : '–'}</span>`, rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1) + ' R average' : 'add a stop to see R')}
-      ${tile('Best setup', best ? `<span style="color:${scol(best[0])}!important">${esc(best[0])}</span>` : '–', best ? `${best[1].w} of ${best[1].n} won · ${money(best[1].p)}` : 'needs 2+ trades', 'cy')}
-      ${tile('Rules kept', pl.length ? Math.round(pl.filter(t => t.plan).length / pl.length * 100) + '%' : '–', 'followed the plan')}</div>`;
+      ${tile('Net P&amp;L', ts.length ? money(net) : '$0', 'this month · after fees', net > 0 ? 'pos' : net < 0 ? 'neg' : '', '💰', null, net > 0 ? 'g' : net < 0 ? 'r' : '')}
+      ${tile('Win rate', wr != null ? Math.round(wr) + '%' : '–', `${w.length} W · ${l.length} L`, '', '🎯', wr, wr == null ? '' : wr >= 50 ? 'g' : 'r')}
+      ${tile('Profit factor', gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–', 'won ÷ lost', '', '⚖️', pf != null ? pf / 3 * 100 : gw ? 100 : null, pf == null ? (gw ? 'g' : '') : pf >= 1 ? 'g' : 'r')}
+      ${tile('Avg win / loss', `<span class="pos">${w.length ? money(gw / w.length, false) : '–'}</span><i>/</i><span class="neg">${l.length ? money(gl / l.length, false) : '–'}</span>`, rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1) + ' R average' : 'add a stop to see R', '', '📏', w.length && l.length ? gw / w.length / (gw / w.length + gl / l.length) * 100 : null)}
+      ${tile('Best setup', best ? `<span style="color:${scol(best[0])}!important">${esc(best[0])}</span>` : '–', best ? `${best[1].w} of ${best[1].n} won · ${money(best[1].p)}` : 'needs 2+ trades', 'cy', '🏆', null, best ? 'c' : '')}
+      ${tile('Rules kept', kept != null ? Math.round(kept) + '%' : '–', 'followed the plan', '', '🧠', kept, kept == null ? '' : kept >= 70 ? 'g' : 'r')}</div>`;
   }
   function cal() {
     const days = {}; S.trades.filter(t => inMonth(t) && pass(t)).forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
+    const mx = Math.max(1, ...Object.values(days).map(Math.abs)), wks = []; let wkv = null;
     const first = new Date(S.y, S.m, 1), last = new Date(S.y, S.m + 1, 0).getDate(), today = ymd(Date.now()), cells = [];
     let lead = first.getDay() - 1; if (lead < 0 || lead > 4) lead = 0;
     for (let i = 0; i < lead; i++) cells.push('<i></i>');
+    const wkCell = () => { cells.push(`<span class="jr-wkt ${wkv > 0 ? 'w' : wkv < 0 ? 'lo' : ''}">${wkv == null ? '' : money(Math.round(wkv))}</span>`); wkv = null; };
     for (let d = 1; d <= last; d++) { const dt = new Date(S.y, S.m, d), w = dt.getDay(); if (!w || w === 6) continue; const k = ymd(dt), v = days[k];
-      cells.push(`<button type="button" data-day="${k}" class="${v > 0 ? 'w' : v < 0 ? 'lo' : ''}${k === today ? ' td' : ''}${S.day === k ? ' on' : ''}">${d}${v != null ? `<b>${money(Math.round(v))}</b>` : ''}</button>`); }
-    const wk = ['MON', 'TUE', 'WED', 'THU', 'FRI'].map(x => `<small>${x}</small>`).join('');
+      if (v != null) wkv = (wkv || 0) + v;
+      cells.push(`<button type="button" data-day="${k}" class="${v > 0 ? 'w' : v < 0 ? 'lo' : ''}${k === today ? ' td' : ''}${S.day === k ? ' on' : ''}"${v != null ? ` style="--a:${(.25 + .75 * Math.abs(v) / mx).toFixed(2)}"` : ''}>${d}${v != null ? `<b>${money(Math.round(v))}</b>` : ''}</button>`);
+      if (w === 5) wkCell(); }
+    if ((cells.length) % 6) { while (cells.length % 6 !== 5) cells.push('<i></i>'); wkCell(); }
+    const wk = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'WEEK'].map(x => `<small>${x}</small>`).join('');
     return `<div class="jr-card"><h3>Daily P&amp;L</h3><div class="jr-cal">${wk}${cells.join('')}</div></div>`;
   }
   function curve(ts) {
@@ -106,7 +113,7 @@ export function mount(el) {
     const d = ys.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' '), up = c >= 0, col = up ? '#39ff14' : '#ff4d5e';
     const dots = ys.map((v, i) => i ? `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="7" class="hit"><title>${esc(fdt(a[i - 1].at))} · ${a[i - 1].sym} ${money(pnl(a[i - 1]))} → ${money(v)}</title></circle>` : '').join('');
     return `<div class="jr-card"><h3>Equity curve <span class="${up ? 'pos' : 'neg'}">${money(c)}</span></h3><svg viewBox="0 0 ${W} ${H}" class="jr-eq" preserveAspectRatio="none"><defs><linearGradient id="jrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      <line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" stroke="#2a382b" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#jrg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>${eqStats(a)}</div>`;
+      <line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" stroke="#2a382b" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#jrg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="6" stroke-opacity=".18" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>${eqStats(a)}</div>`;
   }
   // under the curve: the numbers behind it, so a tall box fills with something useful (J 1:19am ET 15 Dec "put something there, don't just make the thing bigger")
   function eqStats(a) {
@@ -123,7 +130,7 @@ export function mount(el) {
     if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
     return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : ''}</h3>
       <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th><th></th></tr></thead><tbody>
-      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}${UNL.has(String(t.id)) ? ' unl' : ''}"><td${qa(t, 'at')}>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}>${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}>${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}"${qa(t, 'pl')}>${money(Math.round(v * 100) / 100)}${t.pl != null ? '<small class="jr-plm" title="Typed in by hand"> ✎</small>' : ''}</td><td class="jr-ra">${t.sample ? '' : `<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button><button type="button" class="jr-lk" data-lock title="${UNL.has(String(t.id)) ? 'Unlocked: tap a value to change it. Tap to lock.' : 'Locked. Tap to unlock and change values right here.'}">${UNL.has(String(t.id)) ? '🔓' : '🔒'}</button>`}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
+      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${v > 0 ? 'rw ' : v < 0 ? 'rl ' : ''}${S.sel === String(t.id) ? 'on' : ''}${UNL.has(String(t.id)) ? ' unl' : ''}"><td${qa(t, 'at')}>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}><span class="jr-tkc">${esc(t.sym)}</span></td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}><span class="jr-sdp">${t.side === 'S' ? '▼ SHORT' : '▲ LONG'}</span></td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}"${qa(t, 'pl')}><span class="jr-plp">${money(Math.round(v * 100) / 100)}</span>${t.pl != null ? '<small class="jr-plm" title="Typed in by hand"> ✎</small>' : ''}</td><td class="jr-ra">${t.sample ? '' : `<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button><button type="button" class="jr-lk" data-lock title="${UNL.has(String(t.id)) ? 'Unlocked: tap a value to change it. Tap to lock.' : 'Locked. Tap to unlock and change values right here.'}">${UNL.has(String(t.id)) ? '🔓' : '🔒'}</button>`}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture. Tap 🔒 to unlock a row and change any value right there. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
   // QUICK EDIT (J 1:42am ET 15 Dec): tap a value on a trade (setup, side, prices, plan, mood...) and change it right there in a small pop-over
