@@ -100,6 +100,29 @@ export async function onRequestPost(context) {
     await bust(`msgs/${ch}/50`);
     return json({ ok: true });
   }
+  if (f.get('action') === 'edit') { // edit your own site post (J 7:51pm ET 14 Dec); a reply keeps its "↪ name: …" line
+    if (w.user.chat_muted || timedOut(w.member)) return json({ error: 'muted' }, 403);
+    const ch = String(f.get('ch') || ''), mid = String(f.get('msg') || ''), text = String(f.get('text') || '').trim();
+    if (!/^\d{5,25}$/.test(ch) || !/^\d{5,25}$/.test(mid)) return json({ error: 'bad' }, 400);
+    if (!text) return json({ error: 'empty' }, 400);
+    if (/(discord\.gg|discord(app)?\.com\/invite)\//i.test(text)) return json({ error: 'invite' }, 400);
+    const blk = String(env.CHAT_BLOCK || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+    if (blk.some(b => text.toLowerCase().includes(b))) return json({ error: 'blocked' }, 400);
+    const d = await db(env);
+    const row = await d.prepare('SELECT id FROM chat_posts WHERE uid = ? AND channel = ? AND msg_id = ?').bind(w.user.id, ch, mid).first().catch(() => null);
+    if (!row) return json({ error: 'notyours' }, 403);
+    const hook = await webhookFor(env, ch).catch(() => null); if (!hook) return json({ error: 'discord', detail: 'no webhook' }, 502);
+    const url = `https://discord.com/api/v10/webhooks/${hook.id}/${hook.token}/messages/${mid}`;
+    const g = await fetch(url); if (!g.ok) return json({ error: g.status === 404 ? 'gone' : 'discord', detail: 'get ' + g.status }, g.status === 404 ? 404 : 502);
+    const old = await g.json(), pre = (/^-# ↪ [^\n]*\n/.exec(old.content || '') || [''])[0];
+    const content = pre + text; if (content.length > 2000) return json({ error: 'long' }, 400);
+    const r = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) });
+    if (!r.ok) return json({ error: 'discord', detail: 'edit ' + r.status }, 502);
+    await d.prepare('UPDATE chat_posts SET text = ? WHERE id = ?').bind(text.slice(0, 2000), row.id).run();
+    await bust(`msgs/${ch}/50`);
+    const x = shapeMessage(await r.json(), {}); x.mine = true;
+    return json({ ok: true, message: x });
+  }
   if (w.user.chat_muted) return json({ error: 'muted' }, 403);
   if (w.web && !w.user.web_name) return json({ error: 'needname' }, 400);
   const ch = String(f.get('ch') || ''), text = String(f.get('text') || '').trim(), file = f.get('file');

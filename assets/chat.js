@@ -108,7 +108,7 @@ export async function mount(root, opts = {}) {
       ${join ? '' : `<div class="cx-who"><b>${esc(m.author.name)}</b>${tag}<time>${when(m.at)}</time></div>`}
       ${m.text ? `<div class="cx-text">${fmt(m.text)}${m.edited ? ' <small class="cx-ed">(edited)</small>' : ''}</div>` : ''}${m.stickers.length ? `<div class="cx-text note">[sticker: ${esc(m.stickers.join(', '))}]</div>` : ''}
       ${files}${embeds}${reacts}</div>
-      <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}${m.mine ? '<button type="button" class="cx-del" title="Delete your post">🗑 Delete</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
+      <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}${m.mine ? '<button type="button" class="cx-edit" title="Edit your post">✏️ Edit</button><button type="button" class="cx-del" title="Delete your post">🗑 Delete</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
   };
   const draw = keep => {
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -124,7 +124,7 @@ export async function mount(root, opts = {}) {
       const r = await (await fetch('/api/chat?ch=' + cur.id, { credentials: 'same-origin' })).json();
       if (r.messages && r.channel === cur.id) {
         const sig = m => m.id + m.reactions.map(x => x.n).join() + (m.edited ? 'e' : '');
-        if (first || r.messages.map(sig).join() !== msgs.map(sig).join()) { msgs = r.messages; draw(!first); }
+        if (!first && box.querySelector('.cx-eform')) { /* editing a post: the next poll redraws */ } else if (first || r.messages.map(sig).join() !== msgs.map(sig).join()) { msgs = r.messages; draw(!first); }
         const last = msgs.length ? msgs[msgs.length - 1].id : null;
         if (last) { seen[cur.id] = last; cur.last = big(last, cur.last) ? last : cur.last; ls.set(SEEN, seen); dots(); }
       } else if (first) box.innerHTML = '<p class="note cx-none">This channel didn\'t load. Try again in a minute.</p>';
@@ -175,6 +175,22 @@ export async function mount(root, opts = {}) {
       fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' })).then(r => {
         if (r.ok) { msgs = msgs.filter(x => x.id !== id); el.remove(); } else { db.disabled = false; db.dataset.sure = ''; db.textContent = '⚠️ Didn\'t delete'; }
       }); return; }
+    // edit your own site post in place (J 7:51pm ET 14 Dec): Enter saves, Shift+Enter new line, Esc cancels
+    const eb = e.target.closest('.cx-edit');
+    if (eb) { const el = eb.closest('.cx-msg'), m = msgs.find(x => x.id === el.dataset.id); if (!m || el.querySelector('.cx-eform')) return;
+      const body = el.querySelector('.cx-body'), tx = body.querySelector('.cx-text'); if (tx) tx.hidden = true;
+      const ef = document.createElement('div'); ef.className = 'cx-eform';
+      ef.innerHTML = '<textarea rows="2" maxlength="1900"></textarea><div><small>Enter to save · Esc to cancel</small><button type="button" class="cx-ecancel">Cancel</button><button type="button" class="cx-esave">Save</button></div>';
+      (tx ? tx.after(ef) : body.append(ef)); const ta2 = ef.querySelector('textarea'); ta2.value = m.text || ''; ta2.focus(); ta2.setSelectionRange(ta2.value.length, ta2.value.length);
+      const fit = () => { ta2.style.height = 'auto'; ta2.style.height = Math.min(240, ta2.scrollHeight) + 'px'; }; fit(); ta2.addEventListener('input', fit);
+      const close = () => { ef.remove(); if (tx) tx.hidden = false; };
+      const save = () => { const t = ta2.value.trim(); if (!t || t === (m.text || '').trim()) return close(); const sb = ef.querySelector('.cx-esave'); sb.disabled = true; sb.textContent = 'Saving…';
+        const fd = new FormData(); fd.append('action', 'edit'); fd.append('ch', cur.id); fd.append('msg', m.id); fd.append('text', t);
+        fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' })).then(r => {
+          if (r.ok) { m.text = t; m.edited = true; draw(true); } else { sb.disabled = false; sb.textContent = 'Save'; ef.querySelector('small').textContent = r.error === 'long' ? 'Too long' : r.error === 'gone' ? 'That post is gone' : r.error === 'blocked' || r.error === 'invite' ? 'That text is not allowed' : 'Didn\'t save, try again'; } }); };
+      ef.querySelector('.cx-esave').onclick = save; ef.querySelector('.cx-ecancel').onclick = close;
+      ta2.addEventListener('keydown', k => { if (k.key === 'Escape') { k.preventDefault(); close(); } else if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); save(); } });
+      return; }
     const rb = e.target.closest('.cx-rep'); if (rb) { const m = msgs.find(x => x.id === rb.closest('.cx-msg').dataset.id); if (m) setReply(m); }
     const to = e.target.closest('.cx-ref[data-to]'); if (to) { const el = box.querySelector(`.cx-msg[data-id="${to.dataset.to}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); } }
   });

@@ -1733,3 +1733,9 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 @media (max-width:760px){.rxc{grid-template-columns:1fr 1fr;gap:10px}.rxc-card{min-height:0;gap:10px;padding:16px 10px 12px;border-radius:14px}.rxc-t{font-size:17px;min-height:2.3em}.rxc-art{min-height:104px;flex:none;height:104px}.rxc-ic{width:72px;height:72px}.rxc-ic svg{width:36px;height:36px}.rxc-d{font-size:12px;min-height:0}.rxc-f{flex-direction:column;gap:4px;padding-top:8px}.rxc-f small{text-align:center;font-size:11px}.rxc-flag{top:-8px;right:50%;transform:translateX(50%);font-size:8.5px;white-space:nowrap}}
 /* heatmap: the −3% … 3% colour scale TradingView draws at the bottom is pushed out of the box and clipped (J 7:25pm ET 14 Dec) */
 .hxhmb .tradingview-widget-container{height:calc(100% + 46px)!important} /* TradingView sets an inline height:100% */
+/* edit your own site post (J 7:51pm ET 14 Dec) */
+.cx-edit{font:600 12px Inter,system-ui,sans-serif;background:#0c120d;border:1px solid #263327;border-radius:8px;padding:3px 9px;color:#b7c2b7;cursor:pointer}.cx-edit:hover{color:#39ff14;border-color:#39ff14}
+@media(max-width:760px){.cx-edit{font-size:11px;padding:2px 8px}}
+.cx-eform{margin:4px 0 2px}.cx-eform textarea{width:100%;box-sizing:border-box;resize:none;background:#070b08;border:1px solid #39ff14;border-radius:10px;color:#fff;font:14px/1.45 Inter,system-ui,sans-serif;padding:8px 10px;outline:none}
+.cx-eform div{display:flex;align-items:center;gap:8px;margin-top:5px}.cx-eform small{flex:1;color:#7f897f;font-size:11.5px}
+.cx-eform button{font:700 12px Inter,system-ui,sans-serif;border-radius:8px;padding:5px 11px;cursor:pointer;border:1px solid #263327;background:#0c120d;color:#cfd8cf}.cx-eform .cx-esave{background:#39ff14;border-color:#39ff14;color:#031103}
