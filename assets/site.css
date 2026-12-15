@@ -2382,3 +2382,4 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-qf .btn{width:auto;min-height:0;padding:6px 14px;font-size:12.5px}
 .jr-qerr{color:#ff6b7a;font-size:12px;margin:6px 0 0}
 .jr .jr-qc[data-qe]{padding:2px 4px;border-radius:5px}.jr .jr-qc[data-qe]:hover{background:rgba(57,255,20,.08);outline:1px dashed rgba(57,255,20,.5)}
+.jr-plm{color:var(--muted);font-size:10px}

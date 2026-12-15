@@ -21,7 +21,8 @@ const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 
 const pvOf = t => t.pv || PV[t.sym] || 1;
 export const pts = t => (t.exit - t.entry) * (t.side === 'S' ? -1 : 1);
-export const pnl = t => pts(t) * pvOf(t) * t.qty - (t.fees || 0);
+// pl = the P&L the trader typed in by hand (J 1:46am ET 15 Dec); otherwise worked out from the prices
+export const pnl = t => (t.pl != null && isFinite(t.pl) ? +t.pl : pts(t) * pvOf(t) * t.qty - (t.fees || 0));
 const rOf = t => (t.stop != null && t.stop !== t.entry ? pts(t) / Math.abs(t.entry - t.stop) : null);
 const money = (v, sign = true) => (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) < 100 && v % 1 ? 2 : 0 });
 const px = v => (v == null ? '' : (+v).toLocaleString('en-US', { maximumFractionDigits: 4 }));
@@ -122,12 +123,12 @@ export function mount(el) {
     if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
     return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : ''}</h3>
       <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th><th></th></tr></thead><tbody>
-      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}"><td>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}>${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}>${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</td><td class="jr-ra">${t.sample ? '' : '<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button>'}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
+      ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${S.sel === String(t.id) ? 'on' : ''}"><td>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}>${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}>${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}"${qa(t, 'pl')}>${money(Math.round(v * 100) / 100)}${t.pl != null ? '<small class="jr-plm" title="Typed in by hand"> ✎</small>' : ''}</td><td class="jr-ra">${t.sample ? '' : '<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button>'}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture, or use Edit / Delete on its row. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
   // QUICK EDIT (J 1:42am ET 15 Dec): tap a value on a trade (setup, side, prices, plan, mood...) and change it right there in a small pop-over
   const qa = (t, f) => (t.sample ? '' : ` data-qe="${f}" title="Tap to change"`);
-  const QN = { entry: 'Entry', exit: 'Exit', stop: 'Stop', qty: 'Contracts', fees: 'Fees ($ total)', at: 'Date & time', sym: 'Ticker', side: 'Side', setup: 'Setup', plan: 'Followed my plan?', mood: 'How I felt' };
+  const QN = { pl: 'P&L ($, after fees)', entry: 'Entry', exit: 'Exit', stop: 'Stop', qty: 'Contracts', fees: 'Fees ($ total)', at: 'Date & time', sym: 'Ticker', side: 'Side', setup: 'Setup', plan: 'Followed my plan?', mood: 'How I felt' };
   function qeOpen(a, t, f) {
     qeClose(); const r = a.getBoundingClientRect(), box = document.createElement('div'); box.className = 'jr-qe'; box._a = a;
     const part = t.exits && t.exits.length > 1, opt = (v, l, on, c) => `<button type="button" data-qv="${esc(String(v))}" class="${on ? 'on' : ''}"${c ? ` style="--sc:${c}"` : ''}>${l}</button>`;
@@ -137,6 +138,7 @@ export function mount(el) {
     else if (f === 'plan') body = `<div class="jr-qo">${opt('1', 'Yes', t.plan === true)}${opt('0', 'No', t.plan === false)}${opt('', 'Not set', t.plan == null)}</div>`;
     else if (f === 'mood') body = `<div class="jr-qo">${MOODS.map((m, i) => opt(i + 1, m + ' ' + MOODN[i], t.mood === i + 1)).join('')}${opt('', 'Not set', !t.mood)}</div>`;
     else if (f === 'sym') body = `<div class="jr-qo">${[...new Set([...TICKS, t.sym])].map(x => opt(x, esc(x), t.sym === x)).join('')}</div>`;
+    else if (f === 'pl') body = `<form class="jr-qf"><input name="v" type="number" step="any" value="${Math.round(pnl(t) * 100) / 100}"><button type="submit" class="btn sm">Save</button></form>${t.pl != null ? `<div class="jr-qo" style="margin-top:8px">${opt('_calc', 'Work it out from the prices again', false)}</div>` : '<p class="note" style="margin:6px 0 0;font-size:11.5px">Type what you really made or lost. It replaces the worked-out number.</p>'}`;
     else if ((f === 'exit' || f === 'qty') && part) body = `<p class="note">This trade has partial exits. Use Edit to change them.</p>`;
     else { const dt = new Date(t.at), v = f === 'at' ? new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : (t[f] ?? '');
       body = `<form class="jr-qf"><input name="v" ${f === 'at' ? 'type="datetime-local"' : 'type="number" step="any"' + (f === 'entry' || f === 'exit' ? '' : ' min="0"')} value="${esc(String(v))}"><button type="submit" class="btn sm">Save</button></form>`; }
@@ -146,13 +148,15 @@ export function mount(el) {
     box.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + scrollX + 'px'; box.style.top = r.bottom + scrollY + 6 + 'px';
     a.classList.add('qe-on');
     const save = async v => { const n = { ...t }; delete n.id; delete n.pic; delete n.sample;
-      if (f === 'setup') n.setup = v || ''; else if (f === 'side') n.side = v; else if (f === 'plan') n.plan = v === '' ? null : v === '1'; else if (f === 'mood') n.mood = v ? +v : null; else if (f === 'sym') n.sym = v;
+      if (f === 'pl') { if (v === '_calc' || v === '') delete n.pl; else { const x = +v; if (!isFinite(x)) return err('Type a number.'); n.pl = x; } }
+      else if (f === 'setup') n.setup = v || ''; else if (f === 'side') n.side = v; else if (f === 'plan') n.plan = v === '' ? null : v === '1'; else if (f === 'mood') n.mood = v ? +v : null; else if (f === 'sym') n.sym = v;
       else if (f === 'at') { const d = new Date(v).getTime(); if (!d) return err('Pick a date and time.'); n.at = d; }
       else { const x = v === '' ? null : +v; if (f !== 'stop' && f !== 'fees' && (x == null || !isFinite(x))) return err('Type a number.'); if (f === 'qty' && !(x > 0)) return err('Contracts must be more than 0.'); n[f] = f === 'fees' ? x || 0 : x; }
+      if (['entry', 'exit', 'qty', 'fees', 'side', 'sym'].includes(f)) delete n.pl;
       box.querySelectorAll('button,input').forEach(x => x.disabled = true);
       const res = await post({ action: 'update', id: t.id, trade: n });
       if (!res || !res.ok) { box.querySelectorAll('button,input').forEach(x => x.disabled = false); return err('That didn\'t save. Try again.'); }
-      Object.assign(t, n); if (f === 'at') { const d = new Date(n.at); S.y = d.getFullYear(); S.m = d.getMonth(); } qeClose(); draw(); };
+      if (!('pl' in n)) delete t.pl; Object.assign(t, n); if (f === 'at') { const d = new Date(n.at); S.y = d.getFullYear(); S.m = d.getMonth(); } qeClose(); draw(); };
     const err = m => { const e = box.querySelector('.jr-qerr'); e.textContent = m; e.hidden = false; };
     box.querySelector('[data-qx]').onclick = qeClose;
     box.querySelectorAll('[data-qv]').forEach(b => b.onclick = () => save(b.dataset.qv));
@@ -168,7 +172,7 @@ export function mount(el) {
     const pa = t.pa && t.pa.length ? t.pa.map(id => { const a = (S.pa || []).find(x => String(x.id) === String(id)); return a ? esc(a.firm + ' ' + a.name) : ''; }).filter(Boolean).join('<br>') : '';
     return `<div class="jr-card jr-det jr-det2"><div class="jr-dmain">
       <div class="jr-dtop"><div class="jr-dname"><b${qa(t, 'sym')}>${esc(t.sym)}</b><span class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}>${t.side === 'S' ? 'SHORT' : 'LONG'}</span><span${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}</span><small${qa(t, 'at')}>${fdt(t.at)}</small></div><button type="button" class="jr-x" data-close>✕ Close</button></div>
-      <div class="jr-dpl"><b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</b><span>${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''}</span></div>
+      <div class="jr-dpl"><b${qa(t, 'pl')} class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</b><span>${(pts(t) > 0 ? '+' : '') + px(Math.round(pts(t) * 100) / 100)} pts${r != null ? ' · ' + r.toFixed(1) + ' R' : ''}</span></div>
       <div class="jr-dg">${tile('Entry', px(t.entry), 'entry')}${tile(t.exits && t.exits.length > 1 ? 'Exits' : 'Exit', ex, 'exit')}${tile('Stop', t.stop != null ? px(t.stop) : '–', 'stop')}${tile('Contracts', t.qty, 'qty')}
         ${tile('Fees', money(t.fees || 0, false), 'fees')}${tile('Followed plan', t.plan == null ? '–' : t.plan ? '<span class="pos">Yes</span>' : '<span class="neg">No</span>', 'plan')}${tile('Felt', t.mood ? MOODS[t.mood - 1] + ' ' + MOODN[t.mood - 1] : '–', 'mood')}${pa ? tile('Prop accounts', pa) : ''}</div>
       ${t.ai ? `<div class="jr-dtx jr-clamp" title="Tap to show all"><small>✨ AI read</small><p>${esc(t.ai)}</p></div>` : ''}${t.notes ? `<div class="jr-dtx"><small>Notes</small><p>${esc(t.notes)}</p></div>` : ''}${t.lesson ? `<div class="jr-dtx"><small>What I'd do differently</small><p>${esc(t.lesson)}</p></div>` : ''}
@@ -422,7 +426,8 @@ export function mount(el) {
     const val = n => f.elements[n].value, tr = () => { const sym = val('sym') === '_' ? val('osym').trim().toUpperCase() : val('sym'), pt = f.elements.partials.checked, ex = pt ? parts() : null;
       const qty = pt ? ex.reduce((a, e) => a + e.q, 0) : +val('qty'), exit = pt ? (qty ? Math.round(ex.reduce((a, e) => a + e.q * e.p, 0) / qty * 1e4) / 1e4 : null) : val('exit') === '' ? null : +val('exit');
       return { sym, side: st.side, entry: val('entry') === '' ? null : +val('entry'), exit, exits: pt && ex.length ? ex : undefined, qty, stop: val('stop') === '' ? null : +val('stop'), fees: (+val('fee') || 0) * (qty || 0),
-        pv: val('sym') === '_' && +val('pv') ? +val('pv') : undefined, setup: st.setup, pa: st.pa, pm: Object.keys(st.pm).length ? st.pm : undefined, plan: st.plan, mood: st.mood, notes: val('notes'), lesson: val('lesson'), ai: aiTxt(), at: new Date(val('at')).getTime() }; };
+        pv: val('sym') === '_' && +val('pv') ? +val('pv') : undefined, setup: st.setup, pa: st.pa, pm: Object.keys(st.pm).length ? st.pm : undefined, plan: st.plan, mood: st.mood, notes: val('notes'), lesson: val('lesson'), ai: aiTxt(), at: new Date(val('at')).getTime(), pl: keepPl(sym, entry0(), exit, qty) }; };
+    const entry0 = () => (val('entry') === '' ? null : +val('entry')), keepPl = (sym, en, ex, q) => { const e = S.edit; return e && e.pl != null && e.sym === sym && e.side === st.side && e.entry === en && e.exit === ex && e.qty === q ? e.pl : undefined; };
     const aiTxt = () => { const e = f.querySelector('.jr-aisum'); const ed = S.edit && !S.edit.sample ? S.edit : null; return e ? (e.textContent + (st.aiNote ? ' · ' + st.aiNote : '')).trim() : st.pic === undefined && ed ? ed.ai : undefined; };
     const res = () => { const t = tr(), b = f.querySelector('.jr-res'); if (t.entry == null || t.exit == null || !t.qty || !t.sym) { b.innerHTML = `<span class="note">${f.elements.partials.checked && t.entry != null ? 'Add each exit below (contracts @ price) to see the result.' : 'Fill in entry, exit and contracts to see the result.'}</span>`; return; }
       const v = pnl(t), r = rOf(t), known = t.pv || PV[t.sym];
