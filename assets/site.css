@@ -2237,3 +2237,13 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-nf2 .pt-sz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.pt-nf2 .pt-sz .pt-amt2{width:auto;grid-column:span 2}
 .pt-nf2 .jr-btns{margin-top:auto}.pt-nf2 .jr-btns .pt-pline{flex:1 1 100%}.pt-nf2 .jr-btns .btn[type=submit]{flex:1}
 .pt-nf2 .pt-g3>:nth-child(3){grid-column:1/-1}
+/* collapse every layout box from its top edge (J 11:55pm ET 14 Dec) */
+.pt-colb{position:absolute;top:-9px;right:14px;z-index:7;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:10px;line-height:1;padding:3px 7px;border-radius:20px;border:1px solid var(--line);background:#050705;color:var(--muted);cursor:pointer;opacity:.55;transition:opacity .15s,color .15s,border-color .15s}
+.pt-colb span{display:none}.pt-colb i{font-style:normal;display:inline-block;transition:transform .15s}
+.pt-blk:hover>.pt-colb,.pt-colb:focus-visible{opacity:1;color:var(--g);border-color:#39ff1488}
+.pt-blk.col{overflow:visible}.pt-blk.col>:not(.pt-colb){display:none!important}
+.pt-blk.col>.pt-colb{position:static;display:flex;width:100%;box-sizing:border-box;opacity:1;padding:10px 14px;border-radius:12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text);background:linear-gradient(180deg,#0c120d,#070a08);gap:9px}
+.pt-blk.col>.pt-colb span{display:inline}.pt-blk.col>.pt-colb i{transform:rotate(-90deg);color:var(--g)}
+.pt-lay.free{padding-top:9px}
+@media print{.pt-colb{display:none!important}}
+.pt-yrs button{padding:5px 13px}

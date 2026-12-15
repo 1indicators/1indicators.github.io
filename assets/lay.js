@@ -20,10 +20,12 @@ export function make({ key, def, names, LS }) {
   }
   const save = L => LS(key, JSON.stringify(L.map(({ k, w, h, x, y }) => { const o = { k, w }; if (x != null) { o.x = x; o.y = y; } if (h) o.h = h; return o; })));
 
+  // collapse (J 11:55pm ET 14 Dec "at the top of the boxes that you can collapse them"): folded section keys, saved on the account
+  const fold = () => { try { const f = JSON.parse(LS(key + '_fold') || '[]'); return Array.isArray(f) ? f.filter(k => names[k]) : []; } catch { return []; } };
   const bar = on => `<span class="pt-layb">${on ? '<button type="button" class="btn ghost sm" data-lreset>Reset layout</button><button type="button" class="btn ghost sm" data-lcopy>Copy layout</button><button type="button" class="btn sm" data-ledit>Done</button>' : '<button type="button" class="btn ghost sm" data-ledit>Edit layout</button>'}</span>`;
   const help = on => on ? '<p class="pt-lhelp">Drag a section by its yellow bar and drop it anywhere, even under a short section beside a tall one. Drag its bottom-right corner to resize (double-click the corner for auto height). Then press Done. Your layout saves to your account.</p>' : '';
 
-  const html = (B, on) => `<div class="pt-lay free${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h ? ' fixh' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h ? `;height:${x.h}px` : ''}">${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`;
+  const html = (B, on) => { const F = fold(); return `<div class="pt-lay free${on ? ' editing' : ''}">${get().map(x => B[x.k] ? `<section class="pt-blk${x.h && !(F.includes(x.k) && !on) ? ' fixh' : ''}${F.includes(x.k) && !on ? ' col' : ''}" data-k="${x.k}" style="--w:${x.w}${x.h && !(F.includes(x.k) && !on) ? `;height:${x.h}px` : ''}">${on ? '' : `<button type="button" class="pt-colb" data-col="${x.k}" title="${F.includes(x.k) ? 'Open' : 'Collapse'} ${names[x.k]}" aria-expanded="${!F.includes(x.k)}"><i>▾</i><span>${names[x.k]}</span></button>`}${on ? `<div class="pt-eb"><span class="pt-grip" title="Drag to move">⠿ ${names[x.k]}</span><span class="pt-ws">${[3, 4, 6, 8, 12].map(w => `<button type="button" data-w="${w}" class="${x.w === w ? 'on' : ''}">${WLAB[w]}</button>`).join('')}</span></div><div class="pt-blkin">${B[x.k]}</div><span class="pt-rz" title="Drag to resize · double-click for auto height"></span>` : B[x.k]}</section>` : '').join('')}</div>`; };
 
   // Work out where every section goes. first = a section just dropped: it takes its spot, the rest make room.
   function resolve(L, rows, first) {
@@ -52,6 +54,7 @@ export function make({ key, def, names, LS }) {
     root.querySelector('[data-lreset]')?.addEventListener('click', () => { LS(key, null); pos = {}; redraw(); });
     root.querySelector('[data-lcopy]')?.addEventListener('click', e => { const t = JSON.stringify(get().map(x => pos[x.k] ? { k: x.k, w: x.w, x: pos[x.k].x, y: pos[x.k].y, ...(x.h ? { h: x.h } : {}) } : x)); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { e.target.textContent = 'Copied ✓'; }).catch(() => prompt('Copy your layout:', t)); });
     const lay = root.querySelector('.pt-lay'); if (!lay) return;
+    lay.querySelectorAll(':scope>.pt-blk>[data-col]').forEach(b => b.onclick = () => { const k = b.dataset.col, F = fold(); LS(key + '_fold', JSON.stringify(F.includes(k) ? F.filter(x => x !== k) : [...F, k])); redraw(); });
     // keep it placed as sections grow or shrink (lists opening, show all, window size)
     if (ro) ro.disconnect(); let t = 0;
     const again = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { if (lay.isConnected && !lay.querySelector('.drag,.sizing')) place(lay); }); };

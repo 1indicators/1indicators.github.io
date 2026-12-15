@@ -3,9 +3,9 @@
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
-import * as LAY from '/assets/lay.js?v=2';
+import * as LAY from '/assets/lay.js?v=3';
 import { accounts, progress } from '/assets/propcore.js?v=3';
-import { pnl } from '/assets/journal.js?v=19';
+import { pnl } from '/assets/journal.js?v=20';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -64,7 +64,12 @@ export function mount(el) {
   const myFirms = () => { let L = null; try { L = JSON.parse(LS('oneind_prop_firms') || 'null'); } catch { L = null; }
     MYF = Array.isArray(L) ? L.filter(x => x && typeof x.n === 'string' && x.n.trim()).map(x => ({ n: x.n.trim().slice(0, 40), c: HEX.test(x.c) ? x.c : '' })) : FIRMS.map(n => ({ n, c: '' })); return MYF; };
   const firms = () => [...new Set([...myFirms().map(x => x.n), ...S.entries.filter(e => !e.sample).map(e => e.firm)])];
-  const yr = () => [new Date(S.y, 0, 1).getTime(), new Date(S.y + 1, 0, 1).getTime() - 1];
+  // year picker: All, then each year (J 11:56pm ET 14 Dec). All time runs from the first entry's year to the end of this year.
+  const NOWY = () => new Date().getFullYear(), yspan = () => { const ys = S.entries.map(e => new Date(e.at).getFullYear()); return [Math.min(NOWY(), ...ys), Math.max(NOWY(), ...ys)]; };
+  const yr = () => S.all ? [new Date(yspan()[0], 0, 1).getTime(), new Date(yspan()[1] + 1, 0, 1).getTime() - 1] : [new Date(S.y, 0, 1).getTime(), new Date(S.y + 1, 0, 1).getTime() - 1];
+  const yl = () => S.all ? 'All time' : S.y;
+  // chart ticks: months of the year, or (All time) each year plus its quarters when there's room
+  const ticks = () => { if (!S.all) return MON.map((m, k) => [new Date(S.y, k, 1).getTime(), m]); const [a, b] = yspan(), T = []; for (let y = a; y <= b; y++) { T.push([new Date(y, 0, 1).getTime(), String(y)]); if (b - a < 3) [3, 6, 9].forEach(k => T.push([new Date(y, k, 1).getTime(), MON[k]])); } return T; };
 
   // LOOK D: break-even race, cumulative payouts vs spent, net dashed, the day you crossed into profit
   function race(ys) {
@@ -77,7 +82,7 @@ export function mount(el) {
     const step = (f) => P.map((p, k) => (k ? `L${X(p.at).toFixed(1)} ${Y(f(P[k - 1])).toFixed(1)} L` : 'M') + `${X(p.at).toFixed(1)} ${Y(f(p)).toFixed(1)}`).join(' ');
     const nice = v => { const m = Math.pow(10, Math.floor(Math.log10(v || 1))); return [1, 2, 2.5, 5, 10].map(k => k * m).find(k => v / k <= 5); }, gs = nice((hi - lo) || 1), grid = [];
     for (let v = Math.ceil(lo / gs) * gs; v <= hi; v += gs) grid.push(`<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#5c6b5c' : '#1e2a1f'}"${v === 0 ? ' stroke-dasharray="4 4"' : ''}/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" fill="#93a093" font-size="10">${v < 0 ? '−' : ''}$${Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : Math.abs(v)}</text>`);
-    const mons = MON.map((m, k) => `<text x="${X(new Date(S.y, k, 1).getTime()) + 2}" y="${H - 6}" fill="#93a093" font-size="10">${m}</text>`).join('');
+    const mons = ticks().map(([tt, m]) => `<text x="${X(tt) + 2}" y="${H - 6}" fill="#93a093" font-size="10">${m}</text>`).join('');
     const hits = P.filter(p => p.e).map(p => `<circle cx="${X(p.at).toFixed(1)}" cy="${Y(isIn(p.e) ? p.i : p.o).toFixed(1)}" r="6" class="hit"><title>${fd(p.at)} · ${esc(p.e.firm)} ${KIND[p.e.kind][0].toLowerCase()} ${isIn(p.e) ? '+' : '−'}${money(p.e.amt)} · net ${money(p.i - p.o, true)}</title></circle>`).join('');
     const cx = cross ? `<circle cx="${X(cross)}" cy="${Y(0)}" r="6" fill="#ffd60a"/><text x="${X(cross) + (X(cross) > W - 190 ? -10 : 10)}" y="${Y(0) - 10}" fill="#ffd60a" font-size="12" font-weight="700" text-anchor="${X(cross) > W - 190 ? 'end' : 'start'}">Break-even · ${fd(cross)}</text>` : '';
     return { cross, html: `<div class="jr-card pt-race"><h3>Break-even race <span class="pt-lg"><i style="background:#39ff14"></i>Paid out <i style="background:#ff4d5e"></i>Spent <i class="dash"></i>Net</span></h3>
@@ -250,7 +255,7 @@ export function mount(el) {
     const head = `<div class="pt-cnt">${tile('Accounts bought', c.b)}${tile('Funded', c.p, '', c.b ? Math.round(c.p / c.b * 100) + '%' : '')}${tile('Got paid', c.pd, 'pos')}${tile('Blown', c.bl, 'neg')}${tile('Still open', c.al, 'gd')}</div>`;
     if (!A.length) return `<div class="jr-card"><h3>Account timeline</h3>${head}<p class="note">Log an account purchase (give it a name like "50K #1") to see it here.</p></div>`;
     const W = 1000, LW = 150, RH = 28, H = 26 + A.length * RH, X = t => LW + (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0) * (W - LW - 52);
-    const mons = MON.map((m, k) => { const x = X(new Date(S.y, k, 1).getTime()); return `<line x1="${x}" x2="${x}" y1="18" y2="${H}" stroke="#1e2a1f"/><text x="${x + 3}" y="12" fill="#93a093" font-size="10">${m}</text>`; }).join('');
+    const mons = ticks().map(([tt, m]) => { const x = X(tt); return `<line x1="${x}" x2="${x}" y1="18" y2="${H}" stroke="#1e2a1f"/><text x="${x + 3}" y="12" fill="#93a093" font-size="10">${m}</text>`; }).join('');
     const rows = A.map((a, k) => { const y = 22 + k * RH, e = a.end || tn, p = a.pass && a.pass <= e ? a.pass : null, cm = a.st === 'blown' ? '#ff4d5e' : a.pays.length ? '#39ff14' : '#ffd60a';
       const pays = a.pays.filter(x => inY(x.at)).map(x => `<text x="${X(x.at) - 7}" y="${y + 14}" font-size="13">💰<title>${fd(x.at)} payout ${money(x.amt)}</title></text>`).join('');
       const rs = a.resets.filter(x => inY(x.at)).map(x => `<text x="${X(x.at) - 4}" y="${y + 13}" font-size="11" fill="#eef3ee">↺<title>${fd(x.at)} reset ${money(x.amt)}</title></text>`).join('');
@@ -268,7 +273,7 @@ export function mount(el) {
     const act = mo.map((v, i) => [v, i]).filter(([v], i) => ys.some(e => new Date(e.at).getMonth() === i)), best = act.slice().sort((a, b) => b[0] - a[0])[0], worst = act.slice().sort((a, b) => a[0] - b[0])[0];
     const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', rs = ys.filter(e => e.kind === 'reset').length;
     const k = (l, v, s, c = '') => `<div class="pt-kpi"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
-    return `<div class="jr-card pt-stx"><h3>Statistics · ${S.y}</h3><div class="pt-kpis">
+    return `<div class="jr-card pt-stx"><h3>Statistics · ${yl()}</h3><div class="pt-kpis">
       ${k('Funded rate', pc(P.length, n), `${P.length} of ${n} accounts funded`, P.length && P.length / n >= .3 ? 'pos' : '')}
       ${k('Blown', pc(B.length, n), `${B.length} account${B.length === 1 ? '' : 's'}`, B.length ? 'neg' : '')}
       ${k('Days to funded', days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : '–', 'average')}
@@ -295,7 +300,7 @@ export function mount(el) {
     const line = (l, n, v, c = '') => `<tr><td>${l}</td><td>${n}</td><td class="r ${c}">${v}</td></tr>`;
     const qs = [0, 1, 2, 3].map(q => { const qn = ys.filter(e => !isSt(e) && Math.floor(new Date(e.at).getMonth() / 3) === q).reduce((a, e) => a + (isIn(e) ? e.amt : -e.amt), 0); return { q, net: qn, tax: Math.max(0, qn) * r / 100 }; });
     const due = ['Apr 15', 'Jun 15', 'Sep 15', 'Jan 15'], pd = qPaid(), firms = {}; ys.forEach(e => { if (isSt(e)) return; firms[e.firm] = (firms[e.firm] || 0) + (isIn(e) ? e.amt : -e.amt); });
-    return { sheet: `<div class="pt-sheet"><div class="pt-sh"><div><b>PROP FIRM SUMMARY · ${S.y}</b><span>Made with #1 Indicators</span></div><div class="r"><span>Jan 1 to ${S.y === new Date().getFullYear() ? fd(Date.now()) : 'Dec 31'}, ${S.y}</span><span>Rough guide, not tax advice · prints in black and white</span></div></div>
+    return { sheet: `<div class="pt-sheet"><div class="pt-sh"><div><b>PROP FIRM SUMMARY · ${S.all ? 'ALL TIME' : S.y}</b><span>Made with #1 Indicators</span></div><div class="r"><span>${S.all ? `${yspan()[0]} to today` : `Jan 1 to ${S.y === new Date().getFullYear() ? fd(Date.now()) : 'Dec 31'}, ${S.y}`}</span><span>Rough guide, not tax advice · prints in black and white</span></div></div>
       <table>${line('Payouts received', k.payout ? k.payout.n : 0, money(inn), 'pos')}${['buy', 'reset', 'activation', 'fee'].map(x => line(KIND[x][0] + (x === 'buy' ? 's' : x === 'reset' ? 's' : 's'), k[x] ? k[x].n : 0, money(-(k[x] ? k[x].v : 0)))).join('')}
       <tr class="tot"><td>Total spent</td><td></td><td class="r">${money(-out)}</td></tr></table>
       <div class="pt-net"><b>Net profit</b><b class="${net >= 0 ? 'pos' : 'neg'}">${money(net)}</b></div>
@@ -303,7 +308,7 @@ export function mount(el) {
       <div class="pt-shb"><button type="button" class="btn sm" data-print>Print / save as PDF</button></div></div>`,
       side: `<div class="pt-side"><div class="jr-card"><h3>Set aside for taxes</h3><div class="pt-keep"><b class="gd">${money(Math.max(0, net) * r / 100)}</b><span>at <input type="number" min="0" max="70" step="0.5" value="${r}" data-rate aria-label="Your tax rate"> %</span></div>
         <div class="pt-fb gold"><i style="width:${Math.min(100, r)}%"></i></div><div class="pt-fio"><span>Keep ${money(net - Math.max(0, net) * r / 100)}</span><span>Tax ${money(Math.max(0, net) * r / 100)}</span></div></div>
-      <div class="jr-card"><h3>Quarterly estimates</h3><table class="pt-q">${qs.map(q => `<tr><td>Q${q.q + 1} · ${due[q.q]}</td><td class="note">${money(q.net, true)} net</td><td class="r ${pd.includes(q.q) ? 'pos' : q.tax ? 'gd' : 'note'}">${money(q.tax)}</td><td><label class="pt-pd"><input type="checkbox" data-qp="${q.q}"${pd.includes(q.q) ? ' checked' : ''}${q.tax ? '' : ' disabled'}> paid</label></td></tr>`).join('')}</table><p class="note">Each quarter's net × your rate. Tick when you've paid it.</p></div></div>` };
+      ${S.all ? '<div class="jr-card"><h3>Quarterly estimates</h3><p class="note">Pick a year at the top to see that year\'s quarters.</p></div>' : ''}<div class="jr-card"${S.all ? ' hidden' : ''}><h3>Quarterly estimates</h3><table class="pt-q">${qs.map(q => `<tr><td>Q${q.q + 1} · ${due[q.q]}</td><td class="note">${money(q.net, true)} net</td><td class="r ${pd.includes(q.q) ? 'pos' : q.tax ? 'gd' : 'note'}">${money(q.tax)}</td><td><label class="pt-pd"><input type="checkbox" data-qp="${q.q}"${pd.includes(q.q) ? ' checked' : ''}${q.tax ? '' : ' disabled'}> paid</label></td></tr>`).join('')}</table><p class="note">Each quarter's net × your rate. Tick when you've paid it.</p></div></div>` };
   }
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
@@ -327,17 +332,17 @@ export function mount(el) {
       const step = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / D), v = to * (1 - Math.pow(1 - k, 3)); el.textContent = m[1] + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3]; if (k < 1) requestAnimationFrame(step); else el.textContent = txt; }; requestAnimationFrame(step); });
   }
   function draw0() {
-    const ys = S.entries.filter(e => new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at), accs = accounts(S.entries);
+    const ys = S.entries.filter(e => S.all || new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at), accs = accounts(S.entries);
     const inn = ys.filter(isIn).reduce((a, e) => a + e.amt, 0), out = ys.filter(isCost).reduce((a, e) => a + e.amt, 0), net = inn - out, r = rate();
     const accts = ys.filter(e => e.kind === 'buy').length, pays = ys.filter(isIn).length, tax = Math.max(0, net) * r / 100, rc = race(ys);
-    const years = [...new Set([S.y, new Date().getFullYear(), ...S.entries.map(e => new Date(e.at).getFullYear())])].sort((a, b) => b - a);
+    const years = [...new Set([S.y, new Date().getFullYear(), new Date(Date.now() + 31 * 864e5).getFullYear(), ...S.entries.map(e => new Date(e.at).getFullYear())])].sort((a, b) => a - b); // next year shows up in December
     const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || 0; fm[e.firm] = f + (isIn(e) ? e.amt : -e.amt); });
     const tile = (l, v, s, c = '') => `<div class="jr-st"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
     const b = Object.entries(fm).sort((x, y) => y[1] - x[1])[0];
-    root.innerHTML = `<div class="jr-hd"><h2>Prop firm tracker</h2><select data-y>${years.map(y => `<option${y === S.y ? ' selected' : ''}>${y}</option>`).join('')}</select><span class="sp"></span>${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ New account</button></div>${LY.help(S.lay)}
+    root.innerHTML = `<div class="jr-hd"><h2>Prop firm tracker</h2><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span>${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ New account</button></div>${LY.help(S.lay)}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
-        hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${S.y} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
+        hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
         stats: `<div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg')}
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
@@ -495,7 +500,7 @@ export function mount(el) {
         const E = names.map((acct, i) => ({ kind: 'buy', firm, amt: i ? each : first, at, acct, note: d.note, ...cfg }));
         r = await post(E.length > 1 ? { action: 'addmany', rcpt: d.rc || undefined, entries: E } : { action: 'add', rcpt: d.rc, entry: E[0] }); }
       if (!r || !r.ok) { b.disabled = false; b.textContent = 'Try again'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
-      S.y = new Date(at).getFullYear(); S.edit = null; S.nd = null; load(); };
+      if (!S.all) S.y = new Date(at).getFullYear(); S.edit = null; S.nd = null; load(); };
   }
   function form() {
     const d = draft(), e = S.edit || {}, ed = !!e.id, k = d.kind, st = KIND[k][1] === 'st', fs = firms(), inList = fs.includes(d.firm);
@@ -556,10 +561,10 @@ export function mount(el) {
       } else if (names.length > 1) r = await post({ action: 'addmany', rcpt: d.rc || undefined, entries: names.map(acct => ({ kind, firm, amt, at, acct, note: d.note })) });
       else r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, rcpt: d.rc, entry: { kind, firm, amt, at, acct: ed || kind === 'buy' ? d.acct.trim() : names[0], note: d.note } });
       if (!r || !r.ok) { b.disabled = false; b.textContent = 'Add'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
-      S.y = new Date(at).getFullYear(); S.edit = null; S.fd = null; load(); };
+      if (!S.all) S.y = new Date(at).getFullYear(); S.edit = null; S.fd = null; load(); };
   }
   function wire() {
-    root.querySelector('[data-y]').onchange = e => { S.y = +e.target.value; draw(); };
+    root.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { if (b.dataset.y === 'all') S.all = true; else { S.all = false; S.y = +b.dataset.y; } draw(); });
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
     root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
@@ -585,14 +590,14 @@ export function mount(el) {
     const url = URL.createObjectURL(new Blob([a], { type: r.rcpt.slice(5, r.rcpt.indexOf(';')) })); if (w) w.location = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 60000); }
   async function post(b) { try { return await (await fetch('/api/props', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json(); } catch { return null; } }
   // ALL ACCOUNTS REPORT (J 11:27pm ET 14 Dec): every account ever, blown ones too, folded at the bottom. Totals, receipts, CSV, print.
-  const repRows = accs => { const all = S.rep === 'all', inP = e => all || new Date(e.at).getFullYear() === S.y;
+  const repRows = accs => { const all = S.rep === 'all' || S.all, inP = e => all || new Date(e.at).getFullYear() === S.y;
     return accs.map(a => { const E = a.ents.filter(inP); if (!E.length) return null;
       const spent = E.filter(isCost).reduce((t, e) => t + (+e.amt || 0), 0), paid = E.filter(isIn).reduce((t, e) => t + (+e.amt || 0), 0);
       return { a, spent, paid, net: paid - spent, rc: E.filter(e => e.rcpt), n: E.length }; }).filter(Boolean)
       .sort((x, y) => x.a.firm.localeCompare(y.a.firm) || x.a.start - y.a.start); };
   const STL = { eval: 'Eval', funded: 'Funded', live: 'Live', blown: 'Blown' };
   function report(accs) {
-    const R = repRows(accs), T = R.reduce((t, r) => ({ spent: t.spent + r.spent, paid: t.paid + r.paid, rc: t.rc + r.rc.length }), { spent: 0, paid: 0, rc: 0 }), all = S.rep === 'all';
+    const R = repRows(accs), T = R.reduce((t, r) => ({ spent: t.spent + r.spent, paid: t.paid + r.paid, rc: t.rc + r.rc.length }), { spent: 0, paid: 0, rc: 0 }), all = S.rep === 'all' || S.all;
     const dt = ms => ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }) : '–';
     return `<details class="pt-rep jr-card" data-rep${S.repOpen ? ' open' : ''}><summary><b>All accounts report</b><span>${R.length} account${R.length === 1 ? '' : 's'} · ${all ? 'all time' : S.y} · net ${money(T.paid - T.spent, true)} · ${T.rc} receipt${T.rc === 1 ? '' : 's'}</span><i class="pt-car">▾</i></summary>
       <div class="pt-reph"><span class="pt-seg3"><button type="button" data-rep-p="year" class="${all ? '' : 'on'}">${S.y}</button><button type="button" data-rep-p="all" class="${all ? 'on' : ''}">All time</button></span><span class="sp"></span>
@@ -608,7 +613,7 @@ export function mount(el) {
     const rows = [['Firm', 'Account', 'Size', 'Type', 'Status', 'Bought', 'Ended', 'Spent', 'Paid out', 'Net', 'Receipts on file', 'Entries']]
       .concat(R.map(r => [r.a.firm, r.a.name, r.a.size || '', r.a.direct ? 'Straight to funded' : 'Eval', STL[r.a.stage] || '', d(r.a.start), d(r.a.end), r.spent.toFixed(2), r.paid.toFixed(2), r.net.toFixed(2), r.rc.length, r.n]))
       .concat([['TOTAL', R.length + ' accounts', '', '', '', '', '', T.spent.toFixed(2), T.paid.toFixed(2), (T.paid - T.spent).toFixed(2), T.rc, '']]);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `prop-accounts-report-${S.rep === 'all' ? 'all-time' : S.y}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `prop-accounts-report-${S.rep === 'all' || S.all ? 'all-time' : S.y}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function csv() {
     const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
