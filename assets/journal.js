@@ -13,7 +13,7 @@ const scol = x => SCOL[x] || '#93a093', stag = x => `<span class="jr-tag" style=
 const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈', 'FOMO 🙃'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const VIEWS = [['journal', 'Journal'], ['term', 'Trade history']]; // Report card + Game HUD boxes live on the Journal page (J 1:00-1:01am ET 15 Dec)
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
-import * as AP from '/assets/acct-prefs.js?v=1';
+import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=8';
 import { accounts as propAccts } from '/assets/propcore.js?v=3';

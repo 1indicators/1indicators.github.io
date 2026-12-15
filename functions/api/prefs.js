@@ -8,7 +8,7 @@ async function table(d) {
   await d.prepare('CREATE TABLE IF NOT EXISTS user_prefs (uid TEXT PRIMARY KEY, dash TEXT, at INTEGER)').run();
   try { await d.prepare('ALTER TABLE user_prefs ADD COLUMN tools TEXT').run(); } catch { /* already there */ }
 }
-const TOOL_KEY = /^oneind_(jr|prop)_[a-z0-9_-]{1,30}$/, MAX_TOOLS = 300;
+const TOOL_KEY = /^oneind_(jr|prop|tour)_[a-z0-9_-]{1,30}$/, MAX_TOOLS = 300;
 export function cleanTools(x, base) {
   const out = {}; const src = { ...(base && typeof base === 'object' ? base : {}), ...(x && typeof x === 'object' ? x : {}) };
   for (const [k, v] of Object.entries(src)) { if (!TOOL_KEY.test(k)) continue; if (v === null) continue; const s = String(v).slice(0, 2000); out[k] = s; if (Object.keys(out).length >= MAX_TOOLS) break; }

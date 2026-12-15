@@ -2,7 +2,7 @@
 // Trades and prop entries already live in D1. This covers the small settings that used to stay in one browser:
 // tax rate, quarterly "paid" ticks, weekly goals, custom setups, filters, fees, last ticker/firm, chosen view.
 // pull() copies the account's values into localStorage (account wins); set() saves locally and sends the change (batched).
-const KEY = /^oneind_(jr|prop)_[a-z0-9_-]{1,30}$/;
+const KEY = /^oneind_(jr|prop|tour)_[a-z0-9_-]{1,30}$/;
 let pulled = null, queue = {}, timer = 0;
 export function pull() {
   if (!pulled) pulled = fetch('/api/prefs', { credentials: 'same-origin' }).then(r => r.json()).then(r => {

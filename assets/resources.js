@@ -12,12 +12,15 @@ const NI = {
 const QIC = '<svg class="nic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.5 2.5 5 6 5 10l-2 4H9l-2-4c0-4 1.5-7.5 5-10z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M7 12l-3 3v3l3-2M17 12l3 3v3l-3-2M10 19l2 3 2-3"/></svg>';
 const LIC = '<svg class="nic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><circle class="f" cx="12" cy="16" r="1.5"/></svg>';
 const CRS = COURSES.map(c => NI[c.id] ? { ...c, icon: `<svg class="nic" viewBox="0 0 24 24" aria-hidden="true">${NI[c.id]}</svg>` } : c);
+// website tutorial card picture (J 2:14am ET 15 Dec): a page with a spotlight and a cursor clicking through it
+const TIC = '<svg viewBox="0 0 24 24" class="tic"><rect x="2" y="3.5" width="15" height="11" rx="1.6"/><rect x="4.5" y="6" width="6" height="3.4" rx=".8" class="f tic-s"/><path d="M4.5 12h9"/><path d="M14 13l7 2.8-3 1 2.4 3.6-1.4 1-2.4-3.6-2 2z" class="f tic-c"/></svg>';
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mount(out, opts = {}) {
   const tier = opts.qsTier || opts.tier || 2;
   // Tier 1 sees its own quickstart plus a locked ALL-ACCESS one; Tier 2 sees only the ALL-ACCESS quickstart.
   const ITEMS = [{ id: 'quickstart', icon: QIC, color: '#ff8a1f', name: 'Discord quickstart', tag: tier >= 2 ? 'Get set up, step by step' : 'INDICATORS: get set up, step by step' },
+    { id: 'tutorial', icon: TIC, color: '#ffd400', name: 'Website tutorial', tag: 'A click-through tour of everything on the site', tour: true },
     ...(tier >= 2 ? [] : [{ id: 'quickstart2', icon: LIC, name: 'ALL-ACCESS quickstart', tag: 'Unlocks with ALL-ACCESS', locked: true }]), ...CRS];
   const ns = +new URLSearchParams(location.search).get('notes') || 19; // lesson-note style: 19 icon tiles (J's pick 13 Dec); ?notes=N previews others
   out.innerHTML = `<div class="rx skin-${opts.skin || 1} tier${tier}${ns ? ' nst-' + ns : ''}">
@@ -41,10 +44,10 @@ export function mount(out, opts = {}) {
       return `<a class="rxc-cv" href="#${it.id}" data-card="${it.id}" style="--c:${it.color}">${it.series ? `<i class="rxc-flag">${it.series}</i>` : ''}<span class="rxc-img"><img src="${it.cover}" alt="${esc(it.name)}" loading="lazy"></span><span class="rxc-cb"><b class="rxc-t">${esc(it.name)}</b><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}</small><em>Open ›</em></span></span></a>`; };
     view.innerHTML = `<div class="rxc-head"><h2>Resources</h2><p class="note">Pick where to start. Each card opens its own page with the videos and key points.</p></div><div class="rxc rxc-setup">${ITEMS.filter(it => !it.cover).map(it => {
       const vids = it.videos ? Object.keys(it.videos).length : 0, n = it.parts ? it.parts.filter(p => p[2] !== 'soon').length : 0, G = it.layout === 'grid';
-      const meta = it.id === 'quickstart' ? 'Step by step setup' : it.locked ? 'ALL-ACCESS only' : `${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}`;
-      const flag = it.id === 'quickstart' ? 'START HERE' : it.id === 'psych' ? 'NEW MONTHLY' : '';
-      return `<a class="rxc-card${it.locked ? ' lk' : ''}" href="${it.locked ? '/pricing/' : '#' + it.id}" data-card="${it.id}" style="--c:${it.locked ? '#ffd400' : it.color || '#39ff14'};--cc:${it.locked ? '#ffd400' : it.color || '#39ff14'}">${flag ? `<i class="rxc-flag">${flag}</i>` : ''}<b class="rxc-t">${esc(it.name)}</b><span class="rxc-art"><span class="rxc-ic">${it.icon}</span></span><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${meta}</small><em>${it.locked ? 'Upgrade ›' : 'Open ›'}</em></span></a>`; }).join('')}</div><h3 class="rxc-sub">Courses</h3><div class="rxc-cvs">${ITEMS.filter(it => it.cover).map(cv).join('')}</div>`;
-    view.querySelectorAll('[data-card]').forEach(a => a.onclick = e => { const it = ITEMS.find(x => x.id === a.dataset.card); if (it && it.locked) return; e.preventDefault(); go(a.dataset.card); scrollTo(0, 0); }); };
+      const meta = it.tour ? `${window.__tour ? window.__tour.steps : 29} stops · about 2 minutes` : it.id === 'quickstart' ? 'Step by step setup' : it.locked ? 'ALL-ACCESS only' : `${n} ${G ? (n === 1 ? 'lesson' : 'lessons') : n === 1 ? 'part' : 'parts'}${vids ? ` · ${vids} ${vids === 1 ? 'video' : 'videos'}` : ''}`;
+      const flag = it.tour ? 'NEW HERE?' : it.id === 'quickstart' ? 'START HERE' : it.id === 'psych' ? 'NEW MONTHLY' : '';
+      return `<a class="rxc-card${it.locked ? ' lk' : ''}" href="${it.locked ? '/pricing/' : it.tour ? '/members/welcome/?tour=1' : '#' + it.id}" data-card="${it.id}" style="--c:${it.locked ? '#ffd400' : it.color || '#39ff14'};--cc:${it.locked ? '#ffd400' : it.color || '#39ff14'}">${flag ? `<i class="rxc-flag">${flag}</i>` : ''}<b class="rxc-t">${esc(it.name)}</b><span class="rxc-art"><span class="rxc-ic">${it.icon}</span></span><span class="rxc-d">${esc(it.tag)}</span><span class="rxc-f"><small>${meta}</small><em>${it.locked ? 'Upgrade ›' : it.tour ? 'Start ›' : 'Open ›'}</em></span></a>`; }).join('')}</div><h3 class="rxc-sub">Courses</h3><div class="rxc-cvs">${ITEMS.filter(it => it.cover).map(cv).join('')}</div>`;
+    view.querySelectorAll('[data-card]').forEach(a => a.onclick = e => { const it = ITEMS.find(x => x.id === a.dataset.card); if (it && it.locked) return; if (it && it.tour) { e.preventDefault(); if (window.__tour) window.__tour.start(0); else location.href = '/members/welcome/?tour=1'; return; } e.preventDefault(); go(a.dataset.card); scrollTo(0, 0); }); };
   top.querySelector('.rx-back').onclick = () => { home(); scrollTo(0, 0); };
   const go = async (id, part, push = true) => {
     const it = ITEMS.find(x => x.id === id) || ITEMS[0]; top.hidden = false; root.classList.remove('home');
@@ -70,7 +73,7 @@ export function mount(out, opts = {}) {
   };
   root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => go(b.dataset.r));
   const [h, p] = location.hash.slice(1).split('/');
-  if (ITEMS.some(x => x.id === h)) go(h, p, false); else home(false);
+  if (ITEMS.some(x => x.id === h && !x.tour)) go(h, p, false); else home(false);
   return { go, setQsTier: t => mount(out, { ...opts, qsTier: t }) };
 }
 
