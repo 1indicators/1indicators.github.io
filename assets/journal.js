@@ -279,7 +279,14 @@ export function mount(el) {
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
   };
+  // keep the page where it was on every redraw (J 11:00pm ET 14 Dec: nothing should jolt you back to the top)
   function draw() {
+    const sy = window.scrollY, h0 = root.offsetHeight; if (h0) root.style.minHeight = h0 + 'px';
+    draw0(); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); };
+    back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
+  }
+  function draw0() {
     const ts = shown(), sel = S.sel && S.trades.find(t => String(t.id) === S.sel), LY = LAYS[S.view];
     const mname = new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups();
     root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-views" role="tablist">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" class="${S.view === k ? 'on' : ''}">${l}</button>`).join('')}</span>${S.view === 'journal' ? `<span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>` : ''}
@@ -304,8 +311,8 @@ export function mount(el) {
     if (!root._fdOut) { root._fdOut = true; document.addEventListener('click', e => { const d = root.querySelector('.jr-fd'); if (d && d.open && e.target.isConnected && !d.contains(e.target)) { d.open = false; S.fOpen = false; } }); }
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
-    root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = r.dataset.id; S.edit = null; draw(); if (innerWidth < 1100) root.querySelector('.jr-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
+    root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = r.dataset.id; S.edit = null; S.jump = innerWidth < 1100; draw(); if (innerWidth < 1100) root.querySelector('.jr-right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    root.querySelector('[data-new]').onclick = () => { S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
     const det = root.querySelector('.jr-det');

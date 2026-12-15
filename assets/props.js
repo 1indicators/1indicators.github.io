@@ -5,7 +5,7 @@ import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=2';
 import { accounts, progress } from '/assets/propcore.js?v=2';
-import { pnl } from '/assets/journal.js?v=16';
+import { pnl } from '/assets/journal.js?v=17';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -196,8 +196,8 @@ export function mount(el) {
     return `<div class="pt-board"><div class="pt-bh"><h3>Your accounts · ${open.length} open</h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
       ${S.sample ? '' : (() => { const vis = accs.filter(a => !hb || a.stage !== 'blown'), sel = vis.filter(a => S.sel && S.sel.has(a.key)), all = vis.length && sel.length === vis.length;
         const common = sel.length ? Object.keys(ACTS).filter(w => sel.every(a => actsFor(a).includes(w))) : [];
-        return `<div class="pt-bulk2"><label class="pt-hb"><input type="checkbox" data-selall${all ? ' checked' : ''}> Select all</label>${sel.length ? `<b>${sel.length} selected</b><details class="pt-emenu"${S.bulk ? '' : ''}><summary>Edit selected ▾</summary><div>${common.map(w => `<button type="button" data-bulk="${w}">${ACTS[w]}</button>`).join('') || '<small class="note">No action fits all of them.</small>'}</div></details><button type="button" class="jr-x" data-selnone>Clear</button>` : '<small class="note">or tick accounts to edit several at once</small>'}</div>
-        ${S.bulk && sel.length ? `<div class="pt-apan pt-bpan" data-w="${S.bulk}">${panel(S.bulk, sel)}</div>` : ''}`; })()}
+        return `<div class="pt-bulk2"><label class="pt-hb"><input type="checkbox" data-selall${all ? ' checked' : ''}> Select all</label>${sel.length ? `<b>${sel.length} selected</b><details class="pt-emenu"${S.bulk ? '' : ''}><summary>Edit selected ▾</summary><div>${common.map(w => `<button type="button" data-bulk="${w}">${ACTS[w]}</button>`).join('') || '<small class="note">No action fits all of them.</small>'}</div></details><button type="button" class="jr-x" data-selnone>Clear</button>` : '<small class="note">or tick accounts to edit several at once</small>'}
+        ${S.bulk && sel.length ? `<div class="pt-apan pt-bpan" data-w="${S.bulk}">${panel(S.bulk, sel)}</div>` : ''}</div>`; })()}
       ${S.sample ? '<p class="note">Sample accounts. Add your first account to use this.</p>' : '<p class="note">Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.</p>'}
       ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); return A.length ? `<div class="pt-sg" style="--sc:${c}"><div class="pt-chd"><b>${l}</b><span>${A.length}</span></div><div class="pt-cl">${A.map(acard).join('')}</div></div>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
   }
@@ -215,8 +215,9 @@ export function mount(el) {
     // close an open Edit menu when clicking elsewhere
     if (!S.menuDoc) { S.menuDoc = 1; document.addEventListener('click', e => { root.querySelectorAll('.pt-emenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
       // a card's edit panel floats over the card: a click anywhere else closes it
-      if (S.act && e.target.isConnected && !e.target.closest('.pt-ac2.open')) { S.act = null; draw(); } });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.act) { S.act = null; draw(); } }); }
+      if (S.act && e.target.isConnected && !e.target.closest('.pt-ac2.open')) { S.act = null; draw(); }
+      else if (S.bulk && e.target.isConnected && !e.target.closest('.pt-bulk2')) { S.bulk = null; draw(); } });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.act || S.bulk)) { S.act = null; S.bulk = null; draw(); } }); }
     const wirePan = (pn, A, done) => { const v = n => { const x = pn.querySelector(`[name=${n}]`); return x ? x.value : ''; };
       pn.querySelector('[data-cancel]').onclick = () => { done(); draw(); };
       pn.querySelectorAll('[data-save]').forEach(sb => sb.onclick = async () => { const w = sb.dataset.save;
