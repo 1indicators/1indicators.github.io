@@ -568,10 +568,10 @@
     // Live alerts | news on the right with the heatmap under them. Opens at 70% (as saved). Defaults 2 and 3 were removed (J).
     const DEF = { stream: [0, 0, 9, 18], plan: [0, 18, 9, 19], gauge: [9, 0, 15, 6], chat: [9, 6, 7, 31], alerts: [16, 6, 4, 18], news: [20, 6, 4, 18], heat: [16, 24, 8, 13] };
     // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
-    // gets its own default: Momentum strip across the top, stream with live alerts beside it, the game plan chart full width,
-    // then chat | news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
+    // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
+    // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
     // (and a wide one only on wide screens); the other kind of screen shows its own default.
-    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 16], alerts: [15, 5, 9, 12], plan: [0, 21, 24, 17], chat: [0, 38, 10, 20], news: [10, 38, 6, 20], heat: [16, 38, 8, 20] };
+    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 16], alerts: [15, 5, 9, 12], chat: [0, 21, 9, 22], plan: [9, 21, 15, 22], news: [0, 43, 10, 15], heat: [10, 43, 14, 15] }; // J 12:04pm ET 15 Dec: chat up under the stream, game plan to its right
     const PORT = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
     const BUILT = {};
     const LY = { it: {}, rh: RH0 };
