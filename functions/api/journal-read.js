@@ -5,9 +5,16 @@ import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
-const PER_DAY = 40, MAX_PIC = 400000;
+const PER_DAY = 40, MAX_PIC = 4000000; // the page sends a sharp copy (up to 2400px) for reading
 const PROMPT = `You read screenshots that futures traders upload to their trade journal: broker fill lists, order history, position or P&L panels, a chart with entry and exit marks, or a chart with a long/short position box drawn on it.
-Extract every completed trade you can see. Rules:
+Extract every completed trade you can see. Exact prices matter more than anything else: the trader's P&L is worked out from them.
+PRECISION (do this before you answer):
+- First find every price that is PRINTED on the picture: fill prices, axis tags (the coloured boxes on the price axis), labels on lines, arrows or boxes, the position box's own text. A printed price always beats a reading off the axis.
+- A TradingView position box prints its distances when selected or hovered, for example "Target: 24.00 (0.34%) 96, Amount: 1,200" and "Stop: 17.00 (0.24%) 68". Use them: exit = entry + target distance for a long (entry - distance for a short), stop = entry - stop distance for a long (entry + distance for a short). "Open P&L", "Closed P&L" and "Risk/Reward Ratio" lines are checks: make your numbers agree with them.
+- Only when nothing is printed, measure: take the two axis labels nearest the line or edge, measure how far it sits between them in pixels, and interpolate in a straight line (the price axis is linear unless it is marked log). Use the pixel row of the line itself (the boundary between the coloured zones), not the candle bodies around it. Double-check by measuring against a second pair of labels.
+- Round every price to the instrument's tick.
+- List in est the fields (entry, exit, stop) that you measured off the axis rather than read as printed text, so the trader knows to check them.
+Rules:
 - sym: the futures root only, upper case, no month code or exchange (ESH7, ES 03-27, MESZ6, CME_MINI:ES1! all become ES or MES).
 - side: "L" for a long (bought first), "S" for a short (sold first).
 - entry and exit: prices exactly as shown. If the position was closed in pieces at different prices, list each piece in exits (contracts and price) and set exit to null.
@@ -44,11 +51,12 @@ const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['trades', 'note'],
   properties: {
     note: { type: 'string' },
-    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'setup', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time'],
+    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'setup', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time', 'est'],
       properties: {
         sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, setup: { type: 'string', enum: ['FBD', 'FBO', 'Reclaim', 'A+', 'Long', 'Short', 'none'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
         exits: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'p'], properties: { q: { type: 'number' }, p: { type: 'number' } } } },
         date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] },
+        est: { type: 'array', items: { type: 'string', enum: ['entry', 'exit', 'stop'] } },
       } } },
   },
 };
@@ -78,7 +86,7 @@ export async function onRequestPost(context) {
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
       body: JSON.stringify({
         model: env.JOURNAL_AI_MODEL || 'claude-opus-5-5', max_tokens: 8000, fallbacks: 'default',
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+        output_config: { effort: 'high', format: { type: 'json_schema', schema: SCHEMA } },
         system: PROMPT + (env.JOURNAL_AI_NOTES ? '\nThe site owner\'s own setup notes (private, follow them):\n' + String(env.JOURNAL_AI_NOTES).slice(0, 4000) : ''),
         messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: 'Read the trades on this screenshot.' + (last ? ` The member\'s usual ticker is ${last}.` : '') }] }],
       }),
@@ -93,6 +101,7 @@ export async function onRequestPost(context) {
   const trades = (Array.isArray(res.trades) ? res.trades : []).slice(0, 20).map(t => ({
     sym: typeof t.sym === 'string' ? t.sym.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : null, side: t.side === 'S' ? 'S' : t.side === 'L' ? 'L' : null, setup: ['FBD', 'FBO', 'Reclaim', 'A+', 'Long', 'Short'].includes(t.setup) ? t.setup : null,
     entry: n(t.entry), exit: n(t.exit), stop: n(t.stop), qty: n(t.qty), exits: Array.isArray(t.exits) ? t.exits.map(e => ({ q: n(e.q), p: n(e.p) })).filter(e => e.q && e.p != null).slice(0, 20) : [],
+    est: Array.isArray(t.est) ? t.est.filter(k => ['entry', 'exit', 'stop'].includes(k)) : [],
     date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : null, time: /^\d{1,2}:\d{2}$/.test(t.time || '') ? t.time : null,
   }));
   return json({ trades, note: typeof res.note === 'string' ? res.note.slice(0, 500) : '' });
