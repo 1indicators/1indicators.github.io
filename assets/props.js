@@ -348,7 +348,7 @@ export function mount(el) {
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
-        return LY.html(B, S.lay) + `<details class="pt-more2" data-more${LS('oneind_prop_more') === '1' ? ' open' : ''}><summary><i>▾</i><b>Prop statistics</b><small>statistics · by firm · account timeline · summary &amp; taxes</small><span></span></summary><div class="pt-more2in">${statsBox(ys, accs, rc, inn, out)}${firmCards(ys, accs)}${timeline(accs)}<div class="pt-tx2">${sh.sheet}${sh.side}</div></div></details>`; })()}
+        return LY.html(B, S.lay) + `<details class="pt-more2" data-more${LS('oneind_prop_more') === '1' ? ' open' : ''}><summary><i>▾</i><b>Prop statistics</b><small>statistics · by firm · account timeline · summary &amp; taxes</small><span></span></summary><div class="pt-more2in">${statsBox(ys, accs, rc, inn, out)}<div class="pt-ft2">${firmCards(ys, accs)}${timeline(accs)}</div><div class="pt-tx2">${sh.sheet}${sh.side}</div></div></details>`; })()}
       ${report(accs)}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);

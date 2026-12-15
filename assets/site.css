@@ -2280,3 +2280,6 @@ details.pt-sg[open]>.pt-cl{animation:ptpop .18s ease-out}
 .pt-more2>summary:hover{border-color:var(--g)}
 .pt-more2in{display:grid;gap:12px;margin-top:12px}.pt-more2in>.jr-card{margin:0}
 .pt-more2>summary small{font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0}
+
+/* By firm + Account timeline side by side inside Prop statistics (J 12:20am ET 15 Dec) */
+.pt-ft2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}.pt-ft2>*{margin:0!important;min-width:0;overflow:auto;align-self:stretch}@media(max-width:1100px){.pt-ft2{grid-template-columns:minmax(0,1fr)}}
