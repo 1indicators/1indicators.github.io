@@ -6,22 +6,39 @@ import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
 const PER_DAY = 40, MAX_PIC = 400000;
-const PROMPT = `You read screenshots that futures traders upload to their trade journal: broker fill lists, order history, position or P&L panels, or a chart with entry and exit marks.
+const PROMPT = `You read screenshots that futures traders upload to their trade journal: broker fill lists, order history, position or P&L panels, a chart with entry and exit marks, or a chart with a long/short position box drawn on it.
 Extract every completed trade you can see. Rules:
 - sym: the futures root only, upper case, no month code or exchange (ESH7, ES 03-27, MESZ6, CME_MINI:ES1! all become ES or MES).
 - side: "L" for a long (bought first), "S" for a short (sold first).
 - entry and exit: prices exactly as shown. If the position was closed in pieces at different prices, list each piece in exits (contracts and price) and set exit to null.
 - qty: total contracts.
 - date (YYYY-MM-DD) and time (HH:MM, 24 hour) of the entry as shown on the screenshot; null when not shown.
-- Never guess a number that is not on the screenshot: use null instead.
-- If the picture shows no trade, return an empty trades list and say why in note.`;
+- stop: the stop price when it is shown (a stop order, or the stop edge of a position box); null otherwise.
+- POSITION BOXES (the TradingView "Long Position" / "Short Position" drawing, also called a P&L or risk/reward box): a green zone and a red zone that share one edge. Treat one box as ONE trade, even with no fill list:
+  - Long when the green (profit) zone is above the red zone, short when green is below red.
+  - entry = the price where the two zones meet. stop = the outer edge of the red zone. exit = the outer edge of the green zone (the target), unless the picture clearly marks a different exit price.
+  - Read those three prices off the price axis on the right as closely as you can (estimate between the axis labels; round to the instrument's tick). This estimate is allowed for position boxes.
+  - qty: use the number on the box or its label when shown, otherwise null.
+  - sym: use the symbol when shown. When it is not shown, give your best guess from the price scale (for example prices near 49,000 suggest YM, near 7,000 ES, near 25,000 NQ) and say in note that the ticker is a guess.
+  - In note, say in one short sentence that the numbers were read off a position box and that exit is the box target.
+- READING A CHART (TradingView, NinjaTrader, Tradovate, Sierra, thinkorswim and similar), when there is no fill list:
+  - Price axis: prices are on the right edge. To price a mark, line or box edge, find the two axis labels around it and work out where it sits between them. Use every printed price you can see first: a price label on a line, a tag on the axis, the text beside an arrow, an order or position label. Round to the instrument's tick (ES/MES 0.25, NQ/MNQ 0.25, YM/MYM 1, RTY/M2K 0.1, GC 0.1, MGC 0.1, CL/MCL 0.01).
+  - Ticker: read it from the chart header, the tab, the watermark or the order panel (ESH7, MNQ 03-27, CME_MINI:NQ1! and so on); drop the month code. Use the price-scale guess only when nothing names it.
+  - Executions drawn on the chart: buy marks (up arrows or triangles, usually green or blue, under the bar, often with "Buy" or +qty) and sell marks (down arrows, usually red or magenta, above the bar, with "Sell" or -qty). The first mark in time is the entry: buy first = long, sell first = short. Later opposite marks are the exits; several exits at different prices go in exits. A line joining two marks is one trade (green or blue line = winner, red = loser on most platforms).
+  - Open-position and order lines: a position line with a quantity and running P&L gives side, qty and entry (average price). A line tagged Stop, SL or a red order line on the losing side gives stop. A line tagged Target, TP, Limit or a green order line on the winning side is the target; use it as exit only when the trade is shown as closed there or nothing else marks the exit, and say so in note.
+  - Hand-drawn marks: horizontal lines, arrows or text such as "entry", "in", "out", "TP", "SL", "stop" count the same way as the platform's own marks.
+  - P&L text: when the picture prints points, ticks or dollars for the trade, check your entry and exit against it (dollars = points x contracts x $ per point: ES 50, MES 5, NQ 20, MNQ 2, YM 5, MYM 0.5, RTY 50, M2K 5, GC 100, MGC 10, CL 1000, MCL 100) and fix the reading if they disagree.
+  - Date and time: read them from the time axis under the entry bar or from the label on the mark. Give them only when the day is actually printed; a time with no date gives time only.
+  - A chart with only candles and indicator levels, and nothing marking an entry, is not a trade.
+- Apart from the chart reading, position boxes and the ticker guess above, never invent a number: use null for anything the picture does not show. When a price was estimated from the axis and not printed, say so in note.
+- If the picture shows no trade and no position box, return an empty trades list and say why in note.`;
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['trades', 'note'],
   properties: {
     note: { type: 'string' },
-    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'entry', 'exit', 'qty', 'exits', 'date', 'time'],
+    trades: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time'],
       properties: {
-        sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
+        sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
         exits: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'p'], properties: { q: { type: 'number' }, p: { type: 'number' } } } },
         date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] },
       } } },
@@ -52,7 +69,7 @@ export async function onRequestPost(context) {
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
       body: JSON.stringify({
         model: env.JOURNAL_AI_MODEL || 'claude-opus-5-5', max_tokens: 4000, fallbacks: 'default',
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
         system: PROMPT,
         messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: 'Read the trades on this screenshot.' }] }],
       }),
@@ -66,8 +83,8 @@ export async function onRequestPost(context) {
   const n = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const trades = (Array.isArray(res.trades) ? res.trades : []).slice(0, 20).map(t => ({
     sym: typeof t.sym === 'string' ? t.sym.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : null, side: t.side === 'S' ? 'S' : t.side === 'L' ? 'L' : null,
-    entry: n(t.entry), exit: n(t.exit), qty: n(t.qty), exits: Array.isArray(t.exits) ? t.exits.map(e => ({ q: n(e.q), p: n(e.p) })).filter(e => e.q && e.p != null).slice(0, 20) : [],
+    entry: n(t.entry), exit: n(t.exit), stop: n(t.stop), qty: n(t.qty), exits: Array.isArray(t.exits) ? t.exits.map(e => ({ q: n(e.q), p: n(e.p) })).filter(e => e.q && e.p != null).slice(0, 20) : [],
     date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : null, time: /^\d{1,2}:\d{2}$/.test(t.time || '') ? t.time : null,
   }));
-  return json({ trades, note: typeof res.note === 'string' ? res.note.slice(0, 300) : '' });
+  return json({ trades, note: typeof res.note === 'string' ? res.note.slice(0, 400) : '' });
 }
