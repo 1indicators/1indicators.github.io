@@ -97,13 +97,14 @@ function place() {
 }
 
 function finish(skipped) {
-  AP.set('oneind_tour_done', '1'); AP.set('oneind_tour_step', null); tok++;
+  AP.set('oneind_tour_done', '1'); AP.set('oneind_tour_step', null); tok++; demo(false);
   if (!ui) return; removeEventListener('keydown', key); removeEventListener('resize', place); removeEventListener('scroll', place);
   ui.remove(); ui = null;
   if (skipped) { const n = document.createElement('div'); n.className = 'tour-toast'; n.textContent = 'Tour closed. Replay it any time from Resources → Website tutorial.'; document.body.append(n); setTimeout(() => n.remove(), 5000); }
 }
 
-export function start(i = 0) { if (!ui) build(); seen = new Set(); go(i); }
+const demo = on => { window.__tourDemo = on; dispatchEvent(new Event('tourdemo')); };
+export function start(i = 0) { if (!ui) build(); seen = new Set(); demo(true); go(i); }
 window.__tour = { start, steps: STEPS.length };
 // first time in with access (J 2:15am ET 15 Dec): a card slides in and ASKS them to take the tour; Skip is right there
 function invite() {
