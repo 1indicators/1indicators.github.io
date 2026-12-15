@@ -313,8 +313,8 @@ export function mount(el) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['entries', 12], ['statsx', 12]]; // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
-  const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', entries: 'Accounts' };
+  const DEF = [['hero', 12], ['stats', 12], ['entries', 12]]; // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
+  const LAYN = { hero: 'Up / down', stats: 'Tiles', entries: 'Accounts' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
 
   // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
@@ -347,9 +347,8 @@ export function mount(el) {
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
-        statsx: statsBox(ys, accs, rc, inn, out), 
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
-        return LY.html(B, S.lay) + `<details class="pt-more2" data-more${LS('oneind_prop_more') === '1' ? ' open' : ''}><summary><i>▾</i><b>Prop statistics</b><small>by firm · account timeline · summary &amp; taxes</small><span></span></summary><div class="pt-more2in">${firmCards(ys, accs)}${timeline(accs)}<div class="pt-tx2">${sh.sheet}${sh.side}</div></div></details>`; })()}
+        return LY.html(B, S.lay) + `<details class="pt-more2" data-more${LS('oneind_prop_more') === '1' ? ' open' : ''}><summary><i>▾</i><b>Prop statistics</b><small>statistics · by firm · account timeline · summary &amp; taxes</small><span></span></summary><div class="pt-more2in">${statsBox(ys, accs, rc, inn, out)}${firmCards(ys, accs)}${timeline(accs)}<div class="pt-tx2">${sh.sheet}${sh.side}</div></div></details>`; })()}
       ${report(accs)}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
