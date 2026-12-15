@@ -2028,3 +2028,9 @@ body.hxfull .sec{padding-bottom:0!important}body.hxfull main{padding-bottom:0!im
 .jr-par.on{background:color-mix(in srgb,var(--sc) 9%,#070a08)}.jr-par .jr-pm{display:none;align-items:center;gap:2px;font-size:12px;color:var(--sc)}.jr-par.on .jr-pm{display:flex}
 .jr-par .jr-pm input{width:46px!important;padding:3px 4px!important;font-size:12.5px!important}
 .pt-keep2{align-self:center;font-size:12px;color:var(--gold)}
+.pt-hist{border-top:1px dashed var(--line);padding-top:6px}.pt-hist>summary{cursor:pointer;font-size:12px;color:var(--muted);list-style:none}.pt-hist>summary::-webkit-details-marker{display:none}
+.pt-hist>summary::before{content:'▸ ';color:var(--g)}.pt-hist[open]>summary::before{content:'▾ '}
+.pt-hist table{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:12.5px}.pt-hist td{padding:5px 4px;border-bottom:1px solid #141c15}.pt-hist td.r{text-align:right}
+.pt-hist tr[data-id]{cursor:pointer}.pt-hist tr[data-id]:hover td{background:#0f1a10}.pt-hist tr.on td{background:#ffd60a14}.pt-hist .note{font-size:11px}
+.pt-ef .note{margin:-4px 0 8px;font-size:12px}
+.pt-bh .tr-btn{margin-left:8px}

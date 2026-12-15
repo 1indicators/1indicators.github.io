@@ -4,8 +4,8 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 import * as AP from '/assets/acct-prefs.js?v=1';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=2';
-import { accounts, progress } from '/assets/propcore.js?v=1';
-import { pnl } from '/assets/journal.js?v=15';
+import { accounts, progress } from '/assets/propcore.js?v=2';
+import { pnl } from '/assets/journal.js?v=16';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -147,6 +147,7 @@ export function mount(el) {
       <div class="pt-ah"><i class="pt-mono">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
       ${lk && a.buy ? '<button type="button" class="pt-gear" data-aed title="Account settings">⚙</button>' : ''}</div>
       ${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}
+      ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>History · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.edit && S.edit.id === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to edit it on the left.</small>'}</details>` : ''}
       <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}</div>`;
   }
   // J 10:09pm ET 14 Dec: no separate accounts box; the account cards sit in the entries box, blown ones hidden unless you untick "Hide blown"
@@ -155,7 +156,7 @@ export function mount(el) {
     const hb = hideBlown(), open = accs.filter(a => a.stage !== 'blown'), nb = accs.length - open.length;
     const G = STG.concat([['blown', 'Blown', '#ff4d5e']]).filter(([k]) => k !== 'blown' || !hb);
     const ord = A => A.sort((x, y) => x.firm.localeCompare(y.firm) || x.name.localeCompare(y.name, undefined, { numeric: true }));
-    return `<div class="pt-board"><div class="pt-bh"><h3>Your accounts · ${open.length} open</h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label></div>
+    return `<div class="pt-board"><div class="pt-bh"><h3>Your accounts · ${open.length} open</h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
       ${S.sample ? '<p class="note">Sample accounts. Add your first account to use this.</p>' : '<p class="note">Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.</p>'}
       ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); return A.length ? `<div class="pt-sg" style="--sc:${c}"><div class="pt-chd"><b>${l}</b><span>${A.length}</span></div><div class="pt-cl">${A.map(acard).join('')}</div></div>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
   }
@@ -247,7 +248,7 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
   const DEF = [['hero', 12], ['stats', 12], ['entries', 12], ['statsx', 12], ['firms', 12], ['timeline', 12], ['sheet', 8], ['tax', 4]];
-  const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', entries: 'Accounts + entries' };
+  const LAYN = { hero: 'Up / down', stats: 'Tiles', statsx: 'Statistics', firms: 'By firm', timeline: 'Account timeline', sheet: 'Summary sheet', tax: 'Taxes', entries: 'Accounts' };
   const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS });
 
   function draw() {
@@ -267,7 +268,7 @@ export function mount(el) {
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
         statsx: statsBox(ys, accs, rc, inn, out), firms: firmCards(ys, accs), timeline: timeline(accs), sheet: sh.sheet, tax: sh.side, 
-        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : S.edit && S.edit.kind !== 'buy' ? form() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div><details class="jr-card jr-list pt-allent"${S.edit || S.entOpen ? ' open' : ''}><summary><h3>All entries · ${S.y} · ${ys.length}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></h3></summary>${S.sample ? "" : `<p class="note pt-tap">${S.edit ? "Editing the highlighted entry. Tap it again to stop." : "Tap an entry to edit it in the box on the left."}</p>`}<div class="tr-box" hidden></div>${ys.length ? `<div class="jr-tw"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th class="r">Amount</th><th></th></tr></thead><tbody>${(S.all ? ys : ys.slice(0, 14)).map(e => `<tr data-id="${e.id}"${S.edit && S.edit.id === e.id ? ' class="on"' : ''}><td>${fd(e.at)}</td><td class="tk">${esc(e.firm)}${e.acct ? ` <small class="jr-np">${esc(e.acct)}</small>` : ''}${e.rcpt ? ' <button type="button" class="pt-ri" data-rc="' + e.id + '" title="Open receipt">🧾</button>' : ''}</td><td><span class="jr-tag" style="--sc:${isIn(e) ? '#39ff14' : e.kind === 'pass' ? '#3d8bff' : e.kind === 'golive' ? '#39ff14' : e.kind === 'blown' ? '#c0262f' : '#ff4d5e'}">${KIND[e.kind][0]}</span></td><td class="r ${isIn(e) ? 'pos' : isSt(e) ? 'note' : 'neg'}">${isSt(e) ? '–' : (isIn(e) ? '+' : '−') + money(e.amt)}</td><td class="r">${e.sample ? '' : '<button type="button" class="jr-x" data-ed>Edit</button>'}</td></tr>`).join('')}</tbody></table></div>${ys.length > 14 ? `<button type="button" class="jr-x" data-all>${S.all ? 'Show fewer' : 'Show all ' + ys.length}</button>` : ''}` : '<p class="note">No entries this year.</p>'}</details></div></div>` };
+        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : S.edit && S.edit.kind !== 'buy' ? entForm() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
         return LY.html(B, S.lay); })()}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -304,6 +305,31 @@ export function mount(el) {
   const nN = d => S.edit ? 1 : Math.max(1, Math.min(50, Math.floor(+d.cnt) || 1));
   const nTot = d => (d.pm === 'total' && !S.edit ? +d.amt || 0 : (+d.amt || 0) * nN(d));
   const nSum = d => `${nN(d) > 1 ? nN(d) + ' × ' : ''}${d.firm} ${d.size ? kfmt(+d.size) : ''} · ${d.start === 'funded' ? 'straight to funded' : 'eval'}${+d.amt ? ' · −' + money(nTot(d)) + (nN(d) > 1 ? ` (${money(nTot(d) / nN(d))} each)` : '') : ''}`;
+  // editing a reset / fee / payout / funded / blown entry (J 10:19pm ET 14 Dec "in the entries it should only be new account"):
+  // no type tiles or firm picker, just what that entry holds
+  function entForm() {
+    const e = S.edit, st = KIND[e.kind][1] === 'st', d = S.ed2 && S.ed2.for === e.id ? S.ed2 : (S.ed2 = { for: e.id, rc: undefined });
+    return `<form class="jr-card jr-form pt-af pt-ef" autocomplete="off"><h3>Edit ${esc(KIND[e.kind][0].toLowerCase())}</h3><p class="note">${esc(e.firm)}${e.acct ? ' · ' + esc(e.acct) : ''}</p>
+      ${st ? '' : `<label class="pt-m"><span>Amount</span><span class="pt-amt2 sm"><span>$</span><input name="amt" type="number" step="0.01" min="0" inputmode="decimal" value="${e.amt}"></span></label>`}
+      ${e.kind === 'pass' ? `<label class="pt-m"><span>Payout target</span><span class="pt-amt2 sm"><span>$</span><input name="ptgt" type="number" step="0.01" min="0" value="${e.ptgt || ''}"></span></label>` : ''}
+      <label>Date<input name="at" type="date" value="${ymdL(e.at)}"></label><label>Note<input name="note" maxlength="300" value="${esc(e.note || '')}" placeholder="optional"></label>
+      <div class="pt-lab">Receipt <small>for your taxes · picture or PDF</small></div><div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${e.rcpt ? '<button type="button" class="jr-x" data-rview>🧾 View</button>' : ''}</span></div>
+      <p class="jr-err" hidden></p><div class="jr-btns"><button class="btn" type="submit">Save changes</button><button type="button" class="btn ghost" data-cancel>Cancel</button>${e.rcpt ? '<small class="pt-keep2">🧾 Has a receipt, so it stays on your records</small>' : '<button type="button" class="btn ghost jr-del" data-del>Delete</button>'}</div></form>`;
+  }
+  function wireEnt() {
+    const f = root.querySelector('.pt-ef'); if (!f) return; const e = S.edit, d = S.ed2, rin = f.querySelector('.pt-rcb input'), rname = f.querySelector('.pt-rcn');
+    rin.onchange = async () => { const file = rin.files[0]; if (!file) return; rname.innerHTML = '<small class="note">Adding…</small>';
+      try { d.rc = /pdf$/i.test(file.type) ? await pdfUrl(file) : await shrink(file); rname.innerHTML = `<small class="pos">✓ ${esc(file.name.slice(0, 40))} added</small>`; }
+      catch (x) { d.rc = undefined; rname.innerHTML = `<small class="neg">${x.message === 'big' ? 'That file is too big. Keep PDFs under 650 KB, or upload a picture.' : 'That file didn\'t work. Try a picture or a PDF.'}</small>`; } };
+    f.querySelector('[data-rview]')?.addEventListener('click', () => openRc(e.id));
+    f.querySelector('[data-cancel]').onclick = () => { S.edit = null; draw(); };
+    const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: e.id }); S.edit = null; load(); };
+    f.onsubmit = async ev => { ev.preventDefault(); const er = f.querySelector('.jr-err'), v = n => (f.elements[n] ? f.elements[n].value : ''), st = KIND[e.kind][1] === 'st', amt = st ? 0 : +v('amt'), at = new Date(v('at') + 'T12:00').getTime();
+      if (!st && !(amt > 0)) { er.textContent = 'Add the amount.'; er.hidden = false; return; }
+      const entry = { kind: e.kind, firm: e.firm, acct: e.acct, amt, at, note: v('note') }; if (e.kind === 'pass') entry.ptgt = +v('ptgt') || 0;
+      const r = await post({ action: 'update', id: e.id, rcpt: d.rc, entry }); if (!r || !r.ok) { er.textContent = 'That didn\'t save. Try again.'; er.hidden = false; return; }
+      S.edit = null; load(); };
+  }
   function acctForm() {
     const d = ndraft(), ed = !!(S.edit && S.edit.kind === 'buy'), e = ed ? S.edit : {}, fs = firms(), inList = fs.includes(d.firm), n = nN(d), fu = d.start === 'funded';
     const today = ymdL(Date.now()), yday = ymdL(Date.now() - 864e5), last = !ed && lastAmt(d.firm, 'buy');
@@ -441,10 +467,9 @@ export function mount(el) {
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/props', x => `${esc(fd(x.at))} · ${esc(x.firm)}${x.acct ? ' ' + esc(x.acct) : ''} · ${KIND[x.kind] ? KIND[x.kind][0] : ''}${x.amt ? ' ' + money(x.amt) : ''}`, load)));
     root.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); });
     root.querySelector('[data-all]')?.addEventListener('click', () => { S.all = !S.all; draw(); });
-    root.querySelector('.pt-allent')?.addEventListener('toggle', e => { S.entOpen = e.target.open; });
-    root.querySelector('.pt-allent [data-trash]')?.addEventListener('click', e => { e.preventDefault(); const d = root.querySelector('.pt-allent'); d.open = true; });
+    root.querySelectorAll('.pt-hist').forEach(d => d.addEventListener('toggle', () => { S.hopen = S.hopen || new Set(); d.open ? S.hopen.add(d.dataset.hk) : S.hopen.delete(d.dataset.hk); }));
     root.querySelectorAll('.pt-ebox tr[data-id]').forEach(tr => tr.onclick = () => { const x = S.entries.find(e => String(e.id) === tr.dataset.id); if (!x || x.sample) return; S.fe = false; S.edit = S.edit === x ? null : x; draw(); root.querySelector('.pt-ebox .jr-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-    wireForm(); wireAcct();
+    wireAcct(); wireEnt();
   }
   // receipts: pictures are shrunk to a JPEG in the browser, PDFs kept as they are (up to ~650 KB)
   const shrink = file => new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); const sc = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');

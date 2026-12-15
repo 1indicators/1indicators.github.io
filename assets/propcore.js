@@ -12,15 +12,16 @@ export function accounts(all) {
   const L = [];
   const mk = (e, ghost) => { const n = (e.acct || '').trim() || e.firm + ' #' + (L.filter(a => a.firm === e.firm).length + 1);
     const a = { id: ghost ? null : e.id, firm: e.firm, name: n, key: key(e.firm, n), start: e.at, pass: null, live: null, end: null, pays: [], resets: [], cost: 0, paid: 0, ghost,
-      size: +e.size || 0, direct: e.start === 'funded', target: +e.target || 0, dd: +e.dd || 0, ddt: e.ddt || 'static', ptgt: +e.ptgt || 0, buy: ghost ? null : e, spnl: e.spnl, sfp: e.sfp };
+      size: +e.size || 0, direct: e.start === 'funded', target: +e.target || 0, dd: +e.dd || 0, ddt: e.ddt || 'static', ptgt: +e.ptgt || 0, buy: ghost ? null : e, spnl: e.spnl, sfp: e.sfp, ents: [] };
     if (a.direct) a.pass = e.at;
     L.push(a); return a; };
   all.slice().sort((a, b) => a.at - b.at || (a.kind === 'buy' ? -1 : 1)).forEach(e => {
     let a;
-    if (e.kind === 'buy') { a = mk(e); a.cost += e.amt; return; }
+    if (e.kind === 'buy') { a = mk(e); a.cost += e.amt; a.ents.push(e); return; }
     if (e.acct) a = L.slice().reverse().find(x => x.key === key(e.firm, e.acct)) || mk(e, true);
     else a = L.slice().reverse().find(x => x.firm === e.firm && x.start <= e.at && (!x.end || x.end >= e.at));
     if (!a) return;
+    a.ents.push(e);
     if (isIn(e)) { a.pays.push(e); a.paid += e.amt; if (!a.pass) a.pass = e.at; }
     else if (e.kind === 'pass' || e.kind === 'activation') { if (!a.pass) a.pass = e.at; if (e.kind === 'pass' && +e.ptgt) a.ptgt = +e.ptgt; if (e.kind === 'activation') a.cost += e.amt; }
     else if (e.kind === 'golive') { a.live = a.live || e.at; if (!a.pass) a.pass = e.at; }
