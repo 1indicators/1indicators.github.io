@@ -479,7 +479,7 @@
       </div>
       <div class="hx-mid">
         <div data-b="chat" class="hx-chat"><div id="hxchat"></div></div>
-          <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
+          <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxcd" id="hxcd" hidden></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small><a class="hmgo" href="/members/live/" data-go>Open Live ›</a></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Live price with today's levels drawn on it. Coming soon.</span></div></div></div>
@@ -658,7 +658,7 @@
       $('hxeco').innerHTML = days.length ? days.map(g => { const di = DOW.indexOf(g.d), cls = di === ti ? ' today' : di > -1 && di < ti ? ' past' : '';
         return `<section class="hxday${cls}"><h4>${esc(FULL[g.d] || g.d)}${di === ti ? '<i>Today</i>' : ''}</h4><ul class="hxev">${g.ev.map(row).join('')}</ul></section>`; }).join('')
         + (days.some(g => g.d === wd) ? '' : '<p class="note">Nothing major on the calendar today.</p>') : `<p class="note">${w ? 'Nothing on the calendar this week.' : 'The calendar posts with the next digest.'}</p>`;
-      ecoToday();
+      ecoToday(); newsClock((w && w.schedule) || [], ti);
       // the day's game plan: lean + the chart from the digest
       const box = $('hxgp');
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
@@ -745,6 +745,28 @@
       const body = m => { const raw = m.text || ((m.embeds || [])[0] || {}).text || ((m.embeds || [])[0] || {}).title || ''; return HX.fmt ? HX.fmt(raw) : esc(raw); };
       const rows = r.messages.slice().reverse().slice(0, 25).map(m => ({ m, h: body(m) })).filter(x => x.h);
       ul.innerHTML = rows.length ? rows.map(({ m, h }) => `<li><time>${t(m.at)}</time><div>${h}</div></li>`).join('') : '<li class="note">No headlines yet.</li>'; };
+    // News countdown inside the news box (J 7:55pm ET 14 Dec: "tie that into the economic news").
+    // Calm (green) > 15 min · heads up (amber) <= 15 min · NO NEW TRADES (red) 2 min either side of a high-impact release · just out (let it settle, 10 min).
+    const newsClock = (sched, ti) => { const cd = $('hxcd'); if (!cd || !sched.length) return;
+      const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], NY = 'America/New_York';
+      const p = new Intl.DateTimeFormat('en-US', { timeZone: NY, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()), g = k => +p.find(x => x.type === k).value;
+      const off = dt => { const z = new Intl.DateTimeFormat('en-US', { timeZone: NY, timeZoneName: 'shortOffset' }).formatToParts(dt).find(x => x.type === 'timeZoneName').value.match(/([+-]\d+)(?::(\d+))?/); return z ? (+z[1]) * 60 + Math.sign(+z[1]) * (+(z[2] || 0)) : -300; };
+      const ev = sched.map(x => { const [d, t] = String(x.when || '').split(' '), di = DOW.indexOf(d), m = String(t || '').match(/^(\d{1,2})(?::(\d\d))?\s*(am|pm)$/i); if (di < 0 || !m) return null;
+        let dd = di - ti; if (ti === 0 || ti === 6) dd = (di - ti + 7) % 7;
+        const h = (+m[1] % 12) + (/pm/i.test(m[3]) ? 12 : 0), u = Date.UTC(g('year'), g('month') - 1, g('day') + dd, h, +(m[2] || 0));
+        return { at: u - off(new Date(u)) * 6e4, hi: x.tone === 'r', what: x.what, tm: t.replace(/(am|pm)$/i, s => ' ' + s.toUpperCase()), d }; }).filter(Boolean).sort((a, b) => a.at - b.at);
+      if (!ev.length) return;
+      const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+      const when = e => (e.d === DOW[ti] ? '' : e.d + ' ') + e.tm;
+      const draw = () => { const now = Date.now(), win = ev.find(e => e.hi && now >= e.at - 12e4 && now < e.at + 12e4), out = ev.filter(e => e.hi && now >= e.at + 12e4 && now < e.at + 6e5).pop(), nx = ev.find(e => e.at > now);
+        let st, html;
+        if (win) { st = 'red'; html = `<b>⛔ NO NEW TRADES</b><span>${esc(win.what)} ${now < win.at ? 'in ' + hms((win.at - now) / 1e3) : 'is out'}</span><small>window ends ${hms((win.at + 12e4 - now) / 1e3)}</small>`; }
+        else if (out) { st = 'amb'; html = `<b>+${hms((now - out.at) / 1e3)}</b><span>${esc(out.what)} is out · let it settle</span><i class="hxcdbar"><i style="width:${Math.min(100, (now - out.at) / 6e3)}%"></i></i>${nx ? `<small>Next: ${esc(nx.what)} in ${hms((nx.at - now) / 1e3)}</small>` : ''}`; }
+        else if (nx) { const s = (nx.at - now) / 1e3, nx2 = ev[ev.indexOf(nx) + 1]; st = s <= 900 ? 'amb' : 'calm';
+          html = `<b>${hms(s)}</b><span>${esc(nx.what)} · ${esc(when(nx))}${nx.hi ? '<em>HIGH</em>' : ''}</span><small>${s <= 900 ? (nx.hi ? 'Heads up · no new entries 2 min before' : 'Heads up') : nx2 ? 'then ' + esc(nx2.what) + ' ' + esc(when(nx2)) : ''}</small>`; }
+        else { cd.hidden = true; return; }
+        cd.hidden = false; cd.className = 'hxcd ' + st; cd.innerHTML = html; };
+      draw(); clearInterval(HX.cd); HX.cd = setInterval(() => { if (!document.hidden) draw(); }, 1000); };
     const ecoToday = () => { const bx = $('hxeco'), td = bx && bx.querySelector('.hxday.today'); if (td && bx.offsetHeight) bx.scrollTop = Math.max(0, td.offsetTop - 4); };
     // Game plan box: Game plan / Live switch (J 4:32pm ET 14 Dec). Live = placeholder until the live data feed is connected.
     { const gp = el.querySelector('.hx-gp'), pm = gp.querySelector('.hxpm'); let m = 'plan'; try { m = localStorage.getItem('oneind_home_planmode') === 'live' ? 'live' : 'plan'; } catch { /* private */ }
