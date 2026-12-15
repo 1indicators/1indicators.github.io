@@ -2383,3 +2383,5 @@ footer a.fol{display:flex;align-items:center;gap:9px}footer .fic{width:17px;heig
 .jr-qerr{color:#ff6b7a;font-size:12px;margin:6px 0 0}
 .jr .jr-qc[data-qe]{padding:2px 4px;border-radius:5px}.jr .jr-qc[data-qe]:hover{background:rgba(57,255,20,.08);outline:1px dashed rgba(57,255,20,.5)}
 .jr-plm{color:var(--muted);font-size:10px}
+.jr .jr-ra .jr-lk{opacity:1!important;background:none!important;border:1px solid #243024!important;padding:2px 7px!important;font-size:12px;filter:grayscale(.3)}.jr tr.unl .jr-lk{border-color:#39ff14!important;box-shadow:0 0 8px rgba(57,255,20,.35)}
+.jr .jr-list tr.unl>td{background:rgba(57,255,20,.03)}
