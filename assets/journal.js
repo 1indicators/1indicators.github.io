@@ -55,7 +55,7 @@ function sample() {
 }
 
 export function mount(el) {
-  const S = { view: (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')), wk: null, q: '', sort: { k: 'at', d: -1 }, trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '' };
+  const S = { view: (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')), wk: null, eqp: (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp')), q: '', sort: { k: 'at', d: -1 }, trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '' };
   el.innerHTML = '<div class="jr jx"><p class="note">Loading your journal…</p></div>';
   const root = el.firstChild;
   const load = async () => {
@@ -109,13 +109,27 @@ export function mount(el) {
     const wk = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'WEEK'].map(x => `<small>${x}</small>`).join('');
     return `<div class="jr-card"><h3>Daily P&amp;L</h3><div class="jr-cal">${wk}${cells.join('')}</div></div>`;
   }
-  function curve(ts) {
+  // period switch on the equity curve (J 2:08am ET 15 Dec "pick all, monthly weekly daily"): All = every trade, Month = the month on screen,
+  // Week = the week of the picked day (else the newest week with trades this month), Day = the picked day (else the newest trading day). Saved oneind_jr_eqp.
+  const EQP = [['all', 'All'], ['m', 'Monthly'], ['w', 'Weekly'], ['d', 'Daily']];
+  function eqRange(ts) {
+    const p = S.eqp || 'm';
+    if (p === 'all') return { a: all(), lb: 'all time' };
+    if (p === 'm') return { a: ts, lb: 'this month' };
+    const ref = S.day || (ts[0] ? tday(ts[0].at) : '');
+    if (!ref) return { a: [], lb: p === 'w' ? 'this week' : 'this day' };
+    if (p === 'd') return { a: ts.filter(t => tday(t.at) === ref), lb: new Date(ref + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) };
+    const w0 = wkStart(new Date(ref + 'T12:00').getTime());
+    return { a: all().filter(t => { const k = new Date(tday(t.at) + 'T12:00').getTime(); return k >= w0 && k < w0 + 7 * DAY; }), lb: 'week of ' + new Date(w0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) };
+  }
+  function curve(ts0) {
+    const R = eqRange(ts0), ts = R.a, sw = `<span class="jr-eqp">${EQP.map(([k, l]) => `<button type="button" data-eqp="${k}" class="${(S.eqp || 'm') === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
     const a = ts.slice().sort((x, y) => x.at - y.at); let c = 0; const ys = [0, ...a.map(t => (c += pnl(t)))];
-    if (a.length < 2) return '<div class="jr-card"><h3>Equity curve</h3><p class="note">The line shows up after 2 trades this month.</p></div>';
+    if (a.length < 1) return `<div class="jr-card"><h3>Equity curve ${sw}</h3><p class="note">No trades for ${R.lb}.</p></div>`;
     const W = 300, H = 140, lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), sy = v => H - 8 - (v - lo) / ((hi - lo) || 1) * (H - 16), sx = i => i / (ys.length - 1) * W;
     const d = ys.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' '), up = c >= 0, col = up ? '#39ff14' : '#ff4d5e';
     const dots = ys.map((v, i) => i ? `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="7" class="hit"><title>${esc(fdt(a[i - 1].at))} · ${a[i - 1].sym} ${money(pnl(a[i - 1]))} → ${money(v)}</title></circle>` : '').join('');
-    return `<div class="jr-card"><h3>Equity curve <span class="${up ? 'pos' : 'neg'}">${money(c)}</span></h3><svg viewBox="0 0 ${W} ${H}" class="jr-eq" preserveAspectRatio="none"><defs><linearGradient id="jrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    return `<div class="jr-card"><h3>Equity curve <span class="${up ? 'pos' : 'neg'}">${money(c)}</span> <small class="jr-eql">${esc(R.lb)}</small> ${sw}</h3><svg viewBox="0 0 ${W} ${H}" class="jr-eq" preserveAspectRatio="none"><defs><linearGradient id="jrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
       <line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" stroke="#2a382b" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#jrg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="6" stroke-opacity=".18" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>${eqStats(a)}</div>`;
   }
   // under the curve: the numbers behind it, so a tall box fills with something useful (J 1:19am ET 15 Dec "put something there, don't just make the thing bigger")
@@ -453,6 +467,7 @@ export function mount(el) {
     fd.querySelectorAll('[data-fnone]').forEach(b => b.onclick = () => { const k = b.dataset.fnone; S.hide[k] = [...fd.querySelectorAll(`[data-fk="${k}"]`)].map(c => c.value); saveHide(); });
     fd.querySelector('[data-freset]').onclick = () => { S.hide = { tick: [], setup: [], side: [], plan: [] }; saveHide(); };
     if (!root._fdOut) { root._fdOut = true; document.addEventListener('click', e => { const d = root.querySelector('.jr-fd'); if (d && d.open && e.target.isConnected && !d.contains(e.target)) { d.open = false; S.fOpen = false; } }); }
+    root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { S.eqp = b.dataset.eqp; LS('oneind_jr_eqp', S.eqp); draw(); });
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
     root.querySelectorAll('tr[data-id] [data-redit]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = S.trades.find(x => String(x.id) === b.closest('tr').dataset.id); if (!t) return; S.sel = String(t.id); S.edit = t; S.jump = true; draw(); root.querySelector('.jr-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
@@ -619,5 +634,5 @@ export function mount(el) {
       const r = rOf(t); return [new Date(t.at).toISOString(), t.sym, t.side === 'S' ? 'Short' : 'Long', t.entry, t.exit, t.stop, t.qty, t.fees, t.exits && t.exits.length > 1 ? t.exits.map(e => e.q + '@' + e.p).join(' ') : '', Math.round(pts(t) * 100) / 100, Math.round(pnl(t) * 100) / 100, r == null ? '' : r.toFixed(2), t.setup, t.plan == null ? '' : t.plan ? 'Yes' : 'No', t.mood ? MOODN[t.mood - 1] : '', t.notes, t.lesson]; }));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'trade-journal.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  AP.pull().then(() => { S.view = (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')); S.hide = (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(); load(); });
+  AP.pull().then(() => { S.view = (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view'));S.eqp = (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp')); S.hide = (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(); load(); });
 }
