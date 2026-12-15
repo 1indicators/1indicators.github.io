@@ -1,5 +1,6 @@
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
 import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser, db, customerSubs } from '../_lib.js';
+import { tvQueue } from '../_tv.js';
 import { onInvoicePaid, reverseForInvoice, setCodeActive } from '../_referrals.js';
 
 const KEEP = ['active', 'trialing', 'past_due']; // past_due keeps access while Stripe retries the card
@@ -30,6 +31,8 @@ async function handle({ request, env }) {
     if (user && fname && !user.first_name) await updateUser(env, user.id, { first_name: fname }); // the name they typed at sign-up wins
     if (discordId) await setTierRole(env, discordId, tier);
     if (user) await setCodeActive(env, user.id, true); // a returning member's code works again
+    // TradingView username -> the admin's access queue (J 2:55am ET 15 Dec)
+    try { await tvQueue(env, { uid: user && user.id, email: (user && user.email) || (obj.customer_details || {}).email, name: (obj.customer_details || {}).name || (user && user.first_name), discord: user && user.discord_username, tv: tv && tv.value, tier, source: 'website' }); } catch (e) { console.error('tv queue', e.message); }
     const promo = ((obj.discounts || [])[0] || {}).promotion_code;
     const promoCode = promo && (await (await db(env)).prepare('SELECT code FROM ref_codes WHERE promo_id = ?').bind(typeof promo === 'string' ? promo : promo.id).first());
     await notifyPurchases(env,
@@ -56,8 +59,12 @@ async function handle({ request, env }) {
     }
     // A member who stops paying can't hand out their code; it turns back on when they rejoin.
     if (event.type === 'customer.subscription.deleted') {
-      const owner = await (await db(env)).prepare('SELECT id FROM users WHERE stripe_customer = ?').bind(obj.customer).first();
-      if (owner && !(await customerSubs(env, obj.customer)).length) await setCodeActive(env, owner.id, false);
+      const owner = await (await db(env)).prepare('SELECT * FROM users WHERE stripe_customer = ?').bind(obj.customer).first();
+      if (owner && !(await customerSubs(env, obj.customer)).length) {
+        await setCodeActive(env, owner.id, false);
+        // plan over and no hand-set tier: take them off the TradingView scripts (J ticks it off on /admin/)
+        if (!Number(owner.comp_tier) && owner.tv_name) try { await tvQueue(env, { uid: owner.id, email: owner.email, name: [owner.first_name, owner.last_name].filter(Boolean).join(' '), discord: owner.discord_username, tv: owner.tv_name, kind: 'remove', source: 'plan ended' }); } catch (e) { console.error('tv remove', e.message); }
+      }
     }
   }
 

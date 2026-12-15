@@ -2,6 +2,7 @@
 import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sameOrigin, json } from '../_lib.js';
 import { isAdmin } from './admin.js';
 import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample, changeCode, deleteCode } from '../_referrals.js';
+import { tvQueue, tvTable, cleanTv } from '../_tv.js';
 import { getUserByEmail, normEmail, db } from '../_lib.js';
 
 async function paymentIntentOf(env, invoiceId) {
@@ -24,6 +25,32 @@ export async function onRequestPost(context) {
   const sub = b.sub && /^sub_\w+$/.test(b.sub) ? b.sub : null;
   try {
     switch (b.action) {
+      // TradingView access list (J 2:55am ET 15 Dec): tick off, undo, add by hand, note, delete
+      case 'tv_done':
+      case 'tv_undo': {
+        const d = await tvTable(env), id = String(b.id || '');
+        const done = b.action === 'tv_done';
+        await d.prepare('UPDATE tv_access SET status = ?, done_at = ?, done_by = ? WHERE id = ?').bind(done ? 'done' : 'pending', done ? Math.floor(Date.now() / 1000) : null, done ? user.email : null, id).run();
+        return json({ ok: true, message: done ? 'Ticked off.' : 'Back on the to-do list.' });
+      }
+      case 'tv_note': {
+        const d = await tvTable(env);
+        await d.prepare('UPDATE tv_access SET note = ? WHERE id = ?').bind(String(b.note || '').slice(0, 300) || null, String(b.id || '')).run();
+        return json({ ok: true, message: 'Note saved.' });
+      }
+      case 'tv_delete': {
+        const d = await tvTable(env);
+        await d.prepare('DELETE FROM tv_access WHERE id = ?').bind(String(b.id || '')).run();
+        return json({ ok: true, message: 'Removed from the list.' });
+      }
+      case 'tv_add': {
+        const tv = cleanTv(b.tv); if (!tv) return json({ error: 'Type their TradingView username.' }, 400);
+        const em = normEmail(b.email || ''); const u = em ? await getUserByEmail(env, em) : null;
+        const kind = b.kind === 'remove' ? 'remove' : 'add';
+        const id = await tvQueue(env, { uid: u && u.id, email: em || null, name: String(b.name || '').slice(0, 80) || (u && [u.first_name, u.last_name].filter(Boolean).join(' ')) || null, discord: String(b.discord || '').slice(0, 60) || (u && u.discord_username) || null, tv, tier: Number(b.tier) || null, kind, source: String(b.source || 'by hand').slice(0, 30), note: String(b.note || '').slice(0, 300) || null });
+        if (id && b.done) { const d = await tvTable(env); await d.prepare("UPDATE tv_access SET status = 'done', done_at = ?, done_by = ? WHERE id = ?").bind(Math.floor(Date.now() / 1000), user.email, id).run(); }
+        return json({ ok: true, id, message: id ? 'Added to the list.' : 'Already on the list.' });
+      }
       case 'digest_web': {
         // Load a digest's web data (export_web.py output) for its date, for when it isn't attached in Discord
         const w = b.web;

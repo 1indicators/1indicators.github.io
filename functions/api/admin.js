@@ -1,5 +1,6 @@
 // GET /api/admin -> sales, members and sign-up numbers. Only for accounts listed in ADMIN_EMAILS.
 import { currentUser, db, stripe, tierOfPrice, json } from '../_lib.js';
+import { tvList } from '../_tv.js';
 import { adminList, rates, withdrawRequests } from '../_referrals.js';
 
 export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || '').toLowerCase()
@@ -35,7 +36,7 @@ export async function onRequestGet(context) {
     discordLinked: await n('SELECT COUNT(*) AS n FROM users WHERE discord_id IS NOT NULL'),
   };
   const users = {};
-  const rows = await d.prepare('SELECT id, email, stripe_customer, discord_id, discord_username, first_name FROM users WHERE stripe_customer IS NOT NULL').bind().all();
+  const rows = await d.prepare('SELECT id, email, stripe_customer, discord_id, discord_username, first_name, created FROM users WHERE stripe_customer IS NOT NULL').bind().all();
   for (const r of rows.results || []) users[r.stripe_customer] = r;
 
   // Subscriptions (Stripe)
@@ -109,11 +110,13 @@ export async function onRequestGet(context) {
   const comps = ((await d.prepare('SELECT id, email, first_name, last_name, comp_tier, comp_note, discord_username FROM users WHERE comp_tier > 0 ORDER BY email').bind().all()).results) || [];
   let referrals = [], withdrawals = [];
   try { referrals = await adminList(env); withdrawals = await withdrawRequests(env); } catch { /* shown empty */ }
+  let tv = []; try { tv = await tvList(env); } catch (e) { console.error('tv list', e.message); }
+  const joined = {}; for (const k in users) joined[k] = users[k].created; // account made (for sign-up to purchase time)
   const rr = rates(env);
   return json({
     comps, referrals, withdrawals, refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays },
     mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test',
     accounts, members: { ...members, cancelled30 }, list, revenue, sales, signups, now,
-    capped: INV.capped || SUBS.capped,
+    capped: INV.capped || SUBS.capped, tv, joined,
   });
 }

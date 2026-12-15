@@ -153,6 +153,20 @@
       : '<p class="note">No level-ups yet this week. Chat in the Discord to take the top spot.</p>')
       + `<ol class="lbl">${rest.map(row).join('')}${meOut ? (d.top.length ? '<li class="gap">…</li>' : '') + row(d.me) : ''}</ol>`;
   }
+  // TradingView username: we add it to the invite-only indicators by hand (J 2:55am ET 15 Dec)
+  const tvBox = async el => {
+    if (!el) return;
+    let r; try { r = await (await fetch('/api/tv', { credentials: 'same-origin' })).json(); } catch { r = {}; }
+    const ST = { pending: ['⏳', 'Waiting to be added. We add you by hand, usually within a day.'], active: ['✅', 'You have access to the indicators.'], removing: ['⌛', 'Access ends soon.'], removed: ['—', 'No access right now.'], none: ['⚠️', 'Add your TradingView username so we can give you the indicators.'] };
+    const draw = (edit, err) => { const st = ST[r.state] || ST.none;
+      el.innerHTML = `<small class="note">TRADINGVIEW (FOR THE INDICATORS)</small>` + (!edit && r.tv ? `<b>${esc(r.tv)}</b><span class="note">${st[0]} ${st[1]}</span><button class="btn ghost sm" data-tvedit>Change</button>`
+        : `<form class="tvf"><input name="tv" required maxlength="60" placeholder="Your TradingView username" value="${esc(r.tv || '')}"><button class="btn sm">Save</button>${r.tv ? '<button type="button" class="btn ghost sm" data-tvx>Cancel</button>' : ''}</form><span class="note">${err ? '⚠️ ' + esc(err) : r.tv ? 'A new name goes back on our to-add list.' : st[0] + ' ' + st[1]}</span>`); };
+    draw(!r.tv);
+    el.addEventListener('click', e => { if (e.target.closest('[data-tvedit]')) draw(true); if (e.target.closest('[data-tvx]')) draw(false); });
+    el.addEventListener('submit', async e => { e.preventDefault(); const v = e.target.tv.value;
+      let x; try { x = await (await fetch('/api/tv', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tv: v }) })).json(); } catch { x = { error: 'Network error. Try again.' }; }
+      if (x.ok) { r = { tv: x.tv, state: x.state }; draw(false); } else draw(true, x.error === 'tier' ? 'You need a plan for indicator access.' : x.error); });
+  };
   const account = () => {
     const pn = p && p.next, nd = pn && Math.max(1, Math.ceil((pn.at * 1000 - Date.now()) / 864e5));
     const src = A.source === 'website' && pn ? `Switches to Tier ${pn.tier} in ${nd} day${nd === 1 ? '' : 's'} (${new Date(pn.at * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}). Tier ${p.tier} until then.` : A.source === 'website' ? (p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' : 'Renews ') + new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
@@ -176,7 +190,8 @@
       <div class="mcard acacc"><small class="note">YOUR ACCOUNT</small><span class="big">${esc([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Your account')}</span><p class="note">${esc(u.email)}</p>
         <p class="ac-btns">${u.admin ? '<a class="btn ghost sm" href="/admin/">Admin</a>' : ''}<a class="btn ghost sm" href="/auth/logout">Log out</a></p>
         <div class="acdc"><small class="note">DISCORD</small>${u.discord ? `<b>@${esc(u.discord.username)}</b><span class="note">Linked. Your role and channels are on.</span><a class="btn discord sm" href="${GUILD}" target="_blank" rel="noopener">Open Discord</a>`
-        : `<b>Not linked</b><span class="note">Link it to get your role and member channels.</span><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div></div>
+        : `<b>Not linked</b><span class="note">Link it to get your role and member channels.</span><a class="btn discord sm" href="/auth/discord">Link Discord</a>`}</div>
+        <div class="acdc actv" id="actv"><small class="note">TRADINGVIEW (FOR THE INDICATORS)</small><span class="note">Loading…</span></div></div>
       <div class="mcard achelp"><h3>🛟 Need help?</h3><p class="note">Open a ticket in the Discord support channel and the team will sort it out, or send us a message.</p>
         <p class="ac-btns"><a class="btn ghost sm" href="${GUILD}" target="_blank" rel="noopener">Open a ticket</a><a class="btn ghost sm" href="/faq/#contact">Contact form</a><a class="btn ghost sm" href="/faq/">FAQ</a></p></div>
     </div>`;
@@ -866,7 +881,7 @@
       });
     });
   }
-  if (PAGE === 'account') { out.innerHTML = account(); out.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } }); }
+  if (PAGE === 'account') { out.innerHTML = account(); tvBox(out.querySelector('#actv')); out.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } }); }
   if (PAGE === 'level') { out.innerHTML = levelPage(); loadBoard(out); const sb = out.querySelector('[data-share]'); if (sb && LV) sb.onclick = () => shareImg(LV, LV.exact || LV.level); }
   if (PAGE === 'bank') {
     const m = document.getElementById('mmsg'), say = t => { m.textContent = t; m.hidden = false; };

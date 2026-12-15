@@ -109,6 +109,47 @@ export function mount(box, d, { money, esc }) {
     const q = S.q.toLowerCase();
     const list = SL.filter(s => s.at >= a && s.at <= b && (!S.kind || s.kind === S.kind) && (!q || [s.name, s.email, s.promo, s.discord].join(' ').toLowerCase().includes(q)));
     const tn = t => t === 1 ? '<span class="t1c">Tier 1</span>' : t === 2 ? '<span class="t2c">Tier 2</span>' : '?';
+    // ---- advanced (J 2:55am ET 15 Dec "as ADVANCED as can be possible") ----
+    const NY = t => new Date(new Date(t * 1000).toLocaleString('en-US', { timeZone: 'America/New_York' }));
+    // this month vs goal + pace
+    const nowD = NY(now), mStart = m0(now), dim = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate(), dIn = Math.max(1, nowD.getDate() - 1 + nowD.getHours() / 24);
+    const mRev = sum(SL.filter(x => x.at >= mStart), net), pace = mRev / dIn * dim, goal = +(LS('oneind_sd_goal') || 0);
+    // MRR movement in the period
+    const started = SB.filter(x => (x.started || x.created) >= a && (x.started || x.created) <= b && x.status !== 'incomplete' && x.status !== 'incomplete_expired');
+    const newMrr = sum(started, x => x.amount || 0), lostMrr = sum(ended, x => x.amount || 0);
+    const changes = cur.filter(x => x.kind === 'change'), chMrr = sum(changes, net);
+    // forecast: today's MRR, losing the monthly churn, adding the average new MRR a month (last 90 days)
+    const new90 = sum(SB.filter(x => (x.started || x.created) >= now - 90 * DAY), x => x.amount || 0) / 3;
+    const end90 = SB.filter(x => x.endedAt && x.endedAt >= now - 90 * DAY).length, act90 = Math.max(1, SB.filter(x => activeAt(x, now - 90 * DAY)).length);
+    const ch90 = Math.min(.9, end90 / act90 / 3);
+    const fc = [['Now', mrr]]; for (let i = 1, m = mrr; i <= 6; i++) { m = m * (1 - ch90) + new90; const dt = new Date(nowD.getFullYear(), nowD.getMonth() + i, 1); fc.push([dt.toLocaleDateString(undefined, { month: 'short' }), Math.round(m)]); }
+    const fcD = fc.map(([l, v]) => [l, Math.round(v / 100)]);
+    // cohorts: members who started each month, still paying N months later
+    const coh = []; { const st = new Date(nowD.getFullYear(), nowD.getMonth() - 11, 1);
+      for (let i = 0; i < 12; i++) { const x = new Date(st.getFullYear(), st.getMonth() + i, 1), y = new Date(st.getFullYear(), st.getMonth() + i + 1, 1);
+        const c = SB.filter(z => { const t = (z.started || z.created) * 1000; return t >= x && t < y && z.status !== 'incomplete' && z.status !== 'incomplete_expired'; });
+        if (!c.length) continue;
+        const cells = []; for (let k = 1; k <= 6; k++) { const at = new Date(x.getFullYear(), x.getMonth() + k, x.getDate()) / 1000; if (at > now) break; cells.push(Math.round(c.filter(z => !z.endedAt || z.endedAt > at).length / c.length * 100)); }
+        coh.push([x.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }), c.length, cells]); } }
+    // weekday x hour heat map (New York time) of payments in the period
+    const hm = Array.from({ length: 7 }, () => Array(24).fill(0)); cur.forEach(x => { const t = NY(x.at); hm[t.getDay()][t.getHours()] += net(x); });
+    const hmMax = Math.max(1, ...hm.flat());
+    const hmBest = (() => { let bd = 0, bh = 0; hm.forEach((r, d) => r.forEach((v, h) => { if (v > hm[bd][bh]) { bd = d; bh = h; } })); return hm[bd][bh] ? `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][bd]} ${((bh + 11) % 12) + 1}${bh < 12 ? 'am' : 'pm'}` : null; })();
+    // sign-up to first purchase
+    const firstBuy = {}; SL.filter(x => x.kind === 'new' && x.cust).forEach(x => { if (!firstBuy[x.cust] || x.at < firstBuy[x.cust]) firstBuy[x.cust] = x.at; });
+    const waits = Object.entries(firstBuy).map(([c, t]) => d.joined && d.joined[c] ? Math.max(0, (t - d.joined[c]) / DAY) : null).filter(v => v != null).sort((x, y) => x - y);
+    const wb = [['Same day', v => v < 1], ['1 to 7 days', v => v >= 1 && v < 7], ['1 to 4 weeks', v => v >= 7 && v < 30], ['Over a month', v => v >= 30]].map(([l, f]) => [l, waits.filter(f).length]);
+    const wMed = waits.length ? waits[Math.floor(waits.length / 2)] : null;
+    // top customers (all time, after refunds)
+    const byC = {}; SL.forEach(x => { const k = x.cust || x.email; if (!k) return; const o = byC[k] || (byC[k] = { name: x.name, email: x.email, tot: 0, n: 0, first: x.at, tier: x.tier }); o.tot += net(x); o.n++; o.first = Math.min(o.first, x.at); o.tier = x.tier || o.tier; });
+    const topC = Object.values(byC).sort((x, y) => y.tot - x.tot).slice(0, 8);
+    // more numbers
+    const grossAll = sum(SL, x => x.amount), refAll = sum(SL, x => x.refunded || 0);
+    const tenure = SB.filter(x => x.status !== 'incomplete' && x.status !== 'incomplete_expired').map(x => ((x.endedAt || now) - (x.started || x.created)) / (30 * DAY));
+    const avgTen = tenure.length ? sum(tenure, v => v) / tenure.length : 0;
+    const suP = SU.filter(x => x[0] >= a && x[0] <= b).length;
+    const t2share = act.length ? Math.round(t2 / act.length * 100) : 0;
+    const renRate = (() => { const due = SB.filter(x => x.periodEnd && x.periodEnd >= a && x.periodEnd <= b).length + ren.length; return due ? Math.round(ren.length / due * 100) : null; })();
     const per = PER.find(p => p[0] === S.per)[1];
     const money0 = (c, short) => short && c >= 100000 ? '$' + (c / 100000).toFixed(c >= 1000000 ? 0 : 1) + 'K' : short ? '$' + Math.round(c / 100) : money(c);
 
@@ -147,6 +188,35 @@ export function mount(box, d, { money, esc }) {
         <div class="sd-c"><h4>Promo codes · ${per}</h4>${promoRows.length ? `<table class="sd-t"><tr><th>Code</th><th class="num">Uses</th><th class="num">New</th><th class="num">Revenue</th></tr>${promoRows.map(([c, p]) => `<tr><td><b>${esc(c)}</b></td><td class="num">${p.n}</td><td class="num">${p.nw}</td><td class="num">${money(p.rev)}</td></tr>`).join('')}</table>` : '<p class="note">No codes used in this period.</p>'}
           <h4 class="sd-mt">Best days</h4><ul class="sd-ul">${Object.entries(cur.reduce((o, s) => { const k = Math.floor(s.at / DAY) * DAY; o[k] = (o[k] || 0) + net(s); return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `<li><span>${dlong(+k)}</span><b>${money(v)}</b></li>`).join('') || '<li class="note">No sales yet.</li>'}</ul></div>
       </div>
+      <div class="sd-ks sd-ks2">
+        ${tile('pace', 'This month so far', money(mRev), `on pace for ${money(pace)}`, goal ? `<i class="${pace >= goal ? 'sd-up' : 'sd-dn'}">${Math.round(mRev / goal * 100)}% of goal</i>` : '')}
+        ${tile('rr', 'Refund rate', grossAll ? (refAll / grossAll * 100).toFixed(1) + '%' : '–', `${money(refAll)} of ${money(grossAll)} all time`, '', refAll / Math.max(1, grossAll) > .05 ? 'bad' : '')}
+        ${tile('rps', 'Revenue per sign-up', suP ? money(rev / suP) : '–', `${per} · ${suP} sign-ups`, '')}
+        ${tile('ten', 'Average membership', avgTen ? avgTen.toFixed(1) + ' mo' : '–', 'paying months, ended or not', '')}
+        ${tile('t2s', 'On ALL-ACCESS', t2share + '%', `${t2} of ${act.length} paying`, '')}
+        ${tile('rnr', 'Renewal rate', renRate == null ? '–' : renRate + '%', `${per}: renewed ÷ due`, '', renRate != null && renRate < 80 ? 'warn' : '')}
+      </div>
+      <div class="sd-c sd-goal"><div class="sd-th"><h4>🎯 ${nowD.toLocaleDateString(undefined, { month: 'long' })} goal</h4><span class="sd-sp"></span>
+        <form class="sd-gf"><span>$</span><input name="g" inputmode="numeric" placeholder="Set a goal" value="${goal ? Math.round(goal / 100) : ''}"><button class="btn ghost sm">Save</button></form></div>
+        ${goal ? `<div class="sd-gbar"><i style="width:${Math.min(100, mRev / goal * 100)}%"></i><b style="left:${Math.min(100, pace / goal * 100)}%" title="Pace"></b></div>
+          <small class="note">${money(mRev)} of ${money(goal)} · ${dim - Math.floor(dIn)} days left · ${pace >= goal ? 'on pace to hit it ✅' : `need ${money(Math.max(0, goal - mRev) / Math.max(1, dim - dIn))} a day`}</small>` : '<small class="note">Type a monthly revenue goal to track it here (saved on this browser).</small>'}</div>
+      <div class="sd-g2">
+        <div class="sd-c"><h4>MRR movement · ${per}</h4>${(() => { const it = [['New', newMrr, '#39ff14'], ['Plan changes', chMrr, '#ffd400'], ['Lost', -lostMrr, '#ff4d4d'], ['Net', newMrr + chMrr - lostMrr, '#2fb4ff']]; const mx = Math.max(1, ...it.map(x => Math.abs(x[1])));
+          return `<div class="sd-mv">${it.map(([l, v, c]) => `<div><span>${l}</span><i><em style="width:${Math.abs(v) / mx * 50}%;${v < 0 ? 'right:50%' : 'left:50%'};background:${c}"></em></i><b class="${v < 0 ? 'warnc' : ''}">${v < 0 ? '−' : v > 0 && l !== 'Net' ? '+' : ''}${money(Math.abs(v))}</b></div>`).join('')}</div>
+          <small class="note">${started.length} started · ${ended.length} ended · ${changes.length} plan change${changes.length === 1 ? '' : 's'}</small>`; })()}
+          <h4 class="sd-mt">MRR forecast · 6 months</h4>${lines([{ name: 'MRR', color: '#2fb4ff', pts: fcD }])}
+          <small class="note">From today's MRR, losing ${(ch90 * 100).toFixed(1)}% a month and adding ${money(new90)} new MRR a month (the last 90 days). A guide, not a promise.</small></div>
+        <div class="sd-c"><h4>Cohorts · still paying after N months</h4>${coh.length ? `<div class="tblwrap"><table class="sd-t sd-coh"><tr><th>Started</th><th class="num">Members</th>${[1, 2, 3, 4, 5, 6].map(k => `<th class="num">${k}</th>`).join('')}</tr>
+          ${coh.map(([l, n, c]) => `<tr><td>${esc(l)}</td><td class="num">${n}</td>${[0, 1, 2, 3, 4, 5].map(k => c[k] == null ? '<td></td>' : `<td class="num sd-cc" style="--p:${c[k]}">${c[k]}%</td>`).join('')}</tr>`).join('')}</table></div>` : '<p class="note">No members yet.</p>'}
+          <h4 class="sd-mt">Sign-up to first purchase</h4>${waits.length ? `<div class="sd-fun">${wb.map(([l, v]) => `<div><span>${l}</span><i style="width:${Math.max(2, v / waits.length * 100)}%"></i><b>${v}</b><small>${Math.round(v / waits.length * 100)}%</small></div>`).join('')}</div>
+          <small class="note">Middle wait: ${wMed < 1 ? 'under a day' : Math.round(wMed) + ' day' + (Math.round(wMed) === 1 ? '' : 's')} (${waits.length} buyers with a site account)</small>` : '<p class="note">No buyers with a site account yet.</p>'}</div>
+      </div>
+      <div class="sd-g2">
+        <div class="sd-c"><h4>When people buy · ${per} (New York time)</h4><div class="sd-hm">${hm.map((r, dd) => `<span class="sd-hl">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dd]}</span>${r.map((v, h) => `<i style="--a:${v ? .15 + v / hmMax * .85 : 0}" title="${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dd]} ${((h + 11) % 12) + 1}${h < 12 ? 'am' : 'pm'}: ${money(v)}"></i>`).join('')}`).join('')}
+          <span></span>${Array.from({ length: 24 }, (_, h) => `<em>${h % 6 ? '' : ((h + 11) % 12) + 1 + (h < 12 ? 'a' : 'p')}</em>`).join('')}</div>
+          <small class="note">${hmBest ? 'Busiest hour: ' + hmBest + '. Good time to post or go live.' : 'No payments in this period.'}</small></div>
+        <div class="sd-c"><h4>Top customers · all time</h4><ul class="sd-ul sd-top">${topC.map((x, i) => `<li><span>${i + 1}. ${esc(x.name || x.email || '—')}</span>${tn(x.tier)}<em>${x.n}×</em><b>${money(x.tot)}</b></li>`).join('') || '<li class="note">No sales yet.</li>'}</ul></div>
+      </div>
       <div class="sd-c"><div class="sd-th"><h4>Payments · ${per} · ${list.length}</h4><span class="sd-sp"></span>
         <input type="search" class="sd-q" placeholder="Search name, email, code, Discord" value="${esc(S.q)}">
         <select class="sd-kind"><option value="">Every type</option>${Object.entries(KIND).map(([k, l]) => `<option value="${k}"${S.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
@@ -165,6 +235,7 @@ export function mount(box, d, { money, esc }) {
     const qi = box.querySelector('.sd-q'); qi.oninput = () => { S.q = qi.value; S.more = 25; redraw(true); };
     if (keep) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
     box.querySelector('.sd-kind').onchange = e => { S.kind = e.target.value; redraw(); };
+    box.querySelector('.sd-gf').onsubmit = e => { e.preventDefault(); const v = Math.round(parseFloat(String(e.target.g.value).replace(/[^0-9.]/g, '')) * 100) || 0; if (v) SS('oneind_sd_goal', v); else { try { localStorage.removeItem('oneind_sd_goal'); } catch { /* */ } } redraw(); };
     const mb = box.querySelector('[data-more]'); if (mb) mb.onclick = () => { S.more += 50; redraw(); };
     box.querySelector('[data-csv]').onclick = () => {
       const c = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
