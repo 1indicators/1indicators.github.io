@@ -2809,7 +2809,7 @@ span.bh-dc{cursor:default;opacity:.85}
 @media(min-width:900px) and (max-width:1100px) and (max-aspect-ratio:20/23){.jx .pt-lay.pv .jr-st>b{font-size:19px}.jx .pt-lay.pv .jr-st{padding:11px 10px}.jx .jr-hd{gap:7px}.jx .jr-hd h2{font-size:21px}.jx .jr-hd .btn{padding-left:11px;padding-right:11px}}
 .lvprim{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px dashed #263327;margin-top:4px;padding-top:10px}.lvprim>b{font-size:14px}.lvprim>small{flex-basis:100%;margin:0}.lvprim .lvmsg{flex-basis:100%;margin:0}
 /* Members zone tabs: first letters capital, the rest lowercase (J 11:46am ET 15 Dec) */
-nav.subnav a{text-transform:capitalize;letter-spacing:.2px}
+nav.subnav a{text-transform:uppercase;letter-spacing:.6px}
 /* Game plan box > Live: free TradingView chart + Open my TradingView (J 11:50am ET 15 Dec) */
 .hxtv{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}.hxtvb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hxtvb span{flex:1;min-width:180px;font-size:12.5px;color:var(--muted)}
 .hxtvc{flex:1;min-height:320px;border:1px solid #1b261c;border-radius:12px;overflow:hidden;background:#050806}.hxtvc iframe{display:block}
@@ -2870,6 +2870,6 @@ body.tabs-h .subnav a.on{color:var(--g);background:
 
 .hxfsno{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9500;max-width:min(560px,92vw);background:#0b120b;color:#e8eee8;border:1px solid #ffd60a;border-radius:12px;padding:10px 14px;font:500 13.5px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer}
 .hxfsno b{color:#ffd60a}.hxfsno kbd{border:1px solid #3a463a;border-radius:5px;padding:0 5px;background:#050705;font:700 12px ui-monospace,monospace}
-@media(max-width:700px){body.tabs-h .subnav{gap:2px;overflow-x:auto;scrollbar-width:none}body.tabs-h .subnav a{padding:8px 3px;font-size:9.5px;letter-spacing:0;justify-content:center;gap:2px;min-width:0;flex:1 0 auto;white-space:nowrap}body.tabs-h .subnav a .lk{width:9px;height:9px;margin-left:1px}}
+@media(max-width:700px){body.tabs-h .subnav{gap:2px;overflow-x:auto;scrollbar-width:none}body.tabs-h .subnav a{padding:8px 2px;font-size:8.6px;letter-spacing:0!important;justify-content:center;gap:2px;min-width:0;flex:1 0 auto;white-space:nowrap}body.tabs-h .subnav a .lk{width:9px;height:9px;margin-left:1px}}
 /* Top menu drop-downs in Title Case, not all caps (J 5:39pm ET 15 Dec) */
 .menu .medrop a:not(.md-plan):not(.md-rank):not(.md-notes):not(.md-bank):not(.md-ok),.menu .medrop .md-accrow a.md-acct{text-transform:capitalize;letter-spacing:.2px}
