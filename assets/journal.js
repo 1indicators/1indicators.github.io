@@ -15,7 +15,7 @@ const VIEWS = [['journal', 'Journal'], ['term', 'Trade history']]; // Report car
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
-import * as LAY from '/assets/lay.js?v=9';
+import * as LAY from '/assets/lay.js?v=10';
 import * as MF from '/assets/mfold.js?v=2';
 import { accounts as propAccts } from '/assets/propcore.js?v=3';
 // settings follow the member's account (acct-prefs.js), not just this browser
@@ -147,10 +147,20 @@ export function mount(el) {
       ${it('Green days', `${gd} of ${dv.length}`)}${it('Avg per trade', a.length ? m(sum(a) / a.length) : '–', sum(a) >= 0 ? 'pos' : 'neg')}${it('Biggest win', w.length ? m(Math.max(...w.map(pnl))) : '–', 'pos')}${it('Biggest loss', l.length ? m(Math.min(...l.map(pnl))) : '–', l.length ? 'neg' : '')}
       ${it('Win streak', sw)}${it('Loss streak', sl, sl ? 'neg' : '')}</div>`;
   }
+  // TIME FILTER on the trades box (J 1:22pm ET 16 Dec): today, this week, this month, this year, all, or your own dates
+  const RNG = [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time'], ['custom', 'Custom dates']];
+  const rng = (() => { try { const o = JSON.parse(LS('oneind_jr_rng') || 'null'); if (o && RNG.some(x => x[0] === o.k)) return o; } catch { /* none */ } return { k: 'all', from: '', to: '' }; })();
+  const inRng = t => { if (rng.k === 'all') return true; const d = new Date(t.at), now = new Date(), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (rng.k === 'today') return d >= day0;
+    if (rng.k === 'week') { const m = new Date(day0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return d >= m; }
+    if (rng.k === 'month') return d >= new Date(now.getFullYear(), now.getMonth(), 1);
+    if (rng.k === 'year') return d >= new Date(now.getFullYear(), 0, 1);
+    const k = ymd(d); return (!rng.from || k >= rng.from) && (!rng.to || k <= rng.to); };
+  const rngBar = n => `<span class="jr-rng"><select data-rng aria-label="Show trades from">${RNG.map(([k, l]) => `<option value="${k}"${rng.k === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${rng.k === 'custom' ? `<input type="date" data-rfrom value="${esc(rng.from)}" aria-label="From"><span>to</span><input type="date" data-rto value="${esc(rng.to)}" aria-label="To">` : ''}${n != null ? `<small>${n} trade${n === 1 ? '' : 's'}</small>` : ''}</span>`;
   function list(ts) {
-    const rows = (S.day ? ts.filter(t => tday(t.at) === S.day) : ts);
-    if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
-    return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : ''}</h3>
+    const rows = (S.day ? ts.filter(t => tday(t.at) === S.day) : ts.filter(inRng));
+    if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades${S.day ? '' : rngBar(0)}</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
+    return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : rngBar(rows.length)}</h3>
       <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th><th></th></tr></thead><tbody>
       ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${v > 0 ? 'rw ' : v < 0 ? 'rl ' : ''}${S.sel === String(t.id) ? 'on' : ''}${UNL.has(String(t.id)) ? ' unl' : ''}"><td${qa(t, 'at')}>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}><span class="jr-tkc">${esc(t.sym)}</span></td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}><span class="jr-sdp">${t.side === 'S' ? '▼ SHORT' : '▲ LONG'}</span></td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}"${qa(t, 'pl')}><span class="jr-plp">${money(Math.round(v * 100) / 100)}</span>${t.pl != null ? '<small class="jr-plm" title="Typed in by hand"> ✎</small>' : ''}</td><td class="jr-ra">${t.sample ? '' : `<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button><button type="button" class="jr-lk" data-lock title="${UNL.has(String(t.id)) ? 'Unlocked: tap a value to change it. Tap to lock.' : 'Locked. Tap to unlock and change values right here.'}">${UNL.has(String(t.id)) ? '🔓' : '🔒'}</button>`}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture. Tap 🔒 to unlock a row and change any value right there. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
@@ -449,7 +459,7 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal9', LS, def: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 4, 0, 2], ['curve', 8, 4, 2], ['list', 12, 0, 3]],
+    journal: LAY.make({ key: 'oneind_jr_lay_journal9', LS, fit: ['list'], def: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 4, 0, 2], ['curve', 8, 4, 2], ['list', 12, 0, 3]],
       defP: [['stats', 12, 0, 0], ['side', 12, 0, 1], ['cal', 6, 0, 2], ['curve', 6, 6, 2], ['list', 12, 0, 3]], // tall screens: calendar and curve share a row, stats in one line
       names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail', rweeks: 'Week picker', rgrade: 'Week grade', rsubs: 'Subjects', rset: 'By setup (week)', rkeep: 'Keep doing', rfix: 'Fix this', rgoal: 'Goal for next week', hmain: 'Discipline + streaks', hbadges: 'Badges', hheat: 'Year heat map' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
@@ -492,6 +502,10 @@ export function mount(el) {
     root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { S.eqp = b.dataset.eqp; LS('oneind_jr_eqp', S.eqp); draw(); });
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
+    const svR = () => { LS('oneind_jr_rng', JSON.stringify(rng)); draw(); };
+    root.querySelector('[data-rng]')?.addEventListener('change', e => { rng.k = e.target.value; if (rng.k === 'custom' && !rng.from) { const d = new Date(); d.setDate(1); rng.from = ymd(d); rng.to = ymd(new Date()); } svR(); });
+    root.querySelector('[data-rfrom]')?.addEventListener('change', e => { rng.from = e.target.value; svR(); });
+    root.querySelector('[data-rto]')?.addEventListener('change', e => { rng.to = e.target.value; svR(); });
     root.querySelectorAll('tr[data-id] [data-redit]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = S.trades.find(x => String(x.id) === b.closest('tr').dataset.id); if (!t) return; S.sel = String(t.id); S.edit = t; S.jump = true; draw(); root.querySelector('.jr-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     root.querySelectorAll('tr[data-id] [data-rdel]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (!b.classList.contains('sure')) { root.querySelectorAll('[data-rdel].sure').forEach(x => { x.classList.remove('sure'); x.textContent = 'Delete'; }); b.classList.add('sure'); b.textContent = 'Sure?'; return; } b.disabled = true; const id = b.closest('tr').dataset.id, t = S.trades.find(x => String(x.id) === id); if (!t) return; await post({ action: 'delete', id: t.id }); if (S.sel === id) { S.sel = null; S.edit = null; } load(); });
     root.querySelectorAll('tr[data-id] [data-lock]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.closest('tr').dataset.id; UNL.has(id) ? UNL.delete(id) : UNL.add(id); draw(); });
@@ -589,7 +603,7 @@ export function mount(el) {
     if (f.classList.contains('jr-rb')) { const go = f.querySelector('.jr-rbgo'), rb = fl => { if (window.__askLog) { window.__askLog(fl); return true; } f.classList.remove('jr-rb'); return false; };
       go.onclick = () => rb();
       const q = f.querySelector('.jr-rbq'), tp = f.querySelector('.jr-rbtips'); if (q && tp) q.onclick = () => { tp.hidden = !tp.hidden; q.setAttribute('aria-expanded', String(!tp.hidden)); }; // picture tips (J 1:19pm ET 16 Dec)
-      f.querySelector('.jr-mango').onclick = () => { f.classList.remove('jr-rb'); f.querySelector('.jr-mango').remove(); const s0 = f.querySelector('input:not([type=hidden]),select'); if (s0) s0.focus({ preventScroll: true }); }; // manual entry for trades without a picture (J 1:17pm ET 16 Dec)
+      f.querySelector('.jr-mango').onclick = () => { f.classList.remove('jr-rb'); f.classList.add('jr-hand'); f.querySelector('.jr-mango').remove(); const dm = f.querySelector('details.jr-man'); if (dm) dm.open = true; /* by hand = no AI boxes (J 1:23pm ET 16 Dec) */ const s0 = f.querySelector('input:not([type=hidden]),select'); if (s0) s0.focus({ preventScroll: true }); }; // manual entry for trades without a picture (J 1:17pm ET 16 Dec)
       f.ondragenter = e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dn++; go.classList.add('over'); } }; f.ondragleave = () => { if (--dn <= 0) { dn = 0; go.classList.remove('over'); } };
       f.ondrop = e => { const fl = e.dataTransfer?.files?.[0]; dn = 0; go.classList.remove('over'); if (!fl) return; e.preventDefault(); e.stopPropagation(); if (!rb(fl)) { st.aiAuto = true; take(fl); } };
       document.removeEventListener('paste', window.__jrPaste);

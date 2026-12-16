@@ -3902,3 +3902,15 @@ body.authpage .acct .note+.su-sum,body.authpage .acct .su-sum{margin-top:14px}
 .jr-form.jr-lf.jr-rb.mf>button.jr-x.jr-mango.jr-mango.jr-mango,.jr-form.jr-lf.jr-rb.mf>div.jr-rbtips.jr-rbtips.jr-rbtips{display:none!important}
 .jr-form.jr-lf.jr-rb>button.jr-x.jr-mango.jr-mango.jr-mango{justify-self:center;align-self:center;margin:4px auto 0}
 .jr-form.jr-lf.jr-rb>div.jr-rbtips{grid-column:1/-1;width:100%;box-sizing:border-box}
+
+/* Trades box time filter (J 1:22pm ET 16 Dec) */
+.jr-list>h3{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.jr-rng{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font:500 12px/1 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+.jr-rng select,.jr-rng input{background:#0a0f0b;border:1px solid #2a382b;color:#e6ece6;border-radius:999px;padding:6px 10px;font:600 12px/1 Inter,system-ui,sans-serif;color-scheme:dark}
+.jr-rng select{padding-right:26px}.jr-rng input{border-radius:8px}.jr-rng>span{color:#8a948c}.jr-rng small{color:#8a948c;font-size:11.5px}
+@media (max-width:700px){.jr-rng{margin-left:0;width:100%}}
+
+/* Add a trade by hand: no Robo Bull / AI picture boxes (J 1:23pm ET 16 Dec) */
+.jr-form.jr-hand .jr-rbgo,.jr-form.jr-hand .jr-rbnote,.jr-form.jr-hand .jr-aitop,.jr-form.jr-hand .jr-pin,.jr-form.jr-hand .jr-aitip,.jr-form.jr-hand .jr-rbtips,.jr-form.jr-hand .jr-rbq{display:none!important}
+.jr-form.jr-hand{text-align:left}
+.jr-form.jr-hand .jr-pv:not(:has(img[src])){display:none!important}.jr-form.jr-hand>.jr-man{grid-column:1/-1}

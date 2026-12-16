@@ -10,7 +10,7 @@ const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.r && b
 // TALL SCREENS (J 11:40am ET 15 Dec "for the journal too"): a page may pass defP = its layout for a screen taller than it is wide
 // (900px+ wide). That screen gets the grid (not the phone stack), starts from defP, and saves its own arrangement under key + '_p'.
 const port = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
-export function make({ key: key0, def: def0, defP = null, names, LS, nofold = [], foldDef = [], canFold = false }) {
+export function make({ key: key0, def: def0, defP = null, names, LS, nofold = [], foldDef = [], canFold = false, fit = [] }) { // fit = boxes that are always as tall as what's in them (journal trades, J 1:22pm ET 16 Dec)
   const pv = () => !!defP && port(), isWide = () => wide() || pv();
   let key = key0, def = def0; const sync = () => { key = pv() ? key0 + '_p' : key0; def = pv() ? defP : def0; }; sync(); // canFold: only the prop tracker collapses (J 12:03am ET 15 Dec: none on the journal)
   let ro = null, pos = {};
@@ -18,7 +18,7 @@ export function make({ key: key0, def: def0, defP = null, names, LS, nofold = []
     let L = null; try { L = JSON.parse(LS(key) || 'null'); } catch { L = null; }
     const seen = new Set();
     const ok = Array.isArray(L) ? L.filter(x => x && names[x.k] && !seen.has(x.k) && seen.add(x.k) && Number.isInteger(x.w) && x.w >= 2 && x.w <= 12).map(x => {
-      const q = { k: x.k, w: x.w, h: Number.isInteger(x.h) && x.h >= 100 && x.h <= 4000 ? x.h : 0 };
+      const q = { k: x.k, w: x.w, h: !fit.includes(x.k) && Number.isInteger(x.h) && x.h >= 100 && x.h <= 4000 ? x.h : 0 };
       if (Number.isInteger(x.x) && Number.isInteger(x.y) && x.y >= 0) { q.x = Math.max(0, Math.min(12 - q.w, x.x)); q.y = x.y; }
       return q; }) : [];
     const have = new Set(ok.map(x => x.k)); return [...ok, ...def.filter(([k]) => !have.has(k)).map(([k, w, x, y]) => (x != null ? { k, w, h: 0, x, y } : { k, w, h: 0 }))];
@@ -54,7 +54,7 @@ export function make({ key: key0, def: def0, defP = null, names, LS, nofold = []
     // NO DEAD SPACE (J 1:08am ET 15 Dec): a box grows down to the box under it (or to the bottom row), so row-mates end level.
     // Not while editing, and never for a box the member sized by hand.
     const ed = lay.classList.contains('editing'), bot = Math.max(...P.map(q => q.y + q.r)), fh = {};
-    if (!ed) P.forEach(q => { const it = get().find(x => x.k === q.k); if (it && it.h) return;
+    if (!ed) P.forEach(q => { const it = get().find(x => x.k === q.k); if ((it && it.h) || fit.includes(q.k)) return;
       const below = P.filter(o => o !== q && o.y >= q.y + q.r && o.x < q.x + q.w && q.x < o.x + o.w).map(o => o.y), to = below.length ? Math.min(...below) : bot;
       if (to >= q.y + q.r) { fh[q.k] = (to - q.y) * RU - GAP; q.r = to - q.y; } });
     P.forEach(q => { pos[q.k] = q; const b = lay.querySelector(`:scope>.pt-blk[data-k="${q.k}"]`); if (!b) return;
