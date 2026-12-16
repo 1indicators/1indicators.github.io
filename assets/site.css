@@ -3724,3 +3724,15 @@ html.tlb-on{overflow:hidden}
  .tkr.tkr-b,.tkr.tkr-c,.tkr.tkr-d{line-height:normal}
  .tkr.tkr-c{overflow:hidden}
 }
+
+/* J 3:05am 16 Dec: pop-over drop-downs a little bigger */
+@media (max-width:860px){
+ html.mn-h .menu{width:min(280px,78vw)}
+ html.mn-h .menu>a,html.mn-h .menu>.mewrap>a{padding:13px 14px;font-size:16px}
+ html.mn-h .menu .mechev{width:34px;height:34px}
+ html.mn-h .menu .mechev svg{width:16px;height:16px}
+ html.mn-h .menu .medrop a:not(.md-plan):not(.md-rank):not(.md-notes):not(.md-bank):not(.md-acct){padding:10px 12px!important;font-size:14.5px!important;color:#dfe5df}
+ html.mn-h .menu .medrop a .mdi-i{width:17px;height:17px;margin-right:10px}
+ html.mn-h .menu .medrop :is(.md-plan,.md-rank,.md-bank){padding:10px 12px!important;font-size:13px}
+ html.mn-h .menu .medrop :is(.md-plan,.md-rank,.md-bank) b{font-size:13.5px}
+}
