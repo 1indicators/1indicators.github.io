@@ -4478,3 +4478,4 @@ html body:not(#_) .tl-cx>h3{cursor:pointer}
 /* size box inputs: no words inside, the input fills the box (J 6:42pm ET 16 Dec) */
 html body:not(#_) .tl-szbx .tl-in[data-plm] input{flex:1 1 auto!important;width:auto!important;min-width:60px!important}
 html body:not(#_) .tl-szbx .tl-in[data-plm] i{flex:0 0 auto;text-align:left}
+html body:not(#_) .tl-plan .tl-ddt .tl-seg{display:flex;width:100%}html body:not(#_) .tl-plan .tl-ddt .tl-seg button{flex:1}
