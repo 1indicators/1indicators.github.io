@@ -3185,3 +3185,16 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .wl-head>:not(.wl-hbull){position:relative;z-index:1}
 .wl-hbull{position:absolute;right:-4%;top:50%;transform:translateY(-50%);width:min(620px,60%);opacity:.6;mix-blend-mode:screen;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 50%,transparent);mask-image:radial-gradient(closest-side,#000 50%,transparent)}
 @media(max-width:700px){.wl-hbull{width:110%;right:-30%;opacity:.3}}
+
+/* Pricing review pass (J 9:18pm ET 15 Dec) */
+.plk{margin-top:22px;display:inline-flex;flex-direction:column;align-items:flex-start;gap:12px;padding:18px 22px;border:1.5px solid #39ff14;border-radius:16px;background:linear-gradient(160deg,#0d1f0b,#050806 70%);box-shadow:0 0 40px #39ff1426,inset 0 0 26px #39ff140f;max-width:640px}
+.plk-h{margin:0;font-size:17px;line-height:1.45;color:#dfe8df}.plk-h b{color:#fff;font-size:19px}
+.plk .pcd{margin-top:0;border:0;padding:0;background:none}
+.wlnote2{margin:12px 0 0;color:#9aa69a;font-size:13.5px;max-width:640px}.wlnote2 a{color:#39ff14}
+.ps-day{font-size:14.5px;color:#b9c6b9}.ps-day b{color:#39ff14;font-size:17px}
+.ps-k.t2{border-width:2px;box-shadow:0 0 70px #39ff1444,0 0 0 1px #39ff1466,inset 0 0 40px #39ff1418}
+@media(min-width:761px){.ps-k.t2{transform:scale(1.03);z-index:1}.ps-k.t1{opacity:.92}}
+.ps-cmph{color:#8a968a;font-size:13px;margin:-6px 0 12px}
+.ps-g{cursor:pointer;user-select:none}.ps-g td:first-child::after{content:"▾";margin-left:8px;color:#39ff14;display:inline-block;transition:transform .2s}
+.ps-g.ps-gc td:first-child::after{transform:rotate(-90deg)}.ps-g:hover td{color:#cfe0cf}
+@media(max-width:700px){.plead{display:none}.pbull .pagehead{padding-top:26px;padding-bottom:18px}.plk{padding:14px 14px;gap:10px;width:100%;box-sizing:border-box}.plk-h{font-size:15px}.plk-h b{font-size:16px}.wlnote2{font-size:12.5px}}

@@ -185,4 +185,4 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
-(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=7'; s.defer = true; document.body.append(s); })();
+(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=8'; s.defer = true; document.body.append(s); })();
