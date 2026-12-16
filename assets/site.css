@@ -3435,3 +3435,10 @@ html.lk-a #wins .apc-h em{background:none;color:#5fd8ff;-webkit-text-fill-color:
 @media(min-width:901px){html.lk-g body.tabs-h .subnav{flex-wrap:nowrap}}
 .medrop a .mdi-i{vertical-align:-3px;margin-right:10px;opacity:.75;flex:none}
 .medrop a:hover .mdi-i{opacity:1;color:#39ff14}
+/* t4t under carousel, bigger A+ cards (16 Dec 1:22am) */
+#wins .t4t.t4t-w{margin:30px auto 10px;text-align:center}
+#wins .apc{grid-template-columns:minmax(0,420px) 580px}
+#wins .apc-deck{height:600px}
+#wins .apc-deck figure{width:320px}
+#wins .apc-deck img{height:420px}
+@media(max-width:800px){#wins .apc{grid-template-columns:1fr}#wins .apc-deck{height:500px}#wins .apc-deck figure{width:260px}#wins .apc-deck img{height:340px}}
