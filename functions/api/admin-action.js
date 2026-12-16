@@ -106,6 +106,26 @@ export async function onRequestPost(context) {
         if (no && w.pm) try { await stripe(env, 'POST', 'payment_methods/' + w.pm + '/detach', {}); await d.prepare('UPDATE waitlist SET pm = NULL WHERE uid = ?').bind(uid).run(); } catch { /* already gone */ }
         return json({ ok: true, message: no ? 'Declined. Their saved card was removed and they were not charged.' : 'Back on the waitlist.' });
       }
+      // business expenses log for the sales dashboard (J 1:45am ET 16 Dec): one-off or monthly, in cents
+      case 'exp_add': case 'exp_del': case 'exp_stop': {
+        const d = await db(env);
+        await d.prepare('CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, what TEXT NOT NULL, cat TEXT, amount INTEGER NOT NULL, rep TEXT, ended INTEGER, by TEXT, created INTEGER)').run();
+        const nowS = Math.floor(Date.now() / 1000);
+        if (b.action === 'exp_add') {
+          const what = String(b.what || '').trim().slice(0, 120), cat = String(b.cat || 'Other').trim().slice(0, 40) || 'Other';
+          const amount = Math.round(Number(b.amount) * 100), at = Math.floor(Date.parse(String(b.date || '') + 'T12:00:00Z') / 1000);
+          if (!what) return json({ error: 'Say what the expense was.' }, 400);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return json({ error: 'Type an amount above 0.' }, 400);
+          if (!Number.isFinite(at)) return json({ error: 'Pick a date.' }, 400);
+          const rep = b.rep === 'monthly' ? 'monthly' : '';
+          const r = await d.prepare('INSERT INTO expenses (at, what, cat, amount, rep, ended, by, created) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)').bind(at, what, cat, amount, rep, user.email, nowS).run();
+          return json({ ok: true, expense: { id: r.meta && r.meta.last_row_id, at, what, cat, amount, rep, ended: null }, message: 'Expense saved.' });
+        }
+        const id = Number(b.id); if (!Number.isInteger(id)) return json({ error: 'Missing expense.' }, 400);
+        if (b.action === 'exp_stop') { await d.prepare("UPDATE expenses SET ended = ? WHERE id = ? AND rep = 'monthly'").bind(nowS, id).run(); return json({ ok: true, ended: nowS, message: 'Stopped. Past months stay counted.' }); }
+        await d.prepare('DELETE FROM expenses WHERE id = ?').bind(id).run();
+        return json({ ok: true, message: 'Expense removed.' });
+      }
       // members chat bot strategy notes (private, kept out of the public repo)
       case 'bot_kb': {
         const d = await db(env);

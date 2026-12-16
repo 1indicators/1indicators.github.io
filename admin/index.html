@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=430">
+<link rel="stylesheet" href="../assets/site.css?v=433">
 </head>
 <body>
 <header class="top">
@@ -94,7 +94,15 @@
     <p class="note">Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
   import('/assets/wlq.js?v=1').then(W => W.mount(document.getElementById('wlq'), d, { esc, money })).catch(e => console.error(e));
   import('/assets/tvq.js?v=1').then(T => T.mount(document.getElementById('tvq'), d.tv || [], { esc })).catch(e => console.error(e));
-  import('/assets/sales.js?v=2').then(S => S.mount(document.getElementById('sdash'), d, { money, esc })).catch(e => { console.error(e); document.getElementById('sdash').innerHTML = '<p class="note">The sales dashboard didn\'t load. Refresh to try again.</p>'; });
+  import('/assets/sales.js?v=4').then(S => { const sb = document.getElementById('sdash'); S.mount(sb, d, { money, esc });
+    // live refresh (J 1:44am ET 16 Dec): new numbers every 2 minutes while the tab is open, or on the refresh button; never while you type in the search
+    let busy = false;
+    const pull = async (force) => { if (busy || document.hidden) return; const q = sb.querySelector('.sd-q'); if (!force && q && (q.value || document.activeElement === q)) return;
+      busy = true; sb.classList.add('sd-loading');
+      try { const r2 = await fetch('/api/admin', { credentials: 'same-origin' }); if (r2.ok) { const nd = await r2.json(); const y = scrollY; sb.style.minHeight = sb.offsetHeight + 'px'; S.mount(sb, nd, { money, esc }); scrollTo(0, y); sb.style.minHeight = ''; window.dispatchEvent(new CustomEvent('sd:fresh')); } } catch (e) { console.error(e); }
+      busy = false; sb.classList.remove('sd-loading'); };
+    setInterval(pull, 120000); window.addEventListener('sd:refresh', () => pull(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (window.__sdAt || 0) > 120000) pull(); });
+  }).catch(e => { console.error(e); document.getElementById('sdash').innerHTML = '<p class="note">The sales dashboard didn\'t load. Refresh to try again.</p>'; });
   const ask = {
     refund: b => `Refund ${b.dataset.who} ${money(+b.dataset.max)}? This sends the money back to their card and can't be undone. Their membership stays on unless you also cancel it.`,
     cancel_now: b => `Cancel ${b.dataset.who}'s membership right now? Their Discord role is removed immediately and they are not refunded.`,

@@ -118,12 +118,13 @@ export async function onRequestGet(context) {
     waitlist = ((await (await wlTable(env)).prepare(`SELECT w.uid, w.created, w.tier, w.tv, w.heard, w.status, w.decided_at, w.decided_by, w.mailed, w.pm IS NOT NULL AS card, w.code,
       u.email, u.first_name, u.last_name, u.discord_username, u.discord_id FROM waitlist w LEFT JOIN users u ON u.id = w.uid ORDER BY w.created LIMIT 2000`).bind().all()).results) || [];
   } catch (e) { console.error('waitlist', e.message); }
+  let expenses = []; try { expenses = ((await d.prepare('SELECT id, at, what, cat, amount, rep, ended FROM expenses ORDER BY at DESC LIMIT 5000').bind().all()).results) || []; } catch { /* no expenses logged yet */ }
   const joined = {}; for (const k in users) joined[k] = users[k].created; // account made (for sign-up to purchase time)
   const rr = rates(env);
   return json({
     comps, referrals, withdrawals, refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays },
     mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test',
     accounts, members: { ...members, cancelled30 }, list, revenue, sales, signups, now,
-    capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, prices: { 1: 4999, 2: 8999 },
+    capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, prices: { 1: 4999, 2: 8999 }, expenses,
   });
 }
