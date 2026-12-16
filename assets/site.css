@@ -4142,3 +4142,4 @@ html body:not(#_) nav.subnav{justify-content:flex-start}
 html.lk-g body:not(#_) :is(.hx-head>.hx-ttl,.jr-hd h2,.dtitle h2,.cal-head h2,.tl-head h2,.rc-head h2,.pb-head h2,.rxc-head h2,.mz-ttl){font:800 56px/1.02 InterV,Inter,system-ui,sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important;color:#f2f4f3}
 html.lk-g body:not(#_) .mz-ttl{margin:0 0 18px}
 @media(max-width:700px){html.lk-g body:not(#_) :is(.hx-head>.hx-ttl,.jr-hd h2,.dtitle h2,.cal-head h2,.tl-head h2,.rc-head h2,.pb-head h2,.rxc-head h2,.mz-ttl){font-size:34px!important}}
+html body:not(#_) .jr-hr2>.jr-logrow{margin:0} /* log buttons sit on the toggles row, right side, above the sample message (J 2:57pm ET 16 Dec) */

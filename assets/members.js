@@ -1,6 +1,7 @@
 // Member Zone: Dashboard, Course, Member bank. Needs an account with Tier 1 or Tier 2
 // (website plan, access given by the admin, or a tier role in Discord).
 (async () => {
+  const setInterval = (f, ms) => { const id = window.setInterval(f, ms); (window.__mzIv = window.__mzIv || []).push(id); return id; }; // timers are cleared when a tab switches pages without a reload (nav.js soft switch)
   const hh = document.querySelector('.pagehead');
   if (hh && !hh.querySelector('.dbull')) hh.insertAdjacentHTML('beforeend', `<div class="dbull" aria-hidden="true"><img src="/hero.jpg" alt="" width="1200" height="900"><svg viewBox="0 0 1200 900"><defs><radialGradient id="bhg"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#bhg)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#bhg)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>`), window.holidayBull && holidayBull.apply(hh.querySelector('.dbull'));
   const PAGE = document.body.dataset.page, out = document.getElementById('mout'), q = new URLSearchParams(location.search);
@@ -979,7 +980,7 @@
   }
   if (PAGE === 'journal') { // trade journal (J 7:54pm ET 14 Dec)
     out.innerHTML = '<div id="jrout"></div>';
-    import('/assets/journal.js?v=91').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/journal.js?v=92').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
@@ -987,7 +988,7 @@
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
-    import('/assets/calendar.js?v=18').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/calendar.js?v=19').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'recaps') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="recapsout"><p class="note">Loading…</p></div>';
@@ -995,7 +996,7 @@
   }
   if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
     out.innerHTML = '<div id="ptout"></div>';
-    import('/assets/props.js?v=110').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/props.js?v=111').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();

@@ -238,7 +238,26 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     const on = () => sn.querySelector('a.on'); put(on(), false); const see = () => { const a = on(); if (!a || sn.scrollWidth <= sn.clientWidth) return; if (a.offsetLeft < sn.scrollLeft + 4 || a.offsetLeft + a.offsetWidth > sn.scrollLeft + sn.clientWidth - 4) sn.scrollLeft = Math.max(0, a.offsetLeft - 8); }; see(); setTimeout(see, 300); /* the tab you're on is always fully in view */
     addEventListener('resize', () => put(on(), false)); if (window.ResizeObserver) { const ro = new ResizeObserver(() => put(on(), false)); ro.observe(sn); sn.querySelectorAll('a').forEach(x => ro.observe(x)); } /* the dashboard badge and icons arrive later */ if (document.fonts) document.fonts.ready.then(() => put(on(), false));
     sn.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault();
-      sn.querySelectorAll('a.on').forEach(x => x.classList.remove('on')); a.classList.add('on'); put(a, true); setTimeout(() => { location.href = a.href; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230); });
+      sn.querySelectorAll('a.on').forEach(x => x.classList.remove('on')); a.classList.add('on'); put(a, true);
+      const wait = new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230));
+      soft(a.href, wait).catch(() => { location.href = a.href; }); });
   };
+  // SOFT SWITCH (J 2:55pm ET 16 Dec "the website should stay the same, just the content loads"): the header, ticker and tabs stay; only the page under the tabs is swapped, then members.js runs again for the new page
+  let n = 0;
+  async function soft(url, wait) {
+    if (++n > 12) throw 0; /* a full load now and then keeps things fresh */
+    const [r] = await Promise.all([fetch(url, { credentials: 'same-origin' }), wait]); if (!r.ok || r.redirected) throw 0;
+    const d = new DOMParser().parseFromString(await r.text(), 'text/html'), nb = d.body;
+    const oldS = [...document.querySelectorAll('body > section.sec')], newS = [...nb.querySelectorAll(':scope > section.sec')];
+    if (!oldS.length || !newS.length || !nb.querySelector('nav.subnav')) throw 0;
+    (window.__mzIv || []).forEach(id => clearInterval(id)); window.__mzIv = [];
+    document.querySelectorAll('.jr-ppop,.jr-eqtip,.tour-ov,.tour-tip').forEach(x => x.remove());
+    const at = oldS[0]; newS.forEach(x => at.before(document.importNode(x, true))); oldS.forEach(x => x.remove());
+    document.body.dataset.page = nb.dataset.page || ''; document.body.classList.remove('hxfull', 'hxwin'); document.title = d.title;
+    if (location.href !== url) history.pushState({ mz: 1 }, '', url); scrollTo(0, 0);
+    go();
+    [...nb.querySelectorAll(':scope > script[src]')].filter(x => !x.defer && /holiday-bull|members\.js/.test(x.src)).forEach(x => { const e = document.createElement('script'); e.src = x.getAttribute('src'); document.body.append(e); });
+  }
+  if (!window.__mzPop) { window.__mzPop = 1; addEventListener('popstate', () => location.reload()); }
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
 })();
