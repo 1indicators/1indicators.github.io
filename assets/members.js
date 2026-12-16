@@ -925,7 +925,7 @@
     // J's sketch 12:32pm 14 Dec: four tall cards in a row = title on top, a picture of the page, a short description under it.
     // Pictures are assets/welcome/<key>.jpg (placeholders shot from the test site until J sends his own; same file names).
     const APPS = [
-      ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: every Discord channel, alerts, the stream, the game plan and the news.', !t2],
+      ['/members/', '#1DASHBOARD', 'dashboard', 'Everything on one screen: every Discord channel, alerts, the stream, the game plan and the news.', !t2],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Every firm and account, payouts vs spent, break-even day and a tax sheet.', !t2],
@@ -1023,7 +1023,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/tools/': ['tools', 'Prop Plan'], '/members/calendar/': ['calendar', 'Calendar'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', '#1DASHBOARD'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/tools/': ['tools', 'Prop Plan'], '/members/calendar/': ['calendar', 'Calendar'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
@@ -1042,7 +1042,7 @@
   };
   show(TABS[location.pathname] ? location.pathname : '/members/', false);
   // website tutorial (J 2:14am ET 15 Dec): asks members to take it the first time in; replay from Resources
-  window.__mShow = show; import('/assets/tour.js?v=4').catch(() => {});
+  window.__mShow = show; import('/assets/tour.js?v=5').catch(() => {});
   document.querySelector('.subnav')?.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     const path = new URL(a.href).pathname;
