@@ -4097,3 +4097,10 @@ html body:not(#_) .jr-dg>div{min-width:0}html body:not(#_) .jr-dg>div>small{disp
 .jr .jr-pab{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid rgba(57,255,20,.35);background:rgba(57,255,20,.06);color:#cfe;cursor:pointer;white-space:nowrap;margin-right:4px}.jr .jr-pab:hover,.jr .jr-pab.on{border-color:#39ff14;color:#fff}
 .jr-ppop{position:absolute;z-index:40;min-width:200px;max-width:280px;padding:10px 12px;border-radius:12px;background:#070a08f2;border:2px solid #39ff1488;box-shadow:0 12px 30px rgba(0,0,0,.6);font-size:12px}
 .jr-ppop>b{display:block;font-size:11px;letter-spacing:.04em;color:#9fb;margin-bottom:6px}.jr-ppop>div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid #ffffff12}.jr-ppop em{font-style:normal;color:#39ff14}
+/* journal header: row 1 title + log buttons right, row 2 toggles left + layout/import right (J 2:33pm ET 16 Dec) */
+html body:not(#_) .jr-hd{display:block}
+html body:not(#_) .jr-hd>.jr-hr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html body:not(#_) .jr-hd>.jr-hr>.sp{flex:1 1 0}
+html body:not(#_) .jr-hd>.jr-hr2{margin-top:10px}
+html body:not(#_) .jr-hd>.jr-hr1>h2{margin:0}
+html body:not(#_) .jr-hr>.jr-fb{margin-left:0;padding:8px 14px;font-size:12.5px}
