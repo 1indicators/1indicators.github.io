@@ -13,9 +13,9 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
   const cfg = {
     // CME futures don't show in the free embed, so these are the matching cash/CFD prices.
     symbols: [
-      { proName: 'OANDA:SPX500USD', title: 'S&P 500' }, { proName: 'OANDA:NAS100USD', title: 'Nasdaq' }, { proName: 'OANDA:US30USD', title: 'Dow' },
-      { proName: 'FOREXCOM:US2000', title: 'Russell' }, { proName: 'OANDA:XAUUSD', title: 'Gold' }, { proName: 'TVC:USOIL', title: 'Oil' },
-      { proName: 'CAPITALCOM:DXY', title: 'Dollar' }, { proName: 'CAPITALCOM:VIX', title: 'VIX' }, { proName: 'BITSTAMP:BTCUSD', title: 'Bitcoin' },
+      { proName: 'OANDA:SPX500USD', title: 'SPX' }, { proName: 'OANDA:NAS100USD', title: 'NDX' }, { proName: 'OANDA:US30USD', title: 'DOW' },
+      { proName: 'FOREXCOM:US2000', title: 'RUT' }, { proName: 'OANDA:XAUUSD', title: 'GOLD' }, { proName: 'TVC:USOIL', title: 'OIL' },
+      { proName: 'CAPITALCOM:DXY', title: 'DXY' }, { proName: 'CAPITALCOM:VIX', title: 'VIX' }, { proName: 'BITSTAMP:BTCUSD', title: 'BTC' },
     ],
     // phones: no logos, and 'regular' = ONE line (TradingView's 'compact' is the tall 3-line tile; J 3:18am ET 16 Dec "too big again")
     showSymbolLogo: !matchMedia('(max-width:700px)').matches, isTransparent: true, displayMode: 'regular', colorTheme: 'dark', locale: 'en',
