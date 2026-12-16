@@ -51,19 +51,22 @@ export async function mount(el) {
         <div class="tl-pl">
           <div class="tl-plin">
             <label class="tl-f tl-srcf"><span>Plan from</span>${seg('plsrc', [['man', '✎ Enter my numbers'], ['prop', '👥 Analyze my prop account']])}</label>
-            ${S.plsrc === 'prop' ? paBox('Prop accounts on this plan') : ''}
-            ${S.plsrc === 'prop' ? '' : `<div class="tl-row tl-ddrow">${inp('pldd', 'Account drawdown', '$')}${S.pldllon ? `<div class="tl-dllf">${inp('pldaily', 'Daily loss limit (DLL)', '$', '1000')}<button type="button" class="tl-dllx" data-dll="0" title="Remove the DLL" aria-label="Remove the DLL">✕</button></div>` : `<div class="tl-f tl-dlladd"><span>&nbsp;</span><button type="button" class="btn ghost sm" data-dll="1">+ Add a DLL</button></div>`}</div><label class="tl-f tl-ddt"><span>Drawdown type</span>${seg('pltype', [['static', 'Static'], ['eod', 'EOD trailing'], ['intraday', 'Intraday trailing']])}</label>`}
+            ${S.plsrc === 'prop' ? `<div class="tl-stp">Pick your prop accounts</div>${paBox('Prop accounts on this plan')}` : ''}
+            ${S.plsrc === 'prop' ? '' : `<div class="tl-stp">Set your drawdown</div><div class="tl-row tl-ddrow">${inp('pldd', 'Account drawdown', '$')}${S.pldllon ? `<div class="tl-dllf">${inp('pldaily', 'Daily loss limit (DLL)', '$', '1000')}<button type="button" class="tl-dllx" data-dll="0" title="Remove the DLL" aria-label="Remove the DLL">✕</button></div>` : `<div class="tl-f tl-dlladd"><span>&nbsp;</span><button type="button" class="btn ghost sm" data-dll="1">+ Add a DLL</button></div>`}</div><label class="tl-f tl-ddt"><span>Drawdown type</span>${seg('pltype', [['static', 'Static'], ['eod', 'EOD trailing'], ['intraday', 'Intraday trailing']])}</label>`}
+            <div class="tl-stp">Size each trade</div>
             <div class="tl-szbx"><label class="tl-f"><span>Size each trade by</span>${seg('plmode', [['auto', 'Auto'], ['n', 'Losers to fail it'], ['usd', '$ per trade'], ['pct', '% per trade']])}</label>
             <span class="tl-autol" data-plm="auto">${S.plsrc === 'prop' ? 'Worked out from the account&#39;s drawdown left.' : 'Worked out from your drawdown.'} Pick an option on the right.</span>
             <span class="tl-in" data-plm="n"><input data-k="pln" inputmode="decimal" autocomplete="off" value="${S.pln}"></span>
             <span class="tl-in" data-plm="usd"><i>$</i><input data-k="plrisk" inputmode="decimal" autocomplete="off" value="${S.plrisk}"></span>
             <span class="tl-in" data-plm="pct"><input data-k="plpct" inputmode="decimal" autocomplete="off" value="${S.plpct ?? ''}" placeholder="10"><i style="padding-right:12px">%</i></span>
             <div class="tl-szr"></div></div>
+            <div class="tl-stp">Pick your tickers</div>
             <div class="tl-f"><span>Tickers you trade</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
             <details class="tl-addt"><summary>+ Add a ticker</summary>
               <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
               <button type="button" class="btn sm tl-atgo">Add ticker</button><p class="tl-atm" aria-live="polite"></p></details>
-            ${S.plsrc === 'man' ? paBox('Prop accounts that take this plan (optional)') : ''}
+            ${S.plsrc === 'man' ? `<div class="tl-stp">Link prop accounts (optional)</div>${paBox('Prop accounts that take this plan')}` : ''}
+            <div class="tl-stp">Name and save your plan</div>
             <div class="tl-plnm"><label class="tl-f"><span>Plan name</span><span class="tl-in"><input data-k="plname" autocomplete="off" value="${String(S.plname || '').replace(/"/g, '&quot;')}" maxlength="40"></span></label><button type="button" class="btn sm tl-plsave">Save plan</button></div>
             <small class="tl-svm" aria-live="polite"></small>
             <div class="tl-tpls"></div>
