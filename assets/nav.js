@@ -18,7 +18,7 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
       { proName: 'CAPITALCOM:DXY', title: 'DXY' }, { proName: 'CAPITALCOM:VIX', title: 'VIX' }, { proName: 'BITSTAMP:BTCUSD', title: 'BTC' },
     ],
     // phones: no logos, and 'regular' = ONE line (TradingView's 'compact' is the tall 3-line tile; J 3:18am ET 16 Dec "too big again")
-    showSymbolLogo: !matchMedia('(max-width:700px)').matches, isTransparent: true, displayMode: 'regular', colorTheme: 'dark', locale: 'en',
+    showSymbolLogo: true, /* phones too (J 3:21am ET 16 Dec: symbol on the left of each ticker) */ isTransparent: true, displayMode: 'regular', colorTheme: 'dark', locale: 'en',
   };
   s.textContent = JSON.stringify(cfg);
   box.firstChild.appendChild(s);
