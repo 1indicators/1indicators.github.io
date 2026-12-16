@@ -44,9 +44,9 @@ function recapDays(vids) {
     if (v.kind !== 'recap' || v.hidden || !v.at) continue;
     const up = new Date(v.at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), y = +up.slice(0, 4), t = String(v.title || '').toLowerCase();
     let m = -1, d = 0, x = /\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?\b/.exec(t);
-    if (x) { m = +x[1] - 1; d = +x[2]; } else if ((x = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/.exec(t))) { m = MON.indexOf(x[1]); d = +x[2]; }
+    if (x) { m = +x[1] - 1; d = +x[2]; } else if ((x = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*(20\d\d))?/.exec(t))) { m = MON.indexOf(x[1]); d = +x[2]; if (x[3]) x[3] = +x[3]; } /* "December 15th, 2026" (J 6:30pm ET 16 Dec: recaps go on the day in the title, not the upload day) */
     let k = up;
-    if (m >= 0 && m < 12 && d >= 1 && d <= 31) { const yy = m > +up.slice(5, 7) - 1 ? y - 1 : y; k = iso(yy, m, d); }
+    if (m >= 0 && m < 12 && d >= 1 && d <= 31) { const ty = x && x[3] ? (x[3] < 100 ? 2000 + x[3] : x[3]) : 0, yy = ty || (m > +up.slice(5, 7) - 1 ? y - 1 : y); k = iso(yy, m, d); }
     (by[k] = by[k] || []).push(v);
   }
   return by;

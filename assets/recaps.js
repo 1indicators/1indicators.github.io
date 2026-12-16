@@ -4,11 +4,16 @@
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TABS = [['all', 'All'], ['recap', 'Trade recaps'], ['short', 'Shorts'], ['video', 'Other videos']];
 const when = at => { const d = Math.floor((Date.now() - at) / 864e5); return d < 1 ? 'Today' : d < 2 ? 'Yesterday' : d < 7 ? d + ' days ago' : new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+// a trade recap goes on the day in its title ("#1STRAT Trade Recap December 15th, 2026"), not the upload day (J 6:30pm ET 16 Dec)
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const titleAt = v => { if (v.kind !== 'recap') return 0; const t = String(v.title || '').toLowerCase(), up = new Date(v.at); let m = -1, d = 0, y = 0, x = /\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?\b/.exec(t);
+  if (x) { m = +x[1] - 1; d = +x[2]; y = +x[3] || 0; } else if ((x = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*(20\d\d))?/.exec(t))) { m = MON.indexOf(x[1]); d = +x[2]; y = +x[3] || 0; }
+  if (m < 0 || m > 11 || d < 1 || d > 31) return 0; if (y && y < 100) y += 2000; if (!y) y = m > up.getMonth() ? up.getFullYear() - 1 : up.getFullYear(); return new Date(y, m, d, 12).getTime(); };
 const thumb = v => `https://i.ytimg.com/vi/${v.id}/${v.kind === 'short' ? 'oar2' : 'hqdefault'}.jpg`;
 
 export async function mount(el) {
   const S = { tab: 'all', q: '', play: null, add: false, msg: '', vids: [], admin: false, err: false };
-  const load = async () => { try { const r = await (await fetch('/api/recaps', { credentials: 'same-origin' })).json(); S.vids = r.videos || []; S.admin = !!r.admin; S.feed = r.feed; S.err = !!r.error; } catch { S.err = true; } };
+  const load = async () => { try { const r = await (await fetch('/api/recaps', { credentials: 'same-origin' })).json(); S.vids = (r.videos || []).map(v => { const ta = titleAt(v); return ta ? { ...v, up: v.at, at: ta } : v; }).sort((a, b) => b.at - a.at); S.admin = !!r.admin; S.feed = r.feed; S.err = !!r.error; } catch { S.err = true; } };
   const post = async body => { try { const r = await (await fetch('/api/recaps', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); return !!r.ok; } catch { return false; } };
   const card = v => `<article class="rc-v${v.kind === 'short' ? ' sh' : ''}${v.hidden ? ' hid' : ''}"><button type="button" class="rc-th" data-play="${v.id}" aria-label="Play ${esc(v.title)}"><img loading="lazy" src="${thumb(v)}" alt="" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${v.id}/hqdefault.jpg'"><i class="rc-pl"></i><em class="rc-k ${v.kind}">${v.kind === 'recap' ? 'Trade recap' : v.kind === 'short' ? 'Short' : 'Video'}</em></button>
     <div class="rc-m"><b>${esc(v.title)}</b><small>${when(v.at)}${v.hidden ? ' · hidden from members' : ''}</small>${S.admin ? `<button type="button" class="rc-hide" data-hide="${v.id}" data-on="${v.hidden ? 1 : ''}">${v.hidden ? 'Show' : 'Hide'}</button>` : ''}</div></article>`;

@@ -984,15 +984,15 @@
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
-    import('/assets/tools.js?v=28').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/tools.js?v=29').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
-    import('/assets/calendar.js?v=26').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/calendar.js?v=27').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'recaps') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="recapsout"><p class="note">Loading…</p></div>';
-    import('/assets/recaps.js?v=1').then(M => M.mount(out.querySelector('#recapsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The recaps didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/recaps.js?v=2').then(M => M.mount(out.querySelector('#recapsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The recaps didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
     out.innerHTML = '<div id="ptout"></div>';
@@ -1005,7 +1005,7 @@
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin, full: A.tier >= 2 || u.admin });
       // Recaps live inside Resources now (J 8:17pm ET 15 Dec), under everything else
-      import('/assets/recaps.js?v=1').then(M => M.mount(out.querySelector('#recapsout'))).then(() => { if (location.hash === '#recaps') out.querySelector('#recapsout')?.scrollIntoView(); }).catch(e => console.error(e));
+      import('/assets/recaps.js?v=2').then(M => M.mount(out.querySelector('#recapsout'))).then(() => { if (location.hash === '#recaps') out.querySelector('#recapsout')?.scrollIntoView(); }).catch(e => console.error(e));
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
         out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));
         R.mount(out.querySelector('#rxout'), { tier: qsTier, qsTier: +b.dataset.qt, skin });
