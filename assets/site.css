@@ -3723,8 +3723,10 @@ html.tlb-on{overflow:hidden}
 }
 
 /* J 3:12am 16 Dec: phones get the capsule ticker (nav.js adds .tkr-e under 700px); the TradingView frame is never zoomed, the pill just crops the empty space around the one line */
-.tkr.tkr-e{min-height:0;height:36px;overflow:hidden;line-height:normal;margin:6px auto 0;width:calc(100% - 16px);border:1px solid #ffffff24;border-radius:999px;background:#060807e6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
-.tkr.tkr-e .tradingview-widget-container{zoom:1!important;min-height:0;margin-top:-4px}
+.tkr.tkr-e{min-height:0;height:auto;overflow:hidden;line-height:0;margin:6px auto 0;width:calc(100% - 16px);border:1px solid #ffffff24;border-radius:18px;background:#060807e6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+/* iPhone shows the tape as two lines (name over price), so the pill takes the frame's own height and never crops it (J's screenshot 3:15am) */
+.tkr.tkr-e .tradingview-widget-container{zoom:1!important;min-height:0;margin:0}
+.tkr.tkr-e iframe{display:block}
 
 /* J 3:07am 16 Dec: phones, We trade levels cards sit in the middle of the chart (chart shows above and below) */
 @media(max-width:700px){
