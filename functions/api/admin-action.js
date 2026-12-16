@@ -3,7 +3,8 @@ import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sam
 import { isAdmin } from './admin.js';
 import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample, changeCode, deleteCode } from '../_referrals.js';
 import { tvQueue, tvTable, cleanTv } from '../_tv.js';
-import { getUserByEmail, normEmail, db } from '../_lib.js';
+import { getUserByEmail, normEmail, db, notifyPurchases, sendEmail, TERMS_VERSION } from '../_lib.js';
+import { wlTable, discordDM } from '../_waitlist.js';
 
 async function paymentIntentOf(env, invoiceId) {
   try {
@@ -50,6 +51,60 @@ export async function onRequestPost(context) {
         const id = await tvQueue(env, { uid: u && u.id, email: em || null, name: String(b.name || '').slice(0, 80) || (u && [u.first_name, u.last_name].filter(Boolean).join(' ')) || null, discord: String(b.discord || '').slice(0, 60) || (u && u.discord_username) || null, tv, tier: Number(b.tier) || null, kind, source: String(b.source || 'by hand').slice(0, 30), note: String(b.note || '').slice(0, 300) || null });
         if (id && b.done) { const d = await tvTable(env); await d.prepare("UPDATE tv_access SET status = 'done', done_at = ?, done_by = ? WHERE id = ?").bind(Math.floor(Date.now() / 1000), user.email, id).run(); }
         return json({ ok: true, id, message: id ? 'Added to the list.' : 'Already on the list.' });
+      }
+      // WEBSITE WAITLIST (J 8:41-8:42pm ET 15 Dec): Accept charges the card they saved and starts the plan; Decline lets them go.
+      case 'wl_onoff': {
+        const d = await db(env);
+        await d.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)').run();
+        await d.prepare("INSERT INTO settings (k, v) VALUES ('waitlist_on', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(b.on ? '"1"' : '"0"').run();
+        return json({ ok: true, message: b.on ? 'Waitlist on: new buyers save a card and wait for you.' : 'Waitlist off: the website takes payment right away again.' });
+      }
+      case 'wl_accept': {
+        const d = await wlTable(env), uid = String(b.uid || '');
+        const w = await d.prepare('SELECT * FROM waitlist WHERE uid = ?').bind(uid).first();
+        if (!w) return json({ error: 'Not on the waitlist.' }, 400);
+        if (w.status === 'ok') return json({ error: 'Already accepted.' }, 400);
+        if (!w.pm) return json({ error: 'They have not saved a card yet.' }, 400);
+        const u = await getUser(env, uid);
+        if (!u || !u.stripe_customer) return json({ error: 'No Stripe customer on their account.' }, 400);
+        const tier = Number(b.tier) === 1 ? 1 : Number(b.tier) === 2 ? 2 : (Number(w.tier) === 1 ? 1 : 2);
+        const params = {
+          customer: u.stripe_customer, items: { 0: { price: tier === 2 ? env.STRIPE_PRICE_TIER2 : env.STRIPE_PRICE_TIER1 } },
+          default_payment_method: w.pm, payment_behavior: 'error_if_incomplete',
+          metadata: { user_id: uid, tier: String(tier), terms_version: TERMS_VERSION, waitlist: '1' },
+        };
+        const ref = w.code && await (await db(env)).prepare('SELECT * FROM ref_codes WHERE code = ? AND active = 1').bind(w.code).first();
+        let s;
+        try {
+          if (ref && ref.uid !== uid && ref.promo_id) { try { s = await stripe(env, 'POST', 'subscriptions', { ...params, discounts: { 0: { promotion_code: ref.promo_id } } }, 'wl-' + uid + '-' + w.pm); } catch { s = null; } }
+          if (!s) s = await stripe(env, 'POST', 'subscriptions', params, 'wl-' + uid + '-' + w.pm + '-n');
+        } catch (e) { return json({ error: 'Card not charged: ' + String(e.message || e).slice(0, 200) + '. They stay on the waitlist.' }, 400); }
+        if (!s || !['active', 'trialing'].includes(s.status)) return json({ error: 'Card not charged (' + (s && s.status) + '). They stay on the waitlist.' }, 400);
+        const now = Math.floor(Date.now() / 1000);
+        await d.prepare("UPDATE waitlist SET status = 'ok', decided_at = ?, decided_by = ?, sub = ?, tier = ? WHERE uid = ?").bind(now, user.email, s.id, tier, uid).run();
+        // the Discord role comes from the customer.subscription.created webhook, like any other purchase
+        await setCodeActive(env, uid, true);
+        try { await tvQueue(env, { uid, email: u.email, name: [u.first_name, u.last_name].filter(Boolean).join(' '), discord: u.discord_username, tv: w.tv, tier, source: 'waitlist' }); } catch (e) { console.error('tv queue', e.message); }
+        const plan = tier === 2 ? 'Tier 2 ALL-ACCESS' : 'Tier 1 INDICATORS';
+        try { await notifyPurchases(env, `🛒 **WEBSITE WAITLIST ACCEPTED** · ${plan}\nName: ${u.first_name || '?'}\nDiscord: ${u.discord_id ? `<@${u.discord_id}>` : '(not linked yet)'}\nEmail: ${u.email}\nTradingView: **${w.tv || '(not given)'}**\n` + (ref ? `Member code: **${ref.code}**\n` : '') + 'Card charged on acceptance (Stripe)'); } catch { /* the post is extra */ }
+        const msg = `🎉 You're in! Your spot on the #1INDICATORS waitlist was accepted and your ${plan} membership has started. Log in at ${env.SITE_URL}/members/ to get going.`;
+        const dm = await discordDM(env, u.discord_id, msg);
+        let mailed = false;
+        try { await sendEmail(env, u.email, "You're in: #1INDICATORS", `<p>${msg.replace(env.SITE_URL + '/members/', `<a href="${env.SITE_URL}/members/">${env.SITE_URL}/members/</a>`)}</p>`, msg); mailed = true; } catch { /* email not set up */ }
+        if (dm || mailed) await d.prepare('UPDATE waitlist SET mailed = ? WHERE uid = ?').bind(now, uid).run();
+        return json({ ok: true, message: `Accepted. ${u.first_name || u.email} was charged and is now ${plan}.` + (dm ? ' Discord DM sent.' : u.discord_id ? ' Discord DM did not go through (their DMs may be closed).' : ' No Discord linked, so no DM.') + (mailed ? ' Email sent.' : '') });
+      }
+      case 'wl_decline':
+      case 'wl_reset': {
+        const d = await wlTable(env), uid = String(b.uid || '');
+        const w = await d.prepare('SELECT * FROM waitlist WHERE uid = ?').bind(uid).first();
+        if (!w) return json({ error: 'Not on the waitlist.' }, 400);
+        if (w.status === 'ok') return json({ error: 'Already accepted. Cancel their membership in Memberships instead.' }, 400);
+        const no = b.action === 'wl_decline';
+        await d.prepare('UPDATE waitlist SET status = ?, decided_at = ?, decided_by = ? WHERE uid = ?').bind(no ? 'no' : (w.pm ? 'wait' : 'card'), no ? Math.floor(Date.now() / 1000) : null, no ? user.email : null, uid).run();
+        // a declined person's saved card comes off their Stripe customer
+        if (no && w.pm) try { await stripe(env, 'POST', 'payment_methods/' + w.pm + '/detach', {}); await d.prepare('UPDATE waitlist SET pm = NULL WHERE uid = ?').bind(uid).run(); } catch { /* already gone */ }
+        return json({ ok: true, message: no ? 'Declined. Their saved card was removed and they were not charged.' : 'Back on the waitlist.' });
       }
       // members chat bot strategy notes (private, kept out of the public repo)
       case 'bot_kb': {

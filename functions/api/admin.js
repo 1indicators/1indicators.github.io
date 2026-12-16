@@ -1,6 +1,7 @@
 // GET /api/admin -> sales, members and sign-up numbers. Only for accounts listed in ADMIN_EMAILS.
 import { currentUser, db, stripe, tierOfPrice, json } from '../_lib.js';
 import { tvList } from '../_tv.js';
+import { wlTable, wlOn } from '../_waitlist.js';
 import { adminList, rates, withdrawRequests } from '../_referrals.js';
 
 export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || '').toLowerCase()
@@ -111,12 +112,18 @@ export async function onRequestGet(context) {
   let referrals = [], withdrawals = [];
   try { referrals = await adminList(env); withdrawals = await withdrawRequests(env); } catch { /* shown empty */ }
   let tv = []; try { tv = await tvList(env); } catch (e) { console.error('tv list', e.message); }
+  let waitlist = [], wlon = true;
+  try {
+    wlon = await wlOn(env);
+    waitlist = ((await (await wlTable(env)).prepare(`SELECT w.uid, w.created, w.tier, w.tv, w.heard, w.status, w.decided_at, w.decided_by, w.mailed, w.pm IS NOT NULL AS card, w.code,
+      u.email, u.first_name, u.last_name, u.discord_username, u.discord_id FROM waitlist w LEFT JOIN users u ON u.id = w.uid ORDER BY w.created LIMIT 2000`).bind().all()).results) || [];
+  } catch (e) { console.error('waitlist', e.message); }
   const joined = {}; for (const k in users) joined[k] = users[k].created; // account made (for sign-up to purchase time)
   const rr = rates(env);
   return json({
     comps, referrals, withdrawals, refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays },
     mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test',
     accounts, members: { ...members, cancelled30 }, list, revenue, sales, signups, now,
-    capped: INV.capped || SUBS.capped, tv, joined,
+    capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, prices: { 1: 4999, 2: 8999 },
   });
 }

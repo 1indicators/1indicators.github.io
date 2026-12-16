@@ -107,6 +107,15 @@ r = await agree({ request: form('/api/agree', { tier: '1', terms: 'yes', risk: '
 assert(r.headers.get('Location') === '/api/checkout?tier=1', 'all boxes ticked -> on to payment');
 const agr = await env.DB.prepare('SELECT * FROM agreements').first();
 assert(agr && agr.version === L.TERMS_VERSION && agr.tier === 1 && agr.at > 0, 'agreement saved with version and time');
+// Waitlist on (default): the card is saved (setup mode), no subscription
+calls = [];
+r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=1', { headers: { Cookie: cookie } }), env });
+const ws = calls.find(x => x[1].includes('checkout/sessions'));
+assert(ws && decodeURIComponent(ws[2]).includes('mode=setup') && !decodeURIComponent(ws[2]).includes('line_items'), 'waitlist saves the card, no charge');
+assert(await env.DB.prepare("SELECT * FROM waitlist WHERE status = 'card'").first(), 'waitlist row made');
+await env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)').run();
+await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('waitlist_on', ?)").bind('"0"').run();
+calls = [];
 r = await checkout({ request: new Request('https://1indicators.com/api/checkout?tier=1', { headers: { Cookie: cookie } }), env });
 assert(r.headers.get('Location') === 'https://checkout.stripe.com/x', 'checkout redirects to stripe');
 const cs = calls.find(x => x[1].includes('checkout/sessions'));

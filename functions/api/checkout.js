@@ -1,6 +1,8 @@
 // GET /api/checkout?tier=1|2 -> Stripe Checkout. Needs a site account first, then the legal boxes ticked on /checkout/.
 import { currentUser, customerSubs, stripe, updateUser, redirect, getCookie, db, hasAgreed, TERMS_VERSION } from '../_lib.js';
 import { CODE_RE } from '../_referrals.js';
+import { wlOn, wlMine, wlTable } from '../_waitlist.js';
+import { isAdmin } from './admin.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -25,6 +27,27 @@ export async function onRequestGet(context) {
     if (user.discord_id) Object.assign(meta, { discord_id: user.discord_id, discord_username: user.discord_username });
     customer = (await stripe(env, 'POST', 'customers', { email: user.email, metadata: meta })).id;
     await updateUser(env, user.id, { stripe_customer: customer });
+  }
+  // WAITLIST (J 8:41-8:42pm ET 15 Dec): until J accepts them, the website saves their card instead of charging it.
+  if (await wlOn(env) && !isAdmin(env, user)) {
+    const w = await wlMine(env, user.id);
+    if (!w || w.status !== 'ok') {
+      if (w && w.status === 'wait' && w.pm) return redirect('/waitlist/');
+      const d = await wlTable(env), now = Math.floor(Date.now() / 1000);
+      if (!w) await d.prepare("INSERT INTO waitlist (uid, created, tier, status, code) VALUES (?, ?, ?, 'card', ?)").bind(user.id, now, tier, refCode).run();
+      else await d.prepare('UPDATE waitlist SET tier = ?, code = COALESCE(?, code) WHERE uid = ?').bind(tier, refCode, user.id).run();
+      const price = tier === 2 ? '$89.99' : '$49.99';
+      const setup = await stripe(env, 'POST', 'checkout/sessions', {
+        mode: 'setup', customer, client_reference_id: user.id, currency: 'usd',
+        payment_method_types: { 0: 'card' },
+        metadata: { user_id: user.id, tier: String(tier), waitlist: '1', terms_version: TERMS_VERSION },
+        setup_intent_data: { metadata: { user_id: user.id, tier: String(tier), waitlist: '1' } },
+        custom_text: { submit: { message: `Waitlist: your card is saved now and NOT charged. You're charged ${price}/month only when we accept you, then monthly until you cancel. You agreed to the [Terms](${env.SITE_URL}/terms/), [Refund policy](${env.SITE_URL}/refund-policy/) and [Risk disclosure](${env.SITE_URL}/disclaimer/).` } },
+        success_url: env.SITE_URL + '/waitlist/?sid={CHECKOUT_SESSION_ID}',
+        cancel_url: env.SITE_URL + '/pricing/',
+      });
+      return redirect(setup.url);
+    }
   }
   const params = {
     mode: 'subscription',

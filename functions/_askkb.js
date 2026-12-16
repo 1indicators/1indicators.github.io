@@ -5,7 +5,8 @@ export const PUBLIC_KB = `#1 INDICATORS (site: 1indicators.com). TradingView ind
 TIERS (monthly, cancel anytime, no contract)
 - TIER 1 · INDICATORS, $49.99/month (about $1.67 a day): #1STRAT & Companion, the full premium and free indicator library, RADAR alerts on ES, NQ, YM, GC and CL, the Futures 101, #1STRAT Strategy and Trading Toolkit courses, manuals/guides/chart layouts, the trade journal with AI trade reading, setup help through Discord tickets, the website tutorial.
 - TIER 2 · ALL-ACCESS, $89.99/month (about $3 a day), MOST POPULAR: everything in Tier 1, plus the Daily Market Digest with tomorrow's ES plan and levels (one-tap copy into the indicator), the daily Market Maker audio rundown, livestreams (Morning Breakdown weekdays 8:30 AM ET) and trade recaps, trade channels and the exclusive member chat, member ranks and challenges, the full members zone dashboard (Discord chat on the site, live alerts, news with a countdown, the stream, the game plan chart), the prop firm tracker and the Trading Psychology course.
-- Join before Jan 1, 2027 and keep today's price after the official launch.
+- Join before Jan 31, 2027 and keep today's price after the official launch.
+- WEBSITE WAITLIST until the public launch on Jan 31, 2027: on the website you pick a tier and save your card (NOT charged). The team accepts people by hand; on acceptance the card is charged and the membership starts, with a Discord DM and email. Check your spot at /waitlist/. Declined = card removed, never charged. The Discord store (Whop, Server Shop) is not part of the waitlist.
 - Buy on the website (card through Stripe), or on Whop, or the Discord Server Shop.
 - How to join: Join now → pick a tier → create an account → pay by card and type your TradingView username → link Discord on the account page (role added right away) → indicators switched on, usually within 24 hours.
 - Need TradingView (a free account works to start). Indicators work on any market and timeframe; the daily level inputs are built for ES.
@@ -56,7 +57,7 @@ A: Yes. Go to your account and tap Manage plan to move up to ALL-ACCESS or down 
 Q: Can I cancel anytime?
 A: Yes. Tap Manage plan on your account. Nothing renews after that, and your access runs until the end of the month you paid for. Bought on Whop or the Discord Server Shop? Cancel there.
 Q: Will the price go up?
-A: Pricing may change after the official launch on January 1, 2027. Members who join before then keep the price they joined at.
+A: Pricing may change after the official launch on January 31, 2027. Members who join before then keep the price they joined at.
 Q: How do I get help?
 A: Open a ticket in the support channel in the Discord and a real person on the team will help you.
 
