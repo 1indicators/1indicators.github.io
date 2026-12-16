@@ -3100,3 +3100,6 @@ body[data-page=home] .hxfbs{position:static}body[data-page=home] .hx-top{display
 .apf4{justify-self:start;transform:rotate(-5deg) translateX(-10px)}
 .apf3,.apf4{z-index:2}.apf1,.apf2{z-index:1}}
 @media(min-width:1101px){.apf3,.apf4{margin-top:-40px}.apx{min-height:640px}}
+/* trade cards: ticker colours (same as alerts) + green long / red short (J 8:06pm ET 15 Dec) */
+.wn-s.t-ES{background:#ff3b3b;color:#fff}.wn-s.t-NQ{background:#4a9dff;color:#fff}.wn-s.t-YM{background:#b78cff;color:#fff}.wn-s.t-GC{background:#ffd400;color:#000}.wn-s.t-CL{background:#fff;color:#000}
+.wn-d.wd-l{color:#39ff14}.wn-d.wd-s{color:#ff4d4d}
