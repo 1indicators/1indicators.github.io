@@ -3734,3 +3734,7 @@ html.tlb-on{overflow:hidden}
  .lt{padding-bottom:clamp(170px,46vw,230px)}
  .lt .grid3{margin-top:clamp(70px,20vw,110px)}
 }
+
+/* J 3:25am 16 Dec: Tier 1 price tinted gold (matches its emblem and button), not green */
+html.lk-g .htier.t1 .price{background:linear-gradient(180deg,#fff,#ffd84a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html.lk-g .htier.t1 .price small{-webkit-text-fill-color:#ffd84a;color:#ffd84a}
