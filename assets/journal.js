@@ -39,11 +39,15 @@ function sample() {
     ['GC', 'S', -0.9, 1, 'Short', 0, 2, 'Faded too early, no acceptance yet.'], ['YM', 'L', 29, 1, 'Reclaim', 1, 3, ''], ['ES', 'L', 6.5, 2, 'FBD', 1, 5, 'Flush and recover, textbook.'], ['CL', 'L', -0.26, 1, 'Tilted 😈', 0, 1, 'Chased the move after the news. Broke my rule.'],
     ['ES', 'S', -4.5, 2, 'FBO', 1, 3, 'Got squeezed, stop did its job.'], ['NQ', 'L', 18.25, 1, 'Long', 1, 4, ''], ['ES', 'L', 4.25, 2, 'Reclaim', 1, 3, ''], ['ES', 'L', -3.75, 2, 'Guessed 🤔', 1, 2, 'Breakout failed at the next level.'],
     ['GC', 'L', 2.4, 1, 'Reclaim', 1, 4, ''], ['ES', 'L', 12.25, 2, 'A+', 1, 5, 'Best trade of the week. Sized right and let it work.'], ['NQ', 'S', -9.5, 1, 'Tilted 😈', 0, 1, 'Revenge trade after the loss.'], ['ES', 'S', 7.75, 2, 'FBO', 1, 4, ''],
-    ['YM', 'S', 18, 1, 'Short', 1, 3, ''], ['ES', 'L', 3, 2, 'FBD', 1, 3, ''], ['ES', 'L', 8.5, 2, 'A+', 0, 4, 'Moved my stop early, still worked.'], ['ES', 'L', -2.75, 2, 'Reclaim', 1, 2, '']];
+    ['YM', 'S', 18, 1, 'Short', 1, 3, ''], ['ES', 'L', 3, 2, 'FBD', 1, 3, ''], ['ES', 'L', 8.5, 2, 'A+', 0, 4, 'Moved my stop early, still worked.'], ['ES', 'L', -2.75, 2, 'Reclaim', 1, 2, ''],
+    ['ES', 'L', 9.5, 2, 'A+', 1, 4, ''], ['NQ', 'S', 12.5, 1, 'FBO', 1, 4, 'Rejected the level twice, took the short.'], ['ES', 'S', -3.25, 2, 'Short', 1, 2, ''], ['GC', 'L', 3.1, 1, 'Reclaim', 1, 3, ''], ['ES', 'L', 5.75, 3, 'FBD', 1, 4, ''],
+    ['YM', 'L', -22, 1, 'Guessed 🤔', 0, 2, 'No setup, just a feeling.'], ['ES', 'L', 11, 2, 'Reclaim', 1, 5, ''], ['CL', 'S', 0.42, 1, 'Short', 1, 3, ''], ['ES', 'S', 6.25, 2, 'FBO', 1, 4, ''], ['NQ', 'L', -7.25, 1, 'FOMO 🙃', 0, 1, 'Chased the green candle.'],
+    ['ES', 'L', 14.5, 3, 'A+', 1, 5, 'Patience paid. Took the A+ only.'], ['ES', 'L', 2.25, 2, 'Reclaim', 1, 3, ''], ['GC', 'S', 1.8, 1, 'FBO', 1, 4, ''], ['ES', 'S', -5, 2, 'Short', 1, 2, 'Early. Price was still holding.'], ['YM', 'L', 35, 1, 'FBD', 1, 4, ''],
+    ['ES', 'L', 4, 2, 'Long', 1, 3, ''], ['NQ', 'S', 9.75, 1, 'FBO', 1, 4, ''], ['ES', 'L', -3, 2, 'Reclaim', 1, 2, ''], ['ES', 'L', 7.25, 2, 'FBD', 1, 4, ''], ['ES', 'S', 3.5, 1, 'FBO', 1, 3, '']];
   const out = [], d = new Date(); d.setHours(0, 0, 0, 0); let k = 0;
-  for (let back = 0; out.length < rows.length && back < 40; back++) {
+  for (let back = 0; out.length < rows.length && back < 90; back++) {
     const day = new Date(d); day.setDate(d.getDate() - back); const w = day.getDay(); if (!w || w === 6) continue;
-    const per = back % 3 === 0 ? 2 : 1;
+    const per = back < 16 || back % 3 === 0 ? 2 : 1; /* two a day lately, so the Trades box fills its 20 rows this month */
     for (let j = 0; j < per && k < rows.length; j++, k++) {
       const [sym, side, p, qty, setup, plan, mood, notes] = rows[k], base = P[sym] + ((k * 37) % 23) * (sym === 'CL' ? 0.05 : sym === 'GC' ? 1.3 : 3.25);
       const entry = Math.round(base * 4) / 4, exit = Math.round((entry + p * (side === 'S' ? -1 : 1)) * 100) / 100, risk = { ES: 6, NQ: 22, GC: 4, YM: 40, CL: 0.3 }[sym];
@@ -188,9 +192,18 @@ export function mount(el) {
     requestAnimationFrame(go); const c = root.querySelector('.jr-cal');
     if (c && typeof ResizeObserver === 'function') { if (fitNums.ro) fitNums.ro.disconnect(); let t = 0; fitNums.ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(go); }); fitNums.ro.observe(c); } }
   // TRADES BOX (J 1:17pm ET 16 Dec): grows with the trades up to 20, then stays that tall and scrolls inside
-  function capList() { requestAnimationFrame(() => { const tw = root.querySelector('.jr-list .jr-tw'); if (!tw) return; tw.style.maxHeight = ''; tw.classList.remove('cap');
-    const trs = [...tw.querySelectorAll('tr[data-id]')]; if (trs.length <= 20) return;
-    const h = trs[19].getBoundingClientRect().bottom - tw.getBoundingClientRect().top + 6; if (h > 60) { tw.style.maxHeight = Math.round(h) + 'px'; tw.classList.add('cap'); } }); }
+  function capList() { requestAnimationFrame(() => { const tw = root.querySelector('.jr-list .jr-tw'); if (!tw) return; tw.style.maxHeight = ''; tw.style.minHeight = ''; tw.classList.remove('cap');
+    const card = tw.closest('.jr-list'), dtr = tw.querySelector('.jr-dtr'), big = innerWidth > 1100;
+    // a trade's details float over the list, so the Trades box never changes size (J 2:23pm ET 16 Dec)
+    if (dtr && big) { const row = dtr.previousElementSibling, pop = document.createElement('div'); pop.className = 'jr-dpop'; pop.append(...dtr.firstElementChild.childNodes); dtr.remove(); card.append(pop);
+      const cr = card.getBoundingClientRect(), rr = row.getBoundingClientRect(), h = pop.offsetHeight; let top = rr.bottom - cr.top + 4; if (top + h > card.clientHeight - 8) top = Math.max(44, rr.top - cr.top - h - 4); pop.style.top = top + 'px';
+      pop.addEventListener('click', e => { if (!e.target.closest('[data-close],[data-edit],[data-del]')) e.stopPropagation(); }); }
+    const trs = [...tw.querySelectorAll('tr[data-id]')], rh = trs[0] ? trs[0].getBoundingClientRect().height : 30, th = tw.querySelector('thead')?.getBoundingClientRect().height || 26;
+    if (big && card && !card.classList.contains('lcol')) { const step = trs.length > 1 ? trs[1].getBoundingClientRect().top - trs[0].getBoundingClientRect().top : rh + 4; tw.style.minHeight = Math.round(tw.getBoundingClientRect().height + (20 - Math.min(20, trs.length)) * step) + 'px'; if (!card.querySelector('.jr-l20')) tw.insertAdjacentHTML('afterend', '<p class="note jr-l20" aria-hidden="true">&nbsp;</p>'); } /* always 20 rows tall on desktop, with the "last 20" line's space kept too */
+    if (trs.length > 20) { const h = trs[19].getBoundingClientRect().bottom - tw.getBoundingClientRect().top + 6; if (h > 60) { tw.style.maxHeight = Math.round(h) + 'px'; tw.classList.add('cap'); } }
+    const fitEq = () => { const eq = root.querySelector('.jr-eq'), lc = root.querySelector('.jr-list'); if (!eq || !lc || !big || S.lay) { if (eq) eq.style.height = ''; return; } const ec = eq.closest('.pt-blk') || eq.closest('.jr-card'), lb = (lc.closest('.pt-blk') || lc).getBoundingClientRect(), eb = ec.getBoundingClientRect();
+      if (Math.abs(eb.left - lb.left) < 20 || eb.top > lb.bottom) { eq.style.height = ''; return; } const d = lb.bottom - eb.bottom; if (Math.abs(d) > 2) { const want = eq.getBoundingClientRect().height + d; eq.style.height = Math.max(110, want) + 'px'; if (want < 110) tw.style.minHeight = Math.round(tw.getBoundingClientRect().height + 110 - want) + 'px'; } }; /* if the chart would get too small, the Trades box grows the last few px instead */ // Daily P&L + Equity curve end level with the Trades box (J 2:23pm ET 16 Dec)
+    setTimeout(fitEq, 60); setTimeout(fitEq, 320); setTimeout(fitEq, 700); }); }
   // QUICK EDIT (J 1:42am ET 15 Dec): tap a value on a trade (setup, side, prices, plan, mood...) and change it right there in a small pop-over
   // rows start LOCKED; the 🔒 at the end of a row unlocks quick edit for that trade (J 1:47am ET 15 Dec)
   const UNL = new Set();
