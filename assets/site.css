@@ -3176,3 +3176,12 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 @media(max-width:860px){.fcols.fc4{grid-template-columns:1fr 1fr}}
 .ftut a.tlk{color:#6f7a6f}.ftut a.tlk:hover{color:#b8c2b8}.ftut a small{font:600 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#39ff14aa;margin-left:4px;vertical-align:1px}
 @media(min-width:701px){.pbull-img{right:-6%;opacity:.75}}
+
+/* Bull art (J's wireframe bulls, 15 Dec 9:16pm) */
+.ln-bull{position:absolute;inset:0;background:url(bulls/charge.jpg?v=1) center/cover no-repeat;opacity:.38;mix-blend-mode:screen;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+.launch>.wrap{position:relative;z-index:1}
+@media(max-width:700px){.ln-bull{opacity:.28;background-position:62% center}}
+.wl-head{position:relative;min-height:220px;overflow:hidden}
+.wl-head>:not(.wl-hbull){position:relative;z-index:1}
+.wl-hbull{position:absolute;right:-4%;top:50%;transform:translateY(-50%);width:min(620px,60%);opacity:.6;mix-blend-mode:screen;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 50%,transparent);mask-image:radial-gradient(closest-side,#000 50%,transparent)}
+@media(max-width:700px){.wl-hbull{width:110%;right:-30%;opacity:.3}}
