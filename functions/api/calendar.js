@@ -43,6 +43,50 @@ export function weekOf(w) {
   }
   return out;
 }
+// Medium and high impact US news for any week (J 8:23pm ET 15 Dec "medium and high only"): the public weekly
+// calendar feed (this week + next week), read at most every 3 hours, kept by date in settings 'cal_ff'.
+const FF = ['https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'https://nfs.faireconomy.media/ff_calendar_nextweek.json'];
+const NY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export function ffParse(list) {
+  const out = {};
+  for (const x of Array.isArray(list) ? list : []) {
+    if (!x || x.country !== 'USD' || !/^(High|Medium)$/i.test(x.impact || '')) continue;
+    const at = new Date(x.date); if (isNaN(at)) continue;
+    const p = Object.fromEntries(NY.formatToParts(at).map(q => [q.type, q.value])), d = `${p.year}-${p.month}-${p.day}`;
+    const allDay = /all day|tentative/i.test(String(x.time || ''));
+    const what = str(x.title, 80); if (!what) continue;
+    const bits = [x.forecast && `Forecast ${str(x.forecast, 20)}`, x.previous && `Previous ${str(x.previous, 20)}`].filter(Boolean);
+    (out[d] = out[d] || []).push({ t: allDay ? '' : `${p.hour}:${p.minute}`, what, tone: /high/i.test(x.impact) ? 'r' : 'a', note: bits.join(' · '), src: 'ff' });
+  }
+  return out;
+}
+async function ffWeeks(env, d) {
+  const saved = (await get(d, 'cal_ff')) || { at: 0, econ: {} };
+  if (Date.now() - (saved.at || 0) < 3 * 36e5) return saved;
+  let got = {}, ok = false;
+  for (const u of FF) {
+    try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (calendar)' }, cf: { cacheTtl: 3600 } }); if (r.ok) { Object.assign(got, ffParse(await r.json())); ok = true; } } catch { /* next */ }
+  }
+  const next = { at: Date.now(), ok, econ: { ...(saved.econ || {}), ...got } }, cut = iso(new Date(Date.now() - 400 * 864e5));
+  for (const k of Object.keys(next.econ)) if (k < cut) delete next.econ[k];
+  if (!ok) next.at = Date.now() - 2.5 * 36e5; // try again in 30 minutes
+  try { await put(d, 'cal_ff', next); } catch { /* fine */ }
+  return next;
+}
+const words = s => new Set(String(s).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !['the', 'and', 'm/m', 'y/y', 'final', 'prelim'].includes(w)));
+// one list per day: the digest's own lines first (they carry our notes), then feed items the digest doesn't already have
+export function mergeEcon(dig, ff) {
+  const out = {};
+  for (const k of new Set([...Object.keys(dig || {}), ...Object.keys(ff || {})])) {
+    const a = (dig[k] || []).filter(e => e.tone === 'r' || e.tone === 'a'), list = [...a];
+    for (const e of ff[k] || []) {
+      const w = words(e.what), dup = a.some(x => x.t === e.t && [...words(x.what)].some(q => w.has(q)));
+      if (!dup) list.push(e);
+    }
+    if (list.length) out[k] = list.sort((x, y) => (x.t || '') < (y.t || '') ? -1 : 1);
+  }
+  return out;
+}
 function cleanEv(e) {
   if (!e || typeof e !== 'object') return null;
   const d = str(e.d, 10), what = str(e.what, 80);
@@ -68,8 +112,10 @@ export async function onRequestGet(context) {
       if (JSON.stringify(next) !== JSON.stringify(econ)) { econ = next; await put(d, 'cal_econ', econ); }
     }
   } catch { /* the saved weeks still show */ }
-  if (who.tier < 2) econ = Object.fromEntries(Object.entries(econ).map(([k, v]) => [k, v.map(({ note, ...x }) => x)]));
-  return json({ econ, events: (await get(d, 'cal_events')) || [], admin: who.admin });
+  let ffok = true;
+  try { const f = await ffWeeks(context.env, d); ffok = f.ok !== false; econ = mergeEcon(econ, f.econ || {}); } catch { econ = mergeEcon(econ, {}); ffok = false; }
+  if (who.tier < 2) econ = Object.fromEntries(Object.entries(econ).map(([k, v]) => [k, v.map(({ note, ...x }) => x.src === 'ff' ? { ...x, note } : x)]));
+  return json({ econ, events: (await get(d, 'cal_events')) || [], admin: who.admin, ffok: who.admin ? ffok : undefined });
 }
 export async function onRequestPost(context) {
   const { request, env } = context;

@@ -9,7 +9,7 @@ const key = d => iso(d.getFullYear(), d.getMonth(), d.getDate());
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const KIND = { econ: ['Economic news', '#ff4d4d'], stream: ['Streams', '#b78cff'], event: ['Events', '#ffd60a'], closed: ['Market closed', '#ff8a1f'], roll: ['Contract dates', '#5ad1ff'], trades: ['My trades', '#39ff14'] };
-const TONE = { r: ['#ff4d4d', 'High impact'], a: ['#ffb020', 'Watch'], g: ['#5d6b5e', 'Quiet'] };
+const TONE = { r: ['#ff4d4d', 'High impact'], a: ['#ffb020', 'Medium impact'], g: ['#5d6b5e', 'Low impact'] };
 const t12 = t => { if (!t) return 'All day'; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`; };
 const nyToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 const nyNow = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -67,7 +67,7 @@ export async function mount(el) {
   // every event for a span of days, by date
   const build = (from, to) => {
     const by = {}, put = e => { if (e.d >= from && e.d <= to && !S.off.has(e.kind)) (by[e.d] = by[e.d] || []).push(e); };
-    for (const [d, list] of Object.entries(api.econ || {})) for (const e of list) put({ d, t: e.t, what: e.what, note: e.note, kind: 'econ', tone: e.tone });
+    for (const [d, list] of Object.entries(api.econ || {})) for (const e of list) if (e.tone === 'r' || e.tone === 'a') put({ d, t: e.t, what: e.what, note: e.note, kind: 'econ', tone: e.tone });
     // the digest already lists the roll in its week: don't show it twice
     for (const y of new Set([+from.slice(0, 4), +to.slice(0, 4)])) fixedDates(y).forEach(e => { if (!(e.what === 'Contract roll' && (by[e.d] || []).some(x => /roll/i.test(x.what)))) put(e); });
     for (const e of api.events || []) {
