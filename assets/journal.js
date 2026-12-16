@@ -765,7 +765,7 @@ export function mount(el) {
       const on = !b.classList.contains('on'); f.querySelectorAll('[data-setup]').forEach(x => x.classList.remove('on')); if (on) b.classList.add('on'); st.setup = on ? b.dataset.setup : ''; };
     const pad = f.querySelector('.jr-pad'), paw = pad && pad.querySelector('.jr-pa');
     const paRead = () => { st.pa = []; st.pm = {}; if (!paw) return; paw.querySelectorAll('.jr-par').forEach(x => { const c = x.querySelector('[data-pa]'); x.classList.toggle('on', c.checked); if (!c.checked) return; const id = +c.dataset.pa, m = Math.max(0.1, Math.min(50, +x.querySelector('[data-pm]').value || 1)); st.pa.push(id); if (m !== 1) st.pm[id] = m; });
-      const n = st.pa.length, all = paw.querySelectorAll('[data-pa]').length; pad.querySelector('.jr-pas').innerHTML = n ? `<b>${n}</b> of ${all} account${all === 1 ? '' : 's'}${Object.keys(st.pm).length ? ' · with multipliers' : ''}` : 'No prop accounts';
+      const n = st.pa.length, all = paw.querySelectorAll('[data-pa]').length; pad.querySelector('.jr-pas').innerHTML = n ? `<b>${n}</b> of ${all} account${all === 1 ? '' : 's'}${Object.keys(st.pm).length ? ' · with multipliers' : ''}` : 'None picked · tap to add prop accounts';
       (pad.dataset.keep || '').split(',').filter(Boolean).forEach(id => st.pa.push(+id)); f.querySelector('[data-gsave]').hidden = !n; };
     const paSet = sel => { paw.querySelectorAll('.jr-par').forEach(x => { const c = x.querySelector('[data-pa]'), o = sel[c.dataset.pa] != null; c.checked = o; if (o) x.querySelector('[data-pm]').value = sel[c.dataset.pa]; }); paRead(); };
     if (pad) { paRead();
