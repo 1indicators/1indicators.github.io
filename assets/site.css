@@ -4171,6 +4171,6 @@ html body:not(#_) .sn-wrap.sn-coll>.nbull{display:none}
 html body:not(#_) .jr-hd>.jr-hr2{flex-wrap:wrap;row-gap:10px}html body:not(#_) .jr-hd .jr-views.jr-tg{flex:0 0 auto} /* the Journal / Trade history / Run report toggle never gets squeezed and cut; the rest of the row moves down (J 3:02pm ET 16 Dec) */
 /* Report card in a narrow box (beside Trades by default, J 3:10pm ET 16 Dec): week grade on top, Subjects + By setup side by side */
 .pt-blk[data-k=rc]{container-type:inline-size}
-@container (max-width:760px){html body:not(#_) .jr-sg3{grid-template-columns:1fr 1fr!important}html body:not(#_) .jr-sg3>:first-child:nth-last-child(3){grid-column:1/-1}}
-@container (max-width:760px){html body:not(#_) .jg-grade .jg-l{font-size:96px!important;line-height:1!important}html body:not(#_) .jg-grade{padding-top:14px!important;padding-bottom:14px!important}}
+html body:not(#_) .pt-blk.rc-n .jr-sg3{grid-template-columns:1fr 1fr!important}html body:not(#_) .pt-blk.rc-n .jr-sg3>:first-child:nth-last-child(3){grid-column:1/-1} /* no container query: J's browser ignored it */
+html body:not(#_) .pt-blk.rc-n .jg-grade .jg-l{font-size:96px!important;line-height:1!important}html body:not(#_) .pt-blk.rc-n .jg-grade{padding-top:14px!important;padding-bottom:14px!important;justify-content:center}
 html body:not(#_) .hx-head{align-items:flex-end;margin-bottom:-17px}html body:not(#_) .hx-head>.hxfbs{margin-bottom:0;align-self:flex-end} /* Full screen / Fill window sit right on top of the Momentum gauges box (J 3:13pm ET 16 Dec) */
