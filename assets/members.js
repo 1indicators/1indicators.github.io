@@ -343,7 +343,7 @@
     ['🧠', 'Monthly Trading Psychology', 'A new mindset session every month.'],
   ];
   const qsTier = A.tier >= 2 ? 2 : 1;
-  const resources = () => `${u.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}<div id="rxout"><p class="note">Loading…</p></div>`;
+  const resources = () => `${u.admin ? `<div class="qstoggle rx-admin" role="group" aria-label="Preview quickstart tier"><span>Quickstart preview</span><button type="button" data-qt="1"${qsTier === 1 ? ' class="on"' : ''}>Tier 1</button><button type="button" data-qt="2"${qsTier === 2 ? ' class="on"' : ''}>Tier 2</button></div>` : ''}<div id="rxout"><p class="note">Loading…</p></div><div id="recapsout" class="rx-recaps"></div>`;
 
   // Member bank is COMING SOON (J 3:33am ET 13 Dec): locked for everyone. Admins can peek with ?bankpreview=1.
   const BANK_SOON = !(u.admin && q.get('bankpreview'));
@@ -933,7 +933,6 @@
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
       ['/members/tools/', 'Tools', 'tools', 'Position size, risk and reward, prop drawdown room and a points to dollars converter.', false],
       ['/members/calendar/', 'Calendar', 'calendar', 'Economic news, stream times, market holidays and contract roll dates in one month view.', false],
-      ['/members/recaps/', 'Recaps', 'recaps', 'Every trade recap video and Short in one place, newest first.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
     el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
@@ -963,7 +962,7 @@
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
-    import('/assets/tools.js?v=1').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/tools.js?v=2').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
@@ -987,6 +986,8 @@
     Promise.all([import('/assets/resources.js?v=19'), css('/assets/qs-themes.css?v=30')]).then(([R]) => {
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin, full: A.tier >= 2 || u.admin });
+      // Recaps live inside Resources now (J 8:17pm ET 15 Dec), under everything else
+      import('/assets/recaps.js?v=1').then(M => M.mount(out.querySelector('#recapsout'))).then(() => { if (location.hash === '#recaps') out.querySelector('#recapsout')?.scrollIntoView(); }).catch(e => console.error(e));
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
         out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));
         R.mount(out.querySelector('#rxout'), { tier: qsTier, qsTier: +b.dataset.qt, skin });
@@ -1027,7 +1028,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/playbook/': ['playbook', 'Playbook'], '/members/tools/': ['tools', 'Tools'], '/members/calendar/': ['calendar', 'Calendar'], '/members/recaps/': ['recaps', 'Recaps'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/playbook/': ['playbook', 'Playbook'], '/members/tools/': ['tools', 'Tools'], '/members/calendar/': ['calendar', 'Calendar'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {

@@ -3118,3 +3118,19 @@ body.ph-g .pbull-img{background-image:url(ph/bull-neon.svg)}
 body.ph-h .pbull-img{background-image:url(ph/bull-candles.svg);opacity:.75}
 body.ph-i .pbull-img{background-image:url(ph/bull-lines.svg);opacity:.75}
 @media(max-width:900px){body:is(.ph-g,.ph-h,.ph-i) .pbull-img{width:100%;right:0;opacity:.25;background-position:70% 30%}}
+/* Tools: Prop plan designer (J 8:17pm ET 15 Dec) */
+.tl-pl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.tl-plin{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tl-plout{border-top:0;padding-top:0;border-left:1px dashed var(--line);padding-left:20px}
+.tl-plt{font:400 22px/1.1 Anton,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#fff;margin-bottom:4px}
+.tl-bigs3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tl-plsy{display:flex;flex-wrap:wrap;gap:6px;text-transform:none;letter-spacing:0}
+.tl-plsy button{font:700 12px/1 Inter,system-ui,sans-serif;padding:7px 10px;border-radius:6px;border:1px solid #243026;background:#050705;color:#aab3aa;cursor:pointer}
+.tl-plsy button.on{color:#000;background:var(--g);border-color:var(--g)}
+.tl-plst{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.tl-plst .tl-in i,.tl-plan .tl-in i[style]{font-size:12px}
+.tl-pltbl td.g b{color:var(--g)}.tl-pltbl td.r,.tl-pltbl td.r b{color:var(--r)}
+.tl-plcopy{align-self:flex-start;margin-top:6px}
+.tl-plan [data-plm][hidden]{display:none}
+@media(max-width:900px){.tl-pl{grid-template-columns:minmax(0,1fr)}.tl-plout{border-left:0;padding-left:0;border-top:1px dashed var(--line);padding-top:12px}}
+@media(max-width:520px){.tl-bigs3{grid-template-columns:1fr 1fr}.tl-bigs3>:first-child{grid-column:1/-1}}
