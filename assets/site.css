@@ -883,7 +883,7 @@ thead .ps-c2{border-top:1px solid #39ff1455;border-radius:16px 16px 0 0}
 .road-st:not(.on) i{border-color:color-mix(in srgb,var(--c) 35%,#333)}
 /* Home: "We trade levels" over J's last trade chart (big, all edges fade out) */
 .lt{position:relative;isolation:isolate;overflow-x:clip;padding:70px 0 120px}
-.lt-img{position:absolute;left:-6%;right:-6%;top:0;bottom:0;z-index:-1;background:url(wins/gc-wide.jpg) center 55%/auto 115% no-repeat;opacity:.75;filter:saturate(1.3) brightness(1.1);
+.lt-img{position:absolute;left:-6%;right:-6%;top:0;bottom:0;z-index:-1;background:url(last-trade.jpg) center 70%/cover no-repeat;opacity:.75;filter:saturate(1.3) brightness(1.1);
 -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 28%,#000 60%,transparent 96%),linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%);
 -webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,transparent 0%,#000 28%,#000 60%,transparent 96%),linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%);mask-composite:intersect}
 .lt::before{content:"";position:absolute;left:0;right:0;top:0;height:220px;z-index:-2;pointer-events:none;background:linear-gradient(180deg,var(--bg),transparent)}

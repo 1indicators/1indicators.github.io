@@ -313,3 +313,4 @@
 .crs-play{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#000a;border:2px solid var(--cc);box-shadow:0 0 18px var(--cc);opacity:0;transform:scale(.6);transition:.3s}
 .crs-play::before{content:"";position:absolute;left:18px;top:13px;border-left:15px solid var(--cc);border-top:10px solid transparent;border-bottom:10px solid transparent}
 .cio-crs:hover .crs-play{opacity:1;transform:none}
+.cio-wide{align-self:center;transform:rotate(-1deg);transition:transform .4s}.cio-wide:hover{transform:none}
