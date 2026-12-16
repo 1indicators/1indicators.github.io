@@ -3797,3 +3797,5 @@ body.hxfull .hx .hx-mid>.hx-al .hmh{font-size:11.5px}
 @media(max-width:700px){.lt .grid3{gap:22px}}
 .wn figcaption .wn-p{margin-left:auto;font:800 13px/1 InterV,Inter,system-ui,sans-serif;color:#39ff14;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .apc figcaption .ap-p{color:#39ff14;font-weight:800;margin-left:6px;white-space:nowrap}
+/* J 5:38am ET 16 Dec "space it out more" */
+@media(max-width:700px){.lt .grid3{gap:44px}}
