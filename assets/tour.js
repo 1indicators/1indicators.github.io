@@ -13,7 +13,7 @@ const ALL = [
   ['/members/', '.subnav', 'The tabs', 'These tabs switch between the pages right away, without reloading. The tour walks through each one now, starting with the #1DASHBOARD.', '#1DASHBOARD'],
   ['/members/', '.hx-q', 'Daily Trading Mindset', 'A new quote every weekday morning, the same one that posts in the Discord.', '#1DASHBOARD'],
   ['/members/', '.hx-chat', 'The Discord, on the site', 'Read every channel you have in the Discord and reply from here. The number on the Dashboard tab counts what you haven\'t read.', '#1DASHBOARD'],
-  ['/members/', '.hx-news', 'News and the countdown', 'Live news, or switch to Economic news. Before a big release the bar turns red and says NO NEW TRADES, then tells you to let it settle.', '#1DASHBOARD'],
+  ['/members/', '.hx-news', 'The news', 'Live news as it hits, or switch to Economic news for the week\'s releases.', '#1DASHBOARD'],
   ['/members/', '.hx-al', 'Live alerts', 'RADAR alerts land here as they fire. New ones also pop up in the top right on every page.', '#1DASHBOARD'],
   ['/members/', '.hx-lv', 'Live stream', 'When the team goes live, the stream plays right here.', '#1DASHBOARD'],
   ['/members/', '.hx-gp', 'Game plan', 'The plan for the session with the levels on the chart. Hover or tap a level to read its note.', '#1DASHBOARD'],

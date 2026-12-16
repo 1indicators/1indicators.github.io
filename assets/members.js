@@ -797,7 +797,7 @@
       $('hxeco').innerHTML = days.length ? days.map(g => { const di = DOW.indexOf(g.d), cls = di === ti ? ' today' : di > -1 && di < ti ? ' past' : '';
         return `<section class="hxday${cls}"><h4>${esc(FULL[g.d] || g.d)}${di === ti ? '<i>Today</i>' : ''}</h4><ul class="hxev">${g.ev.map(row).join('')}</ul></section>`; }).join('')
         + (days.some(g => g.d === wd) ? '' : '<p class="note">Nothing major on the calendar today.</p>') : `<p class="note">${w ? 'Nothing on the calendar this week.' : 'The calendar posts with the next digest.'}</p>`;
-      ecoToday(); newsClock((w && w.schedule) || [], ti);
+      ecoToday(); // the countdown to economic news is off (J 3:40am ET 16 Dec "take off the countdown"); newsClock() below is kept but not called
       // the day's game plan: lean + the chart from the digest
       const box = $('hxgp');
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
@@ -1055,7 +1055,7 @@
   };
   show(TABS[location.pathname] ? location.pathname : '/members/', false);
   // website tutorial (J 2:14am ET 15 Dec): asks members to take it the first time in; replay from Resources
-  window.__mShow = show; import('/assets/tour.js?v=5').catch(() => {});
+  window.__mShow = show; import('/assets/tour.js?v=6').catch(() => {});
   document.querySelector('.subnav')?.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     const path = new URL(a.href).pathname;
