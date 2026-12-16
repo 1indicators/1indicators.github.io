@@ -4403,3 +4403,9 @@ html body:not(#_) .tl-rtbl .tl-stin .tl-in{max-width:150px;margin:0 auto;height:
 @media(max-width:1250px){html body:not(#_) .tl-plan .tl-strip.two{grid-template-columns:minmax(0,1fr)}html body:not(#_) .tl-plan .tl-sga{padding-left:0;border-left:0}}
 @media(max-width:520px){html body:not(#_) .tl-plan .tl-sg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}html body:not(#_) .tl-plan .tl-st b{font-size:16px}}
 html body:not(#_) .tl-rtbl .tl-stin input:focus{outline:0!important;box-shadow:none!important;border:0!important;background:none!important}html body:not(#_) .tl-rtbl .tl-stin .tl-in:focus-within{border-color:#39ff14;box-shadow:0 0 0 2px #39ff1422}
+/* max stop table: starts at the far left, every column the same width, each ticker adds a column to the right (J 6:00pm ET 16 Dec) */
+html body:not(#_) .tl-plan .tl-ratio .tl-tblw{width:auto;max-width:100%;overflow-x:auto}
+html body:not(#_) .tl-plan .tl-rtbl{width:auto!important;table-layout:fixed;margin:0}
+html body:not(#_) .tl-plan .tl-rtbl th,html body:not(#_) .tl-plan .tl-rtbl td{width:140px!important;min-width:140px!important;max-width:140px!important}
+html body:not(#_) .tl-plan .tl-rtbl th:first-child,html body:not(#_) .tl-plan .tl-rtbl td:first-child{width:96px!important;min-width:96px!important;max-width:96px!important}
+html body:not(#_) .tl-rtbl .tl-stin .tl-in{max-width:none;margin:0}
