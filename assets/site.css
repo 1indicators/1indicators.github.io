@@ -4467,3 +4467,8 @@ html body:not(#_) .tl-hint.r{color:#d97a82!important}
 html body:not(#_) :is(.note,.tl-hint,.tl-ddsrc,.tl-acl,.tl-svm,.tl-sub,.jr-dhint,.pt-hint,.pt-ng,.pt-disc) a{color:#a9b4a9!important;text-decoration:underline;text-decoration-color:rgba(255,255,255,.2);text-underline-offset:2px}
 html body:not(#_) :is(.note,.tl-hint,.tl-ddsrc,.tl-acl,.tl-svm,.tl-sub,.jr-dhint,.pt-hint,.pt-ng,.pt-disc) a:hover{color:#3ee08f!important}
 html body:not(#_) .tl-plan .tl-ddsrc{margin-top:4px}
+/* size-box inputs never collapse to nothing (J 6:40pm ET 16 Dec: couldn't type in % per trade) */
+html body:not(#_) .tl-szbx .tl-in[data-plm]{display:flex;align-items:center}
+html body:not(#_) .tl-szbx .tl-in[data-plm][hidden]{display:none!important}
+html body:not(#_) .tl-szbx .tl-in[data-plm] input{flex:0 0 96px!important;min-width:96px!important;width:96px!important}
+html body:not(#_) .tl-szbx .tl-in[data-plm] i{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
