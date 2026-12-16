@@ -80,17 +80,18 @@ export function mount(el) {
   const nHidden = () => Object.values(S.hide).reduce((a, v) => a + v.length, 0);
   const shown = () => S.trades.filter(t => inMonth(t) && pass(t)).sort((a, b) => b.at - a.at);
 
-  function stats(ts) {
+  function stats(ts0) {
+    const ts = listRows(ts0), lb = S.day ? new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : rng.k === 'all' ? 'this month' : rng.k === 'custom' ? 'custom dates' : RNG.find(x => x[0] === rng.k)[1].toLowerCase(); // stats follow the Trades filter (J 2:05pm ET 16 Dec)
     const w = ts.filter(t => pnl(t) > 0), l = ts.filter(t => pnl(t) < 0), gw = w.reduce((s, t) => s + pnl(t), 0), gl = -l.reduce((s, t) => s + pnl(t), 0);
     const by = {}; ts.forEach(t => { const k = t.setup || 'No setup'; (by[k] = by[k] || { n: 0, w: 0, p: 0 }); by[k].n++; by[k].p += pnl(t); if (pnl(t) > 0) by[k].w++; });
     const best = Object.entries(by).filter(([, v]) => v.n >= 2 && v.p > 0).sort((a, b) => b[1].p - a[1].p)[0];
     const pl = ts.filter(t => t.plan != null), rs = ts.map(rOf).filter(v => v != null);
     const net = ts.reduce((s, t) => s + pnl(t), 0);
     // REVAMP (J 1:50am ET 15 Dec): icon, tone glow and a small meter on each tile
-    const tile = (l, v, s, c = '', ic = '', mt = null, tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span>${mt != null ? `<u class="jr-mt"><i style="width:${Math.max(0, Math.min(100, mt))}%"></i></u>` : ''}</div>`;
+    const tile = (l, v, s, c = '', ic = '', mt = null, tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span>${mt != null ? `<u class="jr-mt"><i style="width:${Math.max(0, Math.min(100, mt))}%"></i></u>` : ['🎯', '⚖️', '📏', '🧠'].includes(ic) ? '<u class="jr-mt"><i style="width:0"></i></u>' : ''}</div>`; /* empty meter keeps the tile height when a filter has no trades */
     const wr = ts.length ? w.length / ts.length * 100 : null, pf = gl ? gw / gl : null, kept = pl.length ? pl.filter(t => t.plan).length / pl.length * 100 : null;
-    return `<div class="jr-card jr-stw"><h3>Stats <b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${ts.length ? money(net) : '$0'}</b> <small>this month</small></h3><div class="jr-stats">
-      ${tile('Net P&amp;L', ts.length ? money(net) : '$0', 'this month · after fees', net > 0 ? 'pos' : net < 0 ? 'neg' : '', '💰', null, net > 0 ? 'g' : net < 0 ? 'r' : '')}
+    return `<div class="jr-card jr-stw"><h3>Stats <b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${ts.length ? money(net) : '$0'}</b> <small>${esc(lb)}</small></h3><div class="jr-stats">
+      ${tile('Net P&amp;L', ts.length ? money(net) : '$0', `${esc(lb)} · after fees`, net > 0 ? 'pos' : net < 0 ? 'neg' : '', '💰', null, net > 0 ? 'g' : net < 0 ? 'r' : '')}
       ${tile('Win rate', wr != null ? Math.round(wr) + '%' : '–', `${w.length} W · ${l.length} L`, '', '🎯', wr, wr == null ? '' : wr >= 50 ? 'g' : 'r')}
       ${tile('Profit factor', gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–', 'won ÷ lost', '', '⚖️', pf != null ? pf / 3 * 100 : gw ? 100 : null, pf == null ? (gw ? 'g' : '') : pf >= 1 ? 'g' : 'r')}
       ${tile('Avg win / loss', `<span class="pos">${w.length ? money(gw / w.length, false) : '–'}</span><i>/</i><span class="neg">${l.length ? money(gl / l.length, false) : '–'}</span>`, rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1) + ' R average' : 'add a stop to see R', '', '📏', w.length && l.length ? gw / w.length / (gw / w.length + gl / l.length) * 100 : null)}
@@ -568,7 +569,7 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal10', LS, fit: ['list'], def: [['stats', 12, 0, 0], ['list', 7, 0, 1], ['cal', 5, 7, 1], ['curve', 5, 7, 1]],
+    journal: LAY.make({ key: 'oneind_jr_lay_journal10', LS, fit: ['list', 'curve'], def: [['stats', 12, 0, 0], ['list', 7, 0, 1], ['cal', 5, 7, 1], ['curve', 5, 7, 1]],
       defP: [['stats', 12, 0, 0], ['list', 7, 0, 1], ['cal', 5, 7, 1], ['curve', 5, 7, 1]], // J 1:52pm ET 16 Dec default: trades left, calendar over the equity curve on the right
       names: { stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail', rweeks: 'Week picker', rgrade: 'Week grade', rsubs: 'Subjects', rset: 'By setup (week)', rkeep: 'Keep doing', rfix: 'Fix this', rgoal: 'Goal for next week', hmain: 'Discipline + streaks', hbadges: 'Badges', hheat: 'Year heat map' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
