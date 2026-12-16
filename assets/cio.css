@@ -429,3 +429,13 @@ body.t1v .aa-lock{display:none!important}
 @media(max-width:640px){.mk-week{grid-template-columns:repeat(5,minmax(88px,1fr));overflow-x:auto}.mk-accs{grid-template-columns:1fr 1fr}.mk-accs .mk-acc:nth-child(3){display:none}}
 .mk-day li{white-space:normal;overflow:visible;text-overflow:clip;font-size:11px}
 .cio-card .mk{padding-bottom:46px}
+/* member reviews (real quotes only; hidden until filled) */
+.rvw{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:28px}
+.rvc{grid-column:span 2;margin:0;padding:22px 22px 18px;border:1px solid #ffffff1f;border-radius:16px;background:#060807e6;display:flex;flex-direction:column;gap:12px}
+.rvc:nth-child(4){grid-column:2/span 2}
+.rvs{color:#ffd84a;letter-spacing:2px;font-size:15px}
+.rvc blockquote{margin:0;color:#e8ece9;font-size:15.5px;line-height:1.55;flex:1}
+.rvc figcaption{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#8a948d}.rvc figcaption b{color:#fff;font-size:14px}
+.rvc.ph{border-style:dashed;opacity:.6}
+@media(max-width:800px){.rvw{grid-template-columns:1fr;gap:12px}.rvc,.rvc:nth-child(4){grid-column:auto}}
+#reviews .cio-head{margin-left:auto;margin-right:auto}#reviews .cio-head .kicker{justify-content:center}
