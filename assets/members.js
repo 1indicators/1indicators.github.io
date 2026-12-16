@@ -1064,7 +1064,7 @@
   };
   show(TABS[location.pathname] ? location.pathname : '/members/', false);
   // website tutorial (J 2:14am ET 15 Dec): asks members to take it the first time in; replay from Resources
-  window.__mShow = show; import('/assets/tour.js?v=8').catch(() => {});
+  window.__mShow = show; import('/assets/tour.js?v=9').catch(() => {});
   document.querySelector('.subnav')?.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     const path = new URL(a.href).pathname;
