@@ -55,7 +55,7 @@ function recapDays(vids) {
 export async function mount(el) {
   let api = {}, trades = [], pnl = null;
   try { api = await (await fetch('/api/calendar', { credentials: 'same-origin' })).json(); } catch { api = {}; }
-  try { const [j, J] = await Promise.all([fetch('/api/journal', { credentials: 'same-origin' }).then(r => r.json()), import('/assets/journal.js?v=79')]); trades = j.trades || []; pnl = J.pnl; } catch { trades = []; }
+  try { const [j, J] = await Promise.all([fetch('/api/journal', { credentials: 'same-origin' }).then(r => r.json()), import('/assets/journal.js?v=80')]); trades = j.trades || []; pnl = J.pnl; } catch { trades = []; }
   // trade recap videos by day (J 8:20pm ET 15 Dec): a small ▶ emblem on the day opens that day's recap.
   // The day is a date in the title (12/15, Dec 15) when there is one, else the New York upload day.
   let recaps = {}; try { const r = await (await fetch('/api/recaps', { credentials: 'same-origin' })).json(); recaps = recapDays(r.videos || []); } catch { recaps = {}; }

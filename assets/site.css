@@ -3993,3 +3993,17 @@ html body:not(#_) .jr-logb .btn.on{border-color:#39ff14;background:#39ff1422;col
 .rp-tw{max-height:520px;overflow:auto}.rp-tw thead th{position:sticky;top:0;background:#090d0a}
 @media (max-width:700px){.rp-grid{grid-template-columns:1fr}.rp-ks{grid-template-columns:repeat(2,1fr)}.rp-bk{overflow-x:auto}}
 @media print{html.rp-printing body *{visibility:hidden}html.rp-printing .rp-res,html.rp-printing .rp-res *{visibility:visible}html.rp-printing .rp-res{position:absolute;left:0;top:0;width:100%}html.rp-printing .rp-tw{max-height:none}}
+
+/* J 1:52pm ET 16 Dec: compact Log pop-out, equity stats fit their box, peak dots */
+html body:not(#_) .jr-dd{width:min(600px,94vw)}
+.jr-dd>.jr-right{zoom:.84}
+.jr-dd .jr-form.jr-hand details.jr-man>summary{display:none}
+.jr-dd .jr-form.jr-hand details.jr-man{border:0;padding:0;margin:0;background:none}
+html body:not(#_) .jr-eqs{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin-top:10px}
+html body:not(#_) .jr-eqs>div{padding:6px 8px;overflow:hidden}
+html body:not(#_) .jr-eqs small{font-size:9.5px;letter-spacing:.04em;white-space:normal;line-height:1.2}
+html body:not(#_) .jr-eqs b{display:block;font-size:clamp(12px,1.05vw,15px);overflow:hidden;text-overflow:ellipsis}
+.jr-eq .pk{pointer-events:none}.jr-eq .pk.on line:last-child{stroke:#fff}
+.jr-list tr.jr-flash td{animation:jrfl 1.4s ease-out}
+@keyframes jrfl{0%,40%{background:#39ff1433}100%{background:transparent}}
+.jr-l20{margin:8px 0 0!important;font-size:11.5px}
