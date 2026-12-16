@@ -168,15 +168,18 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 // the chat bull, bottom right (askbot.js)
-// TUTORIALS strip at the very bottom of every page (J 9:01-9:02pm ET 15 Dec): tap one and Robo Bull walks you through it (assets/tutorials.js)
-(function tutStrip() {
+// TUTORIALS column in the footer (J 9:01-9:06pm ET 15 Dec): columns go Site · Legal · Tutorials · Follow.
+// Tap one and Robo Bull walks you through it (assets/tutorials.js)
+(function tutCol() {
   const go = () => {
-    const f = document.querySelector('footer.foot .wrap'); if (!f || f.querySelector('.ftuts')) return;
+    const c = document.querySelector('footer.foot .fcols'); if (!c || c.querySelector('.ftut')) return;
     import('/assets/tutorials.js?v=1').then(T => {
-      const d = document.createElement('div'); d.className = 'ftuts';
-      d.innerHTML = '<h4>TUTORIALS <small>Robo Bull shows you how</small></h4><div>' + T.items.map((x, i) => `<button type="button" data-tut="${i}"><span>${x.ic}</span>${x.t}</button>`).join('') + '</div>';
-      const legal = f.querySelector('.legal'); f.insertBefore(d, legal || null);
-      d.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (b) T.open(+b.dataset.tut); });
+      const d = document.createElement('div'); d.className = 'ftut';
+      d.innerHTML = '<h4>Tutorials</h4>' + T.items.map((x, i) => `<a href="#" data-tut="${i}">${x.t}</a>`).join('');
+      d.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (b) { e.preventDefault(); T.open(+b.dataset.tut); } });
+      const cols = [...c.children], by = n => cols.find(x => (x.querySelector('h4') || {}).textContent === n);
+      [by('Site'), by('Legal'), d, by('Follow')].concat(cols.filter(x => !['Site', 'Legal', 'Follow'].includes((x.querySelector('h4') || {}).textContent))).forEach(x => x && c.appendChild(x));
+      c.classList.add('fc4');
     }).catch(() => {});
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
