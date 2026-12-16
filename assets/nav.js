@@ -191,3 +191,11 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
 (function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=8'; s.defer = true; document.body.append(s); })();
 // phone menu style previews: ?mn=b full screen, c side drawer; default = framed card (J 10:01pm ET 15 Dec)
 (() => { const m = (location.search.match(/[?&]mn=([bc])/) || [])[1]; if (m) document.documentElement.classList.add('mn-' + m); })();
+
+// Icons beside the Members zone drop-down links, same line icons as the tabs (J 1:20am ET 16 Dec)
+(() => {
+  const TI = { '/members/': '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', '/members/digest/': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>', '/members/journal/': '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4"/>', '/members/props/': '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>', '/members/live/': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5z"/>', '/members/playbook/': '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>', '/members/tools/': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h0M16 11h0M8 14h2M12 14h0M16 14h0M8 17h2M12 17h4"/>', '/members/calendar/': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2"/>', '/members/recaps/': '<path d="M4 6h12v12H4zM16 10l4-2v8l-4-2M8 10l3 2-3 2z"/>' , '/members/resources/': '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h6M8 11h6"/>'};
+  const deco = () => document.querySelectorAll('.medrop a').forEach(a => { const d = TI[a.getAttribute('href')]; if (d && !a.querySelector('.mdi-i')) a.insertAdjacentHTML('afterbegin', '<svg class="mdi-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'); });
+  const go = () => { deco(); new MutationObserver(deco).observe(document.body, { childList: true, subtree: true }); };
+  document.body ? go() : addEventListener('DOMContentLoaded', go);
+})();
