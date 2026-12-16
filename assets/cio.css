@@ -126,7 +126,7 @@
 @media(max-width:520px){.cio-courses{grid-template-columns:1fr}}
 .cio-head .tag,.cio-tl .tag{position:static;display:inline-block;margin:0 0 10px;transform:none}
 .cio-call.c1{top:-18px;right:300px}.cio-call.c2{top:-18px;right:24px}.cio-call.c3{top:58%;right:-22px}
-.cio-fbd .zone{opacity:0;animation:cpop 1s 2.6s forwards}.cio-fbd rect.zone{rx:8}
+
 .cio-hero,.cio-band,.cio-sec,.cio-final{overflow-x:clip}
 @media(max-width:860px){.cio-ra{min-width:0;width:100%}.cio-dtop .cio-copy{margin-left:auto}}
 .cio-c{min-width:0}
@@ -360,3 +360,20 @@ body.t1v .aa-lock{display:none!important}
 .tsw-bar button[data-t="2"].on{color:#031003;text-shadow:none}
 @keyframes tswglow{0%,100%{box-shadow:0 0 10px #39ff1444,inset 0 0 8px #39ff1422}50%{box-shadow:0 0 28px #39ff14aa,inset 0 0 12px #39ff1444}}
 @media(prefers-reduced-motion:reduce){.tsw-bar button[data-t="2"]{animation:none;box-shadow:0 0 22px #39ff1488}}
+
+/* hero chart cleanup (J 11:23pm ET 15 Dec): framed chart pane, position-style target/risk boxes, bull dimmed behind */
+.cio-pane{position:relative;z-index:2;border:1px solid #39ff1433;border-radius:16px;background:linear-gradient(180deg,#071007f2,#040604f2);box-shadow:0 30px 80px #000c,0 0 40px #39ff1414;overflow:hidden}
+.cio-pbar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid #ffffff10;font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#8a978a}
+.cio-pbar i{width:8px;height:8px;border-radius:50%;background:#ffffff1f}
+.cio-pbar span{margin-left:8px}
+.cio-pbar b{margin-left:auto;color:#39ff14;font-size:10px;letter-spacing:.18em;display:flex;align-items:center;gap:6px}
+.cio-pbar b::before{content:"";width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;animation:cpulse 1.6s infinite}
+.cio-pane .cio-fbd{display:block;filter:none;padding:6px 4px 2px}
+.cio-fbd .grid line{stroke:#ffffff0a}
+.cio-fbd rect.zone{opacity:0;animation:cpop .8s 2.6s forwards}
+.cio-fbd rect.win{fill:#39ff141f;stroke:#39ff1440}
+.cio-fbd rect.risk{fill:#ff3b3b1a;stroke:#ff3b3b33}
+.cio-fbd .tgt{stroke:#39ff14;stroke-dasharray:none;stroke-width:1.5}
+.cio-fbd .t3{fill:#39ff14}
+.cio-fbd .tg{font-size:12px}
+.cio-hchart .cio-bull{opacity:.28;right:-14%;top:-18%;z-index:0}
