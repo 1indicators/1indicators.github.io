@@ -4091,3 +4091,9 @@ html body:not(#_) .jr-dg>div{min-width:0}html body:not(#_) .jr-dg>div>small{disp
 .jr-list{position:relative}
 .jr-dpop{position:absolute;left:10px;right:10px;z-index:30;max-height:70%;overflow:auto;padding:10px 12px;border:2px solid #39ff1488;border-radius:12px;background:#090d0a;box-shadow:0 20px 50px #000d;animation:jrdd .14s ease-out}
 .jr-list .jr-l20{min-height:20px}
+/* trade box lock + props button (J 2:29-2:30pm ET 16 Dec) */
+.jr-dact{display:inline-flex;gap:6px;align-items:center}.jr .jr-dlk.on{border-color:#39ff14;color:#39ff14;background:rgba(57,255,20,.08)}
+.jr .jr-dhint{margin:2px 0 6px;color:#39ff14;font-size:11.5px}.jr .jr-dhint.fl{animation:jrfl .6s 2}@keyframes jrfl{50%{color:#fff;text-shadow:0 0 8px #39ff14}}
+.jr .jr-pab{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid rgba(57,255,20,.35);background:rgba(57,255,20,.06);color:#cfe;cursor:pointer;white-space:nowrap;margin-right:4px}.jr .jr-pab:hover,.jr .jr-pab.on{border-color:#39ff14;color:#fff}
+.jr-ppop{position:absolute;z-index:40;min-width:200px;max-width:280px;padding:10px 12px;border-radius:12px;background:#070a08f2;border:2px solid #39ff1488;box-shadow:0 12px 30px rgba(0,0,0,.6);font-size:12px}
+.jr-ppop>b{display:block;font-size:11px;letter-spacing:.04em;color:#9fb;margin-bottom:6px}.jr-ppop>div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid #ffffff12}.jr-ppop em{font-style:normal;color:#39ff14}
