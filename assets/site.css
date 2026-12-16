@@ -4353,3 +4353,8 @@ html body:not(#_) .jx .jr-lf.jr-hand .jr-drop{display:block!important;padding:10
 html body:not(#_) .jr .jr-padm .jr-pab{display:flex;gap:6px;height:auto;padding:0;border:0;background:none;margin:0 0 6px}
 html body:not(#_) .jr .jr-padm .jr-pab button{font:600 11px/1 Inter,system-ui,sans-serif;padding:5px 10px;height:auto;border-radius:999px;border:1px solid #243026;background:#050705;color:#dfe6df;cursor:pointer}
 html body:not(#_) .jr .jr-pad>summary .jr-pas{color:#dfe6df}
+/* trade details: Prop accounts tile with Add / Change (J 5:50pm ET 16 Dec) */
+html body:not(#_) .jr-det .jr-dpa{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html body:not(#_) .jr-det .jr-dpa small{flex:0 0 auto}
+html body:not(#_) .jr-det .jr-dpa b{flex:1;font-weight:600}
+html body:not(#_) .jr .jr-det .jr-pab,html body:not(#_) .jr .jt .jr-pab{height:auto;padding:3px 9px;font-size:11px;opacity:1}
