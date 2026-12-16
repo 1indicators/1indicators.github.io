@@ -3283,3 +3283,6 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 @media(max-width:860px){.mewrap.cio .medrop>.mt-wrap{display:block;width:auto;max-width:none;padding:0 14px 10px 20px}.mt-pages{border:0;padding:0}.mt-tiers{grid-template-columns:1fr;gap:8px;margin-top:6px}.mt-col{min-width:0}.menu .medrop a.mt-cmp{text-align:left}}
 @media(min-width:861px){.mewrap.mz.cio .medrop{left:50%;right:auto;transform:translateX(-50%)}}
 .menu .medrop a.mt-cmp{text-transform:none!important}
+/* signed-in name, top right: framed pill in the member's rank colour (J 11:05pm ET 15 Dec) */
+@media(min-width:861px){.menu a.login.me{border:1px solid color-mix(in srgb,var(--mc,#39ff14) 70%,transparent);border-radius:999px;padding:7px 14px;background:color-mix(in srgb,var(--mc,#39ff14) 10%,#050806);box-shadow:0 0 14px color-mix(in srgb,var(--mc,#39ff14) 30%,transparent),inset 0 0 10px color-mix(in srgb,var(--mc,#39ff14) 12%,transparent)}
+.menu a.login.me::before{display:none!important}.menu a.login.me:hover{border-color:var(--mc,#39ff14)}}
