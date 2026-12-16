@@ -4264,3 +4264,11 @@ html body:not(#_) .tl-reftbl thead th.cus{font-style:italic}
 html body:not(#_) .tl-reftbl td small{color:#9aa39a;font-size:11px}
 html body:not(#_) .tl-reftbl td b{color:var(--g)}
 @media(max-width:900px){html body:not(#_) .tl-ref{grid-template-columns:1fr}html body:not(#_) .tl-refc{border-left:0;padding-left:0;border-top:1px dashed var(--line);padding-top:12px}}
+/* Trading Plan = ONE box (J 5:20pm ET 16 Dec): drawdown room + check a trade sit inside it */
+html body:not(#_) .tl-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+html body:not(#_) .tl-part{display:flex;flex-direction:column;gap:10px;min-width:0}
+html body:not(#_) .tl-part+.tl-part{border-left:1px dashed var(--line);padding-left:20px}
+html body:not(#_) .tl-part h4{margin:0;font-size:17px;color:#fff}
+html body:not(#_) .tl-part>.tl-sub{margin:-6px 0 0}
+html body:not(#_) .tl-part .tl-out{border-top:0;padding-top:0}
+@media(max-width:900px){html body:not(#_) .tl-two{grid-template-columns:1fr}html body:not(#_) .tl-part+.tl-part{border-left:0;padding-left:0;border-top:1px dashed var(--line);padding-top:14px}}

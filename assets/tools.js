@@ -59,18 +59,20 @@ export async function mount(el) {
             </details>
           </div>
           <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div></div>
-        </div></section>
-      <section class="tl-card tl-cx${open.has('rr') ? '' : ' tl-cl'}" data-c="rr"><h3><b>02</b> Risk and reward</h3><p class="tl-sub">One trade checked against your plan: what it risks, what it can make, and the win rate it needs.</p>
-        <div class="tl-row3">${inp('e', 'Entry', '', '7082.75')}${inp('s', 'Stop', '', '7072.75')}${inp('t', 'Target', '', '7108')}</div>
-        <div class="tl-row"><label class="tl-f"><span>Ticker</span>${selP('rsym')}</label>${inp('q', 'Contracts')}</div>
-        <div class="tl-row">${inp('plwr', 'Your win rate %', '', '50')}${inp('pltgt', 'Profit target', '$', 'none')}</div>
-        <div class="tl-out" data-o="rr"></div></section>
-      <section class="tl-card tl-cx${open.has('prop') ? '' : ' tl-cl'}" data-c="prop"><h3><b>03</b> Drawdown room</h3><p class="tl-sub">Uses your plan's account. Type where the balance is now to see the room you have left.</p>
+        </div>
+          <div class="tl-two">
+            <div class="tl-part"><h4>Drawdown room</h4><p class="tl-sub">Where your account is now, from the plan above.</p>
         <p class="tl-from" data-o="pfrom"></p>
         <div class="tl-row">${inp('pbal', 'Balance now', '$', 'same as size')}${inp('ppeak', 'Highest balance', '$', 'same as now')}</div>
         <label class="tl-f"><span>Ticker (your usual stop from the plan)</span>${selP('psym')}</label>
-        <div class="tl-out" data-o="prop"></div></section>
-      <section class="tl-card tl-wide tl-cx${open.has('conv') ? '' : ' tl-cl'}" data-c="conv"><h3><b>04</b> Tick table</h3><p class="tl-sub">What a tick and a point are worth on each ticker, and a quick calculator.</p>
+        <div class="tl-out" data-o="prop"></div></div>
+            <div class="tl-part"><h4>Check a trade</h4><p class="tl-sub">Entry, stop and target against your plan.</p>
+        <div class="tl-row3">${inp('e', 'Entry', '', '7082.75')}${inp('s', 'Stop', '', '7072.75')}${inp('t', 'Target', '', '7108')}</div>
+        <div class="tl-row"><label class="tl-f"><span>Ticker</span>${selP('rsym')}</label>${inp('q', 'Contracts')}</div>
+        <div class="tl-row">${inp('plwr', 'Your win rate %', '', '50')}${inp('pltgt', 'Profit target', '$', 'none')}</div>
+        <div class="tl-out" data-o="rr"></div></div>
+          </div></section>
+      <section class="tl-card tl-wide tl-cx${open.has('conv') ? '' : ' tl-cl'}" data-c="conv"><h3><b>02</b> Tick table</h3><p class="tl-sub">What a tick and a point are worth on each ticker, and a quick calculator.</p>
         <div class="tl-ref"><div class="tl-reft" data-o="ref"></div>
           <div class="tl-refc"><div class="tl-row"><label class="tl-f"><span>Ticker</span>${sel('csym')}</label>${inp('cq', 'Contracts')}</div>
             <div class="tl-row3"><label class="tl-f"><span>Points</span><span class="tl-in"><input data-cv="pts" inputmode="decimal" autocomplete="off"></span></label><label class="tl-f"><span>Ticks</span><span class="tl-in"><input data-cv="ticks" inputmode="decimal" autocomplete="off"></span></label><label class="tl-f"><span>Dollars</span><span class="tl-in"><i>$</i><input data-cv="usd" inputmode="decimal" autocomplete="off"></span></label></div>
@@ -171,7 +173,7 @@ export async function mount(el) {
   }
   function prop() {
     const size = num(S.plsize), dd = num(S.pldd), bal = Number.isFinite(num(S.pbal)) ? num(S.pbal) : size, peak = Math.max(bal, Number.isFinite(num(S.ppeak)) ? num(S.ppeak) : bal, size), pt = S.pltype;
-    const pf = O('pfrom'); if (pf) pf.innerHTML = size > 0 && dd > 0 ? `From your plan: <b>${$(size)}</b> account · <b>${$(dd)}</b> ${pt === 'static' ? 'static' : pt === 'eod' ? 'EOD' : 'intraday'} drawdown. Change them in box 01.` : 'Type the account size and drawdown in box 01 first.';
+    const pf = O('pfrom'); if (pf) pf.innerHTML = size > 0 && dd > 0 ? `From your plan: <b>${$(size)}</b> account · <b>${$(dd)}</b> ${pt === 'static' ? 'static' : pt === 'eod' ? 'EOD' : 'intraday'} drawdown. Change them above.` : 'Type the account size and drawdown in the plan above first.';
     if (!(size > 0) || !(dd > 0)) return O('prop').innerHTML = '';
     // static: the limit never moves. EOD / intraday: it follows your highest balance up, and stops at the starting size.
     const limit = pt === 'static' ? size - dd : Math.min(size, peak - dd), room = bal - limit, pct = Math.max(0, Math.min(100, room / dd * 100));
@@ -179,7 +181,7 @@ export async function mount(el) {
     const rows = Number.isFinite(per) && room > 0 ? [1, 2, 3, 5].map(k => { const n = Math.floor(room / k / per + 1e-9); return kv(`Survive ${k} full stop${k > 1 ? 's' : ''} in a row`, n ? `up to ${n} ${S.psym}` : 'too big, even 1', n ? '' : 'r'); }).join('') : '';
     O('prop').innerHTML = `<div class="tl-bigs">${big($(room), room > 0 ? 'room before the limit' : 'past the limit', room <= 0 ? 'r' : pct < 35 ? 'a' : 'g')}${big($(limit), 'the account ends at', '')}</div>
       <div class="tl-bar tl-room"><i class="${pct < 35 ? 'low' : ''}" style="width:${pct}%"></i></div>
-      ${kv('Room left', N(pct, 0) + '% of the drawdown')}${pb > 0 && room > 0 ? kv(`Full losers at your plan's ${$(pb)} before the limit`, `${Math.floor(room / pb + 1e-9)}`, room / pb < 3 ? 'r' : '') : ''}${Number.isFinite(per) ? '' : hint(`Type your usual stop for ${S.psym} in box 01 to see sizes.`)}${rows.replace(/Survive (\d) full stop(s?) in a row/g, `Survive $1 full ${N(stop)} pt stop$2`)}
+      ${kv('Room left', N(pct, 0) + '% of the drawdown')}${pb > 0 && room > 0 ? kv(`Full losers at your plan's ${$(pb)} before the limit`, `${Math.floor(room / pb + 1e-9)}`, room / pb < 3 ? 'r' : '') : ''}${Number.isFinite(per) ? '' : hint(`Type your usual stop for ${S.psym} above to see sizes.`)}${rows.replace(/Survive (\d) full stop(s?) in a row/g, `Survive $1 full ${N(stop)} pt stop$2`)}
       ${hint(pt === 'static' ? 'Static: the limit stays where it started.' : pt === 'eod' ? 'EOD: the limit follows your best end-of-day balance up, and stops at the starting size.' : 'Intraday: the limit follows your best balance during the day, open profit included at most firms.')}`;
   }
   const cv = k => el.querySelector(`[data-cv="${k}"]`);
