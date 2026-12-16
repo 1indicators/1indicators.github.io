@@ -1,4 +1,4 @@
-@font-face{font-family:Anton;src:url(anton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Anton;src:url(inter800.woff2) format("woff2");font-weight:100 900;font-display:swap} /* "Anton" now draws Inter ExtraBold (site look G, 16 Dec); anton.woff2 kept for the old look */
 :root{--g:#39ff14;--gold:#ffd60a;--bg:#050706;--card:#0d110e;--line:#1e2a1f;--text:#eef3ee;--muted:#93a093}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -3268,3 +3268,71 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 /* signed-in name, top right: framed pill in the member's rank colour (J 11:05pm ET 15 Dec) */
 @media(min-width:861px){.menu a.login.me{border:1px solid color-mix(in srgb,var(--mc,#39ff14) 70%,transparent);border-radius:999px;padding:7px 14px;background:color-mix(in srgb,var(--mc,#39ff14) 10%,#050806);box-shadow:0 0 14px color-mix(in srgb,var(--mc,#39ff14) 30%,transparent),inset 0 0 10px color-mix(in srgb,var(--mc,#39ff14) 12%,transparent)}
 .menu a.login.me::before{display:none!important}.menu a.login.me:hover{border-color:var(--mc,#39ff14)}}
+
+/* ===== SITE LOOK (J 12:43am ET 16 Dec picked G Outline on top of A Clean + gradient words). <html class="lk-a lk-g"> on every page. ===== */
+/* Anton is swapped for Inter ExtraBold everywhere it is still used (tier names, prices, countdowns, members zone titles) so the whole site has one type family. */
+@font-face{font-family:InterV;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:SGrot;src:url(sgrotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:JBM;src:url(jbmono.woff2) format("woff2");font-weight:500;font-display:swap}
+
+/* shared: calmer page */
+html[class*="lk-"] body{background-image:none}
+html[class*="lk-"] .bh-grid,html[class*="lk-"] .launch{background-image:none}
+html[class*="lk-"] .lt h2,html[class*="lk-"] .lt .sub,html[class*="lk-"] .t4t b em,html[class*="lk-"] .ln-k{text-shadow:none}
+html[class*="lk-"] .sec{padding-top:110px;padding-bottom:110px}
+
+/* ===== A · CLEAN (modern product site: Inter, lots of space, one accent, no glow) ===== */
+html.lk-a{--bg:#08090a;--card:#0f1112;--line:#ffffff12;--text:#f2f4f3;--muted:#9aa19d}
+html.lk-a body{font-family:InterV,system-ui,sans-serif;letter-spacing:-.005em}
+html.lk-a h1,html.lk-a h2{font-family:InterV,system-ui,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.035em;line-height:1.02}
+html.lk-a h2{font-size:clamp(34px,4.4vw,56px)}
+html.lk-a .bh-tx h1{font-size:clamp(44px,6.4vw,84px)}
+html.lk-a h1 em,html.lk-a h2 em,html.lk-a h3 em,html.lk-a .t4t b em,html.lk-a .ln-h em,html.lk-a .price em{background:linear-gradient(90deg,#39ff14,#2fe6c8);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none!important}
+html.lk-a .kicker{font-family:InterV,sans-serif;font-weight:600;font-size:13px;letter-spacing:.02em;color:#39ff14;text-transform:none}
+html.lk-a .lead{font-size:20px;color:#a9b0ac;line-height:1.55}
+html.lk-a .card,html.lk-a .htier,html.lk-a .t4t,html.lk-a .wn{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:none}
+html.lk-a .card:hover{border-color:#ffffff30;transform:none}
+html.lk-a .htier.t2{border-color:#39ff1466;box-shadow:none}
+html.lk-a .t4t{border-left:1px solid var(--line)}
+html.lk-a .t4t b{font-family:InterV,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.02em}
+html.lk-a .btn{border-radius:999px;box-shadow:none;padding:14px 28px;font-weight:700}
+html.lk-a .btn:hover{box-shadow:none;transform:translateY(-1px)}
+html.lk-a .top{background:#08090acc;border-bottom-color:#ffffff10}
+html.lk-a .menu a{text-transform:none;letter-spacing:0;font-weight:600}
+html.lk-a .menu a::before,html.lk-a .menu a::after{display:none!important}
+html.lk-a .launch{border-color:#ffffff10;background:none}
+html.lk-a .ln-h{font-family:InterV,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.03em}
+html.lk-a .ln-k{font-family:InterV;letter-spacing:.06em;font-size:12px}
+html.lk-a .price,html.lk-a .htier .price{font-family:InterV,sans-serif;font-weight:800;letter-spacing:-.03em}
+html.lk-a mark.hmk{background:none;color:#fff;font-weight:600}
+
+/* G · OUTLINE: no filled boxes, thin lines only, big gradient numbers */
+html.lk-g{--card:transparent}
+html.lk-g .card,html.lk-g .htier,html.lk-g .wn{background:#060807e6;backdrop-filter:blur(6px);border:1px solid #ffffff1c;border-radius:16px}
+html.lk-g .card:hover{border-color:#39ff1466}
+html.lk-g .t4t{background:#060807e6;border:0;border-top:1px solid #ffffff1c;border-bottom:1px solid #ffffff1c;border-radius:0}
+html.lk-g .btn{border-radius:12px}
+html.lk-g .btn.ghost{border:1px solid #ffffff33}
+html.lk-g .launch .ln-cd>*{background:none!important;border:1px solid #ffffff1c!important;box-shadow:none!important;border-radius:16px!important}
+html.lk-g .launch .ln-cd b,html.lk-g .launch .ln-cd strong,html.lk-g .price{background:linear-gradient(180deg,#fff,#39ff14);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none!important}
+html.lk-g .kicker{color:#7d8a82;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
+html.lk-g .kicker::before{content:"";display:inline-block;width:18px;height:2px;margin:0 10px 3px 0;vertical-align:middle;background:linear-gradient(90deg,#39ff14,#2fe6c8)}
+
+/* G look in the members zone (J 12:45am ET 16 Dec "go through dashboard, prop tracker and prop plan"):
+   thin outline pills replace the corner brackets, no glows, one type family. */
+html.lk-g body.tabs-h .subnav{gap:6px}
+html.lk-g body.tabs-h .subnav a{background:none!important;border:1px solid #ffffff1c;border-radius:999px;padding:9px 16px;filter:none;letter-spacing:.04em}
+html.lk-g body.tabs-h .subnav a:hover{border-color:#ffffff44}
+html.lk-g body.tabs-h .subnav a.on{background:#39ff1412!important;border-color:#39ff1488;color:#fff;filter:none}
+html.lk-g body.tabs-h :is(.hxseg,.hmseg,.ztf,.jr-views,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz)>button{background:none!important;border:1px solid #ffffff1c!important;border-radius:999px!important;text-shadow:none!important}
+html.lk-g body.tabs-h :is(.hxseg,.hmseg,.ztf,.jr-views,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz)>button.on{background:#39ff1414!important;border-color:#39ff1488!important;color:#fff!important}
+html.lk-g body.tabs-h :is(.btn.ghost,.hxfb1,.hxz>button,.hxtpl>button,.wgbtn,.cpy,.jr-x,.jr-fd>summary){background:#ffffff05!important;border:1px solid #ffffff22!important;border-radius:10px!important}
+html.lk-g body.tabs-h :is(.btn.ghost,.hxfb1,.hxz>button,.hxtpl>button,.wgbtn,.cpy,.jr-x,.jr-fd>summary):hover{border-color:#39ff1477!important;background:#39ff140d!important}
+html.lk-g body.tabs-h #mout .btn:not(.ghost),html.lk-g body.tabs-h .jr .btn:not(.ghost){border-radius:10px;box-shadow:none}
+html.lk-g body.tabs-h :is(.hxtpl>select,.hxhmsel,.jr-mon,.pt-fsel){border-radius:10px}
+html.lk-g .tl-card::before,html.lk-g .tl-card::after{display:none}
+html.lk-g :is(.tl-card,.cal-card,.pb-c,.rc-v,.cal-grid){background:#060807e6;border-color:#ffffff1c;border-radius:16px}
+html.lk-g :is(.tl-head,.cal-head,.rc-head,.pb-head) h2{font:800 34px/1 InterV,sans-serif;letter-spacing:-.03em;text-transform:none}
+html.lk-g .pt-ac2.ready{box-shadow:0 0 0 1px var(--sc);border-color:var(--sc)}
+html.lk-g .pt-rdy{box-shadow:none;animation:none}
+html.lk-g :is(.tl-card,.pt-ac2) input,html.lk-g body.tabs-h input:not([type=checkbox]):not([type=radio]),html.lk-g body.tabs-h select{border-radius:10px}
