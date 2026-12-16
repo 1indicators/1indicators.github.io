@@ -229,3 +229,16 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const go = () => { deco(); new MutationObserver(deco).observe(document.body, { childList: true, subtree: true }); };
   document.body ? go() : addEventListener('DOMContentLoaded', go);
 })();
+// Member Zone tabs = one sliding green toggle (J 2:45pm ET 16 Dec): the pill slides to the tab you tap, then the page opens
+(function () {
+  const go = () => {
+    const sn = document.querySelector('nav.subnav'); if (!sn || sn.classList.contains('sn-tg')) return;
+    sn.classList.add('sn-tg'); const pill = document.createElement('span'); pill.className = 'sn-pill'; pill.setAttribute('aria-hidden', 'true'); sn.prepend(pill);
+    const put = (a, anim) => { if (!a) { pill.style.opacity = '0'; return; } pill.style.transition = anim ? '' : 'none'; pill.style.opacity = '1'; pill.style.left = a.offsetLeft + 'px'; pill.style.width = a.offsetWidth + 'px'; if (!anim) { void pill.offsetWidth; pill.style.transition = ''; } };
+    const on = () => sn.querySelector('a.on'); put(on(), false);
+    addEventListener('resize', () => put(on(), false)); if (window.ResizeObserver) { const ro = new ResizeObserver(() => put(on(), false)); ro.observe(sn); sn.querySelectorAll('a').forEach(x => ro.observe(x)); } /* the dashboard badge and icons arrive later */ if (document.fonts) document.fonts.ready.then(() => put(on(), false));
+    sn.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault();
+      sn.querySelectorAll('a.on').forEach(x => x.classList.remove('on')); a.classList.add('on'); put(a, true); setTimeout(() => { location.href = a.href; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230); });
+  };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+})();
