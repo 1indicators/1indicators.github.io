@@ -599,6 +599,14 @@ globalThis.fetch = realFetch;
   assert(a.tier === 2 && a.via === 'discord', 'highest tier decides where to manage');
   roles = ['555']; a = await discordAccess(e2, '9');
   assert(a.tier === 0 && a.via === null, 'no tier role = no access');
+  roles = ['1571236425985298552']; a = await discordAccess(e2, '9');
+  assert(a.tier === 2 && a.via === 'staff', 'moderator role = Tier 2');
+  roles = ['1571236425985298552', '1570899541170061502']; a = await discordAccess(e2, '9');
+  assert(a.tier === 2 && a.via === 'staff', 'moderator with a Tier 1 role = Tier 2');
+  roles = ['1571236425985298552', '1524670145463582730']; a = await discordAccess(e2, '9');
+  assert(a.tier === 2 && a.via === 'whop', 'moderator who pays for Tier 2 still manages it where they pay');
+  { const { accessFor } = await import('../functions/_access.js'); roles = ['1571236425985298552'];
+    const x = await accessFor(e2, { discord_id: '9' }); assert(x.tier === 2 && x.source === 'admin' && !x.manage, 'moderator = Tier 2, given by the team'); }
   globalThis.fetch = realFetch;
 }
 
