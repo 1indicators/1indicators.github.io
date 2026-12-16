@@ -37,10 +37,28 @@ function fixedDates(y) {
   return out;
 }
 
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function recapDays(vids) {
+  const by = {};
+  for (const v of vids) {
+    if (v.kind !== 'recap' || v.hidden || !v.at) continue;
+    const up = new Date(v.at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), y = +up.slice(0, 4), t = String(v.title || '').toLowerCase();
+    let m = -1, d = 0, x = /\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?\b/.exec(t);
+    if (x) { m = +x[1] - 1; d = +x[2]; } else if ((x = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/.exec(t))) { m = MON.indexOf(x[1]); d = +x[2]; }
+    let k = up;
+    if (m >= 0 && m < 12 && d >= 1 && d <= 31) { const yy = m > +up.slice(5, 7) - 1 ? y - 1 : y; k = iso(yy, m, d); }
+    (by[k] = by[k] || []).push(v);
+  }
+  return by;
+}
+
 export async function mount(el) {
   let api = {}, trades = [], pnl = null;
   try { api = await (await fetch('/api/calendar', { credentials: 'same-origin' })).json(); } catch { api = {}; }
   try { const [j, J] = await Promise.all([fetch('/api/journal', { credentials: 'same-origin' }).then(r => r.json()), import('/assets/journal.js?v=67')]); trades = j.trades || []; pnl = J.pnl; } catch { trades = []; }
+  // trade recap videos by day (J 8:20pm ET 15 Dec): a small ▶ emblem on the day opens that day's recap.
+  // The day is a date in the title (12/15, Dec 15) when there is one, else the New York upload day.
+  let recaps = {}; try { const r = await (await fetch('/api/recaps', { credentials: 'same-origin' })).json(); recaps = recapDays(r.videos || []); } catch { recaps = {}; }
   const today = nyToday(), S = { y: +today.slice(0, 4), m: +today.slice(5, 7) - 1, sel: today, off: new Set(), form: false, msg: '' };
   try { S.off = new Set(JSON.parse(localStorage.getItem('oneind_cal_off') || '[]')); } catch { /* all on */ }
   const dayPl = {}; if (pnl) for (const t of trades) { const k = key(new Date(t.at)); (dayPl[k] = dayPl[k] || { n: 0, pl: 0 }); dayPl[k].n++; dayPl[k].pl += pnl(t) || 0; }
@@ -79,16 +97,17 @@ export async function mount(el) {
       <div class="cal-body">
         <div class="cal-grid"><div class="cal-dow">${DOW.map(d => `<span>${d}</span>`).join('')}</div>
           <div class="cal-days">${cells.map(d => { const k = key(d), ev = by[k] || [], pl = !S.off.has('trades') && dayPl[k];
-            return `<button type="button" class="cal-d${d.getMonth() !== S.m ? ' out' : ''}${k === today ? ' today' : ''}${k === S.sel ? ' sel' : ''}${[0, 6].includes(d.getDay()) ? ' we' : ''}" data-day="${k}"><span class="cal-n">${d.getDate()}</span>
+            return `<button type="button" class="cal-d${d.getMonth() !== S.m ? ' out' : ''}${k === today ? ' today' : ''}${k === S.sel ? ' sel' : ''}${[0, 6].includes(d.getDay()) ? ' we' : ''}" data-day="${k}"><span class="cal-n">${d.getDate()}</span>${recaps[k] ? `<span class="cal-rc" role="button" tabindex="0" data-rc="${recaps[k][0].id}" title="Watch the recap" aria-label="Watch the recap for this day">▶</span>` : ''}
               <span class="cal-evs">${ev.slice(0, 3).map(e => `<span class="cal-e" style="--c:${col(e)}"><i></i><u>${e.t ? t12(e.t).replace(':00', '').replace(' ', '').toLowerCase() + ' ' : ''}${esc(e.what)}</u></span>`).join('')}${ev.length > 3 ? `<span class="cal-more">+${ev.length - 3} more</span>` : ''}</span>
               ${pl ? `<span class="cal-pl ${pl.pl >= 0 ? 'g' : 'r'}">${money(pl.pl)}</span>` : ''}</button>`; }).join('')}</div></div>
         <aside class="cal-side">
           <div class="cal-card"><h3>${sd.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${S.sel === today ? '<i>Today</i>' : ''}</h3>
             ${sel.length ? `<ul class="cal-list">${sel.map(e => row(e, true)).join('')}</ul>` : '<p class="note">Nothing on the calendar this day.</p>'}
+            ${(recaps[S.sel] || []).map(v => `<button type="button" class="cal-rcl" data-rc="${v.id}"><i>▶</i><span>Watch the recap<small>${esc(v.title)}</small></span></button>`).join('')}
             ${tp && !S.off.has('trades') ? `<a class="cal-tr" href="/members/journal/"><span>Your journal · ${tp.n} trade${tp.n === 1 ? '' : 's'}</span><b class="${tp.pl >= 0 ? 'g' : 'r'}">${money(tp.pl)}</b></a>` : ''}</div>
           <div class="cal-card"><h3>Next up</h3>${next.length ? `<ul class="cal-list cal-next">${next.map(e => `<li style="--c:${col(e)}" data-day="${e.d}"><time>${e.d === today ? 'Today' : D(e.d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}<small>${t12(e.t)}</small></time><div><b>${esc(e.what)}</b></div></li>`).join('')}</ul>` : '<p class="note">The week\'s economic news posts with each Market Digest.</p>'}</div>
         </aside></div>
-      ${S.form ? form() : ''}</div>`;
+      ${S.form ? form() : ''}${S.play ? player() : ''}</div>`;
   }
   const form = () => `<div class="cal-pop" data-pop><form class="cal-form"><h3>Add to the calendar</h3>
     <label>What<input name="what" maxlength="80" required placeholder="Live stream with the team"></label>
@@ -97,15 +116,17 @@ export async function mount(el) {
     <div class="cal-fr"><label>Kind<select name="kind"><option value="stream">Stream</option><option value="event">Event</option></select></label><label class="cal-ck"><input type="checkbox" name="rep"> Every week on this day</label></div>
     <p class="cal-msg">${esc(S.msg)}</p>
     <div class="cal-fb"><button type="button" class="btn ghost sm" data-x>Cancel</button><button class="btn sm">Add event</button></div></form></div>`;
+  const player = () => { const v = Object.values(recaps).flat().find(x => x.id === S.play); if (!v) return ''; return `<div class="rc-pop" data-pop><div class="rc-box"><div class="rc-fr"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="rc-bt"><b>${esc(v.title)}</b><a class="btn ghost sm" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Open on YouTube ↗</a><button type="button" class="btn ghost sm" data-x>✕ Close</button></div></div></div>`; };
   const send = async body => { try { const r = await (await fetch('/api/calendar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); if (r.ok) { api.events = r.events; return true; } } catch { /* below */ } return false; };
 
   el.addEventListener('click', async e => {
     const t = e.target, go = t.closest('[data-go]'), day = t.closest('[data-day]'), kd = t.closest('[data-kind]'), del = t.closest('[data-del]');
+    const rc = t.closest('[data-rc]'); if (rc) { e.stopPropagation(); S.play = rc.dataset.rc; return draw(); }
     if (del) { e.stopPropagation(); if (del.dataset.sure) { await send({ action: 'delete', id: del.dataset.del }); draw(); } else { del.dataset.sure = 1; del.textContent = 'Sure?'; } return; }
     if (go) { const n = +go.dataset.go; if (!n) { S.y = +today.slice(0, 4); S.m = +today.slice(5, 7) - 1; S.sel = today; } else { const d = new Date(S.y, S.m + n, 1); S.y = d.getFullYear(); S.m = d.getMonth(); } return draw(); }
     if (kd) { const k = kd.dataset.kind; S.off.has(k) ? S.off.delete(k) : S.off.add(k); try { localStorage.setItem('oneind_cal_off', JSON.stringify([...S.off])); } catch { /* fine */ } return draw(); }
     if (t.closest('[data-add]')) { S.form = true; S.msg = ''; return draw(); }
-    if (t.closest('[data-x]') || t.matches('[data-pop]')) { S.form = false; return draw(); }
+    if (t.closest('[data-x]') || t.matches('[data-pop]')) { S.form = false; S.play = null; return draw(); }
     if (day && !t.closest('[data-pop]')) { S.sel = day.dataset.day; const d = D(S.sel); S.y = d.getFullYear(); S.m = d.getMonth(); draw(); }
   });
   el.addEventListener('submit', async e => {
@@ -114,6 +135,7 @@ export async function mount(el) {
     if (ok) { S.form = false; S.sel = f.get('d'); const d = D(S.sel); S.y = d.getFullYear(); S.m = d.getMonth(); } else S.msg = "That didn't save. Check the date and try again.";
     draw();
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && S.form && el.isConnected) { S.form = false; draw(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (S.form || S.play) && el.isConnected) { S.form = false; S.play = null; draw(); } });
+  el.addEventListener('keydown', e => { const rc = e.target.closest?.('.cal-rc'); if (rc && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); S.play = rc.dataset.rc; draw(); } });
   draw();
 }
