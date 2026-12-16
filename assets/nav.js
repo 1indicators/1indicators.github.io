@@ -3,11 +3,16 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
 // Price ticker across the top of every page (TradingView ticker tape, free embed).
 (() => {
   if (document.querySelector('.tkr')) return;
-  const box = document.createElement('div'); box.className = 'tkr';
+  // ticker style previews (J 2:55am ET 16 Dec): ?tk=b slim one-line tape, c still row (no scrolling), d tape under the menu, off = none; ?tk=a back to normal.
+  // The pick sticks while you click around (this tab only).
+  let tk = (location.search.match(/[?&]tk=(a|b|c|d|off)\b/) || [])[1];
+  try { if (tk) sessionStorage.setItem('oneind_tk', tk); else tk = sessionStorage.getItem('oneind_tk'); } catch { /* fine */ }
+  if (!tk || tk === 'a') tk = ''; if (tk === 'off') return;
+  const box = document.createElement('div'); box.className = 'tkr' + (tk ? ' tkr-' + tk : '');
   box.innerHTML = '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
   const s = document.createElement('script');
-  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'; s.async = true;
-  s.textContent = JSON.stringify({
+  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + (tk === 'c' ? 'tickers' : 'ticker-tape') + '.js'; s.async = true;
+  const cfg = {
     // CME futures don't show in the free embed, so these are the matching cash/CFD prices.
     symbols: [
       { proName: 'OANDA:SPX500USD', title: 'S&P 500' }, { proName: 'OANDA:NAS100USD', title: 'Nasdaq' }, { proName: 'OANDA:US30USD', title: 'Dow' },
@@ -16,9 +21,13 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
     ],
     // phones: compact strip, no logos (J 11:05pm ET 15 Dec "too large")
     showSymbolLogo: !matchMedia('(max-width:700px)').matches, isTransparent: true, displayMode: matchMedia('(max-width:700px)').matches ? 'compact' : 'regular', colorTheme: 'dark', locale: 'en',
-  });
+  };
+  if (tk === 'b' || tk === 'd') { cfg.showSymbolLogo = false; cfg.displayMode = 'compact'; }
+  if (tk === 'c') { cfg.symbols = cfg.symbols.slice(0, matchMedia('(max-width:700px)').matches ? 3 : 6); delete cfg.displayMode; }
+  s.textContent = JSON.stringify(cfg);
   box.firstChild.appendChild(s);
-  document.body.prepend(box);
+  const hd = tk === 'd' && document.querySelector('header.top');
+  if (hd) hd.after(box); else document.body.prepend(box);
 })();
 
 const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the options (J 3:05pm ET 13 Dec)
@@ -189,8 +198,9 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 (function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=8'; s.defer = true; document.body.append(s); })();
-// phone menu style previews: ?mn=b full screen, c side drawer; default = framed card (J 10:01pm ET 15 Dec)
-(() => { const m = (location.search.match(/[?&]mn=([bc])/) || [])[1]; if (m) document.documentElement.classList.add('mn-' + m); })();
+// phone menu style previews: ?mn=b full screen, c side drawer, g bottom sheet, h small pop-over; default = framed card (J 10:01pm ET 15 Dec, more 2:56am 16 Dec)
+(() => { let m = (location.search.match(/[?&]mn=([abcgh])\b/) || [])[1]; try { if (m) sessionStorage.setItem('oneind_mn', m); else m = sessionStorage.getItem('oneind_mn'); } catch { /* fine */ }
+  if (m && m !== 'a') document.documentElement.classList.add('mn-' + m); })();
 
 // Icons beside the Members zone drop-down links, same line icons as the tabs (J 1:20am ET 16 Dec)
 (() => {
