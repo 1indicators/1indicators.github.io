@@ -4177,3 +4177,14 @@ html body:not(#_) .hx-head{align-items:flex-end;margin-bottom:-17px}html body:no
 html body:not(#_) nav.subnav .tabn{display:none!important}
 html body:not(#_) .jr-eqs>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}html body:not(#_) .jr-eqs>div>b{margin-top:auto} /* Equity stats: title at the top, number at the bottom of every box (J 3:23pm ET 16 Dec) */
 body.mz-swap>section.sec>*:not(:has(.sn-wrap)):not(.sn-wrap),body.mz-swap>section.sec>:has(.sn-wrap)>*:not(.sn-wrap){opacity:0} /* tab switch: page appears only once drawn (J 3:26pm ET 16 Dec) */
+/* ===== PHONE PASS, Member Zone (J 3:41pm ET 16 Dec "optimize mobile", "text smaller so it fits more") ===== */
+@media(max-width:700px){
+html body:not(#_) .jr-list tbody tr[data-id]{height:auto}
+html body:not(#_) .jx .jr-list .jr-tw table:not(.jt) tr[data-id]>td.jr-ra{display:flex;gap:6px;align-items:center}
+html body:not(#_) .hx-head>.hxfbs{display:none}
+html body:not(#_) .hx-head{margin-bottom:12px}
+html body:not(#_) .hx .dbull{display:none!important}
+html body:not(#_) .tl-tbl{display:block;overflow-x:auto;max-width:100%}
+html body:not(#_) .sn-wrap{margin-bottom:6px}
+html body:not(#_) .jx .jr-list .jr-tw table:not(.jt) tr[data-id]{padding:7px 9px 7px 11px;margin-bottom:5px;gap:3px 8px}
+}
