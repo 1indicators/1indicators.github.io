@@ -4,6 +4,7 @@ import { tvList } from '../_tv.js';
 import { wlTable, wlOn } from '../_waitlist.js';
 import { adminList, rates, withdrawRequests } from '../_referrals.js';
 import { staffOf, staffList, SECTIONS } from '../_staff.js';
+import { acList } from '../_acodes.js';
 
 export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || '').toLowerCase()
   .split(/[,\s]+/).filter(Boolean).includes(user.email);
@@ -134,8 +135,9 @@ export async function onRequestGet(context) {
     refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays }, role: owner ? 'owner' : 'staff', perms, me: user.email };
   if (owner) {
     let staff = []; try { staff = await staffList(env); } catch (e) { console.error('staff', e.message); }
+    let acodes = []; try { acodes = await acList(env); } catch (e) { console.error('acodes', e.message); }
     return json({ ...base, comps, referrals, withdrawals, accounts, members: { ...members, cancelled30 }, list, revenue, sales, signups,
-      capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, expenses, staff });
+      capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, expenses, staff, acodes });
   }
   // employee: leave out every section that is switched off, and names/emails unless Payments or Memberships is on
   const anonS = s => ({ ...s, name: '', email: '', discord: null }), anonL = x => ({ ...x, name: '', email: '', discord: null, discordId: null, userId: null });

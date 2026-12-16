@@ -6,6 +6,7 @@ import { tvQueue, tvTable, cleanTv } from '../_tv.js';
 import { getUserByEmail, normEmail, db, notifyPurchases, sendEmail, TERMS_VERSION } from '../_lib.js';
 import { wlTable, discordDM } from '../_waitlist.js';
 import { staffOf, staffTable, SECTIONS } from '../_staff.js';
+import { acAdd, acDel } from '../_acodes.js';
 
 async function paymentIntentOf(env, invoiceId) {
   try {
@@ -258,6 +259,16 @@ export async function onRequestPost(context) {
         await updateUser(env, u.id, { chat_muted: b.action === 'chat_mute' ? 1 : 0 });
         const who = u.web_name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email;
         return json({ ok: true, message: b.action === 'chat_mute' ? `${who} can no longer post from the website.` : `${who} can post from the website again.` });
+      }
+      // Access codes (J 4:55am ET 16 Dec): head admin only (employees are stopped above)
+      case 'acode_add': {
+        const r = await acAdd(env, { code: b.code, tier: b.tier, max: b.max, note: b.note });
+        if (r.error) return json({ error: r.error }, 400);
+        return json({ ok: true, message: `Code ${r.code} made: Tier ${r.tier}, ${r.max} use${r.max === 1 ? '' : 's'}.` });
+      }
+      case 'acode_del': {
+        await acDel(env, b.code);
+        return json({ ok: true, message: 'Code deleted. People who already used it keep their access until you remove it under Give access.' });
       }
       case 'grant': {
         const u = await getUserByEmail(env, normEmail(b.email));

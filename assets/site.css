@@ -3776,3 +3776,11 @@ body.hxfull .hx .hx-mid>.hx-al .hmh{font-size:11.5px}
 .ftut h4{grid-column:1/-1}
 @media(max-width:860px){.fcols.fc4{grid-template-columns:1fr 1fr}.ftut{grid-column:1/-1}}
 @media(max-width:860px){.ftut a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ftut a small{font-size:8px;letter-spacing:.04em;margin-left:2px}}
+
+/* Checkout: access code box (J 4:55am ET 16 Dec) */
+.cko-ac{max-width:760px;margin:18px 0;border:1px solid #ffffff24;border-radius:14px;background:#060807e6;padding:0 18px}
+.cko-ac summary{cursor:pointer;padding:14px 0;font-weight:700;color:#e8efe8;list-style:none}.cko-ac summary::-webkit-details-marker{display:none}
+.cko-ac summary::after{content:"+";float:right;color:var(--g);font-weight:800}.cko-ac[open] summary::after{content:"−"}
+.cko-ac form{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 10px}.cko-ac input{flex:1 1 180px;min-width:0;background:#0b0f0c;border:1px solid #ffffff24;border-radius:10px;color:#fff;padding:11px 12px;font:600 15px/1.2 Inter,sans-serif}
+.cko-ac input[name=code]{text-transform:uppercase;letter-spacing:.08em}.cko-ac input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px #39ff1422}
+.cko-ac .note{margin:0 0 14px}.cko-ac .err{margin:0 0 14px}

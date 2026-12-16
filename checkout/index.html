@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=453">
+<link rel="stylesheet" href="../assets/site.css?v=454">
 </head>
 <body>
 <header class="top">
@@ -47,6 +47,12 @@
     <button class="btn" type="submit" id="ckoGo" disabled>Agree &amp; continue to payment</button>
     <p class="note">Next: secure card payment with Stripe, where you also enter your TradingView username. You must be 18 or older.</p>
   </form>
+  <details class="cko-ac" id="ckoAc"><summary>Have an access code?</summary>
+    <form id="ckoAcF"><input name="code" maxlength="20" placeholder="Access code" autocomplete="off" autocapitalize="characters" required>
+      <input name="tv" maxlength="40" placeholder="TradingView username" autocomplete="off">
+      <button class="btn sm" type="submit">Use code</button></form>
+    <p class="note">A code from us unlocks your tier with no card. Your TradingView username is how we switch your indicators on. You can also add it later on your Account page.</p>
+    <p class="err" id="ckoAcE" hidden></p></details>
   <div class="cko-ans">
     <div><b>Cancel anytime</b>From Manage plan on your account. Access runs to the end of the paid month.</div>
     <div><b>What happens next</b>The Member Zone opens right away. Indicators are switched on, usually within 24 hours.</div>
@@ -61,6 +67,13 @@
   $('ckoTier').value = tier; $('ckoCode').value = code;
   if (tier === 1) { $('ckoPlan').className = 'cko-plan t1'; $('ckoImg').src = '../assets/emblem-gold.png'; $('ckoTn').textContent = 'TIER 1'; $('ckoName').textContent = 'INDICATORS'; $('ckoPr').textContent = '$49.99'; }
   if (q.get('error') === 'boxes') $('ckoErr').hidden = false;
+  $('ckoAcF').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, er = $('ckoAcE'), bt = f.querySelector('button'); er.hidden = true; bt.disabled = true;
+    let r; try { r = await (await fetch('/api/redeem', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: f.code.value, tv: f.tv.value }) })).json(); } catch { r = { error: 'Network problem. Try again.' }; }
+    if (r && r.ok) { location.href = '/members/welcome/'; return; }
+    bt.disabled = false; er.textContent = r && r.error === 'signin' ? 'Please log in first.' : (r && r.error) || 'Something went wrong.'; er.hidden = false;
+  });
   const boxes = [...document.querySelectorAll('.cko-box input')], go = $('ckoGo');
   const sync = () => { go.disabled = !boxes.every(b => b.checked); };
   boxes.forEach(b => b.addEventListener('change', sync)); sync();
