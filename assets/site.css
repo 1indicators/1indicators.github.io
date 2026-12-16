@@ -4108,3 +4108,12 @@ html body:not(#_) .jr-hr>.jr-fb{margin-left:0;padding:8px 14px;font-size:12.5px}
 .jr-list>.jr-dhint{margin:-2px 0 6px}
 /* Edit layout + Import trades at the very bottom right of the journal (J 2:37pm ET 16 Dec) */
 .jr-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+/* log buttons sit on the right of row 2, flush on the box below, same size (J 2:39pm ET 16 Dec) */
+html body:not(#_) .jr-hr2{align-items:flex-end}
+html body:not(#_) .jr-hr2 .jr-logb .btn{height:38px;padding:0 16px!important;font-size:13px!important;border-width:1px!important;display:inline-flex;align-items:center}
+html body:not(#_) .jr-hd>.jr-hr1{min-height:0}
+/* log buttons on their own row, right edge flush with Rules kept (J 2:40pm ET 16 Dec) */
+.jr-logrow{position:relative;display:flex;justify-content:flex-end;margin:10px 0}
+html body:not(#_) .jr-logrow .jr-logb .btn{height:38px;padding:0 16px!important;font-size:13px!important;display:inline-flex;align-items:center}
+html body:not(#_) .jr .jr-pab{padding:1px 6px;line-height:1.2;font-size:10px;height:18px;vertical-align:middle}
+html body:not(#_) .jr-list tbody tr[data-id]{height:32px}
