@@ -439,3 +439,8 @@ body.t1v .aa-lock{display:none!important}
 .rvc.ph{border-style:dashed;opacity:.6}
 @media(max-width:800px){.rvw{grid-template-columns:1fr;gap:12px}.rvc,.rvc:nth-child(4){grid-column:auto}}
 #reviews .cio-head{margin-left:auto;margin-right:auto}#reviews .cio-head .kicker{justify-content:center}
+/* J 2:36am 16 Dec: Prop tracker, Prop Plan (and Calendar) title + description sit ON TOP of their pictures */
+.cio-card .cio-cc{order:-1}
+.cio-split.cio-stack{grid-template-columns:1fr!important;gap:22px}
+.cio-split.cio-stack .cio-tx{order:-1}.cio-split.cio-stack .cio-shot{order:2}
+@media(min-width:901px){.cio-stack .cio-tx{display:grid;grid-template-columns:1.2fr 1fr;column-gap:40px;align-items:start}.cio-stack .cio-tx>*{grid-column:1;justify-self:start}.cio-stack .cio-tx>ul{grid-column:2;grid-row:1/5;align-self:center;margin:0}}
