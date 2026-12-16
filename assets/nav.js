@@ -49,7 +49,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
         // Tier 1 (J 2:48am ET 15 Dec): their open pages first, the locked ones under them
         d.innerHTML = r.tier === 1
           ? `<div><a href="/members/journal/">Journal</a><a href="/members/tools/">Prop Plan</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a><small class="medsep">ALL-ACCESS</small><a href="/members/" class="lkd2">Dashboard${LK}</a><a href="/members/digest/" class="lkd2">Market Digest${LK}</a><a href="/members/props/" class="lkd2">Prop tracker${LK}</a><a href="/members/live/" class="lkd2">Livestream${LK}</a></div>`
-          : `<div><a href="/members/">Dashboard</a><a href="/members/digest/">Market Digest</a><a href="/members/journal/">Journal</a><a href="/members/props/">Prop tracker</a><a href="/members/live/">Livestream</a><a href="/members/tools/">Prop Plan</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a></div>`;
+          : `<div><a href="/members/">Dashboard</a><a href="/members/digest/">Market Digest</a><a href="/members/journal/">Journal</a><a href="/members/props/">Prop tracker</a><a href="/members/tools/">Prop Plan</a><a href="/members/live/">Livestream</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a></div>`;
         a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Members zone opens the Welcome page; pick a card to get the tabs
         w.append(a, d); chev(w, d, 'Members zone pages'); return;
       }

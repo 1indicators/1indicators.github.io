@@ -929,8 +929,8 @@
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Every firm and account, payouts vs spent, break-even day and a tax sheet.', !t2],
-      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
       ['/members/tools/', 'Prop Plan', 'tools', 'Build your prop plan: risk per trade, contracts and stops per ticker, plus size, risk and drawdown calculators.', false],
+      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
       ['/members/calendar/', 'Calendar', 'calendar', 'Economic news, stream times, market holidays and contract roll dates in one month view.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
