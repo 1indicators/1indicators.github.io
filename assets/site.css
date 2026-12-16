@@ -4175,3 +4175,4 @@ html body:not(#_) .pt-blk.rc-n .jr-sg3{grid-template-columns:1fr 1fr!important}h
 html body:not(#_) .pt-blk.rc-n .jg-grade .jg-l{font-size:96px!important;line-height:1!important}html body:not(#_) .pt-blk.rc-n .jg-grade{padding-top:14px!important;padding-bottom:14px!important;justify-content:center}
 html body:not(#_) .hx-head{align-items:flex-end;margin-bottom:-17px}html body:not(#_) .hx-head>.hxfbs{margin-bottom:0;align-self:flex-end} /* Full screen / Fill window sit right on top of the Momentum gauges box (J 3:13pm ET 16 Dec) */
 html body:not(#_) nav.subnav .tabn{display:none!important}
+html body:not(#_) .jr-eqs>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}html body:not(#_) .jr-eqs>div>b{margin-top:auto} /* Equity stats: title at the top, number at the bottom of every box (J 3:23pm ET 16 Dec) */
