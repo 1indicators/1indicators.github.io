@@ -11,7 +11,7 @@ const SETUPS = ['FBD', 'FBO', 'Reclaim', 'A+', 'Short', 'Long', 'Tilted 😈', '
 const SCOL = { FBD: '#39ff14', FBO: '#ff4d5e', Reclaim: '#b36bff', 'A+': '#00e5ff', Short: '#c0262f', Long: '#3d8bff', 'Tilted 😈': '#8a948a', 'Guessed 🤔': '#8a948a', 'FOMO 🙃': '#8a948a' };
 const scol = x => SCOL[x] || '#93a093', stag = x => `<span class="jr-tag" style="--sc:${scol(x)}">${esc(x)}</span>`;
 const BAD = ['Tilted 😈', 'Guessed 🤔', 'FOMO 🙃'], RASH = ['Tilted 😈', 'FOMO 🙃'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const VIEWS = [['journal', 'Journal'], ['term', 'Trade history']]; // Report card + Game HUD boxes live on the Journal page (J 1:00-1:01am ET 15 Dec)
+const VIEWS = [['journal', 'Journal'], ['term', 'Trade history'], ['rpt', 'Run report']]; // Report card + Game HUD boxes live on the Journal page (J 1:00-1:01am ET 15 Dec)
 const MOODS = ['😤', '😬', '😐', '🙂', '😎'], MOODN = ['Tilted', 'Nervous', 'Neutral', 'Good', 'Locked in'];
 import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
@@ -446,6 +446,99 @@ export function mount(el) {
   function term() {
     return `<div class="jr-card jt-wrap"><div class="jt-q"><span>&gt;</span><input data-q value="${esc(S.q)}" placeholder="filter: setup=A+,FBD side=long plan=yes sym=ES win=no  (or any word from your notes)" spellcheck="false" autocomplete="off"></div><div class="jt-body">${termBody()}</div></div>`;
   }
+  // RUN REPORT tab (J 1:41pm ET 16 Dec): every filter we could think of, then one button builds a report off the trades inside them. Filters are saved on the account.
+  const RF0 = () => ({ per: 'all', from: '', to: '', sym: [], side: [], setup: [], res: [], plan: [], mood: [], dow: [], pa: [], tf: '', tt: '', qmin: '', qmax: '', pmin: '', pmax: '', rmin: '', rmax: '', stop: '', pic: '', note: '', kw: '' });
+  const rfGet = () => { try { return Object.assign(RF0(), JSON.parse(LS('oneind_jr_rptf') || '{}')); } catch { return RF0(); } };
+  const RPER = [['all', 'All time'], ['today', 'Today'], ['yest', 'Yesterday'], ['wk', 'This week'], ['lwk', 'Last week'], ['mo', 'This month'], ['lmo', 'Last month'], ['q', 'This quarter'], ['ytd', 'This year'], ['ly', 'Last year'], ['d7', 'Last 7 days'], ['d30', 'Last 30 days'], ['d90', 'Last 90 days'], ['cus', 'Custom dates']];
+  const DOWS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const rpSpan = f => { const n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(), y = n.getFullYear(), m = n.getMonth(), wk = wkStart(Date.now());
+    switch (f.per) { case 'today': return [d0, d0 + DAY]; case 'yest': return [d0 - DAY, d0]; case 'wk': return [wk, wk + 7 * DAY]; case 'lwk': return [wk - 7 * DAY, wk];
+      case 'mo': return [new Date(y, m, 1).getTime(), new Date(y, m + 1, 1).getTime()]; case 'lmo': return [new Date(y, m - 1, 1).getTime(), new Date(y, m, 1).getTime()];
+      case 'q': { const q = m - m % 3; return [new Date(y, q, 1).getTime(), new Date(y, q + 3, 1).getTime()]; } case 'ytd': return [new Date(y, 0, 1).getTime(), new Date(y + 1, 0, 1).getTime()]; case 'ly': return [new Date(y - 1, 0, 1).getTime(), new Date(y, 0, 1).getTime()];
+      case 'd7': return [d0 - 6 * DAY, d0 + DAY]; case 'd30': return [d0 - 29 * DAY, d0 + DAY]; case 'd90': return [d0 - 89 * DAY, d0 + DAY];
+      case 'cus': return [f.from ? new Date(f.from + 'T00:00').getTime() : -Infinity, f.to ? new Date(f.to + 'T00:00').getTime() + DAY : Infinity]; default: return [-Infinity, Infinity]; } };
+  const resKey = t => { const v = pnl(t); return v > 0 ? 'Win' : v < 0 ? 'Loss' : 'Breakeven'; };
+  const moodKey = t => (t.mood ? MOODN[t.mood - 1] : 'Not marked');
+  const tmin = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const numOk = (v, lo, hi) => (lo === '' || (v != null && v >= +lo)) && (hi === '' || (v != null && v <= +hi));
+  const rpPass = (t, f) => { const [a, b] = rpSpan(f), d = new Date(t.at), mi = d.getHours() * 60 + d.getMinutes(), tf = tmin(f.tf), tt = tmin(f.tt), has = (k, v) => !f[k].length || f[k].includes(v);
+    return t.at >= a && t.at < b && has('sym', t.sym) && has('side', sideKey(t)) && has('setup', setKey(t)) && has('res', resKey(t)) && has('plan', planKey(t)) && has('mood', moodKey(t)) && has('dow', DOWS[(d.getDay() + 6) % 7])
+      && (!f.pa.length || (t.pa || []).some(id => f.pa.includes(String(id))) || (f.pa.includes('none') && !(t.pa || []).length))
+      && (tf == null || mi >= tf) && (tt == null || mi <= tt) && numOk(t.qty, f.qmin, f.qmax) && numOk(pnl(t), f.pmin, f.pmax) && numOk(rOf(t), f.rmin, f.rmax)
+      && (!f.stop || (f.stop === 'y') === (t.stop != null)) && (!f.pic || (f.pic === 'y') === !!t.pic) && (!f.note || (f.note === 'y') === !!((t.notes || '') + (t.lesson || '')).trim())
+      && (!f.kw.trim() || f.kw.toLowerCase().split(/\s+/).filter(Boolean).every(w => [t.sym, t.setup, t.notes, t.lesson, t.ai].join(' ').toLowerCase().includes(w))); };
+  function rptForm() {
+    const f = S.rf = S.rf || rfGet(), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups().concat(S.trades.some(t => !t.setup) ? ['No setup'] : []);
+    const chips = (k, h, vals, lab = esc) => vals.length ? `<fieldset class="rp-fs"><legend>${h}</legend><div class="rp-ch">${vals.map(v => { const [val, l] = Array.isArray(v) ? v : [v, v]; return `<button type="button" data-rfk="${k}" data-v="${esc(val)}" class="${f[k].includes(String(val)) ? 'on' : ''}">${lab(l)}</button>`; }).join('')}</div></fieldset>` : '';
+    const num = (k1, k2, h, ph) => `<fieldset class="rp-fs"><legend>${h}</legend><div class="rp-rg"><input type="number" step="any" data-rfn="${k1}" value="${esc(f[k1])}" placeholder="min${ph ? ' ' + ph : ''}"><span>to</span><input type="number" step="any" data-rfn="${k2}" value="${esc(f[k2])}" placeholder="max${ph ? ' ' + ph : ''}"></div></fieldset>`;
+    const yn = (k, h, y, n) => `<fieldset class="rp-fs"><legend>${h}</legend><div class="rp-ch rp-one">${[['', 'Any'], ['y', y], ['n', n]].map(([v, l]) => `<button type="button" data-rf1="${k}" data-v="${v}" class="${f[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div></fieldset>`;
+    const pa = (S.pa || []).map(a => [String(a.id), (a.firm ? a.firm + ' ' : '') + (a.name || '')]);
+    return `<div class="jr-card rp-f"><div class="rp-top"><h3>Run report</h3><p class="note">Pick any filters, then hit Run report. Nothing ticked in a group means all of it.</p></div>
+      <div class="rp-grid">
+        <fieldset class="rp-fs rp-wide"><legend>Time period</legend><div class="rp-rg"><select data-rfs="per">${RPER.map(([k, l]) => `<option value="${k}"${f.per === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+          <span class="rp-cus"${f.per === 'cus' ? '' : ' hidden'}><input type="date" data-rfn="from" value="${esc(f.from)}"><span>to</span><input type="date" data-rfn="to" value="${esc(f.to)}"></span></div></fieldset>
+        ${chips('sym', 'Tickers', ticks)}${chips('side', 'Side', ['Long', 'Short'])}${chips('res', 'Result', ['Win', 'Loss', 'Breakeven'])}
+        ${chips('setup', 'Setups', sets, x => x === 'No setup' ? x : stag(x))}${chips('plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'])}
+        ${chips('mood', 'How I felt', MOODN.map((n, i) => [n, MOODS[i] + ' ' + n]).concat([['Not marked', 'Not marked']]))}${chips('dow', 'Day of the week', DOWS)}
+        <fieldset class="rp-fs"><legend>Time of day (entry)</legend><div class="rp-rg"><input type="time" data-rfn="tf" value="${esc(f.tf)}"><span>to</span><input type="time" data-rfn="tt" value="${esc(f.tt)}"></div></fieldset>
+        ${num('qmin', 'qmax', 'Contracts')}${num('pmin', 'pmax', 'P&L per trade ($)')}${num('rmin', 'rmax', 'R multiple')}
+        ${S.noprops ? '' : chips('pa', 'Prop accounts', pa.concat([['none', 'No account tagged']]))}
+        ${yn('stop', 'Stop logged', 'Has a stop', 'No stop')}${yn('pic', 'Chart picture', 'Has a picture', 'No picture')}${yn('note', 'Notes or lesson', 'Has notes', 'No notes')}
+        <fieldset class="rp-fs rp-wide"><legend>Words in notes, lesson or setup</legend><input data-rfn="kw" value="${esc(f.kw)}" placeholder="e.g. chased, news, revenge"></fieldset>
+      </div><div class="rp-act"><button type="button" class="btn sm" data-rprun>▶ Run report</button><button type="button" class="btn ghost sm" data-rpreset>Reset filters</button><span class="rp-n note"></span></div></div>
+      <div class="rp-out">${S.rpOn ? rptOut() : ''}</div>`;
+  }
+  function rpGroup(ts, key, order) { const m = new Map(); ts.forEach(t => { const k = key(t); const g = m.get(k) || m.set(k, []).get(k); g.push(t); });
+    const rows = [...m.entries()].map(([k, a]) => { const w = a.filter(t => pnl(t) > 0), gw = sum(w), gl = -sum(a.filter(t => pnl(t) < 0)); return { k, n: a.length, wr: Math.round(w.length / a.length * 100), net: sum(a), avg: sum(a) / a.length, pf: gl ? gw / gl : gw ? Infinity : null }; });
+    return order ? rows.sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k)) : rows.sort((a, b) => b.net - a.net); }
+  const rpCls = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+  const rpM = v => `<b class="${rpCls(v)}">${money(Math.round(v * 100) / 100)}</b>`;
+  function rpTable(h, rows, lab = esc) { return rows.length ? `<div class="rp-bk"><h4>${h}</h4><table class="rp-t"><thead><tr><th></th><th>Trades</th><th>Win %</th><th>Net</th><th>Avg</th><th>PF</th></tr></thead><tbody>${rows.map(r => `<tr><td>${lab(r.k)}</td><td>${r.n}</td><td>${r.wr}%</td><td>${rpM(r.net)}</td><td>${rpM(r.avg)}</td><td>${r.pf == null ? '–' : r.pf === Infinity ? '∞' : r.pf.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>` : ''; }
+  function rptOut() {
+    const f = S.rf, ts = S.trades.filter(t => rpPass(t, f)).sort((a, b) => a.at - b.at);
+    const per = (RPER.find(x => x[0] === f.per) || RPER[0])[1], nf = ['sym', 'side', 'setup', 'res', 'plan', 'mood', 'dow', 'pa'].filter(k => f[k].length).length + ['tf', 'tt', 'qmin', 'qmax', 'pmin', 'pmax', 'rmin', 'rmax', 'stop', 'pic', 'note', 'kw'].filter(k => String(f[k]).trim()).length;
+    const head = `<div class="rp-hd"><h3>Report · ${esc(per)}${f.per === 'cus' && (f.from || f.to) ? ` <small>${esc(f.from || '…')} to ${esc(f.to || '…')}</small>` : ''}</h3><span class="note">${ts.length} trade${ts.length === 1 ? '' : 's'}${nf ? ` · ${nf} filter${nf === 1 ? '' : 's'} on` : ' · no other filters'}${S.sample ? ' · Sample data' : ''}</span><span class="sp"></span>${ts.length ? '<button type="button" class="btn ghost sm" data-rpcsv>Export CSV</button><button type="button" class="btn ghost sm" data-rpprint>Print</button>' : ''}</div>`;
+    if (!ts.length) return `<div class="jr-card rp-res">${head}<p class="note">No trades match these filters.</p></div>`;
+    const W = ts.filter(t => pnl(t) > 0), Lo = ts.filter(t => pnl(t) < 0), gw = sum(W), gl = -sum(Lo), net = sum(ts), rs = ts.map(rOf).filter(v => v != null);
+    let c = 0, pk = 0, dd = 0, sw = 0, sl = 0, bw = 0, bl = 0; const curve = [0];
+    ts.forEach(t => { const v = pnl(t); c += v; curve.push(c); pk = Math.max(pk, c); dd = Math.min(dd, c - pk); if (v > 0) { sw++; sl = 0; } else if (v < 0) { sl++; sw = 0; } else { sw = 0; sl = 0; } bw = Math.max(bw, sw); bl = Math.max(bl, sl); });
+    const days = {}; ts.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); }); const dv = Object.entries(days).sort((a, b) => a[1] - b[1]);
+    const fees = ts.reduce((a, t) => a + (t.fees || 0), 0), ptsSum = ts.reduce((a, t) => a + pts(t) * t.qty, 0);
+    const tile = (l, v, s = '') => `<div class="rp-k"><small>${l}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+    const tiles = [tile('Net P&L', rpM(net)), tile('Trades', ts.length, `${W.length}W · ${Lo.length}L · ${ts.length - W.length - Lo.length}BE`), tile('Win rate', Math.round(W.length / ts.length * 100) + '%'), tile('Profit factor', gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–'),
+      tile('Avg win', W.length ? rpM(gw / W.length) : '–'), tile('Avg loss', Lo.length ? rpM(-gl / Lo.length) : '–'), tile('Expectancy', rpM(net / ts.length), 'per trade'), tile('Avg R', rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(2) : '–', rs.length < ts.length ? `${rs.length} with a stop` : ''),
+      tile('Largest win', W.length ? rpM(Math.max(...W.map(pnl))) : '–'), tile('Largest loss', Lo.length ? rpM(Math.min(...Lo.map(pnl))) : '–'), tile('Max drawdown', `<b class="neg">${money(Math.round(dd))}</b>`), tile('Streaks', `${bw}W / ${bl}L`, 'longest in a row'),
+      tile('Best day', rpM(dv[dv.length - 1][1]), dv[dv.length - 1][0]), tile('Worst day', rpM(dv[0][1]), dv[0][0]), tile('Green days', Math.round(dv.filter(x => x[1] > 0).length / dv.length * 100) + '%', `${dv.length} trading days`), tile('Fees', money(fees, false)),
+      tile('Avg contracts', (ts.reduce((a, t) => a + (+t.qty || 0), 0) / ts.length).toFixed(1)), tile('Points × contracts', `<b class="${rpCls(ptsSum)}">${(ptsSum > 0 ? '+' : '') + px(Math.round(ptsSum * 100) / 100)}</b>`)].join('');
+    const mn = Math.min(...curve), mx = Math.max(...curve), sp = mx - mn || 1, X = i => (i / (curve.length - 1)) * 1000, Y = v => 8 + (1 - (v - mn) / sp) * 164, z = Y(0);
+    const svg = `<svg class="rp-eq" viewBox="0 0 1000 180" preserveAspectRatio="none" role="img" aria-label="Equity curve"><line x1="0" x2="1000" y1="${z}" y2="${z}" stroke="#ffffff22" stroke-dasharray="4 4"/><polyline fill="none" stroke="${net >= 0 ? '#39ff14' : '#ff4d5e'}" stroke-width="2" vector-effect="non-scaling-stroke" points="${curve.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/></svg>`;
+    const hr = t => { const h = new Date(t.at).getHours(); return (h % 12 || 12) + (h < 12 ? 'am' : 'pm'); }, hrs = [...Array(24)].map((_, h) => (h % 12 || 12) + (h < 12 ? 'am' : 'pm'));
+    const mo = t => { const d = new Date(t.at); return MONS[d.getMonth()] + ' ' + d.getFullYear(); }, mos = [...new Set(ts.map(mo))];
+    const pan = new Map((S.pa || []).map(a => [String(a.id), (a.firm ? a.firm + ' ' : '') + (a.name || '')])), paRows = []; if (pan.size) { const m = new Map(); ts.forEach(t => (t.pa || []).forEach(id => { const k = pan.get(String(id)); if (k) (m.get(k) || m.set(k, []).get(k)).push(t); })); m.forEach((a, k) => paRows.push(...rpGroup(a, () => k))); }
+    const bks = rpTable('By setup', rpGroup(ts, setKey), x => x === 'No setup' ? x : stag(x)) + rpTable('By ticker', rpGroup(ts, t => t.sym)) + rpTable('By side', rpGroup(ts, sideKey, ['Long', 'Short'])) + rpTable('By day of the week', rpGroup(ts, t => DOWS[(new Date(t.at).getDay() + 6) % 7], DOWS))
+      + rpTable('By hour of entry', rpGroup(ts, hr, hrs)) + rpTable('By month', rpGroup(ts, mo, mos)) + rpTable('By plan', rpGroup(ts, planKey, ['Followed', 'Broke it', 'Not marked'])) + rpTable('By how I felt', rpGroup(ts, moodKey, MOODN.concat('Not marked')))
+      + rpTable('By contracts', rpGroup(ts, t => t.qty + ' ct', [...new Set(ts.map(t => +t.qty))].sort((a, b) => a - b).map(q => q + ' ct'))) + (paRows.length ? rpTable('By prop account', paRows.sort((a, b) => b.net - a.net)) : '');
+    const list = `<div class="rp-bk rp-list"><h4>Trades (${ts.length})</h4><div class="rp-tw"><table class="rp-t"><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Setup</th><th>Qty</th><th>Entry → Exit</th><th>R</th><th>P&L</th></tr></thead><tbody>${ts.slice().reverse().slice(0, 500).map(t => { const r = rOf(t); return `<tr data-rptid="${t.id}"><td>${fdt(t.at)}</td><td>${esc(t.sym)}</td><td class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</td><td>${t.setup ? stag(t.setup) : ''}</td><td>${t.qty}</td><td>${px(t.entry)} → ${px(t.exit)}</td><td>${r == null ? '–' : `<span class="${rpCls(r)}">${(r > 0 ? '+' : '') + r.toFixed(1)}</span>`}</td><td>${rpM(pnl(t))}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    return `<div class="jr-card rp-res">${head}<div class="rp-ks">${tiles}</div><div class="rp-bk"><h4>Equity curve</h4>${svg}</div><div class="rp-bks">${bks}</div>${list}</div>`;
+  }
+  function wireRpt() {
+    const box = root.querySelector('.rp-f'); if (!box) return; const f = S.rf, out = root.querySelector('.rp-out'), n = box.querySelector('.rp-n');
+    const save = () => { LS('oneind_jr_rptf', JSON.stringify(f)); n.textContent = S.trades.filter(t => rpPass(t, f)).length + ' trades match'; };
+    const run = () => { S.rpOn = true; out.innerHTML = rptOut(); wireOut(); out.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const wireOut = () => { out.querySelector('[data-rpprint]')?.addEventListener('click', () => { document.documentElement.classList.add('rp-printing'); addEventListener('afterprint', () => document.documentElement.classList.remove('rp-printing'), { once: true }); print(); });
+      out.querySelector('[data-rpcsv]')?.addEventListener('click', () => { const ts = S.trades.filter(t => rpPass(t, f)).sort((a, b) => a.at - b.at), q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+        const rows = [['Date', 'Ticker', 'Side', 'Setup', 'Contracts', 'Entry', 'Exit', 'Stop', 'R', 'Fees', 'P&L', 'Followed plan', 'Notes']].concat(ts.map(t => [new Date(t.at).toISOString(), t.sym, sideKey(t), t.setup || '', t.qty, t.entry, t.exit, t.stop ?? '', rOf(t) == null ? '' : rOf(t).toFixed(2), t.fees || 0, Math.round(pnl(t) * 100) / 100, planKey(t), t.notes || '']));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'trade-report.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+      out.querySelectorAll('tr[data-rptid]').forEach(r => r.onclick = () => { const t = S.trades.find(x => String(x.id) === r.dataset.rptid); if (!t) return; const d = new Date(t.at); S.y = d.getFullYear(); S.m = d.getMonth(); S.day = ''; S.sel = String(t.id); S.edit = null; setView('journal'); }); };
+    box.querySelectorAll('[data-rfk]').forEach(b => b.onclick = () => { const k = b.dataset.rfk, v = b.dataset.v, a = f[k], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); b.classList.toggle('on', i < 0); save(); });
+    box.querySelectorAll('[data-rf1]').forEach(b => b.onclick = () => { f[b.dataset.rf1] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); save(); });
+    box.querySelectorAll('[data-rfn]').forEach(i => i.oninput = () => { f[i.dataset.rfn] = i.value; save(); });
+    box.querySelector('[data-rfs=per]').onchange = e => { f.per = e.target.value; box.querySelector('.rp-cus').hidden = f.per !== 'cus'; save(); };
+    box.querySelector('[data-rprun]').onclick = run;
+    box.querySelector('[data-rpreset]').onclick = () => { S.rf = RF0(); LS('oneind_jr_rptf', JSON.stringify(S.rf)); S.rpOn = false; draw(); };
+    box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); run(); } });
+    save(); wireOut();
+  }
   function wireViews() {
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { const tg = b.closest('.jr-tg'), i = VIEWS.findIndex(v => v[0] === b.dataset.view); if (tg && !b.classList.contains('on') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tg.style.setProperty('--i', i); tg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); setTimeout(() => setView(b.dataset.view), 230); } else setView(b.dataset.view); }); // toggle slides first (J 1:24pm ET 16 Dec)
     root.querySelectorAll('[data-jsec]').forEach(d => d.ontoggle = () => LS('oneind_jr_secs', [...root.querySelectorAll('[data-jsec][open]')].map(x => x.dataset.jsec).join(',')));
@@ -500,8 +593,8 @@ export function mount(el) {
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><span class="jr-logb"><button type="button" class="btn sm${S.pop === 'rb' && !S.edit ? ' on' : ''}" data-lnew="rb" aria-expanded="${S.pop === 'rb' && !S.edit}" title="Robo Bull reads your screenshot or the trade you type, asks what is missing and logs it">🤖 Log with Robo Bull</button><button type="button" class="btn ghost sm${S.pop === 'hand' || S.edit ? ' on' : ''}" data-lnew="hand" aria-expanded="${S.pop === 'hand' || !!S.edit}">✋ Log by hand</button>${S.pop || S.edit ? `<div class="jr-dd${S.edit ? ' ed' : ''}" role="dialog"><button type="button" class="jr-ddx" data-ddx aria-label="Close">✕</button><div class="jr-right">${form(S.edit)}</div></div>` : ''}</span></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>' + (S.sample === 'tour' ? 'Made-up trades for the tutorial. Your own trades come back as soon as the tour ends.' : 'These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.') + '</span></div><div class="tr-box" hidden></div>' : ''}
-      ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts) } })}`; // Log a trade is no longer a box on the page: it drops down from the two buttons in the corner (J 1:37pm ET 16 Dec)
-    wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw); capList();
+      ${S.view === 'term' ? term() : S.view === 'rpt' ? rptForm() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts) } })}`; // Log a trade is no longer a box on the page: it drops down from the two buttons in the corner (J 1:37pm ET 16 Dec)
+    wire(sel); wireViews(); wireRpt(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw); capList();
   }
 
   function wire(sel) {
