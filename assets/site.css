@@ -3478,3 +3478,8 @@ html.lk-g body:has(section.faq) section.faq-close.sec{padding-top:64px!important
 html.lk-g body:has(section.faq) .pagehead{padding-bottom:0!important}
 html.lk-g body:has(section.faq) .pagehead .kicker{display:flex;justify-content:center;margin-left:auto;margin-right:auto;width:max-content}
 html.lk-g body:has(section.faq) section.faq.sec{padding-top:44px!important}
+/* Welcome back in caps like the old theme (J 1:32am 16 Dec) */
+html.lk-g .wl-h{text-transform:uppercase!important;font-weight:800;letter-spacing:-.01em!important}
+html.lk-g .wl-h b{font-weight:900}
+html.lk-g body:has(section.faq) :is(.pagehead,section.ctc) .kicker{display:flex;align-items:center;justify-content:center;max-width:none;width:auto;margin-left:auto;margin-right:auto;text-align:center}
+html.lk-g body:has(section.faq) :is(.pagehead,section.ctc) .kicker::before{margin:0 10px 0 0}
