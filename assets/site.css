@@ -3932,3 +3932,20 @@ html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt
 /* the Journal | Trade history toggle a size down to match */
 html body .jr-hd .jr-views.jr-tg{padding:3px!important}html body .jr-hd .jr-views.jr-tg::before{top:3px;bottom:3px;left:3px;width:calc(50% - 3px)}
 html body .jr-hd .jr-views.jr-tg>button{padding:6px 14px!important;font-size:11.5px!important}
+
+/* Daily P&L calendar: numbers fit (JS fitNums), Show ▾ win rate / W-L (J 1:26pm ET 16 Dec) */
+html body:not(#_) .jx .jr-cal b[data-fit]{font-size:13px!important;text-overflow:clip;overflow:visible;max-width:none}
+.jr-cal .jr-cx{display:block;font-style:normal;font-size:9.5px;font-weight:700;color:#c9d2c9;opacity:.85;white-space:nowrap;overflow:hidden;letter-spacing:-.01em;margin-top:1px}
+.jx .jr-cal.xt button{height:64px}.jx .jr-cal.xt .jr-wkt{min-height:64px}
+.jr-card>h3:has(.jr-cxd){display:flex;align-items:center;gap:8px}
+.jr-cxd{position:relative;margin-left:auto;font:600 11.5px/1 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+.jr-cxd>summary{list-style:none;cursor:pointer;padding:5px 10px;border:1px solid #2a382b;border-radius:999px;color:#cfd8cf;background:#080c08}.jr-cxd>summary::-webkit-details-marker{display:none}
+.jr-cxd[open]>summary{border-color:#39ff14;color:#8dff6e}
+.jr-cxd>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:8px;padding:10px 12px;border-radius:10px;background:#0a0d0bf2;border:1px solid #ffffff22;box-shadow:0 12px 30px #000a;white-space:nowrap}
+.jr-cxd label{display:flex;align-items:center;gap:7px;cursor:pointer;color:#e6ece6;font-weight:600}.jr-cxd input{accent-color:#39ff14}
+.jx .jr-cal .jr-wkt{display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px}
+
+/* Trades box collapse (J 1:27pm ET 16 Dec): button in its header, open by default; phones fold from the header instead */
+.jr-lcol{font-size:11px!important;padding:4px 10px!important;margin-left:6px!important}
+.jr-list.lcol>:not(h3){display:none!important}.jr-list.lcol>h3{margin-bottom:0}
+@media (max-width:700px){.jr-lcol{display:none!important}.jr-list.lcol>:not(h3){display:revert!important}}

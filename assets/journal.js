@@ -98,21 +98,24 @@ export function mount(el) {
       ${tile('Rules kept', kept != null ? Math.round(kept) + '%' : '–', 'followed the plan', '', '🧠', kept, kept == null ? '' : kept >= 70 ? 'g' : 'r')}</div></div>`;
   }
   function cal() {
-    const days = {}; S.trades.filter(t => inMonth(t) && pass(t)).forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
+    const days = {}, wl = {}; S.trades.filter(t => inMonth(t) && pass(t)).forEach(t => { const k = tday(t.at), v = pnl(t); days[k] = (days[k] || 0) + v; const o = wl[k] || (wl[k] = [0, 0]); if (v > 0) o[0]++; else if (v < 0) o[1]++; });
+    // extra lines in the boxes (J 1:26pm ET 16 Dec): win rate and W/L count, switched on from the Show ▾ button
+    const X = (() => { try { return JSON.parse(LS('oneind_jr_calx') || '{}') || {}; } catch { return {}; } })(), xl = o => { if (!o || !(X.wr || X.wl)) return ''; const n = o[0] + o[1]; return `<em class="jr-cx">${X.wl ? `${o[0]}W ${o[1]}L` : ''}${X.wl && X.wr && n ? ' · ' : ''}${X.wr && n ? Math.round(o[0] / n * 100) + '%' : ''}</em>`; };
+    let wkwl = [0, 0];
     const mx = Math.max(1, ...Object.values(days).map(Math.abs)), wks = []; let wkv = null;
     // numbers always fit the day box (J 1:55am ET 15 Dec): 10,000 and up shown short (+$150K, −$12.3K), full value on hover
     const cm = v => { const a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; return a >= 1e6 ? `${sg}$${+(a / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M` : a >= 1e4 ? `${sg}$${+(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K` : money(Math.round(v)); };
     const first = new Date(S.y, S.m, 1), last = new Date(S.y, S.m + 1, 0).getDate(), today = ymd(Date.now()), cells = [];
     let lead = first.getDay() - 1; if (lead < 0 || lead > 4) lead = 0;
     for (let i = 0; i < lead; i++) cells.push('<i></i>');
-    const wkCell = () => { cells.push(`<span class="jr-wkt ${wkv > 0 ? 'w' : wkv < 0 ? 'lo' : ''}"${wkv == null ? '' : ` title="Week ${money(Math.round(wkv))}"`}><b>${wkv == null ? '' : cm(wkv)}</b></span>`); wkv = null; };
+    const wkCell = () => { cells.push(`<span class="jr-wkt ${wkv > 0 ? 'w' : wkv < 0 ? 'lo' : ''}"${wkv == null ? '' : ` title="Week ${money(Math.round(wkv))}"`}><b data-fit>${wkv == null ? '' : money(Math.round(wkv))}</b>${wkv == null ? '' : xl(wkwl)}</span>`); wkv = null; wkwl = [0, 0]; };
     for (let d = 1; d <= last; d++) { const dt = new Date(S.y, S.m, d), w = dt.getDay(); if (!w || w === 6) continue; const k = ymd(dt), v = days[k];
-      if (v != null) wkv = (wkv || 0) + v;
-      cells.push(`<button type="button" data-day="${k}" class="${v > 0 ? 'w' : v < 0 ? 'lo' : ''}${k === today ? ' td' : ''}${S.day === k ? ' on' : ''}"${v != null ? ` style="--a:${(.25 + .75 * Math.abs(v) / mx).toFixed(2)}"` : ''}>${d}${v != null ? `<b title="${money(Math.round(v))}">${cm(v)}</b>` : ''}</button>`);
+      if (v != null) { wkv = (wkv || 0) + v; wkwl[0] += wl[k][0]; wkwl[1] += wl[k][1]; }
+      cells.push(`<button type="button" data-day="${k}" class="${v > 0 ? 'w' : v < 0 ? 'lo' : ''}${k === today ? ' td' : ''}${S.day === k ? ' on' : ''}"${v != null ? ` style="--a:${(.25 + .75 * Math.abs(v) / mx).toFixed(2)}"` : ''}>${d}${v != null ? `<b data-fit title="${money(Math.round(v))}">${money(Math.round(v))}</b>${xl(wl[k])}` : ''}</button>`);
       if (w === 5) wkCell(); }
     if ((cells.length) % 6) { while (cells.length % 6 !== 5) cells.push('<i></i>'); wkCell(); }
     const wk = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'WEEK'].map(x => `<small>${x}</small>`).join('');
-    return `<div class="jr-card"><h3>Daily P&amp;L</h3><div class="jr-cal">${wk}${cells.join('')}</div></div>`;
+    return `<div class="jr-card"><h3>Daily P&amp;L<details class="jr-cxd"><summary>Show ▾</summary><div><label><input type="checkbox" data-calx="wr"${X.wr ? ' checked' : ''}> Win rate</label><label><input type="checkbox" data-calx="wl"${X.wl ? ' checked' : ''}> Wins / losses</label></div></details></h3><div class="jr-cal${X.wr || X.wl ? ' xt' : ''}">${wk}${cells.join('')}</div></div>`;
   }
   // period switch on the equity curve (J 2:08am ET 15 Dec "pick all, monthly weekly daily"): All = every trade, Month = the month on screen,
   // Week = the week of the picked day (else the newest week with trades this month), Day = the picked day (else the newest trading day). Saved oneind_jr_eqp.
@@ -159,12 +162,19 @@ export function mount(el) {
   const rngBar = n => `<span class="jr-rng"><select data-rng aria-label="Show trades from">${RNG.map(([k, l]) => `<option value="${k}"${rng.k === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${rng.k === 'custom' ? `<input type="date" data-rfrom value="${esc(rng.from)}" aria-label="From"><span>to</span><input type="date" data-rto value="${esc(rng.to)}" aria-label="To">` : ''}${n != null ? `<small>${n} trade${n === 1 ? '' : 's'}</small>` : ''}</span>`;
   function list(ts) {
     const rows = (S.day ? ts.filter(t => tday(t.at) === S.day) : ts.filter(inRng));
-    if (!rows.length) return `<div class="jr-card jr-list"><h3>Trades${S.day ? '' : rngBar(0)}</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
-    return `<div class="jr-card jr-list"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : rngBar(rows.length)}</h3>
+    const LC = LS('oneind_jr_listcol') === '1', lcb = `<button type="button" class="jr-x jr-lcol" data-lcol aria-expanded="${!LC}">${LC ? 'Show ▾' : 'Hide ▴'}</button>`;
+    if (!rows.length) return `<div class="jr-card jr-list${LC ? ' lcol' : ''}"><h3>Trades${S.day ? '' : rngBar(0)}${lcb}</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
+    return `<div class="jr-card jr-list${LC ? ' lcol' : ''}"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : rngBar(rows.length)}${lcb}</h3>
       <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th><th></th></tr></thead><tbody>
       ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${v > 0 ? 'rw ' : v < 0 ? 'rl ' : ''}${S.sel === String(t.id) ? 'on' : ''}${UNL.has(String(t.id)) ? ' unl' : ''}"><td${qa(t, 'at')}>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}><span class="jr-tkc">${esc(t.sym)}</span></td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}><span class="jr-sdp">${t.side === 'S' ? '▼ SHORT' : '▲ LONG'}</span></td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}"${qa(t, 'pl')}><span class="jr-plp">${money(Math.round(v * 100) / 100)}</span>${t.pl != null ? '<small class="jr-plm" title="Typed in by hand"> ✎</small>' : ''}</td><td class="jr-ra">${t.sample ? '' : `<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button><button type="button" class="jr-lk" data-lock title="${UNL.has(String(t.id)) ? 'Unlocked: tap a value to change it. Tap to lock.' : 'Locked. Tap to unlock and change values right here.'}">${UNL.has(String(t.id)) ? '🔓' : '🔒'}</button>`}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture. Tap 🔒 to unlock a row and change any value right there. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
+  // CALENDAR NUMBERS ALWAYS FIT (J 1:26pm ET 16 Dec "autofit the numbers in the box"): full dollar amount, font shrinks until it fits; short form ($12.3K) only if 8px still won't fit
+  function fitNums() { requestAnimationFrame(() => root.querySelectorAll('.jr-cal [data-fit], .jr-cal .jr-cx').forEach(b => { if (!b.textContent) return; b.style.fontSize = ''; const box = b.parentElement, room = box.clientWidth - 10; if (room <= 0) return;
+    let fs = Math.min(b.matches('em') ? 9.5 : 14, parseFloat(getComputedStyle(b).fontSize) || 13); b.style.fontSize = fs + 'px'; b.style.maxWidth = 'none'; b.style.overflow = 'visible';
+    while (b.scrollWidth > room && fs > (b.matches('em') ? 6.5 : 8)) { fs -= .5; b.style.fontSize = fs + 'px'; }
+    if (b.scrollWidth > room && b.matches('em')) return;
+    if (b.scrollWidth > room) { const v = Number((b.title || box.title || '').replace(/[^0-9.\-−]/g, '').replace('−', '-')); if (Number.isFinite(v) && v) { const a = Math.abs(v), sg = b.textContent.trim()[0] === '−' || b.textContent.trim()[0] === '-' ? '−' : '+'; b.textContent = `${sg}$${+(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`; } } })); }
   // TRADES BOX (J 1:17pm ET 16 Dec): grows with the trades up to 20, then stays that tall and scrolls inside
   function capList() { requestAnimationFrame(() => { const tw = root.querySelector('.jr-list .jr-tw'); if (!tw) return; tw.style.maxHeight = ''; tw.classList.remove('cap');
     const trs = [...tw.querySelectorAll('tr[data-id]')]; if (trs.length <= 20) return;
@@ -468,7 +478,7 @@ export function mount(el) {
   // keep the page where it was on every redraw (J 11:00pm ET 14 Dec: nothing should jolt you back to the top)
   // phone: these cards fold from their header (Log a trade opens from + Log trade)
   // J 3:31am ET 16 Dec: on phones everything starts folded, the stat tiles too
-  const JMF = [['jr-stats2', '.pt-blk[data-k=stats] .jr-stw', true], ['jr-log', '.pt-blk[data-k=side] .jr-form', true], ['jr-cal2', '.pt-blk[data-k=cal] .jr-card', true], ['jr-curve', '.pt-blk[data-k=curve] .jr-card', true], ['jr-list2', '.pt-blk[data-k=list] .jr-card', true]];
+  const JMF = [['jr-stats2', '.pt-blk[data-k=stats] .jr-stw', true], ['jr-log', '.pt-blk[data-k=side] .jr-form', true], ['jr-cal2', '.pt-blk[data-k=cal] .jr-card', true], ['jr-curve', '.pt-blk[data-k=curve] .jr-card', true], ['jr-list3', '.pt-blk[data-k=list] .jr-card', false]] /* trades open by default (J 1:27pm ET 16 Dec) */;
   function draw() {
     const sy = window.scrollY, h0 = root.offsetHeight; if (h0) root.style.minHeight = h0 + 'px';
     draw0(); MF.apply(root, JMF); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
@@ -502,6 +512,9 @@ export function mount(el) {
     root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { S.eqp = b.dataset.eqp; LS('oneind_jr_eqp', S.eqp); draw(); });
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
+    root.querySelectorAll('[data-calx]').forEach(c => c.onchange = () => { let o = {}; try { o = JSON.parse(LS('oneind_jr_calx') || '{}') || {}; } catch { o = {}; } o[c.dataset.calx] = c.checked; LS('oneind_jr_calx', JSON.stringify(o)); draw(); setTimeout(() => { const d = root.querySelector('.jr-cxd'); if (d) d.open = true; }, 0); });
+    fitNums();
+    root.querySelector('[data-lcol]')?.addEventListener('click', () => { LS('oneind_jr_listcol', LS('oneind_jr_listcol') === '1' ? '0' : '1'); draw(); }); // collapse the trades box (J 1:27pm ET 16 Dec), open by default
     const svR = () => { LS('oneind_jr_rng', JSON.stringify(rng)); draw(); };
     root.querySelector('[data-rng]')?.addEventListener('change', e => { rng.k = e.target.value; if (rng.k === 'custom' && !rng.from) { const d = new Date(); d.setDate(1); rng.from = ymd(d); rng.to = ymd(new Date()); } svR(); });
     root.querySelector('[data-rfrom]')?.addEventListener('change', e => { rng.from = e.target.value; svR(); });
