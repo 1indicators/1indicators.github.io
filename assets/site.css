@@ -4188,3 +4188,4 @@ html body:not(#_) .tl-tbl{display:block;overflow-x:auto;max-width:100%}
 html body:not(#_) .sn-wrap{margin-bottom:6px}
 html body:not(#_) .jx .jr-list .jr-tw table:not(.jt) tr[data-id]{padding:7px 9px 7px 11px;margin-bottom:5px;gap:3px 8px}
 }
+html body:not(#_) .sn-wrap{z-index:30} /* tab drop-down opens over the docked live player (J 3:53pm ET 16 Dec) */
