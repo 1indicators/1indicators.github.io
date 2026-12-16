@@ -30,7 +30,12 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const d = document.createElement('div'); d.className = 'medrop';
   const here = location.pathname;
   if (here.startsWith('/indicators/')) a.classList.add('on');
-  d.innerHTML = '<div><a href="/what-you-get/">Look inside</a><a href="/indicators/1strat/" class="mdi">#1STRAT indicator</a><a href="/indicators/companion/" class="mdi">#1STRAT Companion</a></div>';
+  // + what each tier gets, side by side (J 10:59pm ET 15 Dec)
+  const T1 = ['#1STRAT + Companion', 'Full indicator library', 'RADAR alerts on 5 markets', 'Futures 101, #1STRAT + Toolkit courses', 'AI trade journal', 'Prop Plan + Calendar'];
+  const T2 = ['Everything in Tier 1', 'Daily digest + tomorrow\'s ES levels', 'Daily audio rundown', '#1DASHBOARD + live alerts', 'Livestreams, recaps + exclusive chat', 'Prop tracker + Psychology course', 'Member ranks + challenges'];
+  const col = (c, k, n, l) => `<div class="mt-col ${c}"><b>${k}</b><em>${n}</em><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+  d.innerHTML = '<div class="mt-wrap"><div class="mt-pages"><a href="/what-you-get/">Look inside</a><a href="/indicators/1strat/" class="mdi">#1STRAT indicator</a><a href="/indicators/companion/" class="mdi">#1STRAT Companion</a></div>'
+    + '<div class="mt-tiers">' + col('t1', 'TIER 1', 'INDICATORS', T1) + col('t2', 'TIER 2', 'ALL-ACCESS', T2) + '</div><a class="mt-cmp" href="/pricing/">Compare tiers and prices →</a></div>';
   w.append(a, d); chev(w, d, 'Check it out pages');
 });
 // Top menu: when logged in, show the person's name instead of "Log in".
