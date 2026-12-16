@@ -928,10 +928,9 @@
       ['/members/', 'Dashboard', 'dashboard', 'Everything on one screen: every Discord channel, alerts, the stream, the game plan and the news.', !t2],
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
-      ['/members/playbook/', 'Playbook', 'playbook', 'Your setups written down: the rules, a picture, and how each one is paying you.', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Every firm and account, payouts vs spent, break-even day and a tax sheet.', !t2],
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
-      ['/members/tools/', 'Tools', 'tools', 'Position size, risk and reward, prop drawdown room and a points to dollars converter.', false],
+      ['/members/tools/', 'Prop Plan', 'tools', 'Build your prop plan: risk per trade, contracts and stops per ticker, plus size, risk and drawdown calculators.', false],
       ['/members/calendar/', 'Calendar', 'calendar', 'Economic news, stream times, market holidays and contract roll dates in one month view.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
@@ -962,7 +961,7 @@
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
-    import('/assets/tools.js?v=2').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/tools.js?v=3').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
@@ -971,10 +970,6 @@
   if (PAGE === 'recaps') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="recapsout"><p class="note">Loading…</p></div>';
     import('/assets/recaps.js?v=1').then(M => M.mount(out.querySelector('#recapsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The recaps didn\'t load. Refresh to try again.</p>'; });
-  }
-  if (PAGE === 'playbook') { // J 6:14pm ET 15 Dec: new tab, open to every tier
-    out.innerHTML = '<div id="playbookout"><p class="note">Loading…</p></div>';
-    import('/assets/playbook.js?v=1').then(M => M.mount(out.querySelector('#playbookout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The playbook didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
     out.innerHTML = '<div id="ptout"></div>';
@@ -1028,7 +1023,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/playbook/': ['playbook', 'Playbook'], '/members/tools/': ['tools', 'Tools'], '/members/calendar/': ['calendar', 'Calendar'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', 'Dashboard'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/tools/': ['tools', 'Prop Plan'], '/members/calendar/': ['calendar', 'Calendar'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {

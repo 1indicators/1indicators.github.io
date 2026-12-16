@@ -75,7 +75,6 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       ['Want me to explain how the alerts work?', 'How do the RADAR alerts work?'], ['Want to know when your plan renews?', 'When does my plan renew?'],
       ['Not sure where something is on the site? Ask me.', 'Give me a quick tour of the members zone.'], ['Want a trade looked at? Paste a screenshot and I\'ll break it down.', 'pic']],
     '/members/journal/': [['Want me to review your last trade? Send me the screenshot.', 'pic'], ['Want tips on what to write in your journal?', 'What should I write down for each trade in my journal?']],
-    '/members/playbook/': [['Stuck on your rules? Tell me the setup and I\'ll help you word it.', 'Help me write the rules for one of my setups. Ask me what the setup is first.']],
     '/members/tools/': [['Want me to walk you through the position size tool?', 'How do I use the position size tool?']],
     '/members/props/': [['Questions about the prop tracker? I can walk you through it.', 'How do I use the prop tracker?']],
     public: [['Wondering which tier fits you? Ask me.', 'Which tier is right for me?'], ['Want to know what you get inside?', 'What do I get when I join?'],
