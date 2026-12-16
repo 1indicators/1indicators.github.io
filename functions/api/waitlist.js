@@ -1,9 +1,9 @@
 // GET/POST /api/waitlist -> the website waitlist (J 8:41pm ET 15 Dec).
-// GET  : { on, signedIn, status: null | 'card' | 'wait' | 'ok' | 'no', place, tier, tv }. ?sid= = back from Stripe.
+// GET  : { on, signedIn, status: null | 'card' | 'wait' | 'ok' | 'no', tier, tv }. No place in line (J 8:48pm: don't tell them their number). ?sid= = back from Stripe.
 // POST : { tv, heard } saves their answers while waiting. Joining itself goes through /api/checkout (card saved, not charged).
 // Accept / Decline / on-off live in /api/admin-action (wl_accept, wl_decline, wl_reset, wl_onoff).
 import { currentUser, json, sameOrigin, stripe } from '../_lib.js';
-import { wlTable, wlOn, wlMine, wlPlace, cleanTv } from '../_waitlist.js';
+import { wlTable, wlOn, wlMine, cleanTv } from '../_waitlist.js';
 
 const str = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
 
@@ -23,7 +23,7 @@ export async function onRequestGet(context) {
       }
     } catch { /* they can try again */ }
   }
-  return json({ on, signedIn: true, status: m ? m.status : null, place: await wlPlace(context.env, m), tier: m ? m.tier : null, tv: m ? m.tv : '', heard: m ? m.heard : '' });
+  return json({ on, signedIn: true, status: m ? m.status : null, tier: m ? m.tier : null, tv: m ? m.tv : '', heard: m ? m.heard : '' });
 }
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -37,5 +37,5 @@ export async function onRequestPost(context) {
   if (!m) return json({ error: 'card' }, 400); // they join through checkout (card first)
   if (m.status === 'ok' || m.status === 'no') return json({ ok: true, status: m.status });
   await d.prepare('UPDATE waitlist SET tv = ?, heard = ? WHERE uid = ?').bind(tv, heard, user.id).run();
-  return json({ ok: true, status: m.status, place: await wlPlace(env, m) });
+  return json({ ok: true, status: m.status });
 }
