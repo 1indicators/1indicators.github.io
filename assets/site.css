@@ -4129,3 +4129,12 @@ html body:not(#_) nav.subnav>a.on .ti{color:#041004}
 html body:not(#_) nav.subnav>.nbull{right:auto;left:calc(100% + 24px)}
 html body:not(#_) nav.subnav:not(.sn-tg)>a.on{background:linear-gradient(135deg,#39ff14,#2de0a6)!important;box-shadow:0 0 14px #39ff1466!important} /* same look before nav.js adds the sliding pill, so no flash of the old tabs (J 2:49pm ET 16 Dec) */
 html body:not(#_) nav.subnav{view-transition-name:mz-tabs}::view-transition-group(mz-tabs){animation-duration:0s} /* the tabs stay put between pages */
+/* #1DASHBOARD title like the other pages, full screen buttons on the right; gone in full screen (J 2:50pm ET 16 Dec) */
+html body:not(#_) .hx-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+html body:not(#_) .hx-head>.hx-ttl{margin:0;font:800 56px/1.02 InterV,Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#f2f4f3;text-transform:none}
+html body:not(#_) .hx-head>.hxfbs{position:static;display:flex;gap:6px}
+body.hxfull .hx-head{display:none!important}
+@media(max-width:700px){html body:not(#_) .hx-head>.hx-ttl{font-size:34px}}
+/* Member Zone tabs never wrap: one row, scroll sideways when the window is narrow */
+html body:not(#_) nav.subnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}html body:not(#_) nav.subnav::-webkit-scrollbar{display:none}html body:not(#_) nav.subnav>a{flex:0 0 auto;white-space:nowrap}
+html body:not(#_) nav.subnav{justify-content:flex-start}
