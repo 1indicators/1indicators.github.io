@@ -3914,3 +3914,11 @@ body.authpage .acct .note+.su-sum,body.authpage .acct .su-sum{margin-top:14px}
 .jr-form.jr-hand .jr-rbgo,.jr-form.jr-hand .jr-rbnote,.jr-form.jr-hand .jr-aitop,.jr-form.jr-hand .jr-pin,.jr-form.jr-hand .jr-aitip,.jr-form.jr-hand .jr-rbtips,.jr-form.jr-hand .jr-rbq{display:none!important}
 .jr-form.jr-hand{text-align:left}
 .jr-form.jr-hand .jr-pv:not(:has(img[src])){display:none!important}.jr-form.jr-hand>.jr-man{grid-column:1/-1}
+
+/* Journal | Trade history = one sliding toggle (J 1:24pm ET 16 Dec) */
+html body .jr-hd .jr-views.jr-tg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;gap:0!important;padding:4px!important;border:1px solid #39ff1455!important;border-radius:999px!important;background:#060a07!important;overflow:hidden!important;box-shadow:inset 0 0 12px #000a}
+html body .jr-hd .jr-views.jr-tg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:linear-gradient(135deg,#39ff14,#2de0a6);box-shadow:0 0 14px #39ff1466;transform:translateX(calc(var(--i,0) * 100%));transition:transform .28s cubic-bezier(.3,.8,.3,1)}
+html body .jr-hd .jr-views.jr-tg>button{position:relative;z-index:1;border:0!important;background:none!important;border-radius:999px!important;padding:8px 18px!important;font:700 12.5px/1 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:#aab4aa!important;text-shadow:none!important;box-shadow:none!important;white-space:nowrap;transition:color .2s}
+html body .jr-hd .jr-views.jr-tg>button.on{color:#041004!important}
+html body .jr-hd .jr-views.jr-tg>button:not(.on):hover{color:#fff!important}
+@media (prefers-reduced-motion:reduce){html body .jr-hd .jr-views.jr-tg::before{transition:none}}

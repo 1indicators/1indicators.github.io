@@ -433,7 +433,7 @@ export function mount(el) {
     return `<div class="jr-card jt-wrap"><div class="jt-q"><span>&gt;</span><input data-q value="${esc(S.q)}" placeholder="filter: setup=A+,FBD side=long plan=yes sym=ES win=no  (or any word from your notes)" spellcheck="false" autocomplete="off"></div><div class="jt-body">${termBody()}</div></div>`;
   }
   function wireViews() {
-    root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+    root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { const tg = b.closest('.jr-tg'), i = VIEWS.findIndex(v => v[0] === b.dataset.view); if (tg && !b.classList.contains('on') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tg.style.setProperty('--i', i); tg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); setTimeout(() => setView(b.dataset.view), 230); } else setView(b.dataset.view); }); // toggle slides first (J 1:24pm ET 16 Dec)
     root.querySelectorAll('[data-jsec]').forEach(d => d.ontoggle = () => LS('oneind_jr_secs', [...root.querySelectorAll('[data-jsec][open]')].map(x => x.dataset.jsec).join(',')));
     root.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { S.wk += +b.dataset.wk * 7 * DAY; S.wk = wkStart(S.wk + DAY / 2); draw(); });
     root.querySelectorAll('[data-wkat]').forEach(b => b.onclick = () => { S.wk = +b.dataset.wkat; draw(); });
@@ -479,7 +479,7 @@ export function mount(el) {
     qeClose();
     const ts = shown(), sel = S.sel && S.trades.find(t => String(t.id) === S.sel), LY = LAYS[S.view];
     const mname = new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups();
-    root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-views" role="tablist">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" class="${S.view === k ? 'on' : ''}">${l}</button>`).join('')}</span>${S.view === 'journal' ? `<span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>` : ''}
+    root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-views jr-tg" role="tablist" style="--i:${Math.max(0, VIEWS.findIndex(v => v[0] === S.view))}">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" class="${S.view === k ? 'on' : ''}">${l}</button>`).join('')}</span>${S.view === 'journal' ? `<span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>` : ''}
       <details class="jr-fd"${S.fOpen ? ' open' : ''}><summary>Filter ${nHidden() ? `<b>${nHidden()} hidden</b>` : '<span>showing all</span>'} ▾</summary><div class="jr-fm">
         ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
