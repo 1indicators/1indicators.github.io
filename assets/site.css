@@ -4409,3 +4409,8 @@ html body:not(#_) .tl-plan .tl-rtbl{width:auto!important;table-layout:fixed;marg
 html body:not(#_) .tl-plan .tl-rtbl th,html body:not(#_) .tl-plan .tl-rtbl td{width:140px!important;min-width:140px!important;max-width:140px!important}
 html body:not(#_) .tl-plan .tl-rtbl th:first-child,html body:not(#_) .tl-plan .tl-rtbl td:first-child{width:96px!important;min-width:96px!important;max-width:96px!important}
 html body:not(#_) .tl-rtbl .tl-stin .tl-in{max-width:none;margin:0}
+/* Trading Plan: Plan from = Enter my numbers | Use my prop accounts (J 6:07pm ET 16 Dec) */
+html body:not(#_) .tl-plan.src-prop .tl-man-only,html body:not(#_) .tl-plan.src-man .tl-prop-only{display:none!important}
+html body:not(#_) .tl-plan .tl-man-only{display:block;min-width:0}html body:not(#_) .tl-plan .tl-man-only>.tl-f{width:100%}
+html body:not(#_) .tl-plan .tl-srcf .tl-seg{display:flex;width:100%}html body:not(#_) .tl-plan .tl-srcf .tl-seg button{flex:1}
+html body:not(#_) .tl-plan .tl-ddsrc{display:block;margin-top:6px;font-size:11.5px;color:#9fe39a}
