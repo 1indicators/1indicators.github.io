@@ -128,8 +128,8 @@ export async function mount(el) {
       if (st < tk) return '<td class="tl-x">·</td>';
       const cls = q === fit[k] ? 'tl-fit' : us > 0 && st < us * .4 ? 'r' : us > 0 && st >= us * .6 && st <= us * 1.6 ? 'g' : '';
       return `<td class="${cls}" title="${q} ${k} with a ${N(st)} pt stop risks ${$(st * pv * q)}">${N(st)}<small> pts</small></td>`; };
-    w.innerHTML = `<div class="tl-rth"><h4>Stops for ${$(b)} a trade</h4><p>Each column is a ticker. Pick a row: that many contracts with that stop loses about ${$(b)} if it hits. <i class="g">Green</i> is close to your usual stop, <i class="tl-fitk">boxed</i> is the best fit, <i class="r">red</i> is very tight.</p></div>
-      <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr><th>Contracts</th>${ks.map(k => `<th>${k}<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
+    w.innerHTML = `<div class="tl-rth"><h4>Max stop for ${$(b)} a trade</h4><p>The widest stop you can use for each number of contracts. Pick a row: that many contracts stopped out at that max stop loses about ${$(b)}. <i class="g">Green</i> is close to your usual stop, <i class="tl-fitk">boxed</i> is the best fit, <i class="r">red</i> is very tight.</p></div>
+      <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
       <tbody>${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   function plan() {
