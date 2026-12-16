@@ -4,9 +4,9 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=9';
-import * as MF from '/assets/mfold.js?v=1';
+import * as MF from '/assets/mfold.js?v=2';
 import { accounts, progress } from '/assets/propcore.js?v=3';
-import { pnl } from '/assets/journal.js?v=68';
+import { pnl } from '/assets/journal.js?v=69';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -324,7 +324,7 @@ export function mount(el, opts = {}) {
   function draw() {
     const sy = window.scrollY, bx = root.querySelector('.pt-eright>.jr-card'), bs = bx ? bx.scrollTop : 0, h0 = root.offsetHeight;
     if (h0) root.style.minHeight = h0 + 'px';
-    draw0(); MF.apply(root, [['pt-new', '.pt-ebox>.jr-right>.jr-form', true]]); if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    draw0(); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', true, ':scope > .pt-bh'], ['pt-new', '.pt-ebox>.jr-right>.jr-form', true]]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
@@ -346,10 +346,10 @@ export function mount(el, opts = {}) {
       ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
         hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
-        stats: `<div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg')}
+        stats: `<div class="jr-card jr-stw"><h3>Stats <b class="pos">${money(inn)}</b> <small>paid out</small></h3><div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg')}
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
-        ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div>`,
+        ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div></div>`,
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
         const OP = (LS('oneind_prop_secs') || '').split(',');
         const sec = (k, n, sm, body) => `<details class="pt-more2" data-sec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;

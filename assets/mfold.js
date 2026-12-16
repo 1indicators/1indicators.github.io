@@ -4,12 +4,12 @@ const KEY = 'oneind_m_fold';
 const get = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const put = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* private mode */ } };
 export const phone = () => innerWidth <= 700;
-// items: [[id, cardSelector, foldedByDefault, label?]]
+// items: [[id, cardSelector, foldedByDefault, headerSelector?]]  (header = the card's own h3 unless a selector is given)
 export function apply(root, items) {
   const st = get();
-  for (const [id, sel, def] of items) {
+  for (const [id, sel, def, hs] of items) {
     const card = root.querySelector(sel); if (!card) continue;
-    const h = card.querySelector(':scope > h3'); if (!h) continue;
+    const h = card.querySelector(hs || ':scope > h3'); if (!h) continue;
     card.classList.add('mfc'); h.classList.add('mfh'); h.setAttribute('role', 'button'); h.tabIndex = 0;
     const folded = phone() && !window.__tourDemo && (id in st ? !!st[id] : def); // the tutorial needs everything open
     card.classList.toggle('mf', folded); h.setAttribute('aria-expanded', String(!folded));

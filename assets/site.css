@@ -3749,3 +3749,10 @@ html.lk-g .htier.t1 .price small{-webkit-text-fill-color:#ffd84a;color:#ffd84a}
 }
 .jr-ainew{background:#0c130d!important;color:#39ff14!important;border:1px solid #39ff14aa!important;box-shadow:none!important}
 .jr-ainew:hover{background:#39ff1418!important}
+
+/* J 3:37am 16 Dec: prop tracker on phones, Your accounts folds from its header row */
+@media(max-width:700px){
+ .pt-board.mfc.mf>.pt-bh>:not(h3){display:none!important}
+ .pt-board.mfc>.pt-bh>h3{flex:1 1 auto}
+ .pt-board.mfc.mf{padding-bottom:0!important}.pt-board.mfc.mf>.pt-bh{margin-bottom:0}
+}
