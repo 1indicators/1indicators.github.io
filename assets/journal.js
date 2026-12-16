@@ -170,11 +170,15 @@ export function mount(el) {
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture. Tap 🔒 to unlock a row and change any value right there. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
   // CALENDAR NUMBERS ALWAYS FIT (J 1:26pm ET 16 Dec "autofit the numbers in the box"): full dollar amount, font shrinks until it fits; short form ($12.3K) only if 8px still won't fit
-  function fitNums() { requestAnimationFrame(() => root.querySelectorAll('.jr-cal [data-fit], .jr-cal .jr-cx').forEach(b => { if (!b.textContent) return; b.style.fontSize = ''; const box = b.parentElement, room = box.clientWidth - 10; if (room <= 0) return;
-    let fs = Math.min(b.matches('em') ? 9.5 : 14, parseFloat(getComputedStyle(b).fontSize) || 13); b.style.fontSize = fs + 'px'; b.style.maxWidth = 'none'; b.style.overflow = 'visible';
-    while (b.scrollWidth > room && fs > (b.matches('em') ? 6.5 : 8)) { fs -= .5; b.style.fontSize = fs + 'px'; }
-    if (b.scrollWidth > room && b.matches('em')) return;
-    if (b.scrollWidth > room) { const v = Number((b.title || box.title || '').replace(/[^0-9.\-−]/g, '').replace('−', '-')); if (Number.isFinite(v) && v) { const a = Math.abs(v), sg = b.textContent.trim()[0] === '−' || b.textContent.trim()[0] === '-' ? '−' : '+'; b.textContent = `${sg}$${+(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`; } } })); }
+  function fitNums() { const go = () => root.querySelectorAll('.jr-cal [data-fit], .jr-cal .jr-cx').forEach(b => { if (!b.textContent) return;
+      const em = b.matches('em'); if (b.dataset.full) b.textContent = b.dataset.full; else b.dataset.full = b.textContent;
+      const box = b.parentElement, cs = getComputedStyle(box), room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2; if (room <= 4) return;
+      const set = f => b.style.setProperty('font-size', f + 'px', 'important'); // beats every stylesheet rule
+      b.style.setProperty('display', 'inline-block', 'important'); b.style.setProperty('max-width', 'none', 'important'); b.style.setProperty('width', 'max-content', 'important'); b.style.setProperty('align-self', 'flex-start', 'important'); b.style.setProperty('overflow', 'visible', 'important');
+      let fs = em ? 9.5 : 14; set(fs); while (b.scrollWidth > room && fs > (em ? 6.5 : 8)) { fs -= .5; set(fs); }
+      if (!em && b.scrollWidth > room) { const a = Math.abs(Number(b.dataset.full.replace(/[^0-9.]/g, ''))); if (a >= 1000) { b.textContent = b.dataset.full.replace(/\$[0-9,.]+/, '$' + +(a / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'K'); fs = 14; set(fs); while (b.scrollWidth > room && fs > 8) { fs -= .5; set(fs); } } } });
+    requestAnimationFrame(go); const c = root.querySelector('.jr-cal');
+    if (c && typeof ResizeObserver === 'function') { if (fitNums.ro) fitNums.ro.disconnect(); let t = 0; fitNums.ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(go); }); fitNums.ro.observe(c); } }
   // TRADES BOX (J 1:17pm ET 16 Dec): grows with the trades up to 20, then stays that tall and scrolls inside
   function capList() { requestAnimationFrame(() => { const tw = root.querySelector('.jr-list .jr-tw'); if (!tw) return; tw.style.maxHeight = ''; tw.classList.remove('cap');
     const trs = [...tw.querySelectorAll('tr[data-id]')]; if (trs.length <= 20) return;
