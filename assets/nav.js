@@ -120,9 +120,23 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       return out;
     };
     const seen = () => { try { return JSON.parse(localStorage.getItem(NOTE_KEY) || '[]'); } catch { return []; } };
-    const badge = document.createElement('span'); badge.className = 'me-badge'; badge.hidden = true; login.append(badge);
-    const showBadge = notes => { const n = notes.filter(x => !seen().includes(x.id)).length; badge.hidden = !n; badge.textContent = n; const bg = document.querySelector('.burger'); if (bg) bg.classList.toggle('has-note', !!n); login.title = n ? n + ' new notification' + (n > 1 ? 's' : '') : 'Your account'; };
-    const markSeen = notes => { try { localStorage.setItem(NOTE_KEY, JSON.stringify([...new Set([...seen(), ...notes.map(x => x.id)])].slice(-40))); } catch { /* private mode */ } badge.hidden = true; login.title = 'Your account'; const bg = document.querySelector('.burger'); if (bg) bg.classList.remove('has-note'); };
+    // BELL (J 1:01pm ET 16 Dec): its own glowing bell at the far right next to the name, count in the corner; not in the name's drop-down any more
+    const top = document.querySelector('header.top'), bell = document.createElement('span'); bell.className = 'nbell';
+    bell.innerHTML = '<button type="button" class="nb-btn" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg><span class="me-badge" hidden></span></button><div class="nb-pop" hidden></div>';
+    if (top) top.insertBefore(bell, top.querySelector('.burger') || null);
+    const badge = bell.querySelector('.me-badge'), bbtn = bell.querySelector('.nb-btn'), pop = bell.querySelector('.nb-pop');
+    const showBadge = notes => { const n = notes.filter(x => !seen().includes(x.id)).length; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : n; bell.classList.toggle('on', !!n); bbtn.setAttribute('aria-label', n ? n + ' new notification' + (n > 1 ? 's' : '') : 'Notifications'); };
+    const markSeen = notes => { try { localStorage.setItem(NOTE_KEY, JSON.stringify([...new Set([...seen(), ...notes.map(x => x.id)])].slice(-40))); } catch { /* private mode */ } badge.hidden = true; bell.classList.remove('on'); bbtn.setAttribute('aria-label', 'Notifications'); };
+    const closeBell = () => { pop.hidden = true; bbtn.setAttribute('aria-expanded', 'false'); };
+    bbtn.addEventListener('click', async e => {
+      e.stopPropagation(); if (!pop.hidden) return closeBell();
+      pop.innerHTML = '<p class="md-none">Loading…</p>'; pop.hidden = false; bbtn.setAttribute('aria-expanded', 'true');
+      const me = await getMe(); const notes = me && me.signedIn ? notesFor(me) : [], old = seen();
+      pop.innerHTML = `<div class="md-notes"><small>NOTIFICATIONS</small>${notes.length ? notes.map(x => `<div class="md-note ${x.lvl}${old.includes(x.id) ? '' : ' new'}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span>${x.act ? `<a href="${esc(x.act[1])}">${esc(x.act[0])}</a>` : ''}</div>`).join('') : '<p class="md-none">You\'re all caught up.</p>'}</div>`;
+      markSeen(notes);
+    });
+    document.addEventListener('click', e => { if (!pop.hidden && !bell.contains(e.target)) closeBell(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBell(); });
     // /api/me asks Stripe, so keep its answer for 10 minutes per tab instead of asking on every page.
     let meP = null;
     const getMe = () => meP || (meP = (async () => {
@@ -145,10 +159,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       else if (tier && me.access.source === 'discord') sub = 'Active · External processor';
       const ext = !plan && tier && me.access.source === 'discord', mg = ext && me.access.manage;
       const acts = plan ? (plan.cancelAtPeriodEnd ? '<a href="/api/portal">Keep my plan</a>' : '<a href="/api/portal">Change plan</a>') : tier ? (mg ? '<a href="' + esc(mg.url) + '" target="_blank" rel="noopener">' + esc(mg.label) + '</a>' : '') : (u.discord ? '' : '<a href="/auth/discord">Already a member? Link Discord</a>') + '<a href="/pricing/">See plans</a>';
-      const notes = notesFor(me), old = seen();
-      let h = `<div class="md-notes"><small>NOTIFICATIONS</small>${notes.length ? notes.map(x => `<div class="md-note ${x.lvl}${old.includes(x.id) ? '' : ' new'}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span>${x.act ? `<a href="${esc(x.act[1])}">${esc(x.act[0])}</a>` : ''}</div>`).join('') : '<p class="md-none">You\'re all caught up.</p>'}</div>`;
-      markSeen(notes);
-      h += `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${ext ? '<span class="md-ext">Billed ' + (mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website') + '. Nothing to pay here.</span>' : ''}<p class="md-acts md-accrow"><a class="md-acct" href="${tier ? '/members/account/' : '/account/'}">Your account ›</a></p>${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
+      let h = `<div class="md-plan t${tier}"><small>YOUR PLAN</small><b>${tier ? 'TIER ' + tier + ' · ' : ''}${tn}</b><span>${esc(sub)}</span>${ext ? '<span class="md-ext">Billed ' + (mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website') + '. Nothing to pay here.</span>' : ''}<p class="md-acts md-accrow"><a class="md-acct" href="${tier ? '/members/account/' : '/account/'}">Your account ›</a></p>${acts ? '<p class="md-acts">' + acts + '</p>' : ''}</div>`;
       const lv = me.level, lvs = me.levels || [];
       if (lv) {
         const cur = lv.exact || lv.level, nx = lvs.find(x => x.level > cur), base = (lvs.filter(x => x.level <= cur).pop() || { level: 0 }).level;

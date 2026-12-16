@@ -3844,3 +3844,27 @@ html[class*="lk-"] body.authpage .pagehead{padding-bottom:14px!important}
 html[class*="lk-"] body.authpage .sec.acct{padding-top:12px!important}
 body.authpage .acct .note+.su-sum,body.authpage .acct .su-sum{margin-top:14px}
 @media (max-width:600px){.wl-head h1 em{white-space:normal}}
+/* Notification bell (J 1:01pm ET 16 Dec): far right next to the name, glowing, count in the corner */
+.top .nbell{position:relative;display:inline-flex;margin-left:12px}
+@media (min-width:861px){.top .nbell{order:9;margin-left:14px}.top:has(.nbell) .menu{margin-left:auto}}
+@media (max-width:860px){.top .nbell{margin-left:auto;margin-right:12px}.burger.has-note::after{display:none}}
+.nb-btn{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid #39ff1466;background:#39ff140f;color:#8dff6e;cursor:pointer;box-shadow:0 0 12px #39ff1433,inset 0 0 8px #39ff1414;transition:box-shadow .2s,border-color .2s}
+.nb-btn:hover{border-color:#39ff14;box-shadow:0 0 18px #39ff1466}
+.nbell.on .nb-btn{color:#b8ff9e;border-color:#39ff14;animation:nbglow 2.2s ease-in-out infinite}
+.nbell.on .nb-btn svg{animation:nbring 2.2s ease-in-out infinite;transform-origin:50% 12%}
+@keyframes nbglow{0%,100%{box-shadow:0 0 10px #39ff1455,inset 0 0 8px #39ff1422}50%{box-shadow:0 0 24px #39ff14aa,inset 0 0 10px #39ff1433}}
+@keyframes nbring{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(14deg)}84%{transform:rotate(-12deg)}92%{transform:rotate(6deg)}}
+.nb-btn .me-badge{position:absolute;top:-5px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ff3b3b;color:#fff;font:800 11px/19px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 0 8px #ff3b3baa;border:2px solid #08090a;margin:0}
+.nb-pop{position:absolute;top:calc(100% + 10px);right:0;width:min(340px,88vw);z-index:60;padding:8px;border-radius:14px;background:#0a0d0bf2;border:1px solid #ffffff1f;box-shadow:0 18px 40px #000a;backdrop-filter:blur(12px)}
+.nb-pop .md-notes{display:block;padding:10px 12px;border-radius:10px;background:#0b0f0b;border:1px solid var(--line)}
+.nb-pop .md-notes>small{display:block;font-size:10.5px;letter-spacing:.14em;color:#8a948c;font-weight:700;margin-bottom:6px}
+.nb-pop .md-none{margin:4px 0 2px;color:#aab4aa;font-size:13px}
+.nb-pop .md-note{position:relative;padding:8px 10px 9px 12px;border-radius:8px;background:rgba(80,160,255,.07);border-left:3px solid #4ea3ff;margin-top:6px}
+.nb-pop .md-note.amber{background:rgba(255,176,32,.08);border-left-color:#ffb020}
+.nb-pop .md-note.red{background:rgba(255,59,59,.09);border-left-color:#ff3b3b}
+.nb-pop .md-note.new::after{content:"";position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 6px #ff3b3b}
+.nb-pop .md-note b{display:block;font-size:13.5px;color:#fff;padding-right:14px}
+.nb-pop .md-note span{display:block;font-size:12px;color:#aab4aa;margin-top:2px;line-height:1.4}
+.nb-pop .md-note a{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.08);color:#fff}
+.nb-pop .md-note.red a{background:#ff3b3b}.nb-pop .md-note.amber a{background:#ffb020;color:#000}
+@media (prefers-reduced-motion:reduce){.nbell.on .nb-btn,.nbell.on .nb-btn svg{animation:none}}
