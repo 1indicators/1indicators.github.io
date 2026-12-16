@@ -3186,3 +3186,4 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .ln-wn{text-align:center;color:#a9b3a9;font-size:14px;margin:12px auto 0;max-width:520px}
 .fcols.fc4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:860px){.fcols.fc4{grid-template-columns:1fr 1fr}}
+.ftut a.tlk{color:#6f7a6f}.ftut a.tlk:hover{color:#b8c2b8}.ftut a small{font:600 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#39ff14aa;margin-left:4px;vertical-align:1px}

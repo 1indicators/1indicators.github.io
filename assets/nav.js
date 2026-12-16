@@ -168,17 +168,18 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 // the chat bull, bottom right (askbot.js)
-// TUTORIALS column in the footer (J 9:01-9:06pm ET 15 Dec): columns go Site · Legal · Tutorials · Follow.
+// TUTORIALS column in the footer (J 9:01-9:06pm ET 15 Dec): columns go Site · Legal · Follow · Tutorials (J 9:07pm: tutorials at the end).
 // Tap one and Robo Bull walks you through it (assets/tutorials.js)
 (function tutCol() {
   const go = () => {
     const c = document.querySelector('footer.foot .fcols'); if (!c || c.querySelector('.ftut')) return;
-    import('/assets/tutorials.js?v=1').then(T => {
+    import('/assets/tutorials.js?v=2').then(T => {
       const d = document.createElement('div'); d.className = 'ftut';
-      d.innerHTML = '<h4>Tutorials</h4>' + T.items.map((x, i) => `<a href="#" data-tut="${i}">${x.t}</a>`).join('');
+      const fill = () => { d.innerHTML = '<h4>Tutorials</h4>' + T.items.map((x, i) => `<a href="#" data-tut="${i}" class="${T.locked(i) ? 'tlk' : ''}">${T.locked(i) ? '🔒 ' : ''}${x.t}${x.tier === 2 ? ' <small>ALL-ACCESS</small>' : ''}</a>`).join(''); };
+      fill(); setTimeout(fill, 1500); addEventListener('load', () => setTimeout(fill, 300)); // the tier lands once /api/me answers
       d.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (b) { e.preventDefault(); T.open(+b.dataset.tut); } });
       const cols = [...c.children], by = n => cols.find(x => (x.querySelector('h4') || {}).textContent === n);
-      [by('Site'), by('Legal'), d, by('Follow')].concat(cols.filter(x => !['Site', 'Legal', 'Follow'].includes((x.querySelector('h4') || {}).textContent))).forEach(x => x && c.appendChild(x));
+      [by('Site'), by('Legal'), by('Follow')].concat(cols.filter(x => !['Site', 'Legal', 'Follow'].includes((x.querySelector('h4') || {}).textContent))).concat([d]).forEach(x => x && c.appendChild(x));
       c.classList.add('fc4');
     }).catch(() => {});
   };

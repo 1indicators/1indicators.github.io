@@ -24,3 +24,4 @@
 @media(max-width:900px){.tu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.tu-t{padding:16px 14px}.tu-n{display:none}.tu-bot,.tu-bot svg{width:76px;height:76px}.tu-bot{margin-left:-38px}.tu-say{bottom:96px;width:230px;left:12px!important}}
 @media(prefers-reduced-motion:reduce){.tu-bot svg,.tu-scan{animation:none!important}.tu-bot,.tu-say{transition:none}}
+.tu-lk .tu-screen{border-color:#ffd60a55;color:#ffd60a}
