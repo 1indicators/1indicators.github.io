@@ -187,3 +187,26 @@
 .cio-shot img{display:block;width:100%;height:auto}
 .cio-shot figcaption{position:absolute;right:10px;bottom:10px;background:#000c;border:1px solid #ffffff22;color:#b9c4b9;font-size:11px;padding:4px 8px;border-radius:7px}
 @media(max-width:900px){.cio-split.flip,#journal .cio-split{grid-template-columns:1fr}.cio-split.flip .cio-shot{order:2}}
+/* v12 reorganised page (J 8:56pm ET 15 Dec) */
+#tiers .cio-head{margin-inline:auto;text-align:center}#tiers .which{max-width:640px}
+.cio-no{display:block;font-family:Anton,Impact,sans-serif;font-size:clamp(64px,8vw,104px);line-height:.8;color:transparent;-webkit-text-stroke:1.5px #39ff1466;margin-bottom:10px;letter-spacing:.02em}
+.cio-nav{position:sticky;top:0;z-index:30;background:#030503e6;backdrop-filter:blur(10px);border-top:1px solid #39ff141a;border-bottom:1px solid #39ff141a}
+.cio-nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:8px;padding-bottom:8px}.cio-nav .wrap::-webkit-scrollbar{display:none}
+.cio-nav a{flex:none;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;color:#b9c4b9;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;border:1px solid transparent}
+.cio-nav a b{font:600 11px/1 ui-monospace,Menlo,monospace;color:#39ff14aa}
+.cio-nav a:hover,.cio-nav a.on{color:#fff;border-color:#39ff1455;background:#39ff1410}.cio-nav a.on b{color:#39ff14}
+.cio-nav .cio-nj{margin-left:auto;background:#39ff14;color:#000}.cio-nav .cio-nj:hover{background:#39ff14;color:#000}
+.cio-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:4px 0 18px}.cio-chips li{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;border-radius:999px;border:1px solid #39ff1440;color:#cfe8cf;background:#39ff140a}
+.cio-more{display:flex;gap:18px;flex-wrap:wrap}.cio-more a{color:#39ff14;font-weight:700;text-decoration:none}.cio-more a:hover{text-decoration:underline}
+.cio-tall{max-width:440px;justify-self:center;transform:rotate(1.5deg)}
+.cio-tool{margin-top:26px;padding:26px;border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(160deg,#0a110a,#040604)}
+.cio-tx h3{font-family:Anton,Impact,sans-serif;font-size:clamp(26px,2.8vw,36px);text-transform:uppercase;margin:4px 0 10px;letter-spacing:.01em}.cio-tx p{color:#c7d1c7;line-height:1.55}
+.cio-tx .tag,.cio-cc .tag{position:static;display:inline-block;margin:0 0 8px}
+.cio-duo{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.cio-card{margin:0;padding:18px;border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(160deg,#0a110a,#040604);display:flex;flex-direction:column;gap:16px}
+.cio-card .cio-shot{aspect-ratio:16/10}.cio-card .cio-shot img{height:100%;object-fit:cover;object-position:top left}
+.cio-cc h3{font-family:Anton,Impact,sans-serif;font-size:28px;text-transform:uppercase;margin:2px 0 6px}.cio-cc p{color:#c7d1c7;margin:0;line-height:1.5}
+.cio-daygrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px;align-items:start}
+.cio-dqw{position:sticky;top:80px}.cio-dqw .dq{margin:0}
+@media(max-width:900px){.cio-duo,.cio-daygrid{grid-template-columns:1fr}.cio-dqw{position:static}.cio-tool{padding:18px}.cio-tall{transform:none}.cio-nav .cio-nj{margin-left:0}}
+.cio-dqw .dq blockquote{font-size:clamp(24px,2.4vw,32px)}.cio-dqw .dq{text-align:left;padding:34px 26px 26px}

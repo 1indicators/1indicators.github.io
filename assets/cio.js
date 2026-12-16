@@ -58,3 +58,10 @@
   const step = () => { i = (i + 1) % N.length; set(i); t = setTimeout(step, i === N.length - 1 ? 3600 : i === 0 ? 1800 : 1400); };
   new IntersectionObserver(es => { clearTimeout(t); if (es[0].isIntersecting) t = setTimeout(step, 900); }, { threshold: .25 }).observe(box);
 })();
+// chapter nav: highlight the section on screen (v4)
+(() => {
+  const nav = document.querySelector('.cio-nav'); if (!nav || !('IntersectionObserver' in window)) return;
+  const links = [...nav.querySelectorAll('a[href^="#"]')], map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; links.forEach(a => a.classList.remove('on')); const a = map.get(e.target.id); if (a) { a.classList.add('on'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }), { rootMargin: '-45% 0px -50% 0px' });
+  map.forEach((a, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+})();
