@@ -3092,3 +3092,11 @@ body[data-page=home] .hxfbs{position:static}body[data-page=home] .hx-top{display
 @media(max-width:700px){.apf figcaption{justify-content:center}}
 /* order (J 7:47pm ET 15 Dec): What we do, then the A+ graphic, then the #1STRAT real trades */
 .wins .apx{margin-top:40px;margin-bottom:10px}
+/* A+ cards: top pair out to the edges, bottom pair tucked in toward the text (J 7:50pm ET 15 Dec) */
+@media(min-width:1101px){
+.apf1{justify-self:start;transform:rotate(-7deg) translate(-10px,10px)}
+.apf3{justify-self:end;transform:rotate(5deg) translateX(10px)}
+.apf2{justify-self:end;transform:rotate(7deg) translate(10px,10px)}
+.apf4{justify-self:start;transform:rotate(-5deg) translateX(-10px)}
+.apf3,.apf4{z-index:2}.apf1,.apf2{z-index:1}}
+@media(min-width:1101px){.apf3,.apf4{margin-top:-40px}.apx{min-height:640px}}
