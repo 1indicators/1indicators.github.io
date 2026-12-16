@@ -4436,3 +4436,12 @@ html body:not(#_) .tl-plan .tl-pal input{width:16px;height:16px;flex:0 0 16px;ma
 html body:not(#_) .tl-plan .tl-pan{display:flex;flex-direction:column;gap:1px;min-width:0}
 html body:not(#_) .tl-plan .tl-pan b{font:600 13px/1.25 Inter,system-ui,sans-serif;color:#eef3ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body:not(#_) .tl-plan .tl-pan small{font-size:11px;color:var(--muted);white-space:nowrap}
+/* Size each trade by = the most important box (J 6:10pm ET 16 Dec) */
+html body:not(#_) .tl-plan .tl-szbx{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid #39ff1466;background:radial-gradient(120% 90% at 0% 0%,#39ff1414,transparent 60%),linear-gradient(#0c140d,#070a08);box-shadow:0 0 0 3px #39ff140d,0 0 24px -8px #39ff1455}
+html body:not(#_) .tl-plan .tl-szbx>.tl-f>span{color:#9fe39a;font-weight:700}
+html body:not(#_) .tl-plan .tl-szbx .tl-in{border-color:#39ff1455}
+html body:not(#_) .tl-plan .tl-szbx .tl-in input{font-size:18px!important;font-weight:800!important;color:#fff}
+html body:not(#_) .tl-plan .tl-szr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+html body:not(#_) .tl-plan .tl-szr:empty{display:none}
+html body:not(#_) .tl-plan .tl-szr b{font:800 26px/1 Inter,system-ui,sans-serif;color:#39ff14;text-shadow:0 0 18px #39ff1455}
+html body:not(#_) .tl-plan .tl-szr span{font-size:11.5px;color:#cfe8cf}

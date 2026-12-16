@@ -50,10 +50,11 @@ export async function mount(el) {
             <label class="tl-f tl-srcf"><span>Plan from</span>${seg('plsrc', [['man', '✎ Enter my numbers'], ['prop', '👥 Use my prop accounts']])}</label>
             <div class="tl-f tl-prop-only"><span>Prop accounts on this plan</span><details class="tl-pa"><summary><span class="tl-pas">Loading your accounts…</span><b>▾</b></summary><div class="tl-pam"></div></details><small class="tl-ddsrc"></small></div>
             <div class="tl-row"><span class="tl-man-only">${inp('pldd', 'Account drawdown', '$')}</span>${inp('pldaily', 'Daily loss limit (DLL)', '$', 'none')}</div>
-            <label class="tl-f"><span>Size each trade by</span>${seg('plmode', [['n', 'Losers to fail it'], ['usd', '$ per trade'], ['pct', '% per trade']])}</label>
+            <div class="tl-szbx"><label class="tl-f"><span>Size each trade by</span>${seg('plmode', [['n', 'Losers to fail it'], ['usd', '$ per trade'], ['pct', '% per trade']])}</label>
             <span class="tl-in" data-plm="n"><input data-k="pln" inputmode="decimal" autocomplete="off" value="${S.pln}"><i style="padding-right:10px">losing trades in a row fails it</i></span>
             <span class="tl-in" data-plm="usd"><i>$</i><input data-k="plrisk" inputmode="decimal" autocomplete="off" value="${S.plrisk}"><i style="padding-right:10px">risk on every trade</i></span>
-            <div data-plm="pct"><span class="tl-in"><input data-k="plpct" inputmode="decimal" autocomplete="off" value="${S.plpct}"><i style="padding-right:10px">% of the drawdown on every trade</i></span><small class="tl-pcth"></small></div>
+            <div data-plm="pct"><span class="tl-in"><input data-k="plpct" inputmode="decimal" autocomplete="off" value="${S.plpct}"><i style="padding-right:10px">% of the drawdown on every trade</i></span></div>
+            <div class="tl-szr"></div></div>
             <div class="tl-f"><span>Tickers you trade</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
             <details class="tl-addt"><summary>+ Add a ticker</summary>
               <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
@@ -153,14 +154,15 @@ export async function mount(el) {
   function plan() {
     const prop = S.plsrc === 'prop', lk = prop ? linked() : [], ds = lk.map(a => +a.dd).filter(x => x > 0), dd = prop ? (ds.length ? Math.min(...ds) : NaN) : num(S.pldd), daily = num(S.pldaily), acc = prop ? Math.max(1, lk.length) : Math.max(1, Math.floor(num(S.placc)) || 1);
     const dsrc = el.querySelector('.tl-ddsrc'); if (dsrc) dsrc.textContent = prop && ds.length ? `Drawdown from your accounts: ${$(dd)}${new Set(ds).size > 1 ? ' (the smallest one)' : ''}` : '';
+    { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = ''; }
     if (prop && PA === null) { ratio(NaN); return O('plan').innerHTML = hint('Loading your prop accounts…'); }
     if (prop && !lk.length) { ratio(NaN); return O('plan').innerHTML = hint(PA && PA.length ? 'Pick the prop accounts this plan is for. Their drawdown fills in on its own.' : 'Add your accounts in the <a href="/members/props/">Prop tracker</a> first, or switch to Enter my numbers.'); }
     if (prop && !ds.length) { ratio(NaN); return O('plan').innerHTML = hint('Your picked accounts have no drawdown saved. Add it in the Prop tracker.'); }
-    const pcth = el.querySelector('.tl-pcth'); if (pcth) pcth.textContent = dd > 0 && num(S.plpct) > 0 ? `= ${$(dd * num(S.plpct) / 100)} a trade` : '';
     if (!(dd > 0)) { ratio(NaN); return O('plan').innerHTML = hint('Type the account\'s drawdown (or the most you\'re willing to lose on a live account) to start.'); }
     const budget = budgetOf();
     if (!(budget > 0)) { ratio(NaN); return O('plan').innerHTML = hint(S.plmode === 'n' ? 'Type how many losing trades in a row it takes to fail the account.' : S.plmode === 'pct' ? 'Type the % of the drawdown you risk on each trade.' : 'Type how much you want to risk on each trade.'); }
     const losers = Math.floor(dd / budget + 1e-9), perDay = daily > 0 ? Math.floor(daily / budget + 1e-9) : NaN;
+    { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = `<b>${$(budget)}</b><span>risk on every trade · ${losers} loser${losers === 1 ? '' : 's'} in a row fails it</span>`; }
     const rows = S.plsyms.map(k => { const q = fitOf(k, budget), [pv] = C[k]; if (!(q >= 1)) return { k, bad: !(num(S.plstops[k]) > 0) ? 'nostop' : 'big', one: stopFor(k, 1, budget) };
       const st = stopFor(k, q, budget), mini = Object.keys(PAIR).find(m => PAIR[m] === k); return { k, q, st, risk: st * pv * q, mini: mini && q >= 10 && !S.plcus[k] ? `${Math.floor(q / 10)} ${mini}${q % 10 ? ` + ${q % 10} ${k}` : ''}` : '' }; });
     ratio(budget);
