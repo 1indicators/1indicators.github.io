@@ -2,11 +2,13 @@
 try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
 // Price ticker across the top of every page (TradingView ticker tape, free embed).
 (() => {
-  if (document.querySelector('.tkr')) return;
+  // Every page ships an empty .tkr[data-ph] strip so the page does not jump down when the ticker arrives (J 5:28am ET 16 Dec "kind of stutters").
+  const ph = document.querySelector('.tkr[data-ph]');
+  if (!ph && document.querySelector('.tkr')) return;
   // Phones get the small capsule strip, desktop keeps the full tape (J 3:12am ET 16 Dec).
   try { sessionStorage.removeItem('oneind_tk'); } catch { /* fine */ }
   const tk = matchMedia('(max-width:700px)').matches ? 'e' : '';
-  const box = document.createElement('div'); box.className = 'tkr' + (tk ? ' tkr-' + tk : '');
+  const box = ph || document.createElement('div'); box.className = 'tkr' + (tk ? ' tkr-' + tk : '');
   box.innerHTML = '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
   const s = document.createElement('script');
   s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'; s.async = true;
@@ -22,8 +24,13 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
   };
   s.textContent = JSON.stringify(cfg);
   box.firstChild.appendChild(s);
-  document.body.prepend(box);
+  if (!ph) document.body.prepend(box);
 })();
+// Faster page changes: the browser fetches a page while the pointer rests on its link (never /api/ or /auth/ links).
+try { if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) { const sr = document.createElement('script'); sr.type = 'speculationrules';
+  sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/auth/*' } }] }, eagerness: 'moderate' }] }); document.head.append(sr); } } catch { /* older browsers */ }
+// The saved menu answer is dropped when someone logs in or out.
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="/auth/"]'); if (a) try { sessionStorage.removeItem('oneind_who'); sessionStorage.removeItem('oneind_me'); } catch { /* fine */ } }, true);
 
 const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the options (J 3:05pm ET 13 Dec)
   const b = document.createElement('button'); b.type = 'button'; b.className = 'mechev'; b.setAttribute('aria-label', label); b.setAttribute('aria-expanded', 'false');
@@ -45,7 +52,13 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const login = document.querySelector('.menu a.login');
   if (!login) return;
   try {
-    const r = await (await fetch('/api/whoami', { credentials: 'same-origin' })).json();
+    // The menu is filled from the last answer (5 minutes, this tab) so it does not flicker on every page; a fresh answer is fetched behind it for the next page.
+    const fresh = () => fetch('/api/whoami', { credentials: 'same-origin' }).then(x => x.json()).then(j => { try { sessionStorage.setItem('oneind_who', JSON.stringify({ t: Date.now(), r: j })); } catch { /* full */ } return j; });
+    let r = null;
+    if (!/^\/(account|checkout|waitlist|members\/welcome)/.test(location.pathname) && (!document.referrer || new URL(document.referrer).host === location.host)) {
+      try { const c = JSON.parse(sessionStorage.getItem('oneind_who') || 'null'); if (c && Date.now() - c.t < 3e5) r = c.r; } catch { /* none */ }
+    }
+    if (r) fresh().catch(() => {}); else r = await fresh();
     // Member Zone is always in the menu; without a membership it shows locked and leads to Pricing (J 2:56pm ET 13 Dec)
     document.querySelectorAll('.menu a[data-mem]').forEach(a => {
       a.hidden = false;

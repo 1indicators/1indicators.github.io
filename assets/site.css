@@ -3784,3 +3784,11 @@ body.hxfull .hx .hx-mid>.hx-al .hmh{font-size:11.5px}
 .cko-ac form{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 10px}.cko-ac input{flex:1 1 180px;min-width:0;background:#0b0f0c;border:1px solid #ffffff24;border-radius:10px;color:#fff;padding:11px 12px;font:600 15px/1.2 Inter,sans-serif}
 .cko-ac input[name=code]{text-transform:uppercase;letter-spacing:.08em}.cko-ac input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px #39ff1422}
 .cko-ac .note{margin:0 0 14px}.cko-ac .err{margin:0 0 14px}
+
+/* J 5:28am ET 16 Dec "it's just like not smooth / kind of stutters" when a page loads: the ticker strip is in the page from the start (no jump down), and pages cross-fade into each other */
+.tkr[data-ph]:empty{display:block}
+@media(max-width:700px){.tkr[data-ph]:not(.tkr-e){height:36px;margin:6px auto 0;width:calc(100% - 16px);border:1px solid transparent;box-sizing:border-box}}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@media(min-width:701px){.tkr[data-ph]{min-height:45px;box-sizing:border-box}}
