@@ -4104,3 +4104,5 @@ html body:not(#_) .jr-hd>.jr-hr>.sp{flex:1 1 0}
 html body:not(#_) .jr-hd>.jr-hr2{margin-top:10px}
 html body:not(#_) .jr-hd>.jr-hr1>h2{margin:0}
 html body:not(#_) .jr-hr>.jr-fb{margin-left:0;padding:8px 14px;font-size:12.5px}
+.jr .jr-lkall{font-size:13px;padding:4px 10px}.jr .jr-lkall.on{border-color:#39ff14;color:#39ff14;background:rgba(57,255,20,.08);font-size:11.5px}
+.jr-list>.jr-dhint{margin:-2px 0 6px}
