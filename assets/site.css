@@ -3336,3 +3336,20 @@ html.lk-g :is(.tl-head,.cal-head,.rc-head,.pb-head) h2{font:800 34px/1 InterV,sa
 html.lk-g .pt-ac2.ready{box-shadow:0 0 0 1px var(--sc);border-color:var(--sc)}
 html.lk-g .pt-rdy{box-shadow:none;animation:none}
 html.lk-g :is(.tl-card,.pt-ac2) input,html.lk-g body.tabs-h input:not([type=checkbox]):not([type=radio]),html.lk-g body.tabs-h select{border-radius:10px}
+/* A+ word in the A+ section heading = the A+ cyan, not the green gradient (J 12:53am ET 16 Dec) */
+html.lk-a .wins-ap h2 em{background:none;color:#5fd8ff;-webkit-text-fill-color:#5fd8ff;text-shadow:0 0 18px #5fd8ff44!important}
+/* General theme pass on the rest of the site (J 12:53-12:54am ET 16 Dec "are you looking at the rest of the website", "change to our general theme"):
+   big neon halos become thin outlines with a soft drop shadow, the same as G cards everywhere else. */
+html.lk-g :is(.mcard.plancard,.hud,.wa,.jr-aitop,.plk,.cio-pane,.cio-shot,.cio-browser,.cio-scope,.cio-ra,.mk-hero,.cio-climb,.rxc-cv){box-shadow:0 24px 60px -34px #000!important}
+html.lk-g .ps-k.t2{box-shadow:0 0 0 1px #39ff1466,0 30px 70px -40px #39ff1466!important}
+html.lk-g :is(.mcard.plancard,.hud,.wa){border-radius:18px}
+html.lk-g .cal-d.today{box-shadow:inset 0 0 0 1px #39ff1488!important}
+/* Drop-downs in the general theme (J 12:57am ET 16 Dec "even the drop downs and everything"): dark glass panel, thin outline, no green halo */
+@media (min-width:861px){html.lk-g .medrop>div{background:#070908f2;backdrop-filter:blur(12px);border:1px solid #ffffff1c;border-radius:16px;padding:8px;box-shadow:0 30px 60px -20px #000c}}
+html.lk-g .medrop a{border-radius:10px;font-weight:600}
+html.lk-g .medrop a:hover{background:#ffffff0a;color:#fff}
+html.lk-g .medrop :is(.md-plan,.md-rank){background:#ffffff05;border:1px solid #ffffff1c;border-radius:12px}
+html.lk-g .medrop .md-plan.t2{border-color:#39ff1455}
+html.lk-g .medrop .md-plan.t1{border-color:#ffd60a55;background:#ffffff05}
+html.lk-g select{border-radius:10px}
+html.lk-g input:focus,html.lk-g select:focus{outline:none;border-color:#39ff1488!important;box-shadow:0 0 0 3px #39ff1418}
