@@ -4312,3 +4312,18 @@ html body:not(#_) .tl-plan .tl-plin .tl-row3{grid-template-columns:1fr 1fr}
 html body:not(#_) .tl-plan .tl-plin .tl-row3>:first-child{grid-column:1/-1}
 html body:not(#_) .tl-plan .tl-plst{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
 }
+/* Trading Plan wears the trade journal's look (J 5:29pm ET 16 Dec) */
+html body:not(#_) .tl .tl-card{background:linear-gradient(#0c120d,#070a08);border:1px solid #1d2a1f;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff08,0 18px 40px -30px #000}
+html body:not(#_) .tl .tl-card>h3{display:flex;align-items:center;gap:8px;font:700 12px/1.5 Inter,system-ui,sans-serif;color:#cfe8cf;letter-spacing:-.01em;text-transform:none;margin:0 0 12px}
+html body:not(#_) .tl .tl-card>h3::before{content:'';width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;flex:none}
+html body:not(#_) .tl .tl-card>h3 b{display:none}
+html body:not(#_) .tl .tl-card>.tl-sub{font-size:12.5px;margin-top:-6px}
+html body:not(#_) .tl .tl-big{position:relative;overflow:hidden;background:linear-gradient(#0c120d,#070a08);border:1px solid #1d2a1f;border-radius:12px;padding:13px 14px;box-shadow:inset 0 1px 0 #ffffff08,0 18px 40px -30px #000;--tc:#5b6b5d}
+html body:not(#_) .tl .tl-big.g{--tc:#39ff14}html body:not(#_) .tl .tl-big.r{--tc:#ff4d5e}html body:not(#_) .tl .tl-big.a{--tc:#ffb020}
+html body:not(#_) .tl .tl-big::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--tc),transparent);opacity:.8}
+html body:not(#_) .tl .tl-big::after{content:'';position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tc) 22%,transparent),transparent 70%);pointer-events:none}
+html body:not(#_) .tl .tl-big span{font-size:10.5px;letter-spacing:.08em;color:#9aa19d}
+html body:not(#_) .tl .tl-plt{font:800 15px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:-.01em;color:#cfe8cf;margin-bottom:8px}
+html body:not(#_) .tl .tl-rth h4,html body:not(#_) .tl .tl-part h4{font:700 12px/1.5 Inter,system-ui,sans-serif;color:#cfe8cf;display:flex;align-items:center;gap:8px}
+html body:not(#_) .tl .tl-rth h4::before,html body:not(#_) .tl .tl-part h4::before{content:'';width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;flex:none}
+html body:not(#_) .tl .tl-in{background:#050705;border-color:#1d2a1f}

@@ -51,7 +51,7 @@ function sample() {
 
 export function mount(el, opts = {}) {
   const S = { lay: false, entries: [], trades: [], sample: false, y: new Date().getFullYear(), edit: null, kind: 'buy', firm: '' };
-  el.innerHTML = '<div class="jr pt"><p class="note">Loading your prop tracker…</p></div>';
+  el.innerHTML = '<div class="jr pt jx"><p class="note">Loading your prop tracker…</p></div>';
   const root = el.firstChild;
   const load = async () => {
     // Tier 1 (J 2:35am ET 15 Dec): the prop tracker is ALL-ACCESS; it shows made-up accounts, blurred, under an upgrade card
@@ -379,16 +379,17 @@ export function mount(el, opts = {}) {
     const accts = ys.filter(e => e.kind === 'buy').length, pays = ys.filter(isIn).length, tax = Math.max(0, net) * r / 100, rc = race(ys);
     const years = [...new Set([S.y, new Date().getFullYear(), new Date(Date.now() + 31 * 864e5).getFullYear(), ...S.entries.map(e => new Date(e.at).getFullYear())])].sort((a, b) => a - b); // next year shows up in December
     const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || 0; fm[e.firm] = f + (isIn(e) ? e.amt : -e.amt); });
-    const tile = (l, v, s, c = '') => `<div class="jr-st"><small>${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
+    // same tiles as the journal (J 5:29pm ET 16 Dec "same theme as the trade journal"): icon, coloured top line + glow
+    const tile = (l, v, s, c = '', ic = '', tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
     const b = Object.entries(fm).sort((x, y) => y[1] - x[1])[0];
-    root.innerHTML = `<div class="jr-hd"><h2>Prop firm tracker</h2><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span>${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn sm" data-new>+ New account</button></div>${LY.help(S.lay)}
+    root.innerHTML = `<div class="jr-hd"><div class="jr-hr jr-hr1"><h2>Prop firm tracker</h2><span class="sp"></span></div><div class="jr-hr jr-hr2"><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span><span class="jr-logb"><button type="button" class="btn sm" data-new>+ New account</button></span></div></div>${LY.help(S.lay)}
       ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
         hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
-        stats: `<div class="jr-card jr-stw"><h3>Stats <b class="pos">${money(inn)}</b> <small>paid out</small></h3><div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg')}
-        ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet')}
-        ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd')}
-        ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg')}</div></div>`,
+        stats: `<div class="jr-card jr-stw"><h3>Stats <b class="pos">${money(inn)}</b> <small>paid out</small></h3><div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos', '💵', 'g')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg', '🧾', 'r')}
+        ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet', '', '🏆', 'c')}
+        ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts', '', '⚖️')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd', '🏛️')}
+        ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg', '💰', net - tax >= 0 ? 'g' : 'r')}</div></div>`,
         entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
         const OP = (LS('oneind_prop_secs') || '').split(',');
         const sec = (k, n, sm, body) => `<details class="pt-more2" data-sec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
@@ -397,6 +398,7 @@ export function mount(el, opts = {}) {
           + sec('statsx', 'Statistics', 'rates · break-even race · by month', statsBox(ys, accs, rc, inn, out))
           + sec('taxes', 'Summary &amp; taxes', 'year sheet · set aside · quarterly', `<div class="pt-tx2">${sh.sheet}${sh.side}</div>`); })()}
       ${report(accs)}
+      <div class="jr-foot">${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}</div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
