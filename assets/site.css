@@ -3639,3 +3639,36 @@ html.lk-g #adm #team>h3{text-transform:none!important;letter-spacing:-.015em;col
 .pagehead:has(+ #adm){position:relative}
 .pagehead>.ad-emb{position:absolute;right:24px;top:50%;transform:translateY(-50%);width:clamp(150px,15vw,210px);height:auto;pointer-events:none;filter:drop-shadow(0 12px 30px #000a)}
 @media(max-width:900px){.pagehead>.ad-emb{width:84px;right:16px;top:20px;transform:none}}
+
+/* home trades on phones (J 2:46am 16 Dec): swipe strip, tap to enlarge, clearer borders, more chart behind "We trade levels" */
+.wins-mq.wq-js{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.wins-mq.wq-js::-webkit-scrollbar{display:none}
+.wins-mq.wq-js .wq-t{animation:none;will-change:auto;padding:6px 16px}
+html.lk-g .wins-mq .wn{cursor:zoom-in;border:1px solid #39ff1470;box-shadow:0 0 0 1px #000,0 0 0 4px #39ff1412,0 14px 34px #000b;background:#040605;backdrop-filter:none}
+html.lk-g .wins-mq .wn figcaption{border-top:1px solid #39ff1440;background:linear-gradient(180deg,#0a120b,#050806)}
+@media(hover:hover){html.lk-g .wins-mq .wn:hover{border-color:#39ff14;transform:translateY(-3px)}}
+#wins .apc-deck figure{cursor:zoom-in;border:1px solid #5fd8ff90;box-shadow:0 0 0 1px #000,0 0 0 4px #5fd8ff14,0 18px 40px #000c}
+#wins .apc-deck{touch-action:pan-y}
+.apc-hint{display:none;margin-top:10px;color:#8a948d;font-size:12.5px}
+@media(hover:none),(max-width:800px){.apc-hint{display:block}}
+.tlb{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:max(14px,env(safe-area-inset-top)) 8px max(14px,env(safe-area-inset-bottom));background:#020403f2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:tlbin .18s ease-out}
+.tlb[hidden]{display:none}
+@keyframes tlbin{from{opacity:0}}
+.tlb figure{grid-column:2;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;max-height:100%}
+.tlb img{display:block;max-width:100%;max-height:calc(100dvh - 120px);width:auto;height:auto;border:1px solid #39ff1470;border-radius:14px;background:#000;box-shadow:0 0 0 5px #39ff1410,0 30px 80px #000}
+.tlb figcaption{display:flex;align-items:center;gap:8px;margin-top:12px;color:#dfe5df;font:600 13px/1 Inter,system-ui,sans-serif}
+.tlb figcaption small{margin-left:8px;color:#8a948d;font-weight:500}
+.tlb-n,.tlb-x{appearance:none;border:1px solid #ffffff2a;background:#0a0d0bd9;color:#fff;width:44px;height:44px;border-radius:50%;font:400 26px/1 Inter,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 0 3px}
+.tlb-n:hover,.tlb-x:hover{border-color:#39ff14;color:#39ff14}
+.tlb-x{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:2}
+.tlb-p{grid-column:1}.tlb-f{grid-column:3}
+.tlb.one .tlb-n{visibility:hidden}
+html.tlb-on{overflow:hidden}
+@media(max-width:700px){.tlb{grid-template-columns:minmax(0,1fr);padding-left:10px;padding-right:10px}.tlb figure{grid-column:1}.tlb-n{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));width:48px;height:48px}.tlb-p{left:calc(50% - 62px)}.tlb-f{right:calc(50% - 62px)}.tlb img{max-height:calc(100dvh - 190px)}.tlb figcaption{margin-bottom:64px}
+  /* We trade levels: room above the cards and see-through cards so the chart shows */
+  .lt{padding:60px 0 90px}
+  .lt-img{left:-10%!important;right:-10%!important;background-position:62% 60%!important;opacity:.95!important}
+  .lt .grid3{margin-top:clamp(190px,52vw,260px);gap:10px}
+  html.lk-g .lt .card{background:#05080799;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-color:#ffffff26;padding:16px 18px}
+  .lt .card .ci{display:inline-block;margin:0 8px 0 0;font-size:20px;vertical-align:middle}.lt .card h3{display:inline;vertical-align:middle}.lt .card p{margin-top:8px}
+}

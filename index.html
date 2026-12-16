@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/site.css?v=436">
+<link rel="stylesheet" href="assets/site.css?v=437">
 </head>
 <body>
 <header class="top">
@@ -74,6 +74,7 @@
       <h3 class="apc-h">The <em>A+</em> trade.</h3>
       <p>Every night the Market Digest gives you tomorrow&#39;s ES inputs. Paste them in and the A+ level is on your chart before the open.</p>
       <div class="apc-dots"><button class="on" aria-label="1"></button><button aria-label="2"></button><button aria-label="3"></button><button aria-label="4"></button></div>
+      <small class="apc-hint">Swipe the cards. Tap one to enlarge.</small>
     </div>
     <div class="apc-deck">
       <figure><img src="assets/wins/d1.jpg" alt="ES A+ long" loading="lazy"><figcaption>ES · ★ A+ LONG</figcaption></figure>
@@ -113,8 +114,9 @@
 <script>(function(){var s=document.getElementById('aplus');if(!s)return;var d=s.querySelectorAll('.apc-deck figure'),b=s.querySelectorAll('.apc-dots button'),i=0,t,hold=false;
 var F=[0,1,-1,2,-2];function go(n){i=n;d.forEach(function(f,k){var p=(k-i+d.length)%d.length;f.style.setProperty('--p',p);f.style.setProperty('--f',F[p])});b.forEach(function(x,k){x.classList.toggle('on',k===i)})}
 function run(){clearInterval(t);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(function(){if(!hold)go((i+1)%d.length)},3500)}
-b.forEach(function(x,k){x.onclick=function(){go(k);run()}});d.forEach(function(f){f.onclick=function(){go((i+1)%d.length);run()}});
+b.forEach(function(x,k){x.onclick=function(){go(k);run()}});window.aplusAt=function(){return i};window.aplusGo=function(n,rel){go(rel?(i+n+d.length)%d.length:n);run()};
 s.addEventListener('mouseenter',function(){hold=true});s.addEventListener('mouseleave',function(){hold=false});go(0);run()})()</script>
+<script src="assets/home-trades.js?v=1" defer></script>
 
 <section class="wrap sec" id="tiers">
   <p class="kicker">TWO TIERS</p>
