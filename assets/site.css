@@ -4331,3 +4331,6 @@ html body:not(#_) .tl .tl-in{background:#050705;border-color:#1d2a1f}
 html body:not(#_) .tl .tl-pab{gap:6px}
 html body:not(#_) .tl .tl-pab .btn{font:600 12px/1 Inter,system-ui,sans-serif!important;padding:7px 12px!important;min-height:0!important;height:auto!important;width:auto!important;border-radius:999px!important;border:1px solid #243026!important;background:#050705!important;color:#dfe6df!important;box-shadow:none!important;text-transform:none!important;letter-spacing:0!important}
 html body:not(#_) .tl .tl-pab .btn:hover{border-color:var(--g)!important;color:var(--g)!important}
+/* Trading Plan: Check an account (linked prop account, drawdown left from journal trades) */
+html body:not(#_) .tl-acn{margin-top:14px;padding-top:12px;border-top:1px dashed #1d2a1f;display:flex;flex-direction:column;gap:8px}
+html body:not(#_) .tl-acn select{width:100%;background:#050705;border:1px solid #1d2a1f;border-radius:8px;color:#dfe6df;font:600 13px Inter,system-ui,sans-serif;padding:8px 10px}

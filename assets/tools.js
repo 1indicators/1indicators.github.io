@@ -2,7 +2,8 @@
 // points-ticks-dollars. Trimmed 16 Dec (J 3:46am ET): position size calculator and contract table removed. All of it is worked out in the browser; the numbers a member types
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';
-import { accounts as propAccts } from '/assets/propcore.js?v=3';
+import { accounts as propAccts, progress as propProg } from '/assets/propcore.js?v=3';
+import { pnl as tradePnl } from '/assets/journal.js?v=95';
 
 // ticker: [$ per point, tick size, name]
 const C = { ES: [50, .25, 'S&P 500'], MES: [5, .25, 'Micro S&P 500'], NQ: [20, .25, 'Nasdaq 100'], MNQ: [2, .25, 'Micro Nasdaq'], YM: [5, 1, 'Dow'], MYM: [.5, 1, 'Micro Dow'],
@@ -83,7 +84,7 @@ export async function mount(el) {
   const PF = ['plname', 'plsize', 'pldd', 'pltype', 'pltgt', 'pldaily', 'plmode', 'pln', 'plrisk', 'plpct', 'plr', 'plwr', 'placc', 'plsyms', 'plstops', 'placts'];
   const QS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50];
   // ── prop accounts on this plan, from the Prop tracker (J 5:25pm ET 16 Dec): pick single accounts, all, or a whole firm
-  let PA = null; S.placts = Array.isArray(S.placts) ? S.placts : [];
+  let PA = null, TR = []; S.placts = Array.isArray(S.placts) ? S.placts : [];
   const linked = () => (PA || []).filter(a => S.placts.includes(a.id));
   const firmsOf = L => Object.entries(L.reduce((m, a) => (m[a.firm] = (m[a.firm] || 0) + 1, m), {})).map(([f, n]) => `${esc(f)} ${n}`).join(' · ');
   const ddWarn = (L, dd) => { const ds = [...new Set(L.map(a => a.dd).filter(x => x > 0))]; if (!ds.length) return ''; const lo = Math.min(...ds);
@@ -99,7 +100,8 @@ export async function mount(el) {
       <div class="tl-paf"><span>By firm</span>${firms.map(f => { const fa = PA.filter(a => a.firm === f), n = fa.filter(a => S.placts.includes(a.id)).length; return `<button type="button" data-pafirm="${esc(f)}" class="${n === fa.length ? 'on' : n ? 'half' : ''}">${esc(f)} <i>${n}/${fa.length}</i></button>`; }).join('')}</div>
       <div class="tl-pal">${PA.map(a => `<label><input type="checkbox" data-paid="${a.id}"${S.placts.includes(a.id) ? ' checked' : ''}><b>${esc(a.firm)}</b> ${esc(a.name)}<small>${a.stage === 'eval' ? 'Eval' : a.stage === 'live' ? 'Live' : 'Funded'}${a.dd ? ` · ${$(a.dd)} drawdown` : ''}</small></label>`).join('')}</div>`;
   }
-  const loadPA = async () => { let p; try { p = await (await fetch('/api/props', { credentials: 'same-origin' })).json(); } catch { p = null; }
+  const loadPA = async () => { let p, j; try { [p, j] = await Promise.all(['/api/props', '/api/journal'].map(u => fetch(u, { credentials: 'same-origin' }).then(r => r.json()).catch(() => null))); } catch { p = null; }
+    TR = (j && Array.isArray(j.trades)) ? j.trades : [];
     PA = p && Array.isArray(p.entries) ? propAccts(p.entries).filter(a => a.id != null && a.stage !== 'blown') : [];
     const ids = new Set(PA.map(a => a.id)); S.placts = S.placts.filter(i => ids.has(i)); acctPick(); plan(); };
   function tpls() {
@@ -132,6 +134,19 @@ export async function mount(el) {
       <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
       <tbody>${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
+  // pick one linked account: its drawdown left from the journal trades tagged with it, and how many plan-sized losers it can still take (J 5:37pm ET 16 Dec)
+  const dayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+  function acctNow(lk, budget, daily) {
+    if (!lk.length) return '';
+    const a = lk.find(x => String(x.id) === String(S.plsel)) || lk[0], id = String(a.id), p = propProg(a, TR, tradePnl);
+    const opt = lk.map(x => `<option value="${x.id}"${x === a ? ' selected' : ''}>${esc(x.firm)} ${esc(x.name)}${x.stage === 'eval' ? ' · Eval' : x.stage === 'live' ? ' · Live' : ' · Funded'}</option>`).join('');
+    const today = dayKey(Date.now()), tp = TR.filter(t => Array.isArray(t.pa) && t.pa.some(x => String(x) === id) && dayKey(t.at) === today).reduce((s, t) => s + tradePnl(t) * ((t.pm && +t.pm[id]) || 1), 0);
+    const left = p.ddLeft, lose = left != null ? Math.max(0, Math.floor(left / budget + 1e-9)) : NaN, dRoom = daily > 0 ? Math.max(0, daily + Math.min(0, tp)) : NaN, dLose = Number.isFinite(dRoom) ? Math.floor(dRoom / budget + 1e-9) : NaN, toGo = p.goal ? p.goal - p.pnl : NaN;
+    return `<div class="tl-acn"><label class="tl-f"><span>Check an account</span><select data-k="plsel">${opt}</select></label>
+      ${p.ddHit ? `<p class="tl-hint r">Your journal trades have this account past its drawdown. Mark it blown in the Prop tracker if it is.</p>` : `<div class="tl-bigs tl-bigs3">${big(left != null ? $(left) : '·', left != null ? 'drawdown left' : 'add its drawdown in the Prop tracker', left != null ? (lose >= 5 ? 'g' : lose >= 3 ? 'a' : 'r') : '')}${big(Number.isFinite(lose) ? lose : '·', `losers of ${$(budget)} before it fails`, lose >= 5 ? 'g' : lose >= 3 ? 'a' : 'r')}${big(Number.isFinite(dLose) ? dLose : '·', Number.isFinite(dLose) ? 'losers left before the DLL today' : 'add your daily loss limit (DLL)', Number.isFinite(dLose) && !dLose ? 'r' : '')}</div>`}
+      ${kv('Balance from your journal', $(p.bal))}${p.lim != null ? kv(`Fails at (${a.ddt === 'static' ? 'static' : a.ddt === 'intraday' ? 'intraday trailing' : 'end of day trailing'})`, $(p.lim)) : ''}${kv('Today on this account', `${tp >= 0 ? '+' : ''}${$(tp)}`, tp < 0 ? 'r' : tp > 0 ? 'g' : '')}${Number.isFinite(toGo) ? kv(a.stage === 'eval' ? 'Left to the profit target' : 'Left to the payout target', toGo > 0 ? $(toGo) : 'reached', toGo > 0 ? '' : 'g') : ''}
+      <p class="tl-hint">Worked out from journal trades tagged with this account (${p.n} trade${p.n === 1 ? '' : 's'}). It's not live, so check your firm's dashboard too.</p></div>`;
+  }
   function plan() {
     const dd = num(S.pldd), daily = num(S.pldaily), lk = linked(), acc = lk.length || Math.max(1, Math.floor(num(S.placc)) || 1);
     const pcth = el.querySelector('.tl-pcth'); if (pcth) pcth.textContent = dd > 0 && num(S.plpct) > 0 ? `= ${$(dd * num(S.plpct) / 100)} a trade` : '';
@@ -146,7 +161,7 @@ export async function mount(el) {
       <div class="tl-bigs tl-bigs3">${big($(budget), 'risk on each trade', 'g')}${big(losers, 'full losers in a row before the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${big(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'full losers before the DLL' : 'add your daily loss limit (DLL)', Number.isFinite(perDay) && !perDay ? 'r' : '')}</div>
       ${rows.length ? `<div class="tl-bfit"><span>Best fit for your usual stop</span>${rows.map(r => r.bad ? kv(r.k, r.bad === 'nostop' ? 'type your usual stop' : r.one >= C[r.k][1] ? `1 contract only gets a ${N(r.one)} pt stop (your usual is ${N(num(S.plstops[r.k]))})` : 'too big for this risk, use the micro', 'r') : kv(r.k, `${r.q} contract${r.q === 1 ? '' : 's'}${r.mini ? ` (or ${r.mini})` : ''} · ${N(r.st)} pt stop`)).join('')}</div>` : hint('Tap the tickers you trade to see the contracts and stops for each.')}
       ${lk.length ? kv(`On ${lk.length} prop account${lk.length === 1 ? '' : 's'}`, firmsOf(lk)) : ''}${acc > 1 ? kv(`Risk across ${acc} accounts`, `${$(-budget * acc)} on each trade`) : ''}
-      ${ddWarn(lk, dd)}
+      ${ddWarn(lk, dd)}${acctNow(lk, budget, daily)}
       <button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button>`;
     return { budget, rows, losers, perDay, acc };
   }
