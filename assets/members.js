@@ -704,6 +704,12 @@
         if (!bb.querySelector('.dbull')) bb.insertAdjacentHTML('beforeend', '<div class="dbull"><img src="/hero.jpg" alt="" width="1200" height="900"><svg viewBox="0 0 1200 900"><defs><radialGradient id="bhg2"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#bhg2)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#bhg2)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>'); } // the plain bull: no holiday look in full screen (J 12:02pm ET 15 Dec) }
       fitCore(src2, room, z, 0, src2.bull ? { bull: tr } : null, src.alerts ? { alerts: src.alerts.h * fullPrev.rh * (fullPrev.z || 1) } : null);
       if (LY.it.bull && tr && LY.it[tr]) { LY.it.bull.h = LY.it[tr].h; lyApply(); }
+      // Live alerts stays as narrow as it was before full screen (J 3:41am ET 16 Dec: "narrow at all times, never expand"); the columns it gives up go to the box beside it.
+      { const a = LY.it.alerts, cw = mid.getBoundingClientRect().width / COLS; if (a && fullPrev.aw && cw > 0) { const t = Math.max(3, Math.round(fullPrev.aw / cw)); if (a.w > t) { const d = a.w - t, yo = o => o.y < a.y + a.h && a.y < o.y + o.h, inY = o => o.y >= a.y && o.y + o.h <= a.y + a.h, ks = Object.keys(LY.it).filter(k => k !== 'alerts' && yo(LY.it[k]));
+        const rt = ks.filter(k => LY.it[k].x === a.x + a.w), lf = ks.filter(k => LY.it[k].x + LY.it[k].w === a.x);
+        if (rt.length && rt.every(k => inY(LY.it[k]))) { a.w = t; rt.forEach(k => { LY.it[k].x -= d; LY.it[k].w += d; }); lyApply(); }
+        else if (lf.length && lf.every(k => inY(LY.it[k]))) { a.x += d; a.w = t; lf.forEach(k => { LY.it[k].w += d; }); lyApply(); }
+        else if (!rt.length) { a.w = t; lyApply(); } } } }
       fitting = false; };
     // minPx = the least height (before zoom) the whole layout may be squeezed to; under that the page scrolls instead
     function fitCore(src, room, z, minPx, tie, keep) { /* tie = { box: other }: box always takes other's height (the full screen bull box) */ const rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), rhOf = R => Math.max(2, Math.floor(Math.max(room / z, minPx) / R * 100) / 100);
@@ -742,7 +748,7 @@
       lyApply(); }
     addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
     const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
-      if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; if (PORT() && !usingT && autoZ) { fullPrev.rh = RH0; fullPrev.it = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; fullPrev.it[k] = { x, y, w, h }; } } setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
+      if (on && !was) { const ab = mid.querySelector('[data-b=alerts]'); fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)), aw: ab && ab.offsetParent ? ab.getBoundingClientRect().width : 0 }; if (PORT() && !usingT && autoZ) { fullPrev.rh = RH0; fullPrev.it = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; fullPrev.it[k] = { x, y, w, h }; } } setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
       if (!on && was && fullPrev) { clearTimeout(fullT); { const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk'); } zset(fullPrev.z, false); LY.rh = fullPrev.rh; LY.it = fullPrev.it; lyApply(); fullPrev = null; } el.querySelectorAll('.hxfb').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '✕ Exit full screen' : '⛶ Full screen'; }); };
     // Two ways in (J 1:11pm ET 15 Dec): Full screen = the whole monitor; Fill window (win) = only this browser window, no browser full screen.
     const fullTog = win => { const de = document.documentElement, on = !document.body.classList.contains('hxfull');
