@@ -3824,3 +3824,13 @@ body.pg-pricing .ps-cmp h2{font-size:clamp(28px,3.4vw,40px)!important}
 body.pg-pricing .ps-cmp td{padding-top:8px!important;padding-bottom:8px!important;font-size:13.5px}
 body.pg-pricing .ps-which{max-width:960px;margin-left:auto;margin-right:auto}
 @media(max-width:700px){body.pg-pricing .pagehead{padding-top:28px!important}body.pg-pricing .pagehead h1{font-size:36px!important}body.pg-pricing .ps-cards .ps-k{padding:18px 16px!important}body.pg-pricing .ps-pr{font-size:36px!important}}
+/* J 12:57pm ET 16 Dec "this page has spacing issues": one 960px column for the whole page, even card lists, cards line up top and bottom */
+body.pg-pricing .pagehead{max-width:1004px}
+body.pg-pricing .ps-ck{gap:7px;margin:14px 0 18px}
+body.pg-pricing .ps-ck li{margin:0!important;line-height:1.4}
+body.pg-pricing .ps-which{margin-bottom:28px;text-align:center}
+@media(min-width:761px){body.pg-pricing .ps-cards{align-items:stretch}body.pg-pricing .ps-k{display:flex;flex-direction:column}body.pg-pricing .ps-k .ps-ck{flex:1}body.pg-pricing .ps-k.t2{transform:none}}
+body.pg-pricing .ps-next{margin-top:24px}
+body.pg-pricing .ps-cmp{padding-top:44px!important}
+@media(max-width:760px){body.pg-pricing .ps-cards{gap:22px!important}body.pg-pricing .ps-which{text-align:left}}
+@media(min-width:761px){body.pg-pricing .ps-k>img{position:absolute;top:20px;right:22px;float:none}body.pg-pricing .ps-k .ps-ck{align-content:start}}
