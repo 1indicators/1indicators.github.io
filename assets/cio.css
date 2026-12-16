@@ -326,7 +326,7 @@
 .tsw-p{animation:tswin .35s ease-out}
 @keyframes tswin{from{opacity:0;transform:translateY(-6px)}}
 .tsw-p[data-p="2"] b{color:#39ff14;font-size:14px;letter-spacing:.02em}
-.tsw-p[data-p="1"]:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(760px,100%);text-align:left}
+.tsw-p[data-p="1"]:not([hidden]){display:grid;width:min(420px,100%);text-align:left}
 .tsw-c{border-radius:14px;padding:14px 16px;border:1px solid}
 .tsw-c.ok{border-color:#ffd60a66;background:linear-gradient(170deg,#1a1600,#050806 70%)}
 .tsw-c.lk{border-color:#ffffff1f;background:#070907}
@@ -338,7 +338,11 @@
 .tsw-c.lk li{color:#7f8a7f}.tsw-c.lk li::before{content:"🔒";position:absolute;left:0;font-size:11px;top:1px;filter:grayscale(1)}
 @media(max-width:640px){.tsw-p[data-p="1"]:not([hidden]){grid-template-columns:1fr}.tsw-bar>span{display:none}.tsw-bar button{padding:9px 12px}}
 /* Tier 1 view: ALL-ACCESS parts locked */
-body.t1v .aa-lock{position:relative}
-body.t1v .aa-lock>*{filter:grayscale(1);opacity:.28;transition:opacity .4s,filter .4s;pointer-events:none}
-body.t1v .aa-lock::after{content:"🔒 ALL-ACCESS";position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:999px;border:1px solid #39ff1466;background:#050806ee;color:#39ff14;font:800 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;white-space:nowrap;box-shadow:0 0 24px #000}
-body.t1v section.aa-lock::after{top:120px;transform:translateX(-50%)}
+body.t1v .aa-lock{display:none!important}
+.tsw-miss:not([hidden]){display:flex;justify-content:center;margin-top:30px;animation:tswin .35s ease-out}
+.tsw-miss .tsw-c{width:min(520px,100%)}
+/* J 11:13pm: Tier 2 ALL-ACCESS glows on the toggle, on or off */
+.tsw-bar button[data-t="2"]{position:relative;color:#39ff14;border-color:#39ff1466;text-shadow:0 0 10px #39ff14aa;animation:tswglow 2.2s ease-in-out infinite}
+.tsw-bar button[data-t="2"].on{color:#031003;text-shadow:none}
+@keyframes tswglow{0%,100%{box-shadow:0 0 10px #39ff1444,inset 0 0 8px #39ff1422}50%{box-shadow:0 0 28px #39ff14aa,inset 0 0 12px #39ff1444}}
+@media(prefers-reduced-motion:reduce){.tsw-bar button[data-t="2"]{animation:none;box-shadow:0 0 22px #39ff1488}}

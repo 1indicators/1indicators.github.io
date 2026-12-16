@@ -94,12 +94,14 @@
   const locks = new Set();
   document.querySelectorAll('.tag.aa').forEach(t => {
     if (t.closest('#tierView, #tiers, .cio-final')) return;
-    const el = t.closest('.cio-head') ? t.closest('section') : t.closest('li, .cio-tx, .cio-card, .cio-crs') || t.parentElement;
+    const el = t.closest('.cio-head') ? t.closest('section') : (t.closest('.cio-tx') ? t.closest('.cio-tx').parentElement : t.closest('li, .cio-card, .cio-crs')) || t.parentElement;
     if (el) locks.add(el); });
   document.querySelectorAll('.cio-crs').forEach(c => { const s = c.querySelector(':scope > span'); if (s && /ALL-ACCESS/.test(s.textContent)) locks.add(c); });
   const set = v => { box.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === v));
     box.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== v; });
-    document.body.classList.toggle('t1v', v === '1'); locks.forEach(el => el.classList.toggle('aa-lock', v === '1')); };
+    document.body.classList.toggle('t1v', v === '1'); locks.forEach(el => el.classList.toggle('aa-lock', v === '1'));
+    const miss = document.getElementById('tierMiss'); if (miss) miss.hidden = v !== '1';
+    document.querySelectorAll('.cio-nav a[href^="#"]').forEach(a => { const t = document.querySelector(a.getAttribute('href')); a.hidden = !!(t && t.classList.contains('aa-lock')); }); };
   box.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) set(b.dataset.t); });
   set('2');
 })();
