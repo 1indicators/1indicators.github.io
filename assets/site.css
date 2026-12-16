@@ -3636,3 +3636,6 @@ html.lk-g #adm #team>h3{text-transform:none!important;letter-spacing:-.015em;col
 #adm{position:relative;z-index:2}
 #adm[data-pg="expenses"] .sd-seg:has([data-tier]){display:none!important}
 .sd-exf button{white-space:nowrap;justify-self:end}
+.pagehead:has(+ #adm){position:relative}
+.pagehead>.ad-emb{position:absolute;right:24px;top:50%;transform:translateY(-50%);width:clamp(150px,15vw,210px);height:auto;pointer-events:none;filter:drop-shadow(0 12px 30px #000a)}
+@media(max-width:900px){.pagehead>.ad-emb{width:84px;right:16px;top:20px;transform:none}}
