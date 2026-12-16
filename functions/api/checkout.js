@@ -50,7 +50,7 @@ async function run(context) {
       const price = tier === 2 ? '$89.99' : '$49.99';
       const setup = await stripe(env, 'POST', 'checkout/sessions', {
         mode: 'setup', customer, client_reference_id: user.id, currency: 'usd',
-        payment_method_types: { 0: 'card' },
+        allowed_payment_method_types: { 0: 'card' },
         metadata: { user_id: user.id, tier: String(tier), waitlist: '1', terms_version: TERMS_VERSION },
         setup_intent_data: { metadata: { user_id: user.id, tier: String(tier), waitlist: '1' } },
         custom_text: { submit: { message: `Waitlist: your card is saved now and NOT charged. You're charged ${price}/month only when we accept you, then monthly until you cancel. You agreed to the [Terms](${env.SITE_URL}/terms/), [Refund policy](${env.SITE_URL}/refund-policy/) and [Risk disclosure](${env.SITE_URL}/disclaimer/).` } },
