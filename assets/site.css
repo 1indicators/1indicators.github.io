@@ -3170,3 +3170,7 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .ln-cd>div{background:#070b07;border:1px solid #39ff1455;border-radius:14px;padding:clamp(12px,2vw,22px) 6px;box-shadow:0 0 30px #39ff1418,inset 0 0 24px #39ff140d}
 .ln-cd b{display:block;font:400 clamp(40px,7vw,88px)/1 Anton,sans-serif;color:#fff;text-shadow:0 0 22px #39ff1466;font-variant-numeric:tabular-nums}
 .ln-cd i{display:block;margin-top:8px;font:700 clamp(10px,1.2vw,13px)/1 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+/* Resources: room above Recaps (J 8:35pm ET 15 Dec) */
+.rx-recaps:not(:empty){margin-top:64px;padding-top:40px;border-top:1px solid #39ff1430;position:relative}
+.rx-recaps:not(:empty)::before{content:"";position:absolute;top:-1px;left:0;width:120px;height:2px;background:var(--g);box-shadow:0 0 12px var(--g)}
+@media(max-width:700px){.rx-recaps:not(:empty){margin-top:44px;padding-top:28px}}
