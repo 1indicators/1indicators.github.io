@@ -4445,3 +4445,16 @@ html body:not(#_) .tl-plan .tl-szr{display:flex;align-items:baseline;gap:10px;fl
 html body:not(#_) .tl-plan .tl-szr:empty{display:none}
 html body:not(#_) .tl-plan .tl-szr b{font:800 26px/1 Inter,system-ui,sans-serif;color:#39ff14;text-shadow:0 0 18px #39ff1455}
 html body:not(#_) .tl-plan .tl-szr span{font-size:11.5px;color:#cfe8cf}
+/* Trading Plan left side order (J 6:18pm ET 16 Dec): toggle, size box, drawdown + "+ Add a DLL", tickers, accounts, plan name + Save plan at the bottom */
+html body:not(#_) .tl-plan .tl-ddrow{align-items:end}
+html body:not(#_) .tl-plan .tl-dlladd .btn{height:40px;font-size:12px;padding:0 12px;border-style:dashed}
+html body:not(#_) .tl-plan .tl-dllf{position:relative;min-width:0}html body:not(#_) .tl-plan .tl-dllf>.tl-f{width:100%}
+html body:not(#_) .tl-plan .tl-dllx{position:absolute;top:0;right:0;background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:0 2px;line-height:14px}
+html body:not(#_) .tl-plan .tl-dllx:hover{color:#ff4d5e}
+html body:not(#_) .tl-plan .tl-plnm{border-top:1px solid rgba(255,255,255,.08);padding-top:12px;margin-top:2px}
+html body:not(#_) .tl-plan .tl-plsave{font-size:12px;padding:0 14px}
+html body:not(#_) .tl-plan .tl-svm{font-size:11px;color:#3ee08f;margin-top:-4px}html body:not(#_) .tl-plan .tl-svm:empty{display:none}
+html body:not(#_) .pt-plan{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:var(--muted);text-decoration:none;margin:2px 0 6px;padding:2px 8px;border:1px solid rgba(62,224,143,.3);border-radius:999px}
+html body:not(#_) .pt-plan b{color:#3ee08f;font-weight:700}html body:not(#_) .pt-plan:hover{border-color:#3ee08f}
+html body:not(#_) .tl-plan .tl-paf{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:6px}
+html body:not(#_) .tl-plan .tl-paf>span{text-align:left}html body:not(#_) .tl-plan .tl-paf .tl-pa{width:100%}html body:not(#_) .tl-plan .tl-paf .tl-ddsrc{text-align:left}

@@ -183,6 +183,8 @@ export function mount(el, opts = {}) {
     for (const id of D) await post({ action: 'delete', id });
     return '';
   }
+  /* the Trading Plan each account is on (Save plan on the Trading Plan page, J 6:18pm ET 16 Dec) */
+  const planOf = a => { try { const m = JSON.parse(LS('oneind_jr_tools') || '{}').plby || {}; return a.id != null ? m[String(a.id)] || '' : ''; } catch { return ''; } };
   function acard(a) {
     const p = progress(a, S.trades, pnl), ev = a.stage === 'eval', act = S.act && S.act.k === a.key ? S.act.w : '', lk = !S.sample;
     const bar = (l, v, g, cl) => `<div class="pt-pg ${cl}"><div class="pt-pgl"><span>${l}</span><b>${money(Math.round(v), true)}${g ? ` <small>/ ${money(g)}</small>` : ''}</b></div><div class="pt-pgb"><i style="width:${(g ? Math.max(0, Math.min(1, v / g)) * 100 : 0).toFixed(1)}%"></i></div></div>`;
@@ -195,7 +197,7 @@ export function mount(el, opts = {}) {
     return `<div class="pt-ac2${a.stage === 'blown' ? ' dead' : ''}${p.ready && a.stage !== 'blown' ? ' ready' : ''}${p.ddHit ? ' hit' : ''}${act ? ' open' : ''}" data-ak="${esc(a.key)}" style="--fc:${a.stage === 'blown' ? '#ff4d5e' : (STG.find(g => g[0] === a.stage) || [])[2] || fcol(a.firm)}">
       <div class="pt-ah">${lk ? `<input type="checkbox" class="pt-selc" data-sel="${esc(a.key)}"${S.sel && S.sel.has(a.key) ? ' checked' : ''} aria-label="Select ${esc(a.name)}">` : ''}<i class="pt-mono" style="--fc:${fcol(a.firm)}">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
       ${lk ? emenu(a) : ''}</div>
-      ${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}
+      ${planOf(a) ? `<a class="pt-plan" href="/members/tools/" title="Open the Trading Plan">📋 Plan: <b>${esc(planOf(a))}</b></a>` : ''}${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}
       ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>History · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${x.kind === 'adj' ? (x.pl < 0 ? 'neg' : 'pos') : isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${x.kind === 'adj' ? money(x.pl, true) : isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x) : ''}`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to change it.</small>'}</details>` : ''}
       <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}</div>`;
   }
