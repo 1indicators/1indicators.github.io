@@ -3760,3 +3760,7 @@ html.lk-g .htier.t1 .price small{-webkit-text-fill-color:#ffd84a;color:#ffd84a}
 /* J 3:41am 16 Dec: dashboard full screen, Live alerts = small text, always */
 body.hxfull .hx .hx-mid>.hx-al .halist{zoom:.84}
 body.hxfull .hx .hx-mid>.hx-al .hmh{font-size:11.5px}
+
+/* Member Zone in the top menu: a little glow (J 3:47am ET 16 Dec) */
+.menu a[data-mem]:not(.locked){text-shadow:0 0 10px rgba(255,214,10,.55),0 0 22px rgba(255,214,10,.28)}
+.menu a[data-mem]:not(.locked):hover{text-shadow:0 0 12px rgba(255,214,10,.9),0 0 26px rgba(255,214,10,.45)!important}

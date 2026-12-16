@@ -1,5 +1,5 @@
-// Member Zone TOOLS tab (J 6:14pm ET 15 Dec; open to every tier): position size, risk / reward, prop drawdown room,
-// points-ticks-dollars, and the contract table. All of it is worked out in the browser; the numbers a member types
+// Member Zone PROP PLAN tab (open to every tier): the plan builder, then risk / reward, prop drawdown room and
+// points-ticks-dollars. Trimmed 16 Dec (J 3:46am ET): position size calculator and contract table removed. All of it is worked out in the browser; the numbers a member types
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';
 
@@ -17,7 +17,7 @@ const num = v => { const n = parseFloat(String(v).replace(/[$,\s]/g, '')); retur
 export async function mount(el) {
   await P.pull();
   let S = { ...DEF }; try { S = { ...DEF, ...JSON.parse(P.get(KEY) || '{}') }; } catch { /* defaults */ }
-  for (const k of ['sym', 'rsym', 'psym', 'csym']) if (!C[S[k]]) S[k] = 'MES';
+  for (const k of ['rsym', 'psym', 'csym']) if (!C[S[k]]) S[k] = 'MES';
   S.plstops = { ...DEF.plstops, ...(S.plstops || {}) }; S.plqty = { ...(S.plqty || {}) }; if (!Array.isArray(S.plsyms)) S.plsyms = DEF.plsyms.slice(); S.plsyms = S.plsyms.filter(k => C[k]);
   const save = () => P.set(KEY, JSON.stringify(S));
   const sel = k => `<select data-k="${k}" aria-label="Ticker">${Object.keys(C).map(s => `<option${S[k] === s ? ' selected' : ''}>${s}</option>`).join('')}</select>`;
@@ -27,9 +27,9 @@ export async function mount(el) {
   // the calculators under the plan start folded (J 8:27pm ET 15 Dec); tap a title to open one, kept open on the account
   const open = new Set(Array.isArray(S.tlopen) ? S.tlopen : []);
   el.innerHTML = `<div class="tl">
-    <div class="tl-head"><h2>Prop Plan</h2><p>Build your plan for a prop account, then check any trade with the calculators under it. Your numbers save on your account.</p></div>
+    <div class="tl-head"><h2>Prop Plan</h2><p>Build your plan for a prop account. Your numbers save on your account.</p></div>
     <div class="tl-grid">
-      <section class="tl-card tl-wide tl-plan" data-c="plan"><h3><b>01</b> Prop plan</h3><p class="tl-sub">Design your plan for a prop account: how much to risk on each trade, how many losers you can take, and what size that means on each ticker you trade.</p>
+      <section class="tl-card tl-wide tl-plan" data-c="plan"><h3><b>01</b> Your plan</h3>
         <div class="tl-pl">
           <div class="tl-plin">
             <label class="tl-f"><span>Plan name</span><span class="tl-in"><input data-k="plname" autocomplete="off" value="${String(S.plname || '').replace(/"/g, '&quot;')}" maxlength="40"></span></label>
@@ -43,28 +43,22 @@ export async function mount(el) {
           </div>
           <div class="tl-out tl-plout" data-o="plan"></div>
         </div></section>
-      <section class="tl-card tl-cx${open.has('size') ? '' : ' tl-cl'}" data-c="size"><h3><b>02</b> Position size</h3><p class="tl-sub">How many contracts fit the risk you picked.</p>
-        <div class="tl-row">${inp('acct', 'Account size', '$')}<label class="tl-f"><span>Risk per trade ${seg('rmode', [['pct', '%'], ['usd', '$']])}</span><span class="tl-in"><input data-k="rv" inputmode="decimal" autocomplete="off" value="${S.rv}"></span></label></div>
-        <div class="tl-row"><label class="tl-f"><span>Ticker</span>${sel('sym')}</label>${inp('stop', 'Stop (points)')}</div>
-        <div class="tl-out" data-o="size"></div></section>
-      <section class="tl-card tl-cx${open.has('rr') ? '' : ' tl-cl'}" data-c="rr"><h3><b>03</b> Risk and reward</h3><p class="tl-sub">What the trade risks, what it can make, and the win rate it needs.</p>
+      <section class="tl-card tl-cx${open.has('rr') ? '' : ' tl-cl'}" data-c="rr"><h3><b>02</b> Risk and reward</h3><p class="tl-sub">What the trade risks, what it can make, and the win rate it needs.</p>
         <div class="tl-row3">${inp('e', 'Entry', '', '7082.75')}${inp('s', 'Stop', '', '7072.75')}${inp('t', 'Target', '', '7108')}</div>
         <div class="tl-row"><label class="tl-f"><span>Ticker</span>${sel('rsym')}</label>${inp('q', 'Contracts')}</div>
         <div class="tl-out" data-o="rr"></div></section>
-      <section class="tl-card tl-cx${open.has('prop') ? '' : ' tl-cl'}" data-c="prop"><h3><b>04</b> Prop drawdown room</h3><p class="tl-sub">How far you are from the limit, and how big you can trade.</p>
+      <section class="tl-card tl-cx${open.has('prop') ? '' : ' tl-cl'}" data-c="prop"><h3><b>03</b> Drawdown room</h3><p class="tl-sub">How far you are from the limit, and how big you can trade.</p>
         <div class="tl-row">${inp('psize', 'Account size', '$')}${inp('pdd', 'Drawdown', '$')}</div>
         <label class="tl-f"><span>Drawdown type</span>${seg('ptype', [['static', 'Static'], ['eod', 'EOD'], ['intra', 'Intraday']])}</label>
         <div class="tl-row">${inp('pbal', 'Balance now', '$', 'same as size')}${inp('ppeak', 'Highest balance', '$', 'same as now')}</div>
         <div class="tl-row"><label class="tl-f"><span>Ticker</span>${sel('psym')}</label>${inp('pstop', 'Stop (points)')}</div>
         <div class="tl-out" data-o="prop"></div></section>
-      <section class="tl-card tl-cx${open.has('conv') ? '' : ' tl-cl'}" data-c="conv"><h3><b>05</b> Points, ticks and dollars</h3><p class="tl-sub">Type in any one box and the other two follow.</p>
+      <section class="tl-card tl-cx${open.has('conv') ? '' : ' tl-cl'}" data-c="conv"><h3><b>04</b> Points, ticks and dollars</h3><p class="tl-sub">Type in any one box and the other two follow.</p>
         <div class="tl-row"><label class="tl-f"><span>Ticker</span>${sel('csym')}</label>${inp('cq', 'Contracts')}</div>
         <div class="tl-row3"><label class="tl-f"><span>Points</span><span class="tl-in"><input data-cv="pts" inputmode="decimal" autocomplete="off"></span></label><label class="tl-f"><span>Ticks</span><span class="tl-in"><input data-cv="ticks" inputmode="decimal" autocomplete="off"></span></label><label class="tl-f"><span>Dollars</span><span class="tl-in"><i>$</i><input data-cv="usd" inputmode="decimal" autocomplete="off"></span></label></div>
         <div class="tl-out" data-o="conv"></div></section>
-      <section class="tl-card tl-wide tl-cx${open.has('tbl') ? '' : ' tl-cl'}" data-c="tbl"><h3><b>06</b> Contract table</h3><p class="tl-sub">What one point and one tick are worth on each contract.</p>
-        <div class="tl-tblw"><table class="tl-tbl"><thead><tr><th>Ticker</th><th>Market</th><th>1 point</th><th>Tick size</th><th>1 tick</th><th>10 points</th></tr></thead><tbody>${Object.entries(C).map(([s, [pv, tk, nm]]) => `<tr><td><b>${s}</b></td><td>${nm}</td><td>${$(pv)}</td><td>${tk}</td><td>${$(pv * tk)}</td><td>${$(pv * 10)}</td></tr>`).join('')}</tbody></table></div></section>
     </div>
-    <p class="note tl-note">Maths only, not advice. Fees and slippage are not counted. Always check a prop firm's own rules for how its drawdown moves.</p></div>`;
+    <p class="note tl-note">Maths only, not advice. Check your prop firm's own rules.</p></div>`;
 
   const O = k => el.querySelector(`[data-o="${k}"]`);
   const big = (v, lab, cls) => `<div class="tl-big ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
@@ -94,23 +88,11 @@ export async function mount(el) {
       <div class="tl-bigs tl-bigs3">${big($(budget), 'risk on each trade', 'g')}${big(losers, 'full losers in a row before the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${big(Number.isFinite(wins) ? wins : '·', Number.isFinite(wins) ? `${N(R)}R winners to the target` : 'add a profit target', '')}</div>
       ${tbl}
       ${too.length ? hint(`${too.join(', ')}: that many contracts can't fit a stop inside your risk. Use fewer contracts or the micro.`) : ''}${tight.length ? hint(`${tight.join(', ')}: the stop is very tight for that size. Fewer contracts give it more room.`) : ''}
-      ${kv('Risk per trade', `${$(budget)} · ${size > 0 ? N(budget / size * 100) + '% of the account · ' : ''}${N(budget / dd * 100, 1)}% of the drawdown`)}
       ${Number.isFinite(perDay) ? kv('Full losers before the daily limit', perDay ? `${perDay} a day` : 'not even 1', perDay ? '' : 'r') : ''}
       ${Number.isFinite(trades) ? kv(`Trades to the target at ${N(wr * 100, 0)}% wins`, `about ${trades}`) : tgt > 0 ? kv('Trades to the target', `${N(wr * 100, 0)}% wins at ${N(R)}R loses money over time`, 'r') : ''}
       ${acc > 1 ? kv(`Across ${acc} accounts (copy trading)`, `${$(-real * acc)} risk · +${$(real * R * acc)} at target`) : ''}
-      ${hint(S.pltype === 'static' ? 'Static drawdown: the limit never moves, so every dollar of profit is extra room.' : S.pltype === 'eod' ? 'EOD drawdown: the limit follows your best end-of-day balance up until it reaches the starting size, so a winner doesn\'t add room until the limit locks.' : 'Intraday drawdown: the limit follows your best balance during the day, open profit included at most firms. Giving back a winner costs room.')}
       <button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button>`;
     return { budget, rows, losers, perDay, wins, trades, R, wr, acc, real };
-  }
-  function size() {
-    const acct = num(S.acct), rv = num(S.rv), stop = num(S.stop), [pv] = C[S.sym];
-    const risk = S.rmode === 'pct' ? acct * rv / 100 : rv;
-    if (!(risk > 0) || !(stop > 0)) return O('size').innerHTML = hint('Type your risk and your stop.');
-    const per = stop * pv, n = Math.floor(risk / per + 1e-9);
-    const mic = PAIR[S.sym], other = mic || Object.keys(PAIR).find(k => PAIR[k] === S.sym), per2 = stop * C[other][0], n2 = Math.floor(risk / per2 + 1e-9);
-    O('size').innerHTML = `<div class="tl-bigs">${big(n, `${S.sym} contract${n === 1 ? '' : 's'}`, n ? 'g' : 'r')}${big($(n * per), 'at risk if the stop hits', '')}</div>
-      ${kv('Risk you picked', $(risk) + (S.rmode === 'pct' && acct > 0 ? '' : acct > 0 ? ` · ${N(risk / acct * 100)}% of the account` : ''))}${kv(`One ${S.sym} with a ${N(stop)} point stop`, $(per))}${kv(`Same risk in ${other}`, `${n2} contract${n2 === 1 ? '' : 's'} · ${$(n2 * per2)}`)}
-      ${n ? '' : hint(mic ? `One ${S.sym} risks more than you picked. Use ${mic}: ${n2} contract${n2 === 1 ? '' : 's'}.` : `One ${S.sym} risks more than you picked. Tighten the stop or raise the risk.`)}`;
   }
   function rr() {
     const e = num(S.e), s = num(S.s), t = num(S.t), q = num(S.q) > 0 ? num(S.q) : 1, [pv] = C[S.rsym];
@@ -144,7 +126,7 @@ export async function mount(el) {
     O('conv').innerHTML = `<div class="tl-bigs">${big($(pts * pv * q), `${N(pts)} points × ${N(q)} ${S.csym}`, 'g')}${big(N(pts / tk, 0), 'ticks', '')}</div>` + kv(`1 point on ${S.csym}`, $(pv)) + kv(`1 tick (${tk}) on ${S.csym}`, $(pv * tk))
       + `<div class="tl-quick"><span>Quick look · ${N(q)} ${S.csym}</span>${[2, 5, 10, 20, 50, 100].map(k => `<div><b>${k} pts</b><i>${$(k * pv * q)}</i></div>`).join('')}</div>`;
   }
-  const all = () => { plan(); size(); rr(); prop(); };
+  const all = () => { plan(); rr(); prop(); };
   planStops(); all(); conv();
 
   el.addEventListener('input', e => {
