@@ -251,24 +251,34 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     addEventListener('resize', () => put(on(), false)); if (window.ResizeObserver) { const ro = new ResizeObserver(() => put(on(), false)); ro.observe(sn); sn.querySelectorAll('a').forEach(x => ro.observe(x)); } /* the dashboard badge and icons arrive later */ if (document.fonts) document.fonts.ready.then(() => put(on(), false));
     sn.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault();
       sn.querySelectorAll('a.on').forEach(x => x.classList.remove('on')); a.classList.add('on'); put(a, true);
-      const wait = new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230));
-      soft(a.href, wait).catch(() => { location.href = a.href; }); });
+      soft(a.href).catch(() => { location.href = a.href; }); }); /* no wait: the tab bar stays on screen and keeps sliding while the page swaps */
+    pre();
   };
   // SOFT SWITCH (J 2:55pm ET 16 Dec "the website should stay the same, just the content loads"): the header, ticker and tabs stay; only the page under the tabs is swapped, then members.js runs again for the new page
   let n = 0;
-  async function soft(url, wait) {
+  // INSTANT TABS (J 3:21pm ET 16 Dec "it's already loaded so you can just click different tabs"): every tab page is fetched once in the background,
+  // and the page data (/api/... reads) is kept for 2 minutes, so a switch needs no network at all. Any save (POST etc.) clears the data copy.
+  const PG = window.__mzPg || (window.__mzPg = new Map());
+  const page = u => { const k = new URL(u, location.href).pathname; if (!PG.has(k)) PG.set(k, fetch(k, { credentials: 'same-origin' }).then(r => { if (!r.ok || r.redirected) throw 0; return r.text(); }).catch(e => { PG.delete(k); throw e; })); return PG.get(k); };
+  function pre() { if (window.__mzPre) return; window.__mzPre = 1; const go2 = () => document.querySelectorAll('nav.subnav>a[href]').forEach((a, i) => setTimeout(() => page(a.href).catch(() => {}), i * 150)); ('requestIdleCallback' in window) ? requestIdleCallback(go2, { timeout: 2500 }) : setTimeout(go2, 1200); }
+  if (!window.__mzFetch) { const F0 = window.fetch.bind(window), C = new Map(); window.__mzFetch = 1;
+    window.fetch = (u, o) => { const url = typeof u === 'string' ? u : u && u.url || '', m = (o && o.method || (u && u.method) || 'GET').toUpperCase();
+      if (!/^\/api\//.test(url)) return F0(u, o); if (m === 'GET' && !/^\/api\/(me|prefs|journal|props|daily|tv|leaderboard|playbook|tools|calendar)(\?|$)/.test(url)) return F0(u, o); /* live things (alerts, chat, live status) are always fresh */
+      if (m !== 'GET') { const b = (url.match(/^\/api\/([a-z-]+)/) || [])[1], g = /^(journal|props)$/.test(b) ? /^\/api\/(journal|props)(\?|$)/ : new RegExp('^/api/' + b + '(\\?|$)'); [...C.keys()].forEach(k => { if (g.test(k)) C.delete(k); }); return F0(u, o); } /* a save only drops the copy it changes */
+      const c = C.get(url); if (c && Date.now() - c.t < 120000) return c.p.then(r => r.clone());
+      const p = F0(u, o).then(r => { if (!r.ok) C.delete(url); return r; }, e => { C.delete(url); throw e; }); C.set(url, { t: Date.now(), p }); return p.then(r => r.clone()); }; }
+  async function soft(url) {
     if (++n > 12) throw 0; /* a full load now and then keeps things fresh */
-    const [r] = await Promise.all([fetch(url, { credentials: 'same-origin' }), wait]); if (!r.ok || r.redirected) throw 0;
-    const d = new DOMParser().parseFromString(await r.text(), 'text/html'), nb = d.body;
+    const d = new DOMParser().parseFromString(await page(url), 'text/html'), nb = d.body;
     const oldS = [...document.querySelectorAll('body > section.sec')], newS = [...nb.querySelectorAll(':scope > section.sec')];
     if (!oldS.length || !newS.length || !nb.querySelector('nav.subnav')) throw 0;
     (window.__mzIv || []).forEach(id => clearInterval(id)); window.__mzIv = [];
     document.querySelectorAll('.jr-ppop,.jr-eqtip,.tour-ov,.tour-tip').forEach(x => x.remove());
-    const bull = document.querySelector('.sn-wrap>.nbull'); if (bull) document.body.append(bull); /* the same bull stays on screen through the switch */
-    const at = oldS[0]; newS.forEach(x => at.before(document.importNode(x, true))); oldS.forEach(x => x.remove());
+    const keep = document.querySelector('.sn-wrap'); /* the tab bar itself (with the bull) is kept and moved into the new page, never redrawn */
+    const at = oldS[0]; newS.forEach(x => { const y = document.importNode(x, true), ns = y.querySelector('nav.subnav'); if (ns && keep) ns.replaceWith(keep); at.before(y); }); oldS.forEach(x => x.remove());
     document.body.dataset.page = nb.dataset.page || ''; document.body.classList.remove('hxfull', 'hxwin'); document.title = d.title;
     if (location.href !== url) history.pushState({ mz: 1 }, '', url); scrollTo(0, 0);
-    go(); { const w = document.querySelector('.sn-wrap'); if (bull && w) w.append(bull); }
+    go();
     [...nb.querySelectorAll(':scope > script[src]')].filter(x => !x.defer && /holiday-bull|members\.js/.test(x.src)).forEach(x => { const e = document.createElement('script'); e.src = x.getAttribute('src'); document.body.append(e); });
   }
   if (!window.__mzPop) { window.__mzPop = 1; addEventListener('popstate', () => location.reload()); }

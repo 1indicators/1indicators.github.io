@@ -28,7 +28,7 @@
   const LOCKED = A.tier === 1 && !u.admin ? ['/members/', '/members/digest/', '/members/live/', '/members/props/'] : [];
   window.__mLocked = LOCKED;
   const lockIt = (el, title, text) => import('/assets/lockpg.js?v=1').then(M => M.lockPage(el, { title, text })).catch(() => {});
-  if (LOCKED.length) document.querySelectorAll(LOCKED.map(h => `.subnav a[href="${h}"]`).join(',')).forEach(a => { a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
+  if (LOCKED.length) document.querySelectorAll(LOCKED.map(h => `.subnav a[href="${h}"]`).join(',')).forEach(a => { if (a.classList.contains('lktab')) return; a.classList.add('lktab'); a.insertAdjacentHTML('beforeend', ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>'); });
   // Tier 1: Journal sits far left, then the locked tabs (J 2:56am ET 15 Dec)
   if (LOCKED.length) document.querySelectorAll('.subnav').forEach(n => { const j = n.querySelector('a[href="/members/journal/"]'); if (j) n.prepend(j); const lks = [...n.querySelectorAll('a.lktab')]; if (lks.length) { n.append(Object.assign(document.createElement('span'), { className: 'tsep', textContent: 'ALL-ACCESS' }), ...lks); } });
   // tab style previews: ?tabs=a..h (kept on this browser until ?tabs=0)
