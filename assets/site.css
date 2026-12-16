@@ -3483,3 +3483,16 @@ html.lk-g .wl-h{text-transform:uppercase!important;font-weight:800;letter-spacin
 html.lk-g .wl-h b{font-weight:900}
 html.lk-g body:has(section.faq) :is(.pagehead,section.ctc) .kicker{display:flex;align-items:center;justify-content:center;max-width:none;width:auto;margin-left:auto;margin-right:auto;text-align:center}
 html.lk-g body:has(section.faq) :is(.pagehead,section.ctc) .kicker::before{margin:0 10px 0 0}
+/* Sales dashboard spacing (J 1:37am 16 Dec) */
+html.lk-g body:has(#adm) .pagehead{padding-bottom:0!important}
+html.lk-g body:has(#adm) .pagehead h1{margin-bottom:10px}
+html.lk-g section#adm.sec{padding-top:28px!important;padding-bottom:64px!important}
+html.lk-g #adm .tbl td,html.lk-g #adm .tbl th{vertical-align:middle}
+html.lk-g #adm .tbl td{padding-top:12px;padding-bottom:12px}
+html.lk-g #adm .tbl td small,html.lk-g #adm .tbl td .sub{display:block;margin-top:2px}
+html.lk-g #adm > h3{margin-top:40px;margin-bottom:10px}
+html.lk-g #adm > p{margin-top:0;margin-bottom:14px;max-width:900px}
+/* long admin lists scroll inside their box, header row stays put (J 1:39am 16 Dec) */
+html.lk-g #adm .tblwrap{max-height:560px;overflow:auto;overscroll-behavior:contain}
+html.lk-g #adm .tblwrap thead th{position:sticky;top:0;z-index:1;background:#0b0e0c}
+html.lk-g #tvq td:nth-child(3) *{white-space:nowrap}
