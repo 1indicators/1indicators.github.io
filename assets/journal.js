@@ -202,8 +202,10 @@ export function mount(el) {
     if (big && card && !card.classList.contains('lcol') && trs.length <= 20) { const step = trs.length > 1 ? trs[1].getBoundingClientRect().top - trs[0].getBoundingClientRect().top : rh + 4; tw.style.minHeight = Math.round(tw.getBoundingClientRect().height + (20 - Math.min(20, trs.length)) * step) + 'px'; } /* always 20 rows tall on desktop, with the "last 20" line's space kept too */
     if (trs.length > 20) { const st = trs[1].getBoundingClientRect().top - trs[0].getBoundingClientRect().top, h = tw.getBoundingClientRect().height - (trs.length - 20) * st; if (h > 60) { tw.style.maxHeight = Math.round(h) + 'px'; tw.classList.add('cap'); } }
     const fitEq = () => { const eq = root.querySelector('.jr-eq'), lc = root.querySelector('.jr-list'); if (!eq || !lc || !big || S.lay) { if (eq) eq.style.height = ''; return; } const ec = eq.closest('.pt-blk') || eq.closest('.jr-card'), lb = (lc.closest('.pt-blk') || lc).getBoundingClientRect(), eb = ec.getBoundingClientRect();
+      if (eb.bottom <= lb.top + 4) { const cb = root.querySelector('.pt-blk[data-k=cal]')?.getBoundingClientRect(); if (!cb || Math.abs(cb.top - eb.top) > 6 || Math.abs(cb.left - eb.left) < 20) { eq.style.height = ''; return; } const d = cb.bottom - eb.bottom; if (Math.abs(d) > 2) eq.style.height = Math.max(110, eq.getBoundingClientRect().height + d) + 'px'; return; } /* Equity curve beside Daily P&L = same height (J 3:10pm ET 16 Dec) */
       if (Math.abs(eb.left - lb.left) < 20 || eb.top > lb.bottom) { eq.style.height = ''; return; } const d = lb.bottom - eb.bottom; if (Math.abs(d) > 2) { const want = eq.getBoundingClientRect().height + d; eq.style.height = Math.max(110, want) + 'px'; if (want < 110) tw.style.minHeight = Math.round(tw.getBoundingClientRect().height + 110 - want) + 'px'; } }; /* if the chart would get too small, the Trades box grows the last few px instead */ // Daily P&L + Equity curve end level with the Trades box (J 2:23pm ET 16 Dec)
-    setTimeout(fitEq, 60); setTimeout(fitEq, 320); setTimeout(fitEq, 700); }); }
+    const fitRc = () => { if (!big || S.lay) return; const rb = root.querySelector('.pt-blk[data-k=rc]'), lbk = tw.closest('.pt-blk'); if (!rb || !lbk) return; const r = rb.getBoundingClientRect(), l = lbk.getBoundingClientRect(); if (Math.abs(r.top - l.top) > 6 || r.height < 120) return; const d = r.bottom - l.bottom; if (d > 2) tw.style.minHeight = Math.round(tw.getBoundingClientRect().height + d) + 'px'; }; /* Trades box ends level with the Report card beside it (J 3:10pm ET 16 Dec) */
+    setTimeout(fitEq, 60); setTimeout(fitEq, 320); setTimeout(fitEq, 700); setTimeout(fitRc, 360); setTimeout(fitRc, 760); }); }
   // QUICK EDIT (J 1:42am ET 15 Dec): tap a value on a trade (setup, side, prices, plan, mood...) and change it right there in a small pop-over
   // rows start LOCKED; the 🔒 at the end of a row unlocks quick edit for that trade (J 1:47am ET 15 Dec)
   const UNL = new Set();
@@ -614,7 +616,7 @@ export function mount(el) {
   }
   function wireViews() {
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { const tg = b.closest('.jr-tg'), i = VIEWS.findIndex(v => v[0] === b.dataset.view); if (tg && !b.classList.contains('on') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tg.style.setProperty('--i', i); tg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); setTimeout(() => setView(b.dataset.view), 230); } else setView(b.dataset.view); }); // toggle slides first (J 1:24pm ET 16 Dec)
-    root.querySelectorAll('[data-jsec]').forEach(d => d.ontoggle = () => LS('oneind_jr_secs', [...root.querySelectorAll('[data-jsec][open]')].map(x => x.dataset.jsec).join(',')));
+    root.querySelectorAll('[data-jsec]').forEach(d => d.ontoggle = () => LS('oneind_jr_secs2', [...root.querySelectorAll('[data-jsec][open]')].map(x => x.dataset.jsec).join(',')));
     root.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { S.wk += +b.dataset.wk * 7 * DAY; S.wk = wkStart(S.wk + DAY / 2); draw(); });
     root.querySelectorAll('[data-wkat]').forEach(b => b.onclick = () => { S.wk = +b.dataset.wkat; draw(); });
     root.querySelectorAll('[data-goal]').forEach(g => g.addEventListener('input', e => LS(e.target.dataset.goal, e.target.value)));
@@ -630,7 +632,7 @@ export function mount(el) {
 
   // Report card + Game HUD as two collapsible sections under the journal (J 1:02am ET 15 Dec "make it two collapsable sections but fit everything into the section")
   function moreSecs() {
-    const OP = (LS('oneind_jr_secs') || '').split(','), R = report(), H = hud();
+    const OP = (LS('oneind_jr_secs2') ?? (innerWidth >= 900 ? 'report' : '')).split(','), R = report(), H = hud();
     const sec = (k, n, sm, body) => `<details class="pt-more2 jr-sec" data-jsec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
     return { rc: sec('report', 'Report card', 'your week graded, what to keep and what to fix', `<div class="jr-card jr-rw">${R.top}</div><div class="jr-sg3">${R.B.grade}${R.B.subs}${R.B.set}</div><div class="jr-sg3">${R.B.keep}${R.B.fix}${R.B.goal}</div>`)
       , ov: sec('hud', 'Overall', 'all-time discipline, streaks, badges and your year', `<div class="jr-sg2">${H.B.main}${H.B.badges}</div>${H.B.heat}`) }; // Report card + Overall are boxes you can move (J 2:56pm ET 16 Dec)
@@ -639,8 +641,8 @@ export function mount(el) {
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,
   // saved on the account (oneind_jr_lay_<view>). The terminal is one big table, so it has no layout.
   const LAYS = {
-    journal: LAY.make({ key: 'oneind_jr_lay_journal10', LS, fit: ['list', 'curve', 'rc', 'ov'], def: [['stats', 12, 0, 0], ['list', 7, 0, 1], ['cal', 5, 7, 1], ['curve', 5, 7, 1], ['rc', 12, 0, 2], ['ov', 12, 0, 3]],
-      defP: [['stats', 12, 0, 0], ['list', 7, 0, 1], ['cal', 5, 7, 1], ['curve', 5, 7, 1], ['rc', 12, 0, 2], ['ov', 12, 0, 3]], // J 1:52pm ET 16 Dec default: trades left, calendar over the equity curve on the right
+    journal: LAY.make({ key: 'oneind_jr_lay_journal11', LS, fit: ['list', 'curve', 'rc', 'ov'], def: [['stats', 12, 0, 0], ['cal', 5, 0, 1], ['curve', 7, 5, 1], ['list', 7, 5, 2], ['rc', 5, 0, 2], ['ov', 12, 0, 3]],
+      defP: [['stats', 12, 0, 0], ['cal', 5, 0, 1], ['curve', 7, 5, 1], ['list', 7, 5, 2], ['rc', 5, 0, 2], ['ov', 12, 0, 3]], // J 3:10pm ET 16 Dec default: stats; Daily P&L | Equity curve; Report card (open) | Trades; Overall (folded)
       names: { rc: 'Report card', ov: 'Overall', stats: 'Stats', cal: 'Calendar', curve: 'Equity curve', list: 'Trades', side: 'Log a trade / trade detail', rweeks: 'Week picker', rgrade: 'Week grade', rsubs: 'Subjects', rset: 'By setup (week)', rkeep: 'Keep doing', rfix: 'Fix this', rgoal: 'Goal for next week', hmain: 'Discipline + streaks', hbadges: 'Badges', hheat: 'Year heat map' } }), // J 1:00am ET 15 Dec: Report card moved onto the Journal page, J arranges it
     report: LAY.make({ key: 'oneind_jr_lay_report', LS, def: [['grade', 4], ['subs', 5], ['set', 3], ['keep', 4], ['fix', 4], ['goal', 4]], names: { grade: 'Week grade', subs: 'Subjects', set: 'By setup', keep: 'Keep doing', fix: 'Fix this', goal: 'Goal for next week' } }),
     hud: LAY.make({ key: 'oneind_jr_lay_hud', LS, def: [['main', 8], ['badges', 4], ['heat', 12]], names: { main: 'Discipline + streaks', badges: 'Badges', heat: 'Year heat map' } }),
