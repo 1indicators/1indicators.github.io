@@ -3082,3 +3082,11 @@ body[data-page=home] .hxfbs{position:static}body[data-page=home] .hx-top{display
 .apf1,.apf3{grid-column:1}.apf2,.apf4{grid-column:2}.apf1,.apf2{grid-row:2!important}.apf3,.apf4{grid-row:3!important}
 .apf1{transform:rotate(-4deg) translateX(6%)}.apf2{transform:rotate(4deg) translateX(-6%)}.apf3{transform:rotate(3deg) translateX(6%)}.apf4{transform:rotate(-3deg) translateX(-6%)}
 .apf img{height:200px}}
+/* captions without points (J 7:46pm ET 15 Dec): strip = ticker + side; A+ cards = their own cyan chip */
+.wn figcaption{padding:14px}
+.apf figcaption{display:flex;align-items:center;gap:8px;padding:11px 12px;text-align:left!important}
+.ap-s{font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#001318;background:#5fd8ff;padding:4px 7px;border-radius:6px;box-shadow:0 0 12px #5fd8ff66}
+.ap-d{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#5fd8ff}
+.apx-l li{justify-content:flex-start;gap:12px;font:600 13.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;color:#e6eef0}
+.apx-l li i{font-style:normal;width:22px;text-align:center}
+@media(max-width:700px){.apf figcaption{justify-content:center}}
