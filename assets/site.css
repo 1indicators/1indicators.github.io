@@ -4375,3 +4375,31 @@ html body:not(#_) .tl-rtbl .tl-stin input{width:100%;min-width:0;border:0!import
 html body:not(#_) .tl-rtbl .tl-stin input::placeholder{color:#5f6b60}
 html body:not(#_) .tl-rtbl .tl-stin .tl-in i{font-style:normal;font-size:10px;color:var(--muted)}
 @media(max-width:700px){html body:not(#_) .tl-plan .tl-acn{grid-template-columns:1fr}}
+/* Trading Plan compact pass (J 5:58pm ET 16 Dec "this looks horrible"): one header row, one strip of small stat tiles, table full width */
+html body:not(#_) .tl-plan .tl-ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+html body:not(#_) .tl-plan .tl-ph .tl-plt{font:800 15px Inter,system-ui,sans-serif;color:#eafbe6;margin:0}
+html body:not(#_) .tl-plan .tl-ph .sp{flex:1}
+html body:not(#_) .tl-plan .tl-acs{display:flex;align-items:center;gap:8px;margin:0}
+html body:not(#_) .tl-plan .tl-acs span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+html body:not(#_) .tl-plan .tl-acs select{background:#050705;border:1px solid #243026;border-radius:999px;color:#dfe6df;font:600 12px Inter,system-ui,sans-serif;padding:5px 10px;max-width:260px}
+html body:not(#_) .tl-plan .tl-strip{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+html body:not(#_) .tl-plan .tl-strip.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html body:not(#_) .tl-plan .tl-sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html body:not(#_) .tl-plan .tl-sga{padding-left:10px;border-left:1px dashed #1d2a1f}
+html body:not(#_) .tl-plan .tl-st{--tc:#cfe8cf;position:relative;overflow:hidden;padding:9px 11px;border-radius:10px;border:1px solid #1d2a1f;background:linear-gradient(#0c120d,#070a08);display:flex;flex-direction:column;gap:3px;min-width:0}
+html body:not(#_) .tl-plan .tl-st::before{content:"";position:absolute;left:10%;right:10%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--tc),transparent);opacity:.7}
+html body:not(#_) .tl-plan .tl-st.g{--tc:#39ff14}html body:not(#_) .tl-plan .tl-st.a{--tc:#ffc21a}html body:not(#_) .tl-plan .tl-st.r{--tc:#ff4d5e}
+html body:not(#_) .tl-plan .tl-st b{font:800 20px/1.1 Inter,system-ui,sans-serif;color:var(--tc);white-space:nowrap}
+html body:not(#_) .tl-plan .tl-st span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.25}
+html body:not(#_) .tl-plan .tl-stw{grid-column:1/-1}html body:not(#_) .tl-plan .tl-stw b{font-size:15px}html body:not(#_) .tl-plan .tl-stw span{text-transform:none;letter-spacing:0;font-size:11.5px}
+html body:not(#_) .tl-plan .tl-acl{margin:8px 0 0;font-size:11.5px;color:var(--muted)}
+html body:not(#_) .tl-plan .tl-plout .tl-ratio{margin-top:14px;padding-top:12px}
+html body:not(#_) .tl-plan .tl-rth p{max-width:none;font-size:11.5px;margin:2px 0 8px}
+html body:not(#_) .tl-plan .tl-ratio .tl-tblw{width:100%}
+html body:not(#_) .tl-plan .tl-rtbl{width:100%;table-layout:fixed}
+html body:not(#_) .tl-plan .tl-rtbl th:first-child,html body:not(#_) .tl-plan .tl-rtbl td:first-child{width:96px}
+html body:not(#_) .tl-plan .tl-plout .tl-rtbl th,html body:not(#_) .tl-plan .tl-plout .tl-rtbl td{min-width:0}
+html body:not(#_) .tl-rtbl .tl-stin .tl-in{max-width:150px;margin:0 auto;height:28px}
+@media(max-width:1250px){html body:not(#_) .tl-plan .tl-strip.two{grid-template-columns:minmax(0,1fr)}html body:not(#_) .tl-plan .tl-sga{padding-left:0;border-left:0}}
+@media(max-width:520px){html body:not(#_) .tl-plan .tl-sg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}html body:not(#_) .tl-plan .tl-st b{font-size:16px}}
+html body:not(#_) .tl-rtbl .tl-stin input:focus{outline:0!important;box-shadow:none!important;border:0!important;background:none!important}html body:not(#_) .tl-rtbl .tl-stin .tl-in:focus-within{border-color:#39ff14;box-shadow:0 0 0 2px #39ff1422}

@@ -130,7 +130,7 @@ export async function mount(el) {
     const tb = `${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}`, key = ks.join(',');
     if (w.dataset.ks === key && w.querySelector('tbody')) { w.querySelector('.tl-rth h4').textContent = `Max stop for ${$(b)} a trade`; w.querySelector('tbody').innerHTML = tb; return; } /* typing a stop keeps the boxes (and focus) in place */
     w.dataset.ks = key;
-    w.innerHTML = `<div class="tl-rth"><h4>Max stop for ${$(b)} a trade</h4><p>Type the stop you use for each ticker in the box above it. Each cell is the widest stop for that many contracts: stopped out there, you lose about your risk. <i class="g">Green</i> is close to your stop, <i class="tl-fitk">boxed</i> is the most contracts that fit it, <i class="r">red</i> is very tight.</p></div>
+    w.innerHTML = `<div class="tl-rth"><h4>Max stop for ${$(b)} a trade</h4><p>Type your stop above each ticker. Cells = widest stop for that many contracts. <i class="tl-fitk">Boxed</i> = most contracts that fit your stop, <i class="g">green</i> = close to it, <i class="r">red</i> = very tight.</p></div>
       <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr class="tl-stin"><th>Your stop</th>${ks.map(k => `<th><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" placeholder="0" value="${num(S.plstops[k]) > 0 ? S.plstops[k] : ''}" aria-label="Your ${k} stop in points"><i>pts</i></span></th>`).join('')}</tr><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
       <tbody>${tb}</tbody></table></div>`;
   }
@@ -142,11 +142,13 @@ export async function mount(el) {
     const opt = lk.map(x => `<option value="${x.id}"${x === a ? ' selected' : ''}>${esc(x.firm)} ${esc(x.name)}${x.stage === 'eval' ? ' · Eval' : x.stage === 'live' ? ' · Live' : ' · Funded'}</option>`).join('');
     const today = dayKey(Date.now()), tp = TR.filter(t => Array.isArray(t.pa) && t.pa.some(x => String(x) === id) && dayKey(t.at) === today).reduce((s, t) => s + tradePnl(t) * ((t.pm && +t.pm[id]) || 1), 0);
     const left = p.ddLeft, lose = left != null ? Math.max(0, Math.floor(left / budget + 1e-9)) : NaN, dRoom = daily > 0 ? Math.max(0, daily + Math.min(0, tp)) : NaN, dLose = Number.isFinite(dRoom) ? Math.floor(dRoom / budget + 1e-9) : NaN, toGo = p.goal ? p.goal - p.pnl : NaN;
-    return `<div class="tl-acn"><label class="tl-f"><span>Check an account</span><select data-k="plsel">${opt}</select></label>
-      ${p.ddHit ? `<p class="tl-hint r">Your journal trades have this account past its drawdown. Mark it blown in the Prop tracker if it is.</p>` : `<div class="tl-bigs tl-bigs3">${big(left != null ? $(left) : '·', left != null ? 'drawdown left' : 'add its drawdown in the Prop tracker', left != null ? (lose >= 5 ? 'g' : lose >= 3 ? 'a' : 'r') : '')}${big(Number.isFinite(lose) ? lose : '·', `losers of ${$(budget)} before it fails`, lose >= 5 ? 'g' : lose >= 3 ? 'a' : 'r')}${big(Number.isFinite(dLose) ? dLose : '·', Number.isFinite(dLose) ? 'losers left before the DLL today' : 'add your daily loss limit (DLL)', Number.isFinite(dLose) && !dLose ? 'r' : '')}</div>`}
-      ${kv('Balance from your journal', $(p.bal))}${p.lim != null ? kv(`Fails at (${a.ddt === 'static' ? 'static' : a.ddt === 'intraday' ? 'intraday trailing' : 'end of day trailing'})`, $(p.lim)) : ''}${kv('Today on this account', `${tp >= 0 ? '+' : ''}${$(tp)}`, tp < 0 ? 'r' : tp > 0 ? 'g' : '')}${Number.isFinite(toGo) ? kv(a.stage === 'eval' ? 'Left to the profit target' : 'Left to the payout target', toGo > 0 ? $(toGo) : 'reached', toGo > 0 ? '' : 'g') : ''}
-      <p class="tl-hint">Worked out from journal trades tagged with this account (${p.n} trade${p.n === 1 ? '' : 's'}). It's not live, so check your firm's dashboard too.</p></div>`;
+    const tone = n => n >= 5 ? 'g' : n >= 3 ? 'a' : 'r', ddt = a.ddt === 'static' ? 'static' : a.ddt === 'intraday' ? 'intraday trailing' : 'EOD trailing';
+    return { sel: `<label class="tl-acs"><span>Account</span><select data-k="plsel">${opt}</select></label>`,
+      tiles: p.ddHit ? `<div class="tl-st r tl-stw"><b>Past its drawdown</b><span>by your journal. Mark it blown in the Prop tracker if it is.</span></div>`
+        : `${st(left != null ? $(left) : '·', 'Drawdown left', left != null ? tone(lose) : '')}${st(Number.isFinite(lose) ? lose : '·', 'Losers before it fails', tone(lose))}${st(Number.isFinite(dLose) ? dLose : '·', 'Losers left today', Number.isFinite(dLose) && !dLose ? 'r' : '')}`,
+      line: `Balance ${$(p.bal)}${p.lim != null ? ` · fails at ${$(p.lim)} (${ddt})` : ''} · today ${tp >= 0 ? '+' : ''}${$(tp)}${Number.isFinite(toGo) ? ` · ${toGo > 0 ? $(toGo) + ' to the ' + (a.stage === 'eval' ? 'profit' : 'payout') + ' target' : 'target reached'}` : ''} · from ${p.n} journal trade${p.n === 1 ? '' : 's'}, not live` };
   }
+  const st = (v, lab, cls) => `<div class="tl-st ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
   function plan() {
     const dd = num(S.pldd), daily = num(S.pldaily), lk = linked(), acc = lk.length || Math.max(1, Math.floor(num(S.placc)) || 1);
     const pcth = el.querySelector('.tl-pcth'); if (pcth) pcth.textContent = dd > 0 && num(S.plpct) > 0 ? `= ${$(dd * num(S.plpct) / 100)} a trade` : '';
@@ -157,12 +159,11 @@ export async function mount(el) {
     const rows = S.plsyms.map(k => { const q = fitOf(k, budget), [pv] = C[k]; if (!(q >= 1)) return { k, bad: !(num(S.plstops[k]) > 0) ? 'nostop' : 'big', one: stopFor(k, 1, budget) };
       const st = stopFor(k, q, budget), mini = Object.keys(PAIR).find(m => PAIR[m] === k); return { k, q, st, risk: st * pv * q, mini: mini && q >= 10 && !S.plcus[k] ? `${Math.floor(q / 10)} ${mini}${q % 10 ? ` + ${q % 10} ${k}` : ''}` : '' }; });
     ratio(budget);
-    O('plan').innerHTML = `<div class="tl-plt">${esc(S.plname || 'My plan')}</div>
-      <div class="tl-bigs tl-bigs3">${big($(budget), 'risk on each trade', 'g')}${big(losers, 'full losers in a row before the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${big(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'full losers before the DLL' : 'add your daily loss limit (DLL)', Number.isFinite(perDay) && !perDay ? 'r' : '')}</div>
-      ${rows.length ? `<div class="tl-bfit"><span>Best fit for your stop</span>${rows.map(r => r.bad ? kv(r.k, r.bad === 'nostop' ? 'type your stop above the table' : r.one >= C[r.k][1] ? `1 contract only gets a ${N(r.one)} pt stop (your usual is ${N(num(S.plstops[r.k]))})` : 'too big for this risk, use the micro', 'r') : kv(r.k, `${r.q} contract${r.q === 1 ? '' : 's'}${r.mini ? ` (or ${r.mini})` : ''} · ${N(r.st)} pt stop`)).join('')}</div>` : hint('Tap the tickers you trade to see the contracts and stops for each.')}
-      ${lk.length ? kv(`On ${lk.length} prop account${lk.length === 1 ? '' : 's'}`, firmsOf(lk)) : ''}${acc > 1 ? kv(`Risk across ${acc} accounts`, `${$(-budget * acc)} on each trade`) : ''}
-      ${ddWarn(lk, dd)}${acctNow(lk, budget, daily)}
-      <button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button>`;
+    const an = acctNow(lk, budget, daily);
+    O('plan').innerHTML = `<div class="tl-ph"><b class="tl-plt">${esc(S.plname || 'My plan')}</b>${an ? an.sel : ''}<span class="sp"></span><button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button></div>
+      <div class="tl-strip${an ? ' two' : ''}"><div class="tl-sg">${st($(budget), 'Risk a trade', 'g')}${st(losers, 'Losers to the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${st(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'Losers to the DLL' : 'Add your DLL', '')}</div>${an ? `<div class="tl-sg tl-sga">${an.tiles}</div>` : ''}</div>
+      ${an ? `<p class="tl-acl">${an.line}${acc > 1 ? ` · ${$(budget * acc)} risked across ${acc} accounts` : ''}</p>` : acc > 1 ? `<p class="tl-acl">${$(budget * acc)} risked across ${acc} accounts on each trade</p>` : ''}
+      ${ddWarn(lk, dd)}`;
     return { budget, rows, losers, perDay, acc };
   }
   function addTicker() {
