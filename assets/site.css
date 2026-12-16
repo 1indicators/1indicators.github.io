@@ -3218,10 +3218,9 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .bh-fx[hidden]{display:none}
 .bh-fx .cbe circle{mix-blend-mode:screen;transform-box:fill-box;transform-origin:center;animation:cbeye 2.2s ease-in-out infinite}
 .bh-fx .cbe circle+circle{animation-delay:.05s}
-@keyframes cbeye{0%,100%{opacity:.35;transform:scale(.6)}50%{opacity:1;transform:scale(1.35)}}
-.bh-fx .cbs circle{transform-box:fill-box;transform-origin:center;opacity:0;animation:cbsl 3.6s ease-out infinite}
-.bh-fx .cbs.r circle{animation-name:cbsr}
-.bh-fx .cbs circle:nth-child(2){animation-delay:1.2s}.bh-fx .cbs circle:nth-child(3){animation-delay:2.4s}
-@keyframes cbsl{0%{opacity:0;transform:translate(0,0) scale(.4)}12%{opacity:1}100%{opacity:0;transform:translate(-120px,90px) scale(3)}}
-@keyframes cbsr{0%{opacity:0;transform:translate(0,0) scale(.4)}12%{opacity:1}100%{opacity:0;transform:translate(120px,90px) scale(3)}}
+@keyframes cbeye{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:.7;transform:scale(1.1)}}
+.bh-fx .cbs circle{transform-box:fill-box;transform-origin:center;opacity:0;animation:cbsm var(--du) cubic-bezier(.15,.6,.35,1) calc(1.5s + var(--dl)) infinite}
+.bh-fx .cbs circle.w{animation-name:cbsw}
+@keyframes cbsm{0%{opacity:0;transform:translate(0,0) scale(.3)}8%{opacity:.8}40%{opacity:.45}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s))}}
+@keyframes cbsw{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:.5}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s))}}
 @media(prefers-reduced-motion:reduce){.bh-fx *{animation:none!important}}
