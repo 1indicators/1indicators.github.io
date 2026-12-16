@@ -65,3 +65,26 @@
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; links.forEach(a => a.classList.remove('on')); const a = map.get(e.target.id); if (a) { a.classList.add('on'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }), { rootMargin: '-45% 0px -50% 0px' });
   map.forEach((a, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
 })();
+// A DAY INSIDE: the line fills as you scroll, steps light up, today's live step says NOW, the quote types itself (J 10:57pm ET 15 Dec)
+(() => {
+  const tl = document.getElementById('cioTl'); if (!tl) return;
+  const lis = [...tl.querySelectorAll('li')];
+  const tick = () => { const r = tl.getBoundingClientRect(), mark = innerHeight * .62;
+    tl.style.setProperty('--p', Math.max(0, Math.min(1, (mark - r.top) / r.height)).toFixed(3));
+    lis.forEach(li => li.classList.toggle('lit', li.getBoundingClientRect().top + 14 < mark)); };
+  let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick(); }); }, { passive: true }); addEventListener('resize', tick); tick();
+  // which step is happening right now, New York time
+  const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), d = ny.getDay(), m = ny.getHours() * 60 + ny.getMinutes();
+  let i = -1;
+  if (d >= 1 && d <= 5) i = m < 510 ? 0 : m < 540 ? 1 : m < 570 ? 2 : m < 960 ? 3 : 4;
+  else if (d === 0 && ny.getDate() <= 7) i = 5;
+  if (i >= 0 && lis[i]) lis[i].classList.add('now');
+  // quote: type it out the first time it comes into view
+  const bq = document.getElementById('dqText'); if (!bq || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect();
+    let tries = 0; const go = () => { const full = bq.textContent.trim(); if (!full) { if (tries++ < 25) setTimeout(go, 200); return; }
+      const h = bq.offsetHeight; bq.style.minHeight = h + 'px'; bq.textContent = ''; bq.classList.add('typing'); let n = 0;
+      const step = () => { n += 1; bq.textContent = full.slice(0, n); if (n < full.length) setTimeout(step, full[n - 1] === ' ' ? 45 : 28); else setTimeout(() => bq.classList.remove('typing'), 1400); }; step(); };
+    go(); }, { threshold: .5 });
+  io.observe(bq);
+})();
