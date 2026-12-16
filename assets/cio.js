@@ -88,3 +88,18 @@
     go(); }, { threshold: .5 });
   io.observe(bq);
 })();
+// Tier toggle (J 11:08pm ET 15 Dec): Tier 2 shows everything; Tier 1 lists what you get, what's locked, and greys out the ALL-ACCESS parts
+(() => {
+  const box = document.getElementById('tierView'); if (!box) return;
+  const locks = new Set();
+  document.querySelectorAll('.tag.aa').forEach(t => {
+    if (t.closest('#tierView, #tiers, .cio-final')) return;
+    const el = t.closest('.cio-head') ? t.closest('section') : t.closest('li, .cio-tx, .cio-card, .cio-crs') || t.parentElement;
+    if (el) locks.add(el); });
+  document.querySelectorAll('.cio-crs').forEach(c => { const s = c.querySelector(':scope > span'); if (s && /ALL-ACCESS/.test(s.textContent)) locks.add(c); });
+  const set = v => { box.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === v));
+    box.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== v; });
+    document.body.classList.toggle('t1v', v === '1'); locks.forEach(el => el.classList.toggle('aa-lock', v === '1')); };
+  box.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) set(b.dataset.t); });
+  set('2');
+})();

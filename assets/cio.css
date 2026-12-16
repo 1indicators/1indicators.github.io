@@ -314,3 +314,31 @@
 .crs-play::before{content:"";position:absolute;left:18px;top:13px;border-left:15px solid var(--cc);border-top:10px solid transparent;border-bottom:10px solid transparent}
 .cio-crs:hover .crs-play{opacity:1;transform:none}
 .cio-wide{align-self:center;transform:rotate(-1deg);transition:transform .4s}.cio-wide:hover{transform:none}
+/* Tier toggle above 01 (J 11:08pm ET 15 Dec): Tier 2 = everything, Tier 1 = what you get + what's locked; ALL-ACCESS parts of the page grey out with a lock */
+.cio-tsw{margin-top:34px;margin-bottom:-10px;display:grid;gap:14px;justify-items:center;text-align:center}
+.tsw-bar{display:inline-flex;align-items:center;gap:6px;padding:6px;border:1px solid #39ff1440;border-radius:999px;background:#050806;box-shadow:0 0 30px #39ff1414}
+.tsw-bar>span{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#8a978a;padding:0 10px 0 12px}
+.tsw-bar button{border:1px solid transparent;background:none;color:#c9d3c9;border-radius:999px;padding:10px 18px;font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;transition:.25s}
+.tsw-bar button em{font-style:normal;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:15px;letter-spacing:.04em;margin-left:4px}
+.tsw-bar button[data-t="1"].on{background:#ffd60a;color:#120f00;box-shadow:0 0 20px #ffd60a66}
+.tsw-bar button[data-t="2"].on{background:#39ff14;color:#031003;box-shadow:0 0 20px #39ff1466}
+.tsw-bar button:not(.on):hover{border-color:#ffffff33}
+.tsw-p{animation:tswin .35s ease-out}
+@keyframes tswin{from{opacity:0;transform:translateY(-6px)}}
+.tsw-p[data-p="2"] b{color:#39ff14;font-size:14px;letter-spacing:.02em}
+.tsw-p[data-p="1"]:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(760px,100%);text-align:left}
+.tsw-c{border-radius:14px;padding:14px 16px;border:1px solid}
+.tsw-c.ok{border-color:#ffd60a66;background:linear-gradient(170deg,#1a1600,#050806 70%)}
+.tsw-c.lk{border-color:#ffffff1f;background:#070907}
+.tsw-c b{display:block;font:700 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;margin-bottom:10px}
+.tsw-c.ok b{color:#ffd60a}.tsw-c.lk b{color:#9aa39a}
+.tsw-c ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tsw-c li{font-size:13.5px;padding-left:20px;position:relative;color:#dfe6df}
+.tsw-c.ok li::before{content:"✓";position:absolute;left:0;color:#ffd60a;font-weight:900}
+.tsw-c.lk li{color:#7f8a7f}.tsw-c.lk li::before{content:"🔒";position:absolute;left:0;font-size:11px;top:1px;filter:grayscale(1)}
+@media(max-width:640px){.tsw-p[data-p="1"]:not([hidden]){grid-template-columns:1fr}.tsw-bar>span{display:none}.tsw-bar button{padding:9px 12px}}
+/* Tier 1 view: ALL-ACCESS parts locked */
+body.t1v .aa-lock{position:relative}
+body.t1v .aa-lock>*{filter:grayscale(1);opacity:.28;transition:opacity .4s,filter .4s;pointer-events:none}
+body.t1v .aa-lock::after{content:"🔒 ALL-ACCESS";position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:999px;border:1px solid #39ff1466;background:#050806ee;color:#39ff14;font:800 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;white-space:nowrap;box-shadow:0 0 24px #000}
+body.t1v section.aa-lock::after{top:120px;transform:translateX(-50%)}
