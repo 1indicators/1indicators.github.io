@@ -3373,3 +3373,23 @@ html.lk-g :is(h1,h2,h3){text-wrap:balance}
 html.lk-g body.tabs-h :is(main,#mout,.wrap) :is(h3,h4):not(.subnav *){text-transform:none;letter-spacing:-.01em}
 html.lk-g .tl-card h3{font-size:16px}
 html.lk-g .tl-card h3 b{font-family:InterV,sans-serif;font-weight:700;color:#39ff14;opacity:.8}
+/* Phone pass (J 1:05am ET 16 Dec "now optimize for mobile also") */
+html.lk-g .cal-keys button{background:none!important;border:1px solid #ffffff1c;border-radius:999px;padding:7px 11px;letter-spacing:.04em}
+html.lk-g .cal-keys button.on{border-color:#ffffff33}
+html.lk-g .cal-keys button.on i{box-shadow:none}
+@media(max-width:700px){
+  /* tabs: readable pills that scroll sideways, not shrunk to 8px */
+  html.lk-g body.tabs-h .subnav{gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:30px;scroll-snap-type:x proximity}
+  html.lk-g body.tabs-h .subnav::-webkit-scrollbar{display:none}
+  html.lk-g body.tabs-h .subnav a{flex:0 0 auto;font-size:11.5px!important;padding:8px 13px!important;letter-spacing:.03em!important;scroll-snap-align:start}
+  /* page titles stack above their one-line note */
+  html.lk-g .tl-head,html.lk-g .pagehead h1{flex-direction:column;align-items:flex-start;gap:6px}
+  html.lk-g .tl-head p{min-width:0}
+  html.lk-g :is(.tl-head,.cal-head,.rc-head,.pb-head) h2{font-size:30px}
+  /* calmer cards and comfy tap targets */
+  html.lk-g :is(.card,.htier,.wn,.tl-card,.mcard,.ps-k){border-radius:16px}
+  html.lk-g :is(.btn,button.btn){min-height:44px}
+  html.lk-g .cal-keys{gap:6px}
+  html.lk-g .cal-keys button{padding:6px 10px;font-size:10px}
+}
+@media(max-width:700px){html[class*="lk-"] body:not(:has(.subnav)) .sec:not(.pagehead){padding-top:64px;padding-bottom:64px}html.lk-a .lead,html.lk-a .cio-htx p,html.lk-a .cio-tx p{font-size:17px;line-height:1.55}html.lk-a h2{font-size:clamp(30px,8vw,40px)}}
