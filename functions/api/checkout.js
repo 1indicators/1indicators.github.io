@@ -4,7 +4,16 @@ import { CODE_RE } from '../_referrals.js';
 import { wlOn, wlMine, wlTable } from '../_waitlist.js';
 import { isAdmin } from './admin.js';
 
+// Any failure shows a plain page (nothing was charged) with the reason in small print, instead of Cloudflare's error screen.
 export async function onRequestGet(context) {
+  try { return await run(context); }
+  catch (e) {
+    console.error('checkout', e && e.message);
+    const why = String(e && e.message || 'unknown').replace(/[<>&]/g, '').slice(0, 300);
+    return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkout problem</title><body style="margin:0;background:#050806;color:#e8efe8;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:460px;padding:28px;text-align:center"><h1 style="font-size:24px;margin:0 0 10px">Checkout hit a problem.</h1><p style="color:#a9b4a9;margin:0 0 18px">Nothing was charged and no card was saved. Please try again in a minute.</p><a href="/pricing/" style="display:inline-block;background:#39ff14;color:#041004;font-weight:700;text-decoration:none;padding:11px 22px;border-radius:999px">Back to Pricing</a><p style="color:#566056;font-size:11.5px;margin:22px 0 0">${why}</p></div></body>`, { status: 502, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+}
+async function run(context) {
   const { request, env } = context;
   const q = new URL(request.url).searchParams;
   const tier = q.get('tier') === '1' ? 1 : 2;
