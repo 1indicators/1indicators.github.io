@@ -3213,13 +3213,13 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 @media(max-width:700px){.bh-v2{padding-top:48px}.bh-cb{width:150vw;flex:none;align-self:center;margin:0 -25vw -60px}.bh-v2 .bh-tx{padding-top:0;padding-bottom:40px}.bh-v2 .bh-tx .lead{margin-top:0}}
 @media(prefers-reduced-motion:reduce){.bh-cb{animation:none;opacity:1}}
 
-/* Home hero bull: pulsing eyes + nose smoke (preview ?fx=1) */
+/* Home hero bull: pulsing eyes (loop) + one snort of smoke when the headline shows (J 9:32pm ET 15 Dec) */
 .bh-fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .bh-fx[hidden]{display:none}
 .bh-fx .cbe circle{mix-blend-mode:screen;transform-box:fill-box;transform-origin:center;animation:cbeye 2.2s ease-in-out infinite}
 .bh-fx .cbe circle+circle{animation-delay:.05s}
 @keyframes cbeye{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:.7;transform:scale(1.1)}}
-.bh-fx .cbs circle{transform-box:fill-box;transform-origin:center;opacity:0;animation:cbsm var(--du) cubic-bezier(.15,.6,.35,1) calc(1.5s + var(--dl)) infinite}
+.bh-fx .cbs circle{transform-box:fill-box;transform-origin:center;opacity:0;animation:cbsm var(--du) cubic-bezier(.15,.6,.35,1) calc(1.5s + var(--dl)) 1 both}
 .bh-fx .cbs circle.w{animation-name:cbsw}
 @keyframes cbsm{0%{opacity:0;transform:translate(0,0) scale(.3)}8%{opacity:.8}40%{opacity:.45}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s))}}
 @keyframes cbsw{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:.5}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s))}}
