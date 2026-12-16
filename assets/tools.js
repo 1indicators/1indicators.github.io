@@ -62,13 +62,7 @@ export async function mount(el) {
           </div>
           <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div></div>
         </div>
-          <div class="tl-two">
-            <div class="tl-part tl-chk"><h4>Check a trade</h4><p class="tl-sub">Entry, stop and target against your plan.</p>
-        <div class="tl-row3">${inp('e', 'Entry', '', '7082.75')}${inp('s', 'Stop', '', '7072.75')}${inp('t', 'Target', '', '7108')}</div>
-        <div class="tl-row"><label class="tl-f"><span>Ticker</span>${selP('rsym')}</label>${inp('q', 'Contracts')}</div>
-        <div class="tl-row">${inp('plwr', 'Your win rate %', '', '50')}${inp('pltgt', 'Profit target', '$', 'none')}</div>
-        <div class="tl-out" data-o="rr"></div></div>
-          </div></section>
+      </section>
       <section class="tl-card tl-wide tl-cx${open.has('conv') ? '' : ' tl-cl'}" data-c="conv"><h3><b>02</b> Tick table</h3><p class="tl-sub">What a tick and a point are worth on each ticker, and a quick calculator.</p>
         <div class="tl-ref"><div class="tl-reft" data-o="ref"></div>
           <div class="tl-refc"><div class="tl-row"><label class="tl-f"><span>Ticker</span>${sel('csym')}</label>${inp('cq', 'Contracts')}</div>
@@ -173,7 +167,7 @@ export async function mount(el) {
     navigator.clipboard?.writeText(lines.join('\n')).then(() => { cp.textContent = 'Copied ✓'; setTimeout(() => { cp.textContent = 'Copy my plan'; }, 1600); }).catch(() => { cp.textContent = 'Couldn\'t copy'; });
   }
 
-  function rr() {
+  function rr() { if (!O('rr')) return;
     const e = num(S.e), s = num(S.s), t = num(S.t), q = num(S.q) > 0 ? num(S.q) : 1, [pv] = C[S.rsym];
     if (!Number.isFinite(e) || !Number.isFinite(s) || e === s) return O('rr').innerHTML = hint('Type an entry and a stop. Add a target to see the reward.');
     const long = s < e, rp = Math.abs(e - s), risk = rp * pv * q, has = Number.isFinite(t), wp = has ? (t - e) * (long ? 1 : -1) : NaN;
@@ -211,7 +205,7 @@ export async function mount(el) {
       ${row('Mini / micro', k => PAIR[k] ? `= 10 ${PAIR[k]}` : Object.keys(PAIR).find(m => PAIR[m] === k) ? `1/10 ${Object.keys(PAIR).find(m => PAIR[m] === k)}` : '·')}
       </tbody></table></div><p class="tl-hint">Tap a ticker to use it in the calculator. Prices are per contract; check your broker for fees.</p>`;
   }
-  const all = () => { plan(); rr(); }; /* drawdown room removed (J 5:21pm ET 16 Dec) */
+  const all = () => { plan(); }; /* Check a trade removed (J 5:34pm ET 16 Dec) */ /* drawdown room removed (J 5:21pm ET 16 Dec) */
   const boot = () => { tpls(); planStops(); all(); conv(); ref(); acctPick(); };
   boot(); loadPA();
 
