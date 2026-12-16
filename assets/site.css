@@ -4272,3 +4272,9 @@ html body:not(#_) .tl-part h4{margin:0;font-size:17px;color:#fff}
 html body:not(#_) .tl-part>.tl-sub{margin:-6px 0 0}
 html body:not(#_) .tl-part .tl-out{border-top:0;padding-top:0}
 @media(max-width:900px){html body:not(#_) .tl-two{grid-template-columns:1fr}html body:not(#_) .tl-part+.tl-part{border-left:0;padding-left:0;border-top:1px dashed var(--line);padding-top:14px}}
+/* Check a trade alone (drawdown room removed, J 5:21pm ET 16 Dec): inputs left, results right */
+html body:not(#_) .tl-two{grid-template-columns:minmax(0,1fr)}
+html body:not(#_) .tl-chk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:20px;row-gap:10px;align-items:start}
+html body:not(#_) .tl-chk>*{grid-column:1}
+html body:not(#_) .tl-chk>.tl-out{grid-column:2;grid-row:1/span 6;border-left:1px dashed var(--line);padding-left:20px}
+@media(max-width:900px){html body:not(#_) .tl-chk{grid-template-columns:1fr}html body:not(#_) .tl-chk>.tl-out{grid-column:1;grid-row:auto;border-left:0;padding-left:0}}

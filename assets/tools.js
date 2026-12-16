@@ -61,12 +61,7 @@ export async function mount(el) {
           <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div></div>
         </div>
           <div class="tl-two">
-            <div class="tl-part"><h4>Drawdown room</h4><p class="tl-sub">Where your account is now, from the plan above.</p>
-        <p class="tl-from" data-o="pfrom"></p>
-        <div class="tl-row">${inp('pbal', 'Balance now', '$', 'same as size')}${inp('ppeak', 'Highest balance', '$', 'same as now')}</div>
-        <label class="tl-f"><span>Ticker (your usual stop from the plan)</span>${selP('psym')}</label>
-        <div class="tl-out" data-o="prop"></div></div>
-            <div class="tl-part"><h4>Check a trade</h4><p class="tl-sub">Entry, stop and target against your plan.</p>
+            <div class="tl-part tl-chk"><h4>Check a trade</h4><p class="tl-sub">Entry, stop and target against your plan.</p>
         <div class="tl-row3">${inp('e', 'Entry', '', '7082.75')}${inp('s', 'Stop', '', '7072.75')}${inp('t', 'Target', '', '7108')}</div>
         <div class="tl-row"><label class="tl-f"><span>Ticker</span>${selP('rsym')}</label>${inp('q', 'Contracts')}</div>
         <div class="tl-row">${inp('plwr', 'Your win rate %', '', '50')}${inp('pltgt', 'Profit target', '$', 'none')}</div>
@@ -205,7 +200,7 @@ export async function mount(el) {
       ${row('Mini / micro', k => PAIR[k] ? `= 10 ${PAIR[k]}` : Object.keys(PAIR).find(m => PAIR[m] === k) ? `1/10 ${Object.keys(PAIR).find(m => PAIR[m] === k)}` : '·')}
       </tbody></table></div><p class="tl-hint">Tap a ticker to use it in the calculator. Prices are per contract; check your broker for fees.</p>`;
   }
-  const all = () => { plan(); rr(); prop(); };
+  const all = () => { plan(); rr(); }; /* drawdown room removed (J 5:21pm ET 16 Dec) */
   const boot = () => { tpls(); planStops(); all(); conv(); ref(); };
   boot();
 
@@ -213,7 +208,7 @@ export async function mount(el) {
     const t = e.target;
     if (t.dataset.cv) { conv(t.dataset.cv); save(); return; }
     if (t.dataset.at) return;
-    if (t.dataset.us) { S.plstops[t.dataset.us] = t.value.trim(); save(); plan(); prop(); return; }
+    if (t.dataset.us) { S.plstops[t.dataset.us] = t.value.trim(); save(); plan(); return; }
     const k = t.dataset.k; if (!k) return;
     S[k] = t.tagName === 'SELECT' ? t.value : t.value.trim();
     save(); if (k === 'csym' || k === 'cq') { conv(); ref(); } else all();
