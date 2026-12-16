@@ -17,8 +17,8 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
       { proName: 'FOREXCOM:US2000', title: 'Russell' }, { proName: 'OANDA:XAUUSD', title: 'Gold' }, { proName: 'TVC:USOIL', title: 'Oil' },
       { proName: 'CAPITALCOM:DXY', title: 'Dollar' }, { proName: 'CAPITALCOM:VIX', title: 'VIX' }, { proName: 'BITSTAMP:BTCUSD', title: 'Bitcoin' },
     ],
-    // phones: compact strip, no logos (J 11:05pm ET 15 Dec "too large")
-    showSymbolLogo: !matchMedia('(max-width:700px)').matches, isTransparent: true, displayMode: matchMedia('(max-width:700px)').matches ? 'compact' : 'regular', colorTheme: 'dark', locale: 'en',
+    // phones: no logos, and 'regular' = ONE line (TradingView's 'compact' is the tall 3-line tile; J 3:18am ET 16 Dec "too big again")
+    showSymbolLogo: !matchMedia('(max-width:700px)').matches, isTransparent: true, displayMode: 'regular', colorTheme: 'dark', locale: 'en',
   };
   s.textContent = JSON.stringify(cfg);
   box.firstChild.appendChild(s);
