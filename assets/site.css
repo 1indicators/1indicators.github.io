@@ -3700,3 +3700,27 @@ html.tlb-on{overflow:hidden}
  html:is(.mn-b,.mn-c,.mn-g) header.top:has(#m:checked){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;filter:none!important}
  html:is(.mn-g,.mn-h) .menu .btn.sm{display:block!important;width:auto!important;text-align:center}
 }
+
+/* phone menu = H pop-over (J 3:03am 16 Dec): the second-level drop-downs inside it are smaller */
+@media (max-width:860px){
+ html.mn-h .menu>.mewrap{display:flex;flex-wrap:wrap;align-items:center}
+ html.mn-h .menu>.mewrap>a{flex:1;width:auto!important}
+ html.mn-h .menu .mechev{width:30px;height:30px;margin-right:6px}
+ html.mn-h .menu .mechev svg{width:14px;height:14px}
+ html.mn-h .menu .medrop{flex-basis:100%;padding:0 4px 4px}
+ html.mn-h .menu .medrop>div{padding:4px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff12}
+ html.mn-h .menu .medrop a:not(.md-plan):not(.md-rank):not(.md-notes):not(.md-bank):not(.md-acct){padding:7px 10px!important;font-size:12.5px!important;line-height:1.2;border-radius:8px;width:auto}
+ html.mn-h .menu .medrop a .mdi-i{width:14px;height:14px;margin-right:8px}
+ html.mn-h .menu .medrop .medsep{padding:6px 10px 2px;font-size:9px}
+ html.mn-h .menu .medrop :is(.md-plan,.md-rank,.md-bank){padding:8px 10px!important;font-size:12px;margin-bottom:4px}
+ html.mn-h .menu .medrop :is(.md-plan,.md-rank,.md-bank) b{font-size:12px}
+ html.mn-h .menu{max-height:calc(100dvh - 90px);overflow-y:auto}
+}
+
+/* ticker previews on phones: never zoom the TradingView frame (iPhone Safari draws it wrong); clip it to one line instead */
+@media(max-width:700px){
+ .tkr.tkr-b,.tkr.tkr-d{height:44px}
+ .tkr.tkr-b .tradingview-widget-container,.tkr.tkr-d .tradingview-widget-container,.tkr.tkr-c .tradingview-widget-container{zoom:1!important;margin-top:0}
+ .tkr.tkr-b,.tkr.tkr-c,.tkr.tkr-d{line-height:normal}
+ .tkr.tkr-c{overflow:hidden}
+}
