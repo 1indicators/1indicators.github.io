@@ -26,7 +26,7 @@ export async function mount(el) {
   for (const [k, v] of Object.entries(S.plcus)) if (v && v.tick > 0 && v.ptick > 0) cusC(k, v);
   for (const k of ['rsym', 'psym', 'csym']) if (!C[S[k]]) S[k] = 'MES';
   if (!['man', 'prop'].includes(S.plsrc)) S.plsrc = Array.isArray(S.placts) && S.placts.length ? 'prop' : 'man'; /* Enter my numbers | Use my prop accounts (J 6:07pm ET 16 Dec) */
-  S.plstops = { ...(S.plstops || {}) }; if (!S.stp0) { S.stp0 = 1; const OLD = { ES: 10, MES: 10, NQ: 30, MNQ: 30, YM: 60, MYM: 60, RTY: 8, M2K: 8, GC: 8, MGC: 8, CL: .3, MCL: .3 }; for (const k in OLD) if (+S.plstops[k] === OLD[k]) delete S.plstops[k]; } /* stops start at 0 unless you set them (J 5:55pm ET 16 Dec) */ S.plqty = { ...(S.plqty || {}) }; if (!Array.isArray(S.pltpls)) S.pltpls = []; if (!['n', 'usd', 'pct'].includes(S.plmode)) S.plmode = 'n';
+  S.plstops = { ...(S.plstops || {}) }; if (!S.stp0) { S.stp0 = 1; const OLD = { ES: 10, MES: 10, NQ: 30, MNQ: 30, YM: 60, MYM: 60, RTY: 8, M2K: 8, GC: 8, MGC: 8, CL: .3, MCL: .3 }; for (const k in OLD) if (+S.plstops[k] === OLD[k]) delete S.plstops[k]; } /* stops start at 0 unless you set them (J 5:55pm ET 16 Dec) */ S.plqty = { ...(S.plqty || {}) }; if (!Array.isArray(S.pltpls)) S.pltpls = []; if (!['n', 'usd', 'pct', 'auto'].includes(S.plmode)) S.plmode = 'n'; if (!S.plauto0) { S.plauto0 = 1; S.plmode = 'auto'; } /* Auto = default for prop accounts (J 6:55pm ET 16 Dec) */
   if (!S.pctdd) { S.pctdd = 1; if (+S.plpct === 1) S.plpct = 10; } /* % per trade is now % of the DRAWDOWN, not the account (J 5:23pm ET 16 Dec) */ if (!Array.isArray(S.plsyms)) S.plsyms = DEF.plsyms.slice(); S.plsyms = S.plsyms.filter(k => C[k]);
   const save = () => P.set(KEY, JSON.stringify(S));
   let PA = null, TR = [];
@@ -52,12 +52,13 @@ export async function mount(el) {
           <div class="tl-plin">
             <label class="tl-f tl-srcf"><span>Plan from</span>${seg('plsrc', [['man', '✎ Enter my numbers'], ['prop', '👥 Analyze my prop account']])}</label>
             ${S.plsrc === 'prop' ? paBox('Prop accounts on this plan') : ''}
-            <div class="tl-szbx"><label class="tl-f"><span>Size each trade by</span>${seg('plmode', [['n', 'Losers to fail it'], ['usd', '$ per trade'], ['pct', '% per trade']])}</label>
+            ${S.plsrc === 'prop' ? '' : `<div class="tl-row tl-ddrow">${inp('pldd', 'Account drawdown', '$')}${S.pldllon ? `<div class="tl-dllf">${inp('pldaily', 'Daily loss limit (DLL)', '$', '1000')}<button type="button" class="tl-dllx" data-dll="0" title="Remove the DLL" aria-label="Remove the DLL">✕</button></div>` : `<div class="tl-f tl-dlladd"><span>&nbsp;</span><button type="button" class="btn ghost sm" data-dll="1">+ Add a DLL</button></div>`}</div><label class="tl-f tl-ddt"><span>Drawdown type</span>${seg('pltype', [['static', 'Static'], ['eod', 'EOD trailing'], ['intraday', 'Intraday trailing']])}</label>`}
+            <div class="tl-szbx"><label class="tl-f"><span>Size each trade by</span>${seg('plmode', [['auto', 'Auto'], ['n', 'Losers to fail it'], ['usd', '$ per trade'], ['pct', '% per trade']])}</label>
+            <span class="tl-autol" data-plm="auto">${S.plsrc === 'prop' ? 'Worked out from the account&#39;s drawdown left.' : 'Worked out from your drawdown.'} Pick an option on the right.</span>
             <span class="tl-in" data-plm="n"><input data-k="pln" inputmode="decimal" autocomplete="off" value="${S.pln}"></span>
             <span class="tl-in" data-plm="usd"><i>$</i><input data-k="plrisk" inputmode="decimal" autocomplete="off" value="${S.plrisk}"></span>
             <span class="tl-in" data-plm="pct"><input data-k="plpct" inputmode="decimal" autocomplete="off" value="${S.plpct ?? ''}" placeholder="10"><i style="padding-right:12px">%</i></span>
             <div class="tl-szr"></div></div>
-            ${S.plsrc === 'prop' ? '' : `<div class="tl-row tl-ddrow">${inp('pldd', 'Account drawdown', '$')}${S.pldllon ? `<div class="tl-dllf">${inp('pldaily', 'Daily loss limit (DLL)', '$', '1000')}<button type="button" class="tl-dllx" data-dll="0" title="Remove the DLL" aria-label="Remove the DLL">✕</button></div>` : `<div class="tl-f tl-dlladd"><span>&nbsp;</span><button type="button" class="btn ghost sm" data-dll="1">+ Add a DLL</button></div>`}</div><label class="tl-f tl-ddt"><span>Drawdown type</span>${seg('pltype', [['static', 'Static'], ['eod', 'EOD trailing'], ['intraday', 'Intraday trailing']])}</label>`}
             <div class="tl-f"><span>Tickers you trade</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
             <details class="tl-addt"><summary>+ Add a ticker</summary>
               <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
@@ -118,7 +119,9 @@ export async function mount(el) {
     el.querySelectorAll('select[data-selp]').forEach(x => { const k = x.dataset.k; if (!psyms().includes(S[k])) S[k] = psyms()[0]; x.innerHTML = psyms().map(s => `<option${S[k] === s ? ' selected' : ''}>${s}</option>`).join(''); });
   }
   const planDD = () => { if (S.plsrc !== 'prop') return num(S.pldd); const ds = (PA ? linked() : []).map(a => +a.dd).filter(x => x > 0); return ds.length ? Math.min(...ds) : NaN; };
-  const budgetOf = () => { const dd = planDD(); /* prop mode: the picked accounts' drawdown, not the manual box (J 6:25pm ET 16 Dec) */
+  const selAcct = () => { const lk = PA ? linked() : []; return lk.find(x => String(x.id) === String(S.plsel)) || lk[0] || null; };
+  const autoBase = () => { const a = S.plsrc === 'prop' ? selAcct() : null; if (a) { const p = propProg(a, TR, tradePnl); if (p.ddLeft != null && p.ddLeft > 0) return Math.min(p.ddLeft, planDD() || Infinity); } return planDD(); };
+  const budgetOf = () => { if (S.plmode === 'auto') { const b = autoBase(), n = +S.plautoN || 10; return b > 0 ? b / n : NaN; } const dd = planDD(); /* prop mode: the picked accounts' drawdown, not the manual box (J 6:25pm ET 16 Dec) */
     return S.plmode === 'n' ? (num(S.pln) >= 1 && dd > 0 ? dd / num(S.pln) : NaN) : S.plmode === 'pct' ? (dd > 0 && num(S.plpct) > 0 ? dd * num(S.plpct) / 100 : NaN) : num(S.plrisk); };
   // the stop for q contracts of ticker k at this risk, rounded DOWN to a whole tick so the loss never passes the risk
   const stopFor = (k, q, b) => { const [pv, tk] = C[k]; return +(Math.floor(b / (q * pv) / tk + 1e-9) * tk).toFixed(4); };
@@ -162,7 +165,7 @@ export async function mount(el) {
   function opts(base, budget, label) {
     if (!(base > 0)) return '';
     const mx = base / LOSE[0], cur = Math.floor(base / budget + 1e-9);
-    return `<div class="tl-opt"><div class="tl-optt"><b>Your options</b><span>${label}</span></div>${LOSE.map(n => { const v = base / n, on = S.plmode === 'n' ? +S.pln === n && base === planDD() : n === cur;
+    return `<div class="tl-opt"><div class="tl-optt"><b>Your options</b><span>${label}</span></div>${LOSE.map(n => { const v = base / n, on = S.plmode === 'auto' ? n === (+S.plautoN || 10) : S.plmode === 'n' ? +S.pln === n && base === planDD() : n === cur;
       return `<button type="button" class="tl-optr${on ? ' on' : ''}" data-optn="${n}" title="Use ${n} losers to fail it"><span class="tl-optn">${n} losers</span><span class="tl-optb"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><b>${$(Math.floor(v))}</b><small>${N(100 / n, 1)}%</small></button>`; }).join('')}</div>`;
   }
   const st = (v, lab, cls) => `<div class="tl-st ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
@@ -177,8 +180,8 @@ export async function mount(el) {
     if (!(dd > 0)) { ratio(NaN); return O('plan').innerHTML = hint('Type the account\'s drawdown (or the most you\'re willing to lose on a live account) to start.'); }
     const budget = budgetOf();
     if (!(budget > 0)) { ratio(NaN); return O('plan').innerHTML = hint(S.plmode === 'n' ? 'Type how many losing trades in a row it takes to fail the account.' : S.plmode === 'pct' ? 'Type the % of the drawdown you risk on each trade.' : 'Type how much you want to risk on each trade.'); }
-    const losers = Math.floor(dd / budget + 1e-9), perDay = daily > 0 ? Math.floor(daily / budget + 1e-9) : NaN;
-    { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = `<b>${$(budget)}</b><span>risk on every trade · ${losers} loser${losers === 1 ? '' : 's'} in a row fails it</span>`; }
+    const isAuto = S.plmode === 'auto', losers = isAuto ? (+S.plautoN || 10) : Math.floor(dd / budget + 1e-9), perDay = daily > 0 ? Math.floor(daily / budget + 1e-9) : NaN;
+    { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = `<b>${$(budget)}</b><span>risk on every trade · ${losers} loser${losers === 1 ? '' : 's'} in a row fails it${isAuto && S.plsrc === 'prop' ? ` · from ${$(autoBase())} left` : ''}</span>`; }
     const rows = S.plsyms.map(k => { const q = fitOf(k, budget), [pv] = C[k]; if (!(q >= 1)) return { k, bad: !(num(S.plstops[k]) > 0) ? 'nostop' : 'big', one: stopFor(k, 1, budget) };
       const st = stopFor(k, q, budget), mini = Object.keys(PAIR).find(m => PAIR[m] === k); return { k, q, st, risk: st * pv * q, mini: mini && q >= 10 && !S.plcus[k] ? `${Math.floor(q / 10)} ${mini}${q % 10 ? ` + ${q % 10} ${k}` : ''}` : '' }; });
     ratio(budget);
@@ -276,6 +279,7 @@ export async function mount(el) {
     const px = e.target.closest('[data-pcx]');
     if (px) { const k = px.dataset.pcx; delete S.plcus[k]; if (C0[k]) C[k] = C0[k].slice(); else { delete C[k]; S.plsyms = S.plsyms.filter(x => x !== k); for (const f of ['rsym', 'psym', 'csym']) if (S[f] === k) S[f] = 'MES'; } save(); paint(); boot(); return; }
     const on = e.target.closest('[data-optn]');
+    if (on && S.plmode === 'auto') { S.plautoN = +on.dataset.optn; save(); plan(); return; }
     if (on) { const n = +on.dataset.optn, base = planDD(); S.plmode = 'n'; S.pln = String(n); const lk = PA ? linked() : [], a = lk.find(x => String(x.id) === String(S.plsel)) || lk[0]; if (a && S.plsrc === 'prop') { const p = propProg(a, TR, tradePnl); if (p.ddLeft != null && p.ddLeft > 0 && base > 0 && p.ddLeft < base - .5) { /* account already down: size from what it has left */ S.plmode = 'usd'; S.plrisk = String(Math.floor(p.ddLeft / n)); } } save(); paint(); boot(); return; }
     const dl = e.target.closest('[data-dll]');
     if (dl) { S.pldllon = dl.dataset.dll === '1'; save(); paint(); boot(); if (S.pldllon) el.querySelector('[data-k="pldaily"]')?.focus(); return; }
@@ -300,6 +304,6 @@ export async function mount(el) {
     if (cp) return copyPlan(cp);
     const b = e.target.closest('[data-seg] button'); if (!b) return;
     const g = b.parentNode; S[g.dataset.seg] = b.dataset.v; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    save(); if (g.dataset.seg === 'plmode') planStops(); if (g.dataset.seg === 'plsrc') { paint(); boot(); return; } all();
+    save(); if (g.dataset.seg === 'plmode') planStops(); if (g.dataset.seg === 'plsrc') { S.plmode = 'auto'; save(); paint(); boot(); return; } all();
   });
 }
