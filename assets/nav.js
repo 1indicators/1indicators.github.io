@@ -292,3 +292,13 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (!window.__mzPop) { window.__mzPop = 1; addEventListener('popstate', () => location.reload()); }
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
 })();
+// TradingView credit (their terms: widgets keep a visible TradingView attribution, min 13px) (J 3:59pm ET 16 Dec "can I get sued")
+(function () {
+  const A = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">Charts and market data by TradingView</a>';
+  const run = () => {
+    document.querySelectorAll('.tradingview-widget-container').forEach(c => { if (c.closest('.tkr') || !c.querySelector('iframe')) return; const box = c.closest('.hmc,.hx-ga,[class*=card],.pt-blk') || c; if (box.querySelector('.tv-cr')) return; const d = document.createElement('div'); d.className = 'tradingview-widget-copyright tv-cr'; d.innerHTML = A; box.append(d); /* one credit per box */ });
+    const lg = document.querySelector('footer .legal, .legal'); if (lg && !lg.querySelector('.tv-lg')) lg.insertAdjacentHTML('beforeend', ' <span class="tv-lg">The ticker and market widgets are provided by TradingView: ' + A + '.</span>');
+  };
+  const go = () => { run(); new MutationObserver(() => { clearTimeout(go.t); go.t = setTimeout(run, 400); }).observe(document.body, { childList: true, subtree: true }); };
+  document.body ? go() : addEventListener('DOMContentLoaded', go);
+})();

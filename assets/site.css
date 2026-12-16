@@ -4189,3 +4189,4 @@ html body:not(#_) .sn-wrap{margin-bottom:6px}
 html body:not(#_) .jx .jr-list .jr-tw table:not(.jt) tr[data-id]{padding:7px 9px 7px 11px;margin-bottom:5px;gap:3px 8px}
 }
 html body:not(#_) .sn-wrap{z-index:30} /* tab drop-down opens over the docked live player (J 3:53pm ET 16 Dec) */
+.tv-cr{font:500 13px/1.3 Inter,system-ui,sans-serif;text-align:right;margin-top:4px}.tv-cr a,.tv-lg a{color:#7d8a80;text-decoration:none}.tv-cr a:hover,.tv-lg a:hover{color:#39ff14}
