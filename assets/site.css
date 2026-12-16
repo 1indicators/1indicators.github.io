@@ -4327,3 +4327,7 @@ html body:not(#_) .tl .tl-plt{font:800 15px/1.2 Inter,system-ui,sans-serif;text-
 html body:not(#_) .tl .tl-rth h4,html body:not(#_) .tl .tl-part h4{font:700 12px/1.5 Inter,system-ui,sans-serif;color:#cfe8cf;display:flex;align-items:center;gap:8px}
 html body:not(#_) .tl .tl-rth h4::before,html body:not(#_) .tl .tl-part h4::before{content:'';width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;flex:none}
 html body:not(#_) .tl .tl-in{background:#050705;border-color:#1d2a1f}
+/* Prop accounts picker: Select all / None = small chips like the firm chips (J 5:36pm ET 16 Dec "buttons too big") */
+html body:not(#_) .tl .tl-pab{gap:6px}
+html body:not(#_) .tl .tl-pab .btn{font:600 12px/1 Inter,system-ui,sans-serif!important;padding:7px 12px!important;min-height:0!important;height:auto!important;width:auto!important;border-radius:999px!important;border:1px solid #243026!important;background:#050705!important;color:#dfe6df!important;box-shadow:none!important;text-transform:none!important;letter-spacing:0!important}
+html body:not(#_) .tl .tl-pab .btn:hover{border-color:var(--g)!important;color:var(--g)!important}
