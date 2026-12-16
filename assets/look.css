@@ -85,3 +85,51 @@ html.lk-c .launch{border-color:#ffffff10;background:none}
 html.lk-c .ln-h{font-family:SGrot,sans-serif;font-weight:700;text-transform:none;letter-spacing:-.03em}
 html.lk-c .price,html.lk-c .htier .price{font-family:SGrot,sans-serif;font-weight:700}
 html.lk-c mark.hmk{background:none;color:#fff;font-weight:600}
+
+/* ===== D · BOLD (sports-brand energy: huge headlines, solid green bands, square cards, no glow) ===== */
+html.lk-d{--bg:#000;--card:#0b0b0b;--line:#1f1f1f;--text:#fff;--muted:#a0a0a0}
+html.lk-d body{font-family:InterV,system-ui,sans-serif}
+html.lk-d h2{font-size:clamp(48px,7vw,104px);line-height:.92;letter-spacing:0}
+html.lk-d .bh-tx h1{font-size:clamp(56px,8.6vw,128px);line-height:.9}
+html.lk-d h1 em,html.lk-d h2 em{text-shadow:none!important;color:var(--g)}
+html.lk-d .kicker{display:inline-block;background:#39ff14;color:#000;font:800 12px/1 InterV,sans-serif;letter-spacing:.1em;padding:7px 10px}
+html.lk-d .card,html.lk-d .htier,html.lk-d .wn{border-radius:0;border:2px solid #222;background:#0b0b0b;box-shadow:none}
+html.lk-d .card:hover{border-color:#39ff14;transform:none}
+html.lk-d .htier.t2{border-color:#39ff14;box-shadow:none}
+html.lk-d .t4t{border-radius:0;border:0;background:#39ff14;box-shadow:none}
+html.lk-d .t4t b,html.lk-d .t4t b em,html.lk-d .t4t p{color:#000!important}
+html.lk-d .btn{border-radius:0;box-shadow:none;text-transform:uppercase;letter-spacing:.06em;font-weight:900;padding:16px 30px}
+html.lk-d .top{background:#000;border-bottom:2px solid #39ff14}
+html.lk-d .menu a{font-weight:800}
+html.lk-d .menu a::before,html.lk-d .menu a::after{display:none!important}
+html.lk-d .launch{background:#39ff14;border:0}
+html.lk-d .launch *{color:#000!important;text-shadow:none!important}
+html.lk-d .launch .ln-cd>*{background:#000!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html.lk-d .launch .ln-cd>* *{color:#39ff14!important}
+html.lk-d mark.hmk{background:#39ff14;color:#000}
+
+/* ===== E · MINIMAL (black and white, green only on numbers and the button) ===== */
+html.lk-e{--bg:#000;--card:#0a0a0a;--line:#ffffff14;--text:#f5f5f5;--muted:#8a8a8a}
+html.lk-e body{font-family:InterV,system-ui,sans-serif}
+html.lk-e h1,html.lk-e h2{font-family:InterV,sans-serif;font-weight:600;text-transform:none;letter-spacing:-.04em;line-height:1.05}
+html.lk-e h2{font-size:clamp(34px,4.2vw,54px)}
+html.lk-e .bh-tx h1{font-size:clamp(44px,6vw,80px)}
+html.lk-e h1 em,html.lk-e h2 em{color:#8a8a8a;text-shadow:none!important}
+html.lk-e .kicker{font-family:InterV;font-weight:500;font-size:13px;letter-spacing:0;color:#8a8a8a}
+html.lk-e .lead{color:#9a9a9a;font-size:20px}
+html.lk-e .card,html.lk-e .htier,html.lk-e .t4t,html.lk-e .wn{background:#0a0a0a;border:1px solid #ffffff12;border-radius:14px;box-shadow:none}
+html.lk-e .card:hover{transform:none;border-color:#ffffff30}
+html.lk-e .htier.t2{border-color:#ffffff40;box-shadow:none}
+html.lk-e .t4t{border-left:1px solid #ffffff12}
+html.lk-e .t4t b,html.lk-e .ln-h{font-family:InterV;font-weight:600;text-transform:none;letter-spacing:-.03em}
+html.lk-e .t4t b em{color:#8a8a8a}
+html.lk-e .btn{border-radius:10px;box-shadow:none;font-weight:600}
+html.lk-e .btn.gold{color:#fff!important;border-color:#ffffff55}
+html.lk-e .top{background:#000c;border-bottom-color:#ffffff10}
+html.lk-e .menu a{text-transform:none;letter-spacing:0;font-weight:500;color:#bdbdbd}
+html.lk-e .menu a::before,html.lk-e .menu a::after{display:none!important}
+html.lk-e .launch{border-color:#ffffff10;background:none}
+html.lk-e .launch *{text-shadow:none!important}
+html.lk-e .launch .ln-cd>*{box-shadow:none!important;border-color:#ffffff14!important;background:#0a0a0a!important}
+html.lk-e mark.hmk{background:none;color:#fff}
+html.lk-e .wn-s,html.lk-e .tg{filter:grayscale(1)}
