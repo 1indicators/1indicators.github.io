@@ -3279,7 +3279,7 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 html[class*="lk-"] body{background-image:none}
 html[class*="lk-"] .bh-grid,html[class*="lk-"] .launch{background-image:none}
 html[class*="lk-"] .lt h2,html[class*="lk-"] .lt .sub,html[class*="lk-"] .t4t b em,html[class*="lk-"] .ln-k{text-shadow:none}
-html[class*="lk-"] .sec{padding-top:110px;padding-bottom:110px}
+html[class*="lk-"] body:not(:has(.subnav)) .sec:not(.pagehead){padding-top:110px;padding-bottom:110px}
 
 /* ===== A · CLEAN (modern product site: Inter, lots of space, one accent, no glow) ===== */
 html.lk-a{--bg:#08090a;--card:#0f1112;--line:#ffffff12;--text:#f2f4f3;--muted:#9aa19d}
@@ -3353,3 +3353,23 @@ html.lk-g .medrop .md-plan.t2{border-color:#39ff1455}
 html.lk-g .medrop .md-plan.t1{border-color:#ffd60a55;background:#ffffff05}
 html.lk-g select{border-radius:10px}
 html.lk-g input:focus,html.lk-g select:focus{outline:none;border-color:#39ff1488!important;box-shadow:0 0 0 3px #39ff1418}
+
+/* Modern polish pass (J 1:02am ET 16 Dec "just make everything like new and modern").
+   Old condensed-title rules now draw Inter ExtraBold: tighten their spacing; headings lose forced caps. */
+html.lk-g :is(.acr-n,.bh-tx h1,.cal-form h3,.cal-head,.cio-alerts .al b,.cio-cc h3,.cio-dtop>div b,.cio-final h2,.cio-head h2,.cio-htx h1,.cio-no,.cio-ra .px,.cio-ranks li b,.cio-stats b,.cio-step .n,.cio-tier b,.cio-tl time,.cio-tx h3,.cko-name,.cl-hud b,.cl-king .nm,.cl-n .lv,.dhead2 h3,.dq blockquote,.dtitle h2,.earn .code b,.hal-b,.hal-px,.hmh b,.hstep>span,.htier .price,.hx-q p,.hxgpl b,.jg-l,.ln-cd b,.ln-d,.ln-h,.lvp .hud-n,.lvp .hud-r,.lvp-h,.lvp-next b,.lvp-rank,.lvp-sec,.mk-day>p span,.mk-stats b,.mk-t,.pb-b h3,.pc-name,.pc-num,.pcd b,.pgh b,.price,.ps-hn,.ps-hp,.ps-name,.ps-pr,.pt-sh b,.rc-head,.rk-lv,.rxc-head h2,.rxc-sub,.rxc-t,.stbadge b,.t4t b,.tl-big b,.tl-plt,.tm-card h3,.tmh h3,.tour-inv h4,.tour-tip h4,.tsw-bar button em,.wl-app b,.wl-h,h1,h2){letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+html.lk-g :is(.bh-tx h1,.cal-form h3,.cal-head,.cio-cc h3,.cio-final h2,.cio-head h2,.cio-htx h1,.cio-tx h3,.cl-hud b,.dhead2 h3,.dq blockquote,.dtitle h2,.hx-q p,.ln-h,.lvp-h,.pb-b h3,.ps-hn,.ps-hp,.rc-head,.rxc-head h2,.tm-card h3,.tmh h3,.wl-h){text-transform:none;letter-spacing:-.03em}
+/* everywhere: calmer labels, smooth motion, tabular numbers, modern scrollbars and selection */
+html.lk-g{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;scrollbar-color:#2a302c transparent;scrollbar-width:thin}
+html.lk-g ::selection{background:#39ff1440;color:#fff}
+html.lk-g ::-webkit-scrollbar{width:10px;height:10px}html.lk-g ::-webkit-scrollbar-thumb{background:#2a302c;border-radius:10px;border:3px solid transparent;background-clip:padding-box}html.lk-g ::-webkit-scrollbar-track{background:transparent}
+html.lk-g :is(.btn,button,a,.card,.htier,.wn,.tl-card,.pt-ac2,.mcard,input,select){transition:background-color .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s}
+html.lk-g .btn:not(.ghost):hover{transform:translateY(-1px)}
+html.lk-g :is(td,.pt-ac2,.mk-stats,.ps-pr,.price,.ln-cd,.pcd){font-variant-numeric:tabular-nums}
+html.lk-g :is(.kicker,.ln-k,.pt-sh,.ps-tn,.cio-k){letter-spacing:.1em}
+html.lk-g body{line-height:1.55}
+html.lk-g :is(p,li){text-wrap:pretty}
+html.lk-g :is(h1,h2,h3){text-wrap:balance}
+/* members zone section titles: sentence case, not spaced-out caps (tabs stay UPPERCASE per J's rule) */
+html.lk-g body.tabs-h :is(main,#mout,.wrap) :is(h3,h4):not(.subnav *){text-transform:none;letter-spacing:-.01em}
+html.lk-g .tl-card h3{font-size:16px}
+html.lk-g .tl-card h3 b{font-family:InterV,sans-serif;font-weight:700;color:#39ff14;opacity:.8}
