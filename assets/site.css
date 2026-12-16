@@ -3442,3 +3442,10 @@ html.lk-a #wins .apc-h em{background:none;color:#5fd8ff;-webkit-text-fill-color:
 #wins .apc-deck figure{width:320px}
 #wins .apc-deck img{height:420px}
 @media(max-width:800px){#wins .apc{grid-template-columns:1fr}#wins .apc-deck{height:500px}#wins .apc-deck figure{width:260px}#wins .apc-deck img{height:340px}}
+/* fireworks either side of the launch countdown (J 1:22am 16 Dec) */
+.launch .ln-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+/* Welcome back: name bold, greeting lighter (J 1:23am 16 Dec) */
+#mhello{font-weight:400}
+#mhello .mname{font-weight:900}
+html.lk-g .wl-h{font-family:InterV,system-ui,sans-serif;font-weight:500}
+html.lk-g .wl-h b{font-family:InterV,system-ui,sans-serif;font-weight:900}
