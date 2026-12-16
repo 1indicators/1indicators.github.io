@@ -5,6 +5,10 @@
   const AV = {"pub": "<svg viewBox=\"0 0 120 120\"><defs><linearGradient id=\"RID\" x1=\"0\" x2=\"0\" y1=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8a948a\"/><stop offset=\"1\" stop-color=\"#2a302a\"/></linearGradient></defs><path d=\"M34 42 L10 20 L22 48Z M86 42 L110 20 L98 48Z\" fill=\"#8a948a\" stroke=\"#222\" stroke-width=\"1.5\"/><path d=\"M60 30 L94 46 V82 L60 102 L26 82 V46Z\" fill=\"url(#RID)\" stroke=\"#1a1f1a\" stroke-width=\"2\"/><rect x=\"32\" y=\"50\" width=\"56\" height=\"14\" rx=\"3\" fill=\"#050805\"/><g class=\"ab-scan\"><rect x=\"56\" y=\"54\" width=\"16\" height=\"6\" fill=\"#39ff14\" opacity=\".25\"/><rect x=\"58\" y=\"51\" width=\"14\" height=\"12\" rx=\"2\" fill=\"#39ff14\" style=\"filter:drop-shadow(0 0 4px #39ff14)\"/></g><path d=\"M42 74 h36 l-6 20 h-24Z\" fill=\"#1a1f1a\"/><circle cx=\"53\" cy=\"82\" r=\"2.5\" fill=\"#000\"/><circle cx=\"67\" cy=\"82\" r=\"2.5\" fill=\"#000\"/><path d=\"M60 34 v-14\" stroke=\"#8a948a\" stroke-width=\"3\"/><circle cx=\"60\" cy=\"18\" r=\"4.5\" fill=\"#39ff14\" style=\"filter:drop-shadow(0 0 4px #39ff14)\"/></svg>", "mem": "<svg viewBox=\"0 0 120 120\"><defs><linearGradient id=\"RID\" x1=\"0\" x2=\"0\" y1=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8a948a\"/><stop offset=\"1\" stop-color=\"#2a302a\"/></linearGradient></defs><path d=\"M34 42 L10 20 L22 48Z M86 42 L110 20 L98 48Z\" fill=\"#8a948a\" stroke=\"#222\" stroke-width=\"1.5\"/><path d=\"M60 30 L94 46 V82 L60 102 L26 82 V46Z\" fill=\"url(#RID)\" stroke=\"#1a1f1a\" stroke-width=\"2\"/><rect x=\"32\" y=\"50\" width=\"56\" height=\"14\" rx=\"3\" fill=\"#050805\"/><g class=\"ab-scan\"><rect x=\"56\" y=\"54\" width=\"16\" height=\"6\" fill=\"#39ff14\" opacity=\".25\"/><rect x=\"58\" y=\"51\" width=\"14\" height=\"12\" rx=\"2\" fill=\"#39ff14\" style=\"filter:drop-shadow(0 0 4px #39ff14)\"/></g><path d=\"M42 74 h36 l-6 20 h-24Z\" fill=\"#1a1f1a\"/><circle cx=\"53\" cy=\"82\" r=\"2.5\" fill=\"#000\"/><circle cx=\"67\" cy=\"82\" r=\"2.5\" fill=\"#000\"/><path d=\"M60 34 v-14\" stroke=\"#8a948a\" stroke-width=\"3\"/><circle cx=\"60\" cy=\"18\" r=\"4.5\" fill=\"#39ff14\" style=\"filter:drop-shadow(0 0 4px #39ff14)\"/></svg>"};
   const LS = 'oneind_ask_hist', mem0 = /^\/members\//.test(location.pathname) || /^\/account\//.test(location.pathname);
   let mode = sessionStorage.getItem('oneind_ask_mode') || (mem0 ? 'member' : 'public');
+  // The signed-in tier, from nav.js's cached /api/me (0 = visitor or no plan). Members get member offers on every page, not
+  // just inside the Members zone, and Tier 1 vs ALL-ACCESS get their own (J 7:36pm ET 15 Dec: it asked a Tier 2 member which tier fits).
+  const tierNow = () => { try { const c = JSON.parse(sessionStorage.getItem('oneind_me') || 'null'); return (c && c.me && c.me.signedIn && c.me.access && c.me.access.tier) || 0; } catch { return 0; } };
+  const syncTier = () => { const n = tierNow(); if (n && mode !== 'member') { mode = 'member'; sessionStorage.setItem('oneind_ask_mode', mode); if (b) b.innerHTML = av(mode, 'abv1'); } return n; };
   const av = (m, id) => (m === 'member' ? AV.mem : AV.pub).replace(/RID/g, id);
   const T = {
     public: { name: 'Robo Bull', sub: 'Ask me anything about #1 Indicators', hi: "Hey! I'm Robo Bull. Ask me about the indicators, the two tiers, or how to join.", chips: ['What do I get?', 'Tier 1 vs ALL-ACCESS?', 'How do I join?', 'Can I cancel anytime?'] },
@@ -49,7 +53,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
 @media(prefers-reduced-motion:reduce){.ab-scan{animation:none}}
 @media print{.ab-b,.ab-p{display:none!important}}`;
   document.head.append(css);
-  const b = document.createElement('button'); b.className = 'ab-b'; b.type = 'button'; b.setAttribute('aria-label', 'Chat with Robo Bull');
+  const b = document.createElement('button'); b.className = 'ab-b'; b.type = 'button'; b.setAttribute('aria-label', 'Chat with Robo Bull'); setTimeout(syncTier, 1500);
   b.innerHTML = av(mode, 'abv1');
   document.body.append(b);
   const QUIET = /^\/(checkout|account)\//.test(location.pathname); if (QUIET) document.documentElement.classList.add('ab-quiet');
@@ -57,6 +61,15 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   // matched to the page. Tap it and the chat opens with that question asked, or with the picture picker for a trade review.
   // ✕ on the bubble = no more today. Never while the chat is open, in Dashboard full screen, or on checkout / account pages.
   const NUDGE = {
+    t1: [
+      ['Took a trade today? Send me the chart and I\'ll review it.', 'pic'], ['Need help setting up #1STRAT on your chart?', 'How do I set up #1STRAT on my chart?'],
+      ['Want me to explain how the RADAR alerts work?', 'How do the RADAR alerts work?'], ['Curious what ALL-ACCESS adds to your plan?', 'What does ALL-ACCESS add on top of my Tier 1 plan?'],
+      ['Want a quick tour of what\'s open on your plan?', 'Give me a quick tour of what my plan includes on the site.'], ['Want to know when your plan renews?', 'When does my plan renew?']],
+    t2: [
+      ['Took a trade today? Send me the chart and I\'ll review it.', 'pic'], ['Want help reading the game plan levels?', 'How do I read the game plan levels in the Market Digest?'],
+      ['Need help setting up #1STRAT on your chart?', 'How do I set up #1STRAT on my chart?'], ['Want tips for getting more out of the Dashboard?', 'Give me tips for using the Dashboard.'],
+      ['Want me to explain how the RADAR alerts work?', 'How do the RADAR alerts work?'], ['Want a trade looked at? Paste a screenshot and I\'ll break it down.', 'pic'],
+      ['Want to know when your plan renews?', 'When does my plan renew?']],
     member: [
       ['Took a trade today? Send me the chart and I\'ll review it.', 'pic'], ['Need help setting up #1STRAT on your chart?', 'How do I set up #1STRAT on my chart?'],
       ['Want me to explain how the alerts work?', 'How do the RADAR alerts work?'], ['Want to know when your plan renews?', 'When does my plan renew?'],
@@ -71,7 +84,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   const today = new Date().toDateString(); let nudges = +sessionStorage.getItem('oneind_ask_nudges') || 0, tipEl = null;
   const nudge = () => {
     if (p || tipEl || document.hidden || nudges >= 6 || document.body.classList.contains('hxfull') || localStorage.getItem('oneind_ask_quiet') === today) return;
-    const list = mode === 'member' ? [...(NUDGE[location.pathname] || []), ...NUDGE.member] : NUDGE.public, [text, act] = list[nudges % list.length];
+    const tr = syncTier(), list = mode === 'member' ? [...(NUDGE[location.pathname] || []), ...(tr === 1 ? NUDGE.t1 : tr === 2 ? NUDGE.t2 : NUDGE.member)] : NUDGE.public, [text, act] = list[nudges % list.length];
     const t = tipEl = document.createElement('span'); t.className = 'ab-tip'; t.innerHTML = '<span></span><i role="button" aria-label="Stop these for today" title="Stop these for today">✕</i>'; t.firstChild.textContent = text;
     t.addEventListener('click', e => { e.stopPropagation(); t.remove(); tipEl = null;
       if (e.target.tagName === 'I') { localStorage.setItem('oneind_ask_quiet', today); return; }
@@ -83,7 +96,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   const shrink = f => new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => res(null); im.src = r.result; }; r.readAsDataURL(f); });
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
   const draw = () => {
-    const t = T[mode];
+    const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['How do I set up #1STRAT?', 'What is a Failed Breakdown?', '📎 Review my trade', 'What does ALL-ACCESS add?'] } : T[mode];
     p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><small>${t.sub}</small></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
     const m = p.querySelector('.ab-m');
     m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? '🖼️ <i>trade screenshot</i><br>' : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
