@@ -1016,7 +1016,7 @@ h1,h2,.h2{text-wrap:balance}
  .menu a.login.me{position:relative}
  .menu a.login.me::after{content:"";position:absolute;inset:-6px -14px;border-radius:999px;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--mc,#39ff14) 75%,transparent),color-mix(in srgb,var(--mc,#39ff14) 35%,transparent) 55%,transparent 80%);filter:blur(9px);z-index:-1;pointer-events:none;opacity:.9;transform:scale(1.12)}
 }
-/* Name dropdown (Account / Sign out) and the locked Members zone link */
+/* Name dropdown (Account / Sign out) and the locked Member Zone link */
 .mewrap{position:relative;display:inline-flex;align-items:center}
 .medrop{display:none;position:absolute;right:-10px;top:100%;padding-top:14px;z-index:30}
 .mewrap:hover .medrop,.mewrap:focus-within .medrop{display:block}
@@ -1098,13 +1098,13 @@ h1,h2,.h2{text-wrap:balance}
 .ctcf input:focus,.ctcf textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(57,255,20,.18)}.ctcf textarea{resize:vertical;min-height:130px}
 .ctchp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}.ctcrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ctcmsg{margin:0;font-size:14px;font-weight:600}.ctcmsg.ok{color:var(--g)}.ctcmsg.bad{color:#ff6b5e}
 @media(max-width:600px){.ctc2{grid-template-columns:1fr}.ctcf{padding:16px}}
-/* Members zone bull sits centered between the menu and the Customize button (J 13 Dec) */
+/* Member Zone bull sits centered between the menu and the Customize button (J 13 Dec) */
 @media(min-width:701px){.pagehead>.dbull{top:max(-22px,calc(190px - clamp(320px,36vw,620px)*.375))}}
 
 /* members billed outside the website (Discord / Whop) */
 .medrop .md-plan .md-ext{color:#c9d3c9;font-weight:500;margin-top:6px}
 .cko-ext{max-width:760px;margin:0 0 18px;padding:18px 20px;border:1px solid rgba(57,255,20,.35);border-radius:14px;background:rgba(57,255,20,.06)}.cko-ext b{font-size:17px}.cko-ext p{margin:6px 0 14px;color:#c9d3c9}.cko-ext.soft{border-color:var(--line);background:#070a08;color:#c9d3c9;font-size:14.5px;padding:14px 18px}.cko-ext a:not(.btn){color:var(--g)}
-/* Members zone = gold in the menu, so it stands apart from the green hover glow (J 13 Dec) */
+/* Member Zone = gold in the menu, so it stands apart from the green hover glow (J 13 Dec) */
 .menu a[data-mem]:not(.locked){color:var(--gold)}
 @media(min-width:861px){
  .menu a[data-mem]:not(.locked):not(.me):not(.btn)::before{background:var(--gold);box-shadow:0 0 6px rgba(255,214,10,.7)}
@@ -1156,7 +1156,7 @@ input,textarea{caret-color:var(--g)}
 .medrop .md-note a{display:inline-block!important;margin-top:6px;padding:4px 10px!important;border-radius:999px;font-size:12px!important;font-weight:700;background:rgba(255,255,255,.08);color:#fff!important}
 .medrop .md-note.red a{background:#ff3b3b;color:#fff!important}.medrop .md-note.amber a{background:#ffb020;color:#000!important}
 .burger{position:relative}.burger.has-note::after{content:"";position:absolute;top:-3px;right:-5px;width:9px;height:9px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 8px #ff3b3b}
-/* Members zone > Channels: Discord chats on the site (J 4:24pm ET 13 Dec) */
+/* Member Zone > Channels: Discord chats on the site (J 4:24pm ET 13 Dec) */
 .cx-wrap{display:grid;grid-template-columns:230px 1fr;border:1px solid rgba(57,255,20,.3);border-radius:16px;background:#050806;overflow:hidden;height:calc(100vh - 130px);min-height:560px}
 .cx-side{border-right:1px solid #1b261c;overflow:auto;padding:10px 8px;background:#030504}
 .cx-grp{margin-bottom:12px}.cx-grp>small{display:block;font-size:10.5px;letter-spacing:.14em;color:#6f7a70;font-weight:800;text-transform:uppercase;padding:6px 8px}
@@ -1236,7 +1236,7 @@ html.cx-lock,html.cx-lock body{overflow:hidden}
 .cx-nameform{border-top:1px solid #1b261c;padding:12px}.cx-nameform>p{margin:0 0 8px;font-size:13px;color:#b7c2b7}
 .cx-nameform input{flex:1;background:#020302;border:1px solid #263327;border-radius:10px;color:#fff;padding:10px 12px;font:15px Inter,system-ui,sans-serif;caret-color:#39ff14;min-width:0}
 .cx-linkd{display:inline-block;margin-top:4px;font-size:12px;color:#8a948c}
-/* Members zone > Live (YouTube Live inside the site, J 4:33pm ET 13 Dec) */
+/* Member Zone > Live (YouTube Live inside the site, J 4:33pm ET 13 Dec) */
 .lvx{display:grid;gap:14px}
 .lvhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .lvdot{display:inline-flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.14em;font-size:12px;color:#ff3b3b}.lvdot i{width:10px;height:10px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 10px #ff3b3b;animation:cxp 1.4s infinite}
@@ -1313,7 +1313,7 @@ a.hmc:hover{border-color:var(--g);box-shadow:0 0 22px rgba(57,255,20,.14)}
 .hmc.lk{border-color:#2a2a1c}.hmc.lk .hmgo{color:#ffd60a}.hmlock{display:grid;gap:4px;color:#ffd60a}.hmlock b{font-size:15px;letter-spacing:.06em}.hmlock span{color:var(--muted);font-size:13.5px}
 @media(max-width:860px){.hm{grid-template-columns:1fr}.hmh b{font-size:22px}}
 
-/* Dashboard in J's layout (sketch 11:26am ET 14 Dec). No big welcome/bull anywhere in the Members zone now. */
+/* Dashboard in J's layout (sketch 11:26am ET 14 Dec). No big welcome/bull anywhere in the Member Zone now. */
 body[data-page] .pagehead>:not(#mmsg){display:none}
 body[data-page] .pagehead{padding-top:26px;padding-bottom:0;min-height:0}
 @media(min-width:701px){body[data-page] .pagehead+.sec>.subnav{margin-top:0}}
@@ -1495,7 +1495,7 @@ body[data-page=welcome] .subnav{display:none}
 .wl-road>small{font-size:11px;letter-spacing:.2em;color:var(--muted);font-weight:800}.wl-road>small b{font-weight:800}
 .wl-road .road{margin:34px 40px 0;height:104px}
 @media(max-width:700px){.wl-road .road{margin:34px 14px 0;height:70px}}
-/* Member bank stands alone (J 12:44pm 14 Dec): no Members zone tabs on its page, its own block in the name dropdown */
+/* Member bank stands alone (J 12:44pm 14 Dec): no Member Zone tabs on its page, its own block in the name dropdown */
 body[data-page=bank] .subnav{display:none}
 .medrop .md-bank{display:block;padding:12px 14px!important;border-radius:10px;background:rgba(255,214,10,.06);border:1px solid rgba(255,214,10,.35);margin-bottom:8px;text-transform:none;letter-spacing:0;white-space:normal}
 .medrop .md-bank small{display:block;font-size:10px;letter-spacing:.18em;color:#ffd60a;font-weight:800}.medrop .md-bank b{display:block;color:#fff;font-size:13px;margin-top:3px}
@@ -1503,7 +1503,7 @@ body[data-page=bank] .subnav{display:none}
 .mgrid.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 /* Phones: the ticker at its natural size (no zoom; iPhone Safari doesn't scale the TradingView iframe cleanly) and flush to the top (J 12:45pm 14 Dec) */
 @media (max-width:700px){.tkr{min-height:0;margin:0;padding:0;line-height:0;overflow:hidden}.tkr .tradingview-widget-container{zoom:1;min-height:0;margin:0}.tkr iframe{display:block}}
-/* Your account (J's 2x2 sketch 12:52pm 14 Dec) + Your level page. Both stand alone: no Members zone tabs */
+/* Your account (J's 2x2 sketch 12:52pm 14 Dec) + Your level page. Both stand alone: no Member Zone tabs */
 body[data-page=account] .subnav,body[data-page=level] .subnav{display:none}
 .acg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px;margin:0 auto}
 .acg>.mcard{min-height:330px;display:flex;flex-direction:column}
@@ -2808,7 +2808,7 @@ span.bh-dc{cursor:default;opacity:.85}
 @media(min-width:900px) and (max-aspect-ratio:20/23){.jx .pt-lay.pv .jr-stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:900px) and (max-width:1100px) and (max-aspect-ratio:20/23){.jx .pt-lay.pv .jr-st>b{font-size:19px}.jx .pt-lay.pv .jr-st{padding:11px 10px}.jx .jr-hd{gap:7px}.jx .jr-hd h2{font-size:21px}.jx .jr-hd .btn{padding-left:11px;padding-right:11px}}
 .lvprim{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px dashed #263327;margin-top:4px;padding-top:10px}.lvprim>b{font-size:14px}.lvprim>small{flex-basis:100%;margin:0}.lvprim .lvmsg{flex-basis:100%;margin:0}
-/* Members zone tabs: first letters capital, the rest lowercase (J 11:46am ET 15 Dec) */
+/* Member Zone tabs: first letters capital, the rest lowercase (J 11:46am ET 15 Dec) */
 nav.subnav a{text-transform:uppercase;letter-spacing:.6px}
 /* Game plan box > Live: free TradingView chart + Open my TradingView (J 11:50am ET 15 Dec) */
 .hxtv{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}.hxtvb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hxtvb span{flex:1;min-width:180px;font-size:12.5px;color:var(--muted)}
@@ -2873,7 +2873,7 @@ body.tabs-h .subnav a.on{color:var(--g);background:
 @media(max-width:700px){body.tabs-h .subnav{gap:2px;overflow-x:auto;scrollbar-width:none}body.tabs-h .subnav a{padding:8px 2px;font-size:8.6px;letter-spacing:0!important;justify-content:center;gap:2px;min-width:0;flex:1 0 auto;white-space:nowrap}body.tabs-h .subnav a .lk{width:9px;height:9px;margin-left:1px}}
 /* Top menu drop-downs in Title Case, not all caps (J 5:39pm ET 15 Dec) */
 .menu .medrop a:not(.md-plan):not(.md-rank):not(.md-notes):not(.md-bank):not(.md-ok),.menu .medrop .md-accrow a.md-acct{text-transform:capitalize;letter-spacing:.2px}
-/* === Members zone matches the corner-bracket tabs (J 6:09pm ET 15 Dec "keep the sameish theme, i like the way you did the tabs").
+/* === Member Zone matches the corner-bracket tabs (J 6:09pm ET 15 Dec "keep the sameish theme, i like the way you did the tabs").
    Scoped to body.tabs-h, so ?tabs=old shows the old look. Resources is left alone. === */
 body.tabs-h{--bk0:linear-gradient(#2f3b2f,#2f3b2f);--bk1:linear-gradient(var(--g),var(--g))}
 /* in-page switches: brackets, not filled pills */
@@ -2895,7 +2895,7 @@ body.tabs-h :is(.hxtpl>select,.hxhmsel,.jr-mon,.pt-fsel){border-radius:0}
 /* prop tracker New account column: small switches keep normal case so they fit */
 body.tabs-h :is(.pt-seg2,.pt-sz,.pt-pmode)>button{text-transform:none;letter-spacing:0}
 
-/* One bull spot for every Members zone page: the end of the tabs row (J 6:21pm ET 15 Dec). The Dashboard no longer has its own lower one. */
+/* One bull spot for every Member Zone page: the end of the tabs row (J 6:21pm ET 15 Dec). The Dashboard no longer has its own lower one. */
 @media(min-width:701px){body[data-page=home] .hx-top>.dbull{display:none}}
 /* Dashboard quote = its own strip at the bottom of the Dashboard (J 6:28pm ET 15 Dec "do bottom of dash") */
 .hx-q.hx-qb{border:1px solid #1f2b21;border-radius:14px;background:#0b0f0c;text-align:center;padding:14px 20px!important;margin:14px 0 10px}
@@ -2903,7 +2903,7 @@ body.tabs-h :is(.pt-seg2,.pt-sz,.pt-pmode)>button{text-transform:none;letter-spa
 body.hxfull .hx-qb{display:none}
 body[data-page=home] .hxfbs{position:static}body[data-page=home] .hx-top{display:block;margin-bottom:8px}
 
-/* === New Members zone tabs: Tools, Calendar, Recaps, Playbook (J 6:14pm ET 15 Dec). Same look as the tabs: dark cards, corner brackets, green. === */
+/* === New Member Zone tabs: Tools, Calendar, Recaps, Playbook (J 6:14pm ET 15 Dec). Same look as the tabs: dark cards, corner brackets, green. === */
 :is(.tl,.cal,.rc,.pb){--r:#ff4d5e;--bk:linear-gradient(var(--g),var(--g))}
 :is(.tl,.cal,.rc,.pb) .g{color:var(--g)}:is(.tl,.cal,.rc,.pb) .r{color:var(--r)}:is(.tl,.cal,.rc,.pb) .a{color:#ffb020}
 :is(.tl-head,.cal-head,.rc-head,.pb-head){display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;margin:0 0 14px}
@@ -3270,7 +3270,7 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .menu a.login.me::before{display:none!important}.menu a.login.me:hover{border-color:var(--mc,#39ff14)}}
 
 /* ===== SITE LOOK (J 12:43am ET 16 Dec picked G Outline on top of A Clean + gradient words). <html class="lk-a lk-g"> on every page. ===== */
-/* Anton is swapped for Inter ExtraBold everywhere it is still used (tier names, prices, countdowns, members zone titles) so the whole site has one type family. */
+/* Anton is swapped for Inter ExtraBold everywhere it is still used (tier names, prices, countdowns, Member Zone titles) so the whole site has one type family. */
 @font-face{font-family:InterV;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:SGrot;src:url(sgrotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:JBM;src:url(jbmono.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -3318,7 +3318,7 @@ html.lk-g .launch .ln-cd b,html.lk-g .launch .ln-cd strong,html.lk-g .price{back
 html.lk-g .kicker{color:#7d8a82;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
 html.lk-g .kicker::before{content:"";display:inline-block;width:18px;height:2px;margin:0 10px 3px 0;vertical-align:middle;background:linear-gradient(90deg,#39ff14,#2fe6c8)}
 
-/* G look in the members zone (J 12:45am ET 16 Dec "go through dashboard, prop tracker and prop plan"):
+/* G look in the Member Zone (J 12:45am ET 16 Dec "go through dashboard, prop tracker and prop plan"):
    thin outline pills replace the corner brackets, no glows, one type family. */
 html.lk-g body.tabs-h .subnav{gap:6px}
 html.lk-g body.tabs-h .subnav a{background:none!important;border:1px solid #ffffff1c;border-radius:999px;padding:9px 16px;filter:none;letter-spacing:.04em}
@@ -3369,7 +3369,7 @@ html.lk-g :is(.kicker,.ln-k,.pt-sh,.ps-tn,.cio-k){letter-spacing:.1em}
 html.lk-g body{line-height:1.55}
 html.lk-g :is(p,li){text-wrap:pretty}
 html.lk-g :is(h1,h2,h3){text-wrap:balance}
-/* members zone section titles: sentence case, not spaced-out caps (tabs stay UPPERCASE per J's rule) */
+/* Member Zone section titles: sentence case, not spaced-out caps (tabs stay UPPERCASE per J's rule) */
 html.lk-g body.tabs-h :is(main,#mout,.wrap) :is(h3,h4):not(.subnav *){text-transform:none;letter-spacing:-.01em}
 html.lk-g .tl-card h3{font-size:16px}
 html.lk-g .tl-card h3 b{font-family:InterV,sans-serif;font-weight:700;color:#39ff14;opacity:.8}
@@ -3449,7 +3449,7 @@ html.lk-a #wins .apc-h em{background:none;color:#5fd8ff;-webkit-text-fill-color:
 #mhello .mname{font-weight:900}
 html.lk-g .wl-h{font-family:InterV,system-ui,sans-serif;font-weight:500}
 html.lk-g .wl-h b{font-family:InterV,system-ui,sans-serif;font-weight:900}
-/* members zone cards: 2 per row on phones (6 cards, 16 Dec) */
+/* Member Zone cards: 2 per row on phones (6 cards, 16 Dec) */
 @media(max-width:700px){#zone .grid3{grid-template-columns:1fr 1fr;gap:10px}#zone .card{padding:16px 14px}#zone .card .ci{font-size:22px;margin-bottom:6px}#zone .card h3{font-size:15px}#zone .card p{font-size:13px;line-height:1.45}}
 /* FAQ page clean-up (J 1:31am 16 Dec "spacing issues, weird text styling") */
 html.lk-g body:has(section.faq) .pagehead{max-width:900px;margin-inline:auto;text-align:center;padding-top:80px;padding-bottom:8px}
@@ -3673,13 +3673,6 @@ html.tlb-on{overflow:hidden}
   .lt .card .ci{display:inline-block;margin:0 8px 0 0;font-size:20px;vertical-align:middle}.lt .card h3{display:inline;vertical-align:middle}.lt .card p{margin-top:8px}
 }
 
-/* ticker previews ?tk=b/c/d */
-.tkr.tkr-b,.tkr.tkr-d{min-height:0;height:34px;overflow:hidden;background:#040605;border-bottom:1px solid #ffffff10;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
-.tkr.tkr-b .tradingview-widget-container,.tkr.tkr-d .tradingview-widget-container{zoom:.72;min-height:0;margin-top:-2px}
-.tkr.tkr-d{background:linear-gradient(180deg,#060907,#040605);border-top:1px solid #39ff1422}
-.tkr.tkr-c{min-height:0;background:#040605;border-bottom:1px solid #ffffff10}
-.tkr.tkr-c .tradingview-widget-container{zoom:.7;min-height:0;max-width:1500px;margin:0 auto}
-@media(max-width:700px){.tkr.tkr-b,.tkr.tkr-d{height:30px}.tkr.tkr-b .tradingview-widget-container,.tkr.tkr-d .tradingview-widget-container{zoom:.82}.tkr.tkr-c .tradingview-widget-container{zoom:.62}}
 /* phone menu previews ?mn=g bottom sheet, ?mn=h small pop-over */
 @media (max-width:860px){
  html.mn-g .menu{position:fixed;top:auto;bottom:0;left:0;right:0;max-height:82vh;overflow-y:auto;border:0;border-top:1px solid #39ff1466;border-radius:24px 24px 0 0;padding:26px 8px max(18px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b130c,#040605);box-shadow:0 -24px 70px #000,0 0 0 100vmax #000c;z-index:60;animation:mnup .22s ease-out}
@@ -3717,14 +3710,6 @@ html.tlb-on{overflow:hidden}
  html.mn-h .menu{max-height:calc(100dvh - 90px);overflow-y:auto}
 }
 
-/* ticker previews on phones: never zoom the TradingView frame (iPhone Safari draws it wrong); clip it to one line instead */
-@media(max-width:700px){
- .tkr.tkr-b,.tkr.tkr-d{height:44px}
- .tkr.tkr-b .tradingview-widget-container,.tkr.tkr-d .tradingview-widget-container,.tkr.tkr-c .tradingview-widget-container{zoom:1!important;margin-top:0}
- .tkr.tkr-b,.tkr.tkr-c,.tkr.tkr-d{line-height:normal}
- .tkr.tkr-c{overflow:hidden}
-}
-
 /* J 3:05am 16 Dec: pop-over drop-downs a little bigger */
 @media (max-width:860px){
  html.mn-h .menu{width:min(280px,78vw)}
@@ -3737,29 +3722,9 @@ html.tlb-on{overflow:hidden}
  html.mn-h .menu .medrop :is(.md-plan,.md-rank,.md-bank) b{font-size:13.5px}
 }
 
-/* J 3:06am 16 Dec: small ticker styles ?tk=e capsule, f MARKETS label, g muted, h glow line under the menu */
-.tkr:is(.tkr-e,.tkr-f,.tkr-g,.tkr-h){min-height:0;height:32px;overflow:hidden;background:#040605;border-bottom:1px solid #ffffff10;line-height:normal}
-.tkr:is(.tkr-e,.tkr-f,.tkr-g,.tkr-h) .tradingview-widget-container{zoom:.72;min-height:0;margin-top:-2px}
-.tkr.tkr-e{margin:8px auto 0;width:min(1180px,calc(100% - 24px));border:1px solid #ffffff24;border-radius:999px;background:#060807e6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
-.tkr.tkr-f{display:flex;align-items:stretch}
-.tkr.tkr-f .tradingview-widget-container{flex:1;min-width:0}
-.tkr-l{flex:none;display:flex;align-items:center;gap:7px;padding:0 14px 0 16px;font:800 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#39ff14;border-right:1px solid #ffffff1a;background:#070a08;position:relative;z-index:1}
-.tkr-l i{width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 0 3px #39ff1426;animation:tkrDot 1.8s ease-in-out infinite}
-@keyframes tkrDot{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.tkr-l i{animation:none}}
-.tkr.tkr-g{height:28px;background:transparent;border-bottom-color:#ffffff0d}
-.tkr.tkr-g .tradingview-widget-container{filter:grayscale(1);opacity:.55;transition:opacity .25s,filter .25s;margin-top:-4px}
-.tkr.tkr-g:hover .tradingview-widget-container{filter:none;opacity:1}
-.tkr.tkr-h{background:linear-gradient(180deg,#07100a,#040605);border-bottom:0;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
-.tkr.tkr-h::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:linear-gradient(90deg,transparent,#39ff14,#19e6c4,transparent);opacity:.8}
-@media(max-width:700px){
- /* phones: the TradingView frame is never zoomed; the strip just crops the empty space around the one line */
- .tkr:is(.tkr-e,.tkr-f,.tkr-g,.tkr-h){height:36px}
- .tkr:is(.tkr-e,.tkr-f,.tkr-g,.tkr-h) .tradingview-widget-container{zoom:1!important;margin-top:-4px}
- .tkr.tkr-g{height:34px}.tkr.tkr-g .tradingview-widget-container{margin-top:-5px}
- .tkr.tkr-e{margin-top:6px;width:calc(100% - 16px)}
- .tkr-l{padding:0 10px 0 12px;font-size:9.5px}
-}
+/* J 3:12am 16 Dec: phones get the capsule ticker (nav.js adds .tkr-e under 700px); the TradingView frame is never zoomed, the pill just crops the empty space around the one line */
+.tkr.tkr-e{min-height:0;height:36px;overflow:hidden;line-height:normal;margin:6px auto 0;width:calc(100% - 16px);border:1px solid #ffffff24;border-radius:999px;background:#060807e6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.tkr.tkr-e .tradingview-widget-container{zoom:1!important;min-height:0;margin-top:-4px}
 
 /* J 3:07am 16 Dec: phones, We trade levels cards sit in the middle of the chart (chart shows above and below) */
 @media(max-width:700px){

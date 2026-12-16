@@ -1,4 +1,4 @@
-// Members zone > Channels: the Discord chats on the website (J 4:24pm ET 13 Dec).
+// Member Zone > Channels: the Discord chats on the website (J 4:24pm ET 13 Dec).
 // Reads /api/chat, posts through it (Discord shows the member's name + picture with an APP tag).
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEEN = 'oneind_chat_seen', LAST = 'oneind_chat_ch';

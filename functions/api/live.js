@@ -1,4 +1,4 @@
-// Members zone > Live: the YouTube Live stream on the site (J 4:33pm ET 13 Dec).
+// Member Zone > Live: the YouTube Live stream on the site (J 4:33pm ET 13 Dec).
 // GET  /api/live  -> { live, video } for ALL-ACCESS members. Finds the channel's live video on its own
 //                    (youtube.com/channel/<id>/live), or uses a video an admin set (for unlisted streams).
 // POST /api/live  (admin, JSON { video: url-or-id | '' }) -> sets / clears that video.

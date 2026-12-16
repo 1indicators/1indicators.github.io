@@ -1,4 +1,4 @@
-// WEBSITE TUTORIAL (J 2:14am ET 15 Dec): a click-through tour that points at each part of the Members zone.
+// WEBSITE TUTORIAL (J 2:14am ET 15 Dec): a click-through tour that points at each part of the Member Zone.
 // Starts by itself the first time a member comes in; a checklist of every stop sits in the corner and ticks off as they go.
 // Replay any time from the orange "Website tutorial" card on Resources (window.__tour.start()).
 // Saved on the account: oneind_tour_done = '1' when finished or skipped, oneind_tour_step = where they left off.
@@ -7,8 +7,8 @@ import * as AP from '/assets/acct-prefs.js?v=2';
 const OR = '#ffd400';
 // [page path, selector(s) (first one on screen wins; none = centred), title, text, section]
 const ALL = [
-  ['/members/welcome/', '', 'Welcome to the Members zone 👋', 'This quick tour points at everything the site does. It takes about 2 minutes. Click Next to go on, or Skip and come back to it any time from Resources.', 'Start'],
-  ['/members/welcome/', '.wl-grid', 'Your apps', 'Every part of the Members zone has a card here. Tap one to open it. This page is where you land after you log in.', 'Start'],
+  ['/members/welcome/', '', 'Welcome to the Member Zone 👋', 'This quick tour points at everything the site does. It takes about 2 minutes. Click Next to go on, or Skip and come back to it any time from Resources.', 'Start'],
+  ['/members/welcome/', '.wl-grid', 'Your apps', 'Every part of the Member Zone has a card here. Tap one to open it. This page is where you land after you log in.', 'Start'],
   ['/members/welcome/', '.top .mewrap:not(.mz), .top .login.me', 'Your account', 'Hover or tap your name for your plan, your Discord rank, linking Discord, help and sign out. A red number here means you have a notice.', 'Start'],
   ['/members/', '.subnav', 'The tabs', 'These tabs switch between the pages right away, without reloading. The tour walks through each one now, starting with the #1DASHBOARD.', '#1DASHBOARD'],
   ['/members/', '.hx-q', 'Daily Trading Mindset', 'A new quote every weekday morning, the same one that posts in the Discord.', '#1DASHBOARD'],
@@ -113,7 +113,7 @@ function invite() {
   if (document.querySelector('.tour-invw')) return;
   // big, in the middle of the page, over a dark screen: they have to press Start or Skip (J 2:30am ET 15 Dec)
   const w = document.createElement('div'); w.className = 'tour-invw'; w.style.setProperty('--o', OR);
-  w.innerHTML = `<div class="tour-inv" role="dialog" aria-modal="true" aria-labelledby="tourh"><div class="tour-ic">${ART}</div><p class="tour-k">WELCOME TO THE MEMBERS ZONE</p><h4 id="tourh">Take the website tutorial</h4><p>A quick click-through that points at everything on the site: the dashboard, the journal with AI, the prop tracker, the stream and the courses. About 2 minutes.</p>
+  w.innerHTML = `<div class="tour-inv" role="dialog" aria-modal="true" aria-labelledby="tourh"><div class="tour-ic">${ART}</div><p class="tour-k">WELCOME TO THE MEMBER ZONE</p><h4 id="tourh">Take the website tutorial</h4><p>A quick click-through that points at everything on the site: the dashboard, the journal with AI, the prop tracker, the stream and the courses. About 2 minutes.</p>
     <div class="tour-bt"><button type="button" class="tour-skip" data-i="skip">Skip</button><span></span><button type="button" class="tour-n" data-i="go">Start the tutorial →</button></div><p class="tour-sm">You can replay it any time from Resources.</p></div>`;
   document.body.append(w); document.documentElement.classList.add('tour-lock'); requestAnimationFrame(() => w.classList.add('in')); w.querySelector('[data-i=go]').focus();
   w.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; w.remove(); document.documentElement.classList.remove('tour-lock'); if (b.dataset.i === 'go') start(+AP.get('oneind_tour_step') || 0); else finish(true); };

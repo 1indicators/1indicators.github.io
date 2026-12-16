@@ -3,16 +3,13 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
 // Price ticker across the top of every page (TradingView ticker tape, free embed).
 (() => {
   if (document.querySelector('.tkr')) return;
-  // ticker style previews (J 2:55am ET 16 Dec): ?tk=b slim one-line tape, c still row (no scrolling), d tape under the menu, off = none; ?tk=a back to normal.
-  // Small ticker styles (J 3:06am ET 16 Dec): e capsule, f MARKETS label, g muted grey, h glow line under the menu.
-  let tk = (location.search.match(/[?&]tk=(a|b|c|d|e|f|g|h|off)\b/) || [])[1];
-  try { sessionStorage.removeItem('oneind_tk'); } catch { /* fine */ } // previews only show on a link that has ?tk= (the saved pick confused things on phones)
-  if (tk === 'c') tk = ''; // the still row broke on iPhone (white bands, cut-off numbers): dropped
-  if (!tk || tk === 'a') tk = ''; if (tk === 'off') return;
+  // Phones get the small capsule strip, desktop keeps the full tape (J 3:12am ET 16 Dec).
+  try { sessionStorage.removeItem('oneind_tk'); } catch { /* fine */ }
+  const tk = matchMedia('(max-width:700px)').matches ? 'e' : '';
   const box = document.createElement('div'); box.className = 'tkr' + (tk ? ' tkr-' + tk : '');
   box.innerHTML = '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
   const s = document.createElement('script');
-  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + (tk === 'c' ? 'tickers' : 'ticker-tape') + '.js'; s.async = true;
+  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'; s.async = true;
   const cfg = {
     // CME futures don't show in the free embed, so these are the matching cash/CFD prices.
     symbols: [
@@ -23,13 +20,9 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
     // phones: compact strip, no logos (J 11:05pm ET 15 Dec "too large")
     showSymbolLogo: !matchMedia('(max-width:700px)').matches, isTransparent: true, displayMode: matchMedia('(max-width:700px)').matches ? 'compact' : 'regular', colorTheme: 'dark', locale: 'en',
   };
-  if (tk && tk !== 'c') { cfg.showSymbolLogo = false; cfg.displayMode = 'compact'; }
-  if (tk === 'c') { cfg.symbols = cfg.symbols.slice(0, matchMedia('(max-width:700px)').matches ? 3 : 6); delete cfg.displayMode; }
   s.textContent = JSON.stringify(cfg);
   box.firstChild.appendChild(s);
-  if (tk === 'f') { const l = document.createElement('span'); l.className = 'tkr-l'; l.innerHTML = '<i></i>Markets'; box.prepend(l); }
-  const hd = (tk === 'd' || tk === 'h') && document.querySelector('header.top');
-  if (hd) hd.after(box); else document.body.prepend(box);
+  document.body.prepend(box);
 })();
 
 const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the options (J 3:05pm ET 13 Dec)
@@ -53,7 +46,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (!login) return;
   try {
     const r = await (await fetch('/api/whoami', { credentials: 'same-origin' })).json();
-    // Members zone is always in the menu; without a membership it shows locked and leads to Pricing (J 2:56pm ET 13 Dec)
+    // Member Zone is always in the menu; without a membership it shows locked and leads to Pricing (J 2:56pm ET 13 Dec)
     document.querySelectorAll('.menu a[data-mem]').forEach(a => {
       a.hidden = false;
       if (r.signedIn && r.member) { // members: hover shows the tabs inside (J 3:02pm ET 13 Dec)
@@ -64,8 +57,8 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
         d.innerHTML = r.tier === 1
           ? `<div><a href="/members/journal/">Journal</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a><a href="/members/tools/">Prop Plan</a><small class="medsep">ALL-ACCESS</small><a href="/members/" class="lkd2">#1DASHBOARD${LK}</a><a href="/members/digest/" class="lkd2">Market Digest${LK}</a><a href="/members/props/" class="lkd2">Prop tracker${LK}</a><a href="/members/live/" class="lkd2">Livestream${LK}</a></div>`
           : `<div><a href="/members/">#1DASHBOARD</a><a href="/members/digest/">Market Digest</a><a href="/members/journal/">Journal</a><a href="/members/live/">Livestream</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a><a href="/members/tools/">Prop Plan</a><a href="/members/props/">Prop tracker</a></div>`;
-        a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Members zone opens the Welcome page; pick a card to get the tabs
-        w.append(a, d); chev(w, d, 'Members zone pages'); return;
+        a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Member Zone opens the Welcome page; pick a card to get the tabs
+        w.append(a, d); chev(w, d, 'Member Zone pages'); return;
       }
       a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
       a.insertAdjacentHTML('afterbegin', '<svg class="lk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>');
@@ -107,7 +100,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
           const d = new Date(ends).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
           out.push({ id: 'end-' + Math.round(ends / 864e5) + '-' + step, lvl: step === 3 ? 'red' : step === 7 ? 'amber' : 'info',
             title: days === 0 ? 'Your membership ends today' : `Your membership ends in ${days} day${days === 1 ? '' : 's'}`,
-            text: `Access to the Members zone and your Discord role stops on ${d}. Keep your plan to stay in.`, act: ['Keep my plan', '/api/portal'] });
+            text: `Access to the Member Zone and your Discord role stops on ${d}. Keep your plan to stay in.`, act: ['Keep my plan', '/api/portal'] });
         }
       }
       if (plan && plan.status === 'past_due') out.push({ id: 'pastdue-' + plan.renews, lvl: 'red', title: 'Your payment didn\'t go through', text: 'Update your card to keep your access.', act: ['Update card', '/api/portal'] });
@@ -133,7 +126,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       if (!me || !me.signedIn) return;
       const tier = (me.access && me.access.tier) || 0, plan = me.plan, u = me.user || {};
       const tn = tier === 2 ? 'ALL-ACCESS' : tier === 1 ? 'INDICATORS' : 'No membership';
-      let sub = tier ? 'Active' : 'Join to unlock the Members zone';
+      let sub = tier ? 'Active' : 'Join to unlock the Member Zone';
       if (plan && plan.renews) { const d = new Date(plan.renews * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); if (plan.cancelAtPeriodEnd) sub = 'Ends ' + d; } // no renewal date (J 3:18pm ET 13 Dec)
       if (plan && plan.next) { const n = Math.max(1, Math.ceil((plan.next.at * 1000 - Date.now()) / 864e5)); sub = 'Switches to ' + (plan.next.tier === 2 ? 'ALL-ACCESS' : 'INDICATORS') + ' in ' + n + ' day' + (n === 1 ? '' : 's'); } // downgrade waits for the period end (J 2:46am ET 15 Dec)
       else if (tier && me.access.source === 'discord') sub = 'Active · External processor';
@@ -205,7 +198,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   // J 3:03am ET 16 Dec picked H (small pop-over): it is the phone menu now; ?mn=a shows the old framed card.
   if (m !== 'a') document.documentElement.classList.add('mn-' + (m || 'h')); })();
 
-// Icons beside the Members zone drop-down links, same line icons as the tabs (J 1:20am ET 16 Dec)
+// Icons beside the Member Zone drop-down links, same line icons as the tabs (J 1:20am ET 16 Dec)
 (() => {
   const TI = { '/what-you-get/': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', '/indicators/1strat/': '<path d="M3 3v18h18M7 15l4-5 3 3 5-7"/>', '/indicators/companion/': '<path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/>', '/members/': '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', '/members/digest/': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>', '/members/journal/': '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4"/>', '/members/props/': '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>', '/members/live/': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5z"/>', '/members/playbook/': '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>', '/members/tools/': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h0M16 11h0M8 14h2M12 14h0M16 14h0M8 17h2M12 17h4"/>', '/members/calendar/': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2"/>', '/members/recaps/': '<path d="M4 6h12v12H4zM16 10l4-2v8l-4-2M8 10l3 2-3 2z"/>' , '/members/resources/': '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h6M8 11h6"/>'};
   const deco = () => document.querySelectorAll('.medrop a').forEach(a => { const d = TI[a.getAttribute('href')]; if (d && !a.querySelector('.mdi-i')) a.insertAdjacentHTML('afterbegin', '<svg class="mdi-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'); });

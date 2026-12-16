@@ -1,4 +1,4 @@
-// GET/POST /api/recaps -> the Members zone Recaps tab (J 6:14pm ET 15 Dec; open to every tier).
+// GET/POST /api/recaps -> the Member Zone Recaps tab (J 6:14pm ET 15 Dec; open to every tier).
 // GET  : { videos: [{ id, title, at, kind: 'recap' | 'short' | 'video' }], admin }
 //        Read from the channel's own public upload feed (YouTube's RSS, the newest 15 uploads) every 15 minutes and
 //        kept in D1 settings 'recaps', so the list grows over time. Only public uploads are in that feed.

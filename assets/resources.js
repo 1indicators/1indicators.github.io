@@ -44,7 +44,7 @@ export function mount(out, opts = {}) {
   drop.onclick = () => setOpen(!pick.classList.contains('open'));
   document.addEventListener('click', e => { if (!pick.contains(e.target)) setOpen(false); });
   let qsData = null;
-  // Resources start as CARDS, like the Members zone welcome page (J 7:00pm ET 15 Dec); a card opens that guide or course, "← All resources" comes back.
+  // Resources start as CARDS, like the Member Zone welcome page (J 7:00pm ET 15 Dec); a card opens that guide or course, "← All resources" comes back.
   const top = root.querySelector('.rx-top');
   const home = (push = true) => { top.hidden = true; root.classList.add('home'); if (push) history.replaceState(null, '', location.pathname + location.search);
     view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');

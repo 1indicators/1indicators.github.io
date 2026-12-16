@@ -1,4 +1,4 @@
-// GET/POST /api/calendar -> the Members zone Calendar tab (J 6:14pm ET 15 Dec; open to every tier).
+// GET/POST /api/calendar -> the Member Zone Calendar tab (J 6:14pm ET 15 Dec; open to every tier).
 // GET  : { econ: { 'YYYY-MM-DD': [{ t, what, tone, note? }] }, events: [...], admin }
 //        econ = the week's economic calendar from each digest, kept by date so past weeks stay on the calendar.
 //        Tier 1 gets the event names and times (public facts); the digest's own notes stay ALL-ACCESS.

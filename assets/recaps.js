@@ -1,4 +1,4 @@
-// Members zone RECAPS tab (J 6:14pm ET 15 Dec; open to every tier): the channel's trade recap videos and Shorts in
+// Member Zone RECAPS tab (J 6:14pm ET 15 Dec; open to every tier): the channel's trade recap videos and Shorts in
 // one place, newest first. /api/recaps reads the channel's public upload feed on its own, so a new upload shows up
 // here without anyone adding it. A video plays in a pop-up over the page (no jump to YouTube).
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

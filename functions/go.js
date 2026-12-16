@@ -1,4 +1,4 @@
-// GET /go -> where to land after logging in: Members zone with a plan, the account page without one (J 3:15am ET 13 Dec).
+// GET /go -> where to land after logging in: Member Zone with a plan, the account page without one (J 3:15am ET 13 Dec).
 import { currentUser } from './_lib.js';
 import { accessFor } from './_access.js';
 

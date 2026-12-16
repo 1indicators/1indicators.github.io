@@ -1,4 +1,4 @@
-// Members zone: Dashboard, Course, Member bank. Needs an account with Tier 1 or Tier 2
+// Member Zone: Dashboard, Course, Member bank. Needs an account with Tier 1 or Tier 2
 // (website plan, access given by the admin, or a tier role in Discord).
 (async () => {
   const hh = document.querySelector('.pagehead');
@@ -421,11 +421,11 @@
   if (A.tier >= 1) { pollAlerts(); setInterval(pollAlerts, 30000); }
   if (q.get('alerttest')) setTimeout(() => toast({ at: new Date().toISOString(), sym: 'ES', dir: 'down', label: 'FBO sweep', price: '7084.50' }), 1200);
 
-  // ---- Live: the YouTube Live stream inside the Members zone (J 4:33pm ET 13 Dec) ----
+  // ---- Live: the YouTube Live stream inside the Member Zone (J 4:33pm ET 13 Dec) ----
   // The player sits in one box on the page that never reloads: over its spot on the Live tab, or as a mini player
   // in the corner on the other tabs (J 4:41pm ET 13 Dec). Moving an iframe would restart the stream, so only the box moves.
   let FL = null;
-  // one player for the whole Members zone: docked over the Livestream slot or the Dashboard stream box, else the corner (J 2:19pm ET 14 Dec)
+  // one player for the whole Member Zone: docked over the Livestream slot or the Dashboard stream box, else the corner (J 2:19pm ET 14 Dec)
   const floatPlayer = (v, slot, page = 'live') => {
     if (!FL) {
       FL = document.createElement('div'); FL.className = 'lvfloat'; FL.hidden = true;
@@ -934,7 +934,7 @@
       ['/members/calendar/', 'Calendar', 'calendar', 'Economic news, stream times, market holidays and contract roll dates in one month view.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
     const bull = document.querySelector('.dbull');
-    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBERS ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
+    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBER ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
       ${(() => { const card = ([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${href}" data-go><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Tap to look inside.' : sub}</span></a>`;
         const open = APPS.filter(x => !x[4]), shut = APPS.filter(x => x[4]);
         // Tier 1 (J 2:47am ET 15 Dec): only their open pages as big cards; the locked ones small, down the side

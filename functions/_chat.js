@@ -1,4 +1,4 @@
-// Discord channels on the website (Members zone > Channels, J 4:24pm ET 13 Dec).
+// Discord channels on the website (Member Zone > Channels, J 4:24pm ET 13 Dec).
 // Read: the 1indi bot reads the channels. Post: one webhook per channel posts under the member's Discord name + picture
 // (Discord shows an APP tag). The site only lets a member see or post where their Discord roles let them do it in Discord.
 import { db } from './_lib.js';

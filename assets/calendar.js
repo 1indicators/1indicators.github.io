@@ -1,4 +1,4 @@
-// Members zone CALENDAR tab (J 6:14pm ET 15 Dec; open to every tier): one month view with the economic calendar
+// Member Zone CALENDAR tab (J 6:14pm ET 15 Dec; open to every tier): one month view with the economic calendar
 // (from /api/calendar: each digest's week, kept by date), stream times and events an admin adds, US market holidays
 // and early closes, index futures roll and expiry dates (both worked out here), and the member's own journal days.
 // All times are New York time.

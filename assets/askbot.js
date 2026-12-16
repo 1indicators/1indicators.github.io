@@ -6,13 +6,13 @@
   const LS = 'oneind_ask_hist', mem0 = /^\/members\//.test(location.pathname) || /^\/account\//.test(location.pathname);
   let mode = sessionStorage.getItem('oneind_ask_mode') || (mem0 ? 'member' : 'public');
   // The signed-in tier, from nav.js's cached /api/me (0 = visitor or no plan). Members get member offers on every page, not
-  // just inside the Members zone, and Tier 1 vs ALL-ACCESS get their own (J 7:36pm ET 15 Dec: it asked a Tier 2 member which tier fits).
+  // just inside the Member Zone, and Tier 1 vs ALL-ACCESS get their own (J 7:36pm ET 15 Dec: it asked a Tier 2 member which tier fits).
   const tierNow = () => { try { const c = JSON.parse(sessionStorage.getItem('oneind_me') || 'null'); return (c && c.me && c.me.signedIn && c.me.access && c.me.access.tier) || 0; } catch { return 0; } };
   const syncTier = () => { const n = tierNow(); if (n && mode !== 'member') { mode = 'member'; sessionStorage.setItem('oneind_ask_mode', mode); if (b) b.innerHTML = av(mode, 'abv1'); } return n; };
   const av = (m, id) => (m === 'member' ? AV.mem : AV.pub).replace(/RID/g, id);
   const T = {
     public: { name: 'Robo Bull', sub: 'Ask me anything about #1 Indicators', hi: "Hey! I'm Robo Bull. Ask me about the indicators, the two tiers, or how to join.", chips: ['What do I get?', 'Tier 1 vs ALL-ACCESS?', 'How do I join?', 'Can I cancel anytime?'] },
-    member: { name: 'Robo Bull Coach', sub: 'Your #1STRAT and members zone coach', hi: "Hey! I'm your coach. Ask me anything about the #1STRAT strategy, send me a trade screenshot (📎 or paste it) for a review, or ask about your account and the site.", chips: ['What is a Failed Breakdown?', 'How does the buffer work?', 'Where do I put my stop?', '📎 Review my trade', 'When does my plan renew?'] },
+    member: { name: 'Robo Bull Coach', sub: 'Your #1STRAT and Member Zone coach', hi: "Hey! I'm your coach. Ask me anything about the #1STRAT strategy, send me a trade screenshot (📎 or paste it) for a review, or ask about your account and the site.", chips: ['What is a Failed Breakdown?', 'How does the buffer work?', 'Where do I put my stop?', '📎 Review my trade', 'When does my plan renew?'] },
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)(\/[a-z0-9\-\/#]+\/?)(?=[\s.,)]|$)/gi, '$1<a href="$2">$2</a>').replace(/\n- /g, '\n• ').replace(/\n/g, '<br>');
@@ -73,7 +73,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     member: [
       ['Took a trade today? Send me the chart and I\'ll review it.', 'pic'], ['Need help setting up #1STRAT on your chart?', 'How do I set up #1STRAT on my chart?'],
       ['Want me to explain how the alerts work?', 'How do the RADAR alerts work?'], ['Want to know when your plan renews?', 'When does my plan renew?'],
-      ['Not sure where something is on the site? Ask me.', 'Give me a quick tour of the members zone.'], ['Want a trade looked at? Paste a screenshot and I\'ll break it down.', 'pic']],
+      ['Not sure where something is on the site? Ask me.', 'Give me a quick tour of the Member Zone.'], ['Want a trade looked at? Paste a screenshot and I\'ll break it down.', 'pic']],
     '/members/journal/': [['Want me to review your last trade? Send me the screenshot.', 'pic'], ['Want tips on what to write in your journal?', 'What should I write down for each trade in my journal?']],
     '/members/tools/': [['Want me to walk you through the position size tool?', 'How do I use the position size tool?']],
     '/members/props/': [['Questions about the prop tracker? I can walk you through it.', 'How do I use the prop tracker?']],

@@ -1,4 +1,4 @@
-/* Holiday looks for the big Members zone bull. Drawn in hero.jpg's 1200x900 space.
+/* Holiday looks for the big Member Zone bull. Drawn in hero.jpg's 1200x900 space.
    holidayBull.pick(date) -> key or null; holidayBull.svg(key) -> inner SVG; holidayBull.apply(dbullEl).
    Preview any look with ?holiday=xmas|newyear|valentine|easter|july4|halloween|thanksgiving (or off). */
 (function () {

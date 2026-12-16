@@ -1,4 +1,4 @@
-// Members zone TOOLS tab (J 6:14pm ET 15 Dec; open to every tier): position size, risk / reward, prop drawdown room,
+// Member Zone TOOLS tab (J 6:14pm ET 15 Dec; open to every tier): position size, risk / reward, prop drawdown room,
 // points-ticks-dollars, and the contract table. All of it is worked out in the browser; the numbers a member types
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';

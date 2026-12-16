@@ -12,13 +12,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=441">
+<link rel="stylesheet" href="../assets/site.css?v=442">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem hidden>Members zone</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem hidden>Member Zone</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
 </header>
 
 <section class="wrap sec pagehead">
@@ -73,7 +73,7 @@
   if (!me.signedIn || q.get('mode') === 'reset' || q.get('finish')) document.body.classList.add('authpage'); // sign-in box centered (J 7:52am ET 14 Dec)
   if (!me.signedIn || q.get('mode') === 'reset') {
     if (q.get('token')) history.replaceState(null, '', location.pathname + '?mode=reset' + (q.get('error') ? '&error=' + encodeURIComponent(q.get('error')) : ''));
-    const tier = q.get('tier'), next = q.get('next') || (tier ? '/account/' : '/go'); // log in → Members zone (J 3:15am ET 13 Dec)
+    const tier = q.get('tier'), next = q.get('next') || (tier ? '/account/' : '/go'); // log in → Member Zone (J 3:15am ET 13 Dec)
     let mode = ['signin', 'forgot', 'reset', 'link'].includes(q.get('mode')) ? q.get('mode') : 'signup';
     const alt = `<a class="btn discordbtn" href="/auth/discord?next=${encodeURIComponent(next)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M20.3 4.4A19.800 19.800 0 0 0 15.400 2.900l-.2.4c1.800.4 2.600 1.100 3.500 1.800a15.300 15.300 0 0 0-13.400 0c.9-.7 1.900-1.400 3.500-1.800l-.2-.4a19.800 19.800 0 0 0-4.900 1.500C.600 9 0 13.500.300 17.900a19.900 19.900 0 0 0 6 3l.8-1.300c-.9-.3-1.700-.7-2.500-1.200l.6-.5a14.200 14.200 0 0 0 13.600 0l.6.500c-.8.500-1.600.9-2.500 1.200l.8 1.300a19.900 19.900 0 0 0 6-3c.4-5.100-.7-9.600-3.400-13.500zM8.300 15.200c-1.100 0-2-1-2-2.300s.9-2.300 2-2.300 2 1 2 2.300-.9 2.300-2 2.300zm7.400 0c-1.100 0-2-1-2-2.300s.9-2.300 2-2.300 2 1 2 2.300-.9 2.300-2 2.300z"/></svg> Continue with Discord</a>${me.google ? `<a class="btn google" href="/auth/google?next=${encodeURIComponent(next)}"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</a>` : ''}
       <button type="button" class="btn ghost maillink" id="golink">✉️ Email me a login link</button>`;
@@ -166,7 +166,7 @@
     body = `<span class="tname t${me.access.tier}c">${names[me.access.tier]}</span>
       <p class="status">Active · External processor</p>
       <p class="note">You pay for this membership ${mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website (Discord or Whop)'}, so there is nothing to pay here. Your tier and level come from your linked Discord and stay as long as that membership is active.</p>
-      <div class="ctas">${mg ? `<a class="btn" href="${esc(mg.url)}" target="_blank" rel="noopener">${esc(mg.label)}</a>` : ''}<a class="btn ghost" href="/members/welcome/">Go to the Members zone</a></div>
+      <div class="ctas">${mg ? `<a class="btn" href="${esc(mg.url)}" target="_blank" rel="noopener">${esc(mg.label)}</a>` : ''}<a class="btn ghost" href="/members/welcome/">Go to the Member Zone</a></div>
       ${mg ? `<p class="note">To change or cancel: ${esc(mg.how)}</p>` : ''}`;
   } else {
     body = `<p class="status">No website plan yet. Already a member through Discord or Whop? Link your Discord below and your tier and level come with you. Nothing more to pay.</p>
@@ -182,7 +182,7 @@
       <p class="note" style="margin:0 0 14px">${p && p.tier ? 'Your role and channels unlock as soon as your Discord is linked.' : 'Link it now so your role arrives the moment you join.'}</p>
       <a class="btn discord" href="/auth/discord">Link Discord</a></div>`;
   }
-  const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Members zone</b><br><small class="note" style="margin:0">Your dashboard, the courses and your account.</small></div>
+  const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Member Zone</b><br><small class="note" style="margin:0">Your dashboard, the courses and your account.</small></div>
     <a class="btn sm" style="margin-left:auto" href="/members/welcome/">Open</a></div>` : '';
   const nameForm = u.firstName && u.lastName && u.username ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>${u.firstName && u.lastName ? 'Pick a username' : 'Finish your account'}</h3>
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
@@ -205,8 +205,8 @@
     const f1 = document.getElementById(!u.firstName ? 'fn' : !u.lastName ? 'ln' : 'un'); if (f1) f1.focus();
     return;
   }
-  // members never see this summary (J 2:33am ET 15 Dec "this page should be nonexistent"): their account page is the Members zone one.
-  // Right after buying: no Discord yet → that account page (it has Link Discord), else the Members zone welcome (the tutorial asks there).
+  // members never see this summary (J 2:33am ET 15 Dec "this page should be nonexistent"): their account page is the Member Zone one.
+  // Right after buying: no Discord yet → that account page (it has Link Discord), else the Member Zone welcome (the tutorial asks there).
   if (me.access && me.access.tier && !nameForm) { location.replace(q.get('welcome') && d ? '/members/welcome/' : '/members/account/'); return; }
   out.innerHTML = who + nameForm + body + earn + disc;
 })();
@@ -222,6 +222,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=75" defer></script>
+<script src="/assets/nav.js?v=76" defer></script>
 </body>
 </html>

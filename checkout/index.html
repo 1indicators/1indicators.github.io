@@ -13,13 +13,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=441">
+<link rel="stylesheet" href="../assets/site.css?v=442">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem hidden>Members zone</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem hidden>Member Zone</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="../pricing/">Join</a></nav>
 </header>
 
 <section class="wrap sec pagehead">
@@ -49,7 +49,7 @@
   </form>
   <div class="cko-ans">
     <div><b>Cancel anytime</b>From Manage plan on your account. Access runs to the end of the paid month.</div>
-    <div><b>What happens next</b>The members zone opens right away. Indicators are switched on, usually within 24 hours.</div>
+    <div><b>What happens next</b>The Member Zone opens right away. Indicators are switched on, usually within 24 hours.</div>
     <div><b>Refunds</b>All payments are final. Charged by mistake? Tell us within 14 days and we will fix it.</div>
   </div>
 </section>
@@ -73,7 +73,7 @@
   if (ac.source === 'discord' && ac.tier) {
     const n = document.createElement('div'); n.className = 'cko-ext';
     const nm = ac.tier === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS';
-    if (ac.tier >= tier) { n.innerHTML = '<b>You already have ' + nm + '.</b><p>Your membership is billed through an external processor (Discord or Whop), so there is nothing to pay here.</p><a class="btn" href="/members/">Go to the Members zone</a>' + (ac.manage ? ' <a class="btn ghost" target="_blank" rel="noopener" href="' + ac.manage.url + '">' + ac.manage.label + '</a>' : ''); form.hidden = true; }
+    if (ac.tier >= tier) { n.innerHTML = '<b>You already have ' + nm + '.</b><p>Your membership is billed through an external processor (Discord or Whop), so there is nothing to pay here.</p><a class="btn" href="/members/">Go to the Member Zone</a>' + (ac.manage ? ' <a class="btn ghost" target="_blank" rel="noopener" href="' + ac.manage.url + '">' + ac.manage.label + '</a>' : ''); form.hidden = true; }
     else n.innerHTML = '<b>You already have ' + nm + ' through an external processor.</b><p>Upgrading here starts a new website plan. Cancel the old one where you bought it so you are not billed twice.</p>';
     form.parentNode.insertBefore(n, form);
   } else if (!ac.tier && !st.discordLinked) {
@@ -94,6 +94,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=75" defer></script>
+<script src="/assets/nav.js?v=76" defer></script>
 </body>
 </html>

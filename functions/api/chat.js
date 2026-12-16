@@ -1,4 +1,4 @@
-// Members zone > Channels (J 4:24pm ET 13 Dec).
+// Member Zone > Channels (J 4:24pm ET 13 Dec).
 // GET  /api/chat              -> the chat channels this member can see in Discord (+ newest message id for unread dots)
 // GET  /api/chat?ch=ID        -> the newest 50 messages of that channel
 // POST /api/chat (form: ch, text, file?) -> posts in Discord under the member's Discord name and picture
