@@ -1057,7 +1057,7 @@
     panes[page].hidden = false; dispatchEvent(new Event('wgrelayout')); dispatchEvent(new Event('mtab'));
     document.body.dataset.page = page;
     // the bull sits in the corner on Market Digest, Journal, Prop tracker and Livestream too (J 2:02am ET 15 Dec): one copy at the end of the tabs row
-    { const nav = document.querySelector('.subnav'), src = document.querySelector('.dbull'); if (nav && src && !nav.querySelector('.nbull')) { const c = src.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1nb'); c.classList.add('nbull'); nav.append(c); } }
+    { const nav = document.querySelector('.subnav'), src = document.querySelector('.dbull'); if (nav && src && !document.querySelector('.nbull')) { const c = src.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1nb'); c.classList.add('nbull'); nav.append(c); } }
     document.title = `${title} | Members | #1 Indicators`;
     document.querySelectorAll('.subnav a').forEach(a => a.classList.toggle('on', new URL(a.href).pathname === path));
     if (push) history.pushState({ path }, '', path);

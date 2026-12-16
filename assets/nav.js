@@ -252,10 +252,11 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     if (!oldS.length || !newS.length || !nb.querySelector('nav.subnav')) throw 0;
     (window.__mzIv || []).forEach(id => clearInterval(id)); window.__mzIv = [];
     document.querySelectorAll('.jr-ppop,.jr-eqtip,.tour-ov,.tour-tip').forEach(x => x.remove());
+    const bull = document.querySelector('.sn-wrap>.nbull'); if (bull) document.body.append(bull); /* the same bull stays on screen through the switch */
     const at = oldS[0]; newS.forEach(x => at.before(document.importNode(x, true))); oldS.forEach(x => x.remove());
     document.body.dataset.page = nb.dataset.page || ''; document.body.classList.remove('hxfull', 'hxwin'); document.title = d.title;
     if (location.href !== url) history.pushState({ mz: 1 }, '', url); scrollTo(0, 0);
-    go();
+    go(); { const w = document.querySelector('.sn-wrap'); if (bull && w) w.append(bull); }
     [...nb.querySelectorAll(':scope > script[src]')].filter(x => !x.defer && /holiday-bull|members\.js/.test(x.src)).forEach(x => { const e = document.createElement('script'); e.src = x.getAttribute('src'); document.body.append(e); });
   }
   if (!window.__mzPop) { window.__mzPop = 1; addEventListener('popstate', () => location.reload()); }
