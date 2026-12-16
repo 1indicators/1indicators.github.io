@@ -2,7 +2,7 @@
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PLAN = { 1: ['INDICATORS', '$49.99'], 2: ['ALL-ACCESS', '$89.99'] };
 const HOW = `<ol class="wl-how"><li><b>Pick a tier and save your card.</b> Nothing is charged.</li><li><b>We go through the list by hand</b> and let people in a few at a time.</li><li><b>When you're accepted</b> your card is charged and your membership starts. We tell you on Discord and by email.</li></ol>`;
-const JOIN = `<div class="wl-join"><a class="btn" href="/checkout/?tier=2">Join now · ALL-ACCESS</a><a class="btn ghost" href="/checkout/?tier=1">Join now · INDICATORS</a></div>`;
+const JOIN = `<div class="wl-join"><a class="btn" href="/checkout/?tier=2">Join the waitlist · ALL-ACCESS</a><a class="btn ghost" href="/checkout/?tier=1">Join the waitlist · INDICATORS</a></div>`;
 
 export async function mount(el) {
   const sid = new URLSearchParams(location.search).get('sid');
