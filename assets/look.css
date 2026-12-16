@@ -1,0 +1,87 @@
+/* Design refresh previews (J 12:01am ET 16 Dec "why does everything just feel outdated"). Only on with ?look=a|b|c (kept in localStorage oneind_look; ?look=off clears). */
+@font-face{font-family:InterV;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:SGrot;src:url(sgrotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:JBM;src:url(jbmono.woff2) format("woff2");font-weight:500;font-display:swap}
+
+/* shared: calmer page */
+html[class*="lk-"] body{background-image:none}
+html[class*="lk-"] .bh-grid,html[class*="lk-"] .launch{background-image:none}
+html[class*="lk-"] .lt h2,html[class*="lk-"] .lt .sub,html[class*="lk-"] .t4t b em,html[class*="lk-"] .ln-k{text-shadow:none}
+html[class*="lk-"] .sec{padding-top:110px;padding-bottom:110px}
+#lkSw{position:fixed;left:14px;bottom:14px;z-index:9999;display:flex;gap:4px;padding:5px;border-radius:999px;background:#000d;border:1px solid #ffffff2a;font:700 11px/1 ui-monospace,monospace;backdrop-filter:blur(8px)}
+#lkSw span{color:#9aa59a;padding:7px 8px;letter-spacing:.12em}
+#lkSw a{color:#fff;text-decoration:none;padding:7px 11px;border-radius:999px}
+#lkSw a.on{background:#39ff14;color:#000}
+
+/* ===== A · CLEAN (modern product site: Inter, lots of space, one accent, no glow) ===== */
+html.lk-a{--bg:#08090a;--card:#0f1112;--line:#ffffff12;--text:#f2f4f3;--muted:#9aa19d}
+html.lk-a body{font-family:InterV,system-ui,sans-serif;letter-spacing:-.005em}
+html.lk-a h1,html.lk-a h2{font-family:InterV,system-ui,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.035em;line-height:1.02}
+html.lk-a h2{font-size:clamp(34px,4.4vw,56px)}
+html.lk-a .bh-tx h1{font-size:clamp(44px,6.4vw,84px)}
+html.lk-a h1 em,html.lk-a h2 em{color:var(--g);text-shadow:none!important}
+html.lk-a .kicker{font-family:InterV,sans-serif;font-weight:600;font-size:13px;letter-spacing:.02em;color:#39ff14;text-transform:none}
+html.lk-a .lead{font-size:20px;color:#a9b0ac;line-height:1.55}
+html.lk-a .card,html.lk-a .htier,html.lk-a .t4t,html.lk-a .wn{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:none}
+html.lk-a .card:hover{border-color:#ffffff30;transform:none}
+html.lk-a .htier.t2{border-color:#39ff1466;box-shadow:none}
+html.lk-a .t4t{border-left:1px solid var(--line)}
+html.lk-a .t4t b{font-family:InterV,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.02em}
+html.lk-a .btn{border-radius:999px;box-shadow:none;padding:14px 28px;font-weight:700}
+html.lk-a .btn:hover{box-shadow:none;transform:translateY(-1px)}
+html.lk-a .top{background:#08090acc;border-bottom-color:#ffffff10}
+html.lk-a .menu a{text-transform:none;letter-spacing:0;font-weight:600}
+html.lk-a .menu a::before,html.lk-a .menu a::after{display:none!important}
+html.lk-a .launch{border-color:#ffffff10;background:none}
+html.lk-a .ln-h{font-family:InterV,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.03em}
+html.lk-a .ln-k{font-family:InterV;letter-spacing:.06em;font-size:12px}
+html.lk-a .price,html.lk-a .htier .price{font-family:InterV,sans-serif;font-weight:800;letter-spacing:-.03em}
+html.lk-a mark.hmk{background:none;color:#fff;font-weight:600}
+
+/* ===== B · TERMINAL (trading desk: sharp corners, hairlines, mono labels, green + amber) ===== */
+html.lk-b{--bg:#050606;--card:#0a0c0b;--line:#22292499;--text:#e9ede9;--muted:#8d968f}
+html.lk-b body{font-family:InterV,system-ui,sans-serif}
+html.lk-b h1,html.lk-b h2{letter-spacing:.015em}
+html.lk-b h2{font-size:clamp(36px,4.6vw,60px)}
+html.lk-b h1 em,html.lk-b h2 em{text-shadow:none!important}
+html.lk-b .kicker,html.lk-b .ln-k,html.lk-b .tname,html.lk-b .menu a{font-family:JBM,ui-monospace,monospace}
+html.lk-b .kicker{font-size:12px;letter-spacing:.16em;color:#ffb020}
+html.lk-b .kicker::before{content:"// ";color:#5c665e}
+html.lk-b .card,html.lk-b .htier,html.lk-b .t4t,html.lk-b .wn,html.lk-b .ln-cd>*{border-radius:4px!important;border:1px solid var(--line);background:var(--card);box-shadow:none!important}
+html.lk-b .card{border-top:2px solid #39ff14}
+html.lk-b .card:hover{transform:none;background:#0d100e}
+html.lk-b .htier.t2{border-color:#39ff1488}
+html.lk-b .t4t{border-left:2px solid #39ff14}
+html.lk-b .btn{border-radius:3px;box-shadow:none;text-transform:uppercase;letter-spacing:.08em;font-size:13px;font-family:JBM,monospace}
+html.lk-b .btn.gold{color:#ffb020!important;border-color:#ffb020}
+html.lk-b .top{background:#050606f2;border-bottom:1px solid #222924}
+html.lk-b .menu a{font-size:12.5px;letter-spacing:.08em;font-weight:500}
+html.lk-b .menu a::before,html.lk-b .menu a::after{display:none!important}
+html.lk-b .launch{border-color:#222924;background:repeating-linear-gradient(90deg,transparent 0 119px,#ffffff06 119px 120px)}
+html.lk-b mark.hmk{background:none;color:#39ff14;font-weight:600}
+html.lk-b .lead{color:#a3aca5}
+html.lk-b section+section{border-top:1px solid #1a201c}
+
+/* ===== C · PREMIUM (soft depth: glass cards, rounded, gradient headline accents, glow only on the main button) ===== */
+html.lk-c{--bg:#040605;--card:#ffffff08;--line:#ffffff14;--text:#f3f6f3;--muted:#a3ada6}
+html.lk-c body{font-family:InterV,system-ui,sans-serif;background:radial-gradient(1200px 700px at 80% -10%,#0f3b1a55,transparent 60%),radial-gradient(900px 600px at 0% 40%,#0a2d2a44,transparent 60%),#040605 fixed}
+html.lk-c h1,html.lk-c h2{font-family:SGrot,InterV,sans-serif;font-weight:700;text-transform:none;letter-spacing:-.03em;line-height:1.02}
+html.lk-c h2{font-size:clamp(36px,4.6vw,60px)}
+html.lk-c .bh-tx h1{font-size:clamp(46px,6.6vw,88px)}
+html.lk-c h1 em,html.lk-c h2 em{background:linear-gradient(90deg,#39ff14,#2fe6c8);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none!important}
+html.lk-c .kicker{font-family:InterV;font-weight:600;font-size:12px;letter-spacing:.14em;color:#8ff5b0;display:inline-block;padding:6px 12px;border:1px solid #39ff1433;border-radius:999px;background:#39ff140d}
+html.lk-c .lead{font-size:20px;color:#b3bdb6}
+html.lk-c .card,html.lk-c .htier,html.lk-c .t4t,html.lk-c .wn{background:linear-gradient(180deg,#ffffff0b,#ffffff04);border:1px solid #ffffff17;border-radius:24px;box-shadow:0 20px 60px #0007;backdrop-filter:blur(14px)}
+html.lk-c .card:hover{border-color:#39ff1455;transform:translateY(-4px)}
+html.lk-c .htier.t2{border-color:#39ff1466;box-shadow:0 30px 80px #39ff1418}
+html.lk-c .t4t{border-left:1px solid #ffffff17}
+html.lk-c .t4t b{font-family:SGrot,sans-serif;font-weight:700;text-transform:none}
+html.lk-c .btn{border-radius:999px;background:linear-gradient(90deg,#39ff14,#2fe6a0);box-shadow:0 10px 40px #39ff1440;padding:15px 30px}
+html.lk-c .btn.gold{background:transparent}
+html.lk-c .top{background:#040605a8;border-bottom-color:#ffffff10}
+html.lk-c .menu a{text-transform:none;letter-spacing:0;font-weight:600}
+html.lk-c .menu a::before,html.lk-c .menu a::after{display:none!important}
+html.lk-c .launch{border-color:#ffffff10;background:none}
+html.lk-c .ln-h{font-family:SGrot,sans-serif;font-weight:700;text-transform:none;letter-spacing:-.03em}
+html.lk-c .price,html.lk-c .htier .price{font-family:SGrot,sans-serif;font-weight:700}
+html.lk-c mark.hmk{background:none;color:#fff;font-weight:600}
