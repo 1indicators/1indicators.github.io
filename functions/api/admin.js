@@ -130,7 +130,7 @@ export async function onRequestGet(context) {
   const joined = {}; for (const k in users) joined[k] = users[k].created; // account made (for sign-up to purchase time)
   const rr = rates(env);
   const perms = {}; for (const k of SECTIONS) perms[k] = can(k);
-  const base = { mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test', now, prices: { 1: 4999, 2: 8999 },
+  const base = { mode: /^(sk|rk)_live/.test(String(env.STRIPE_SECRET_KEY || '')) ? 'live' : 'test', now, prices: { 1: 4999, 2: 8999 },
     refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays }, role: owner ? 'owner' : 'staff', perms, me: user.email };
   if (owner) {
     let staff = []; try { staff = await staffList(env); } catch (e) { console.error('staff', e.message); }

@@ -244,7 +244,7 @@ export async function onRequestPost(context) {
       }
       case 'sample_fill':
       case 'sample_clear': {
-        if (String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live')) return json({ error: 'Sample data is only for test mode.' }, 400);
+        if (/^(sk|rk)_live/.test(String(env.STRIPE_SECRET_KEY || ''))) return json({ error: 'Sample data is only for test mode.' }, 400);
         const u = await getUserByEmail(env, normEmail(b.email));
         if (!u) return json({ error: 'No site account with that email. Make the account first.' }, 400);
         if (b.action === 'sample_clear') { await clearSample(env, u); return json({ ok: true, message: `Sample data removed from ${u.email}.` }); }
