@@ -19,7 +19,7 @@ html.lk-a body{font-family:InterV,system-ui,sans-serif;letter-spacing:-.005em}
 html.lk-a h1,html.lk-a h2{font-family:InterV,system-ui,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.035em;line-height:1.02}
 html.lk-a h2{font-size:clamp(34px,4.4vw,56px)}
 html.lk-a .bh-tx h1{font-size:clamp(44px,6.4vw,84px)}
-html.lk-a h1 em,html.lk-a h2 em{color:var(--g);text-shadow:none!important}
+html.lk-a h1 em,html.lk-a h2 em,html.lk-a h3 em,html.lk-a .t4t b em,html.lk-a .ln-h em,html.lk-a .price em{background:linear-gradient(90deg,#39ff14,#2fe6c8);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none!important}
 html.lk-a .kicker{font-family:InterV,sans-serif;font-weight:600;font-size:13px;letter-spacing:.02em;color:#39ff14;text-transform:none}
 html.lk-a .lead{font-size:20px;color:#a9b0ac;line-height:1.55}
 html.lk-a .card,html.lk-a .htier,html.lk-a .t4t,html.lk-a .wn{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:none}

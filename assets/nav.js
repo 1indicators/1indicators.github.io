@@ -5,7 +5,7 @@
   let v = null; try { v = localStorage.getItem('oneind_look'); } catch { /* fine */ }
   if (!/^[a-e]$/.test(v || '')) return;
   document.documentElement.classList.add('lk-' + v);
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/look.css?v=2'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/look.css?v=3'; document.head.appendChild(l);
   const sw = document.createElement('div'); sw.id = 'lkSw';
   sw.innerHTML = '<span>LOOK</span>' + [['a', 'A Clean'], ['b', 'B Terminal'], ['c', 'C Premium'], ['d', 'D Bold'], ['e', 'E Minimal'], ['off', 'Now']].map(([k, t]) => `<a href="?look=${k}" class="${k === v ? 'on' : ''}">${t}</a>`).join('');
   const put = () => document.body.appendChild(sw); document.body ? put() : addEventListener('DOMContentLoaded', put);
