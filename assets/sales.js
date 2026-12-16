@@ -156,33 +156,38 @@ export function mount(box, d, { money, esc }) {
 
     // expenses log (J 1:45am ET 16 Dec): one-off or monthly; a monthly one lands on its day each month until stopped
     const EX = d.expenses || (d.expenses = []);
-    const occ = (x, lo, hi) => { if (hi >= now) hi += DAY; /* today's entry is stamped at noon UTC, which can be later than now */ if (x.rep !== 'monthly') return x.at >= lo && x.at <= hi ? 1 : 0;
+    const WK = { weekly: 7, biweekly: 14, triweekly: 21 }, REPL = { weekly: 'every week', biweekly: 'every 2 weeks', triweekly: 'every 3 weeks', monthly: 'every month', yearly: 'every year' };
+    const PERM = { weekly: 52 / 12, biweekly: 26 / 12, triweekly: 52 / 36, monthly: 1, yearly: 1 / 12 }; // times a month, for the fixed costs tile
+    const occ = (x, lo, hi) => { if (hi >= now) hi += DAY; /* today's entry is stamped at noon UTC, which can be later than now */ if (!REPL[x.rep]) return x.at >= lo && x.at <= hi ? 1 : 0;
       let n = 0; const end = Math.min(hi, x.ended || hi), t = new Date(x.at * 1000);
-      for (let i = 0; i < 600; i++) { const o = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + i, Math.min(t.getUTCDate(), 28), 12) / 1000; if (o > end) break; if (o >= lo) n++; }
+      if (WK[x.rep]) { const st = WK[x.rep] * DAY; if (end < x.at) return 0; const first = lo <= x.at ? 0 : Math.ceil((lo - x.at) / st); return Math.max(0, Math.floor((end - x.at) / st) - first + 1); }
+      const m = x.rep === 'yearly' ? 12 : 1;
+      for (let i = 0; i < 600; i++) { const o = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + i * m, Math.min(t.getUTCDate(), 28), 12) / 1000; if (o > end) break; if (o >= lo) n++; }
       return n; };
     const exRows = EX.map(x => [x, occ(x, a, b)]).filter(r => r[1]);
     const exTot = sum(exRows, r => r[0].amount * r[1]), exPrev = sum(EX, x => x.amount * occ(x, pa, a - 1));
-    const profit = rev - exTot, fixedM = sum(EX.filter(x => x.rep === 'monthly' && !x.ended), x => x.amount);
+    const profit = rev - exTot, fixedM = Math.round(sum(EX.filter(x => REPL[x.rep] && !x.ended), x => x.amount * PERM[x.rep]));
     const byCat = {}; exRows.forEach(([x, n]) => { const c = x.cat || 'Other'; byCat[c] = (byCat[c] || 0) + x.amount * n; });
     const catRows = Object.entries(byCat).sort((x, y) => y[1] - x[1]), catMax = Math.max(1, ...catRows.map(c => c[1]));
     const cats = [...new Set(['Software', 'Ads', 'Data feeds', 'Contractors', 'Fees', 'Giveaways', 'Other', ...EX.map(x => x.cat).filter(Boolean)])];
     const today = (() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
     const signed = v => (v < 0 ? '−' : '') + money(Math.abs(v));
-    const expCard = `<div class="sd-c sd-exp" data-tab="expenses"><div class="sd-th"><h4>💸 Expenses and profit · ${S.per === 'all' ? 'All' : PER.find(p => p[0] === S.per)[1]}</h4><span class="sd-sp"></span><small class="note">Only admins see this.</small></div>
+    const P = d.perms || { sales: true, payments: true, expenses: true }, owner = d.role !== 'staff';
+    const expCard = `<div class="sd-c sd-exp" data-tab="expenses"><div class="sd-th"><h4>💸 ${P.sales ? 'Expenses and profit' : 'Expenses'} · ${S.per === 'all' ? 'All' : PER.find(p => p[0] === S.per)[1]}</h4><span class="sd-sp"></span><small class="note">Every admin can log expenses here.</small></div>
         <div class="sd-ks sd-ks3">
           ${tile('exp', 'Expenses', money(exTot), `${exRows.length} item${exRows.length === 1 ? '' : 's'}`, exTot || exPrev ? delta(exTot, exPrev, true) : '')}
-          ${tile('profit', 'Profit', signed(profit), rev ? `${Math.round(profit / rev * 100)}% margin` : 'revenue − expenses', '', profit < 0 ? 'bad' : 'big')}
-          ${tile('fixed', 'Monthly fixed costs', money(fixedM), 'every month, still running', '')}
+          ${P.sales ? tile('profit', 'Profit', signed(profit), rev ? `${Math.round(profit / rev * 100)}% margin` : 'revenue − expenses', '', profit < 0 ? 'bad' : 'big') : ''}
+          ${tile('fixed', 'Monthly fixed costs', money(fixedM), 'recurring ones still running, per month', '')}
         </div>
-        <form class="sd-exf" autocomplete="off"><input type="date" name="date" value="${today}" required aria-label="Date"><input name="what" placeholder="What was it? (TradingView Premium)" maxlength="120" required aria-label="What"><input name="cat" list="sdexcats" placeholder="Category" maxlength="40" aria-label="Category"><datalist id="sdexcats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist><label class="sd-exa"><span>$</span><input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required aria-label="Amount"></label><label class="sd-exr"><input type="checkbox" name="rep"> Every month</label><button class="btn sm" type="submit">Add expense</button></form>
+        <form class="sd-exf" autocomplete="off"><input type="date" name="date" value="${today}" required aria-label="Date"><input name="what" placeholder="What was it? (TradingView Premium)" maxlength="120" required aria-label="What"><input name="cat" list="sdexcats" placeholder="Category" maxlength="40" aria-label="Category"><datalist id="sdexcats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist><label class="sd-exa"><span>$</span><input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required aria-label="Amount"></label><input name="why" class="sd-exw" placeholder="Reason (why we paid for it)" maxlength="200" required aria-label="Reason"><select name="kind" aria-label="One time or recurring"><option value="once">One time</option><option value="rec">Recurring</option></select><select name="rep" aria-label="How often" hidden><option value="weekly">Weekly</option><option value="biweekly">Biweekly</option><option value="triweekly">Triweekly</option><option value="monthly" selected>Monthly</option><option value="yearly">Yearly</option></select><button class="btn sm" type="submit">Add expense</button></form>
         <p class="sd-exm note" role="status"></p>
         <div class="sd-exg">
-          <div class="sd-exl">${EX.length ? EX.map(x => `<div class="sd-exrow${x.ended ? ' dim' : ''}"><time>${dlong(x.at)}</time><span><b>${esc(x.what)}</b><small>${esc(x.cat || 'Other')}${x.rep === 'monthly' ? (x.ended ? ' · monthly, stopped ' + dshort(x.ended) : ' · every month') : ''}</small></span><b class="num">${money(x.amount)}</b><span class="sd-exb">${x.rep === 'monthly' && !x.ended ? `<button type="button" class="act" data-exstop="${x.id}">Stop</button>` : ''}<button type="button" class="act" data-exdel="${x.id}">Remove</button></span></div>`).join('') : '<p class="note">Nothing logged yet. Add your first expense above.</p>'}</div>
+          <div class="sd-exl">${EX.length ? EX.map(x => `<div class="sd-exrow${x.ended ? ' dim' : ''}"><time>${dlong(x.at)}</time><span><b>${esc(x.what)}</b><small>${esc(x.cat || 'Other')}${REPL[x.rep] ? (x.ended ? ' · ' + REPL[x.rep] + ', stopped ' + dshort(x.ended) : ' · ' + REPL[x.rep]) : ' · one time'}${x.why ? ' · ' + esc(x.why) : ''}${x.by ? ' · by ' + esc(String(x.by).split('@')[0]) : ''}</small></span><b class="num">${money(x.amount)}</b><span class="sd-exb">${owner || x.by === d.me ? `${REPL[x.rep] && !x.ended ? `<button type="button" class="act" data-exstop="${x.id}">Stop</button>` : ''}<button type="button" class="act" data-exdel="${x.id}">Remove</button>` : ''}</span></div>`).join('') : '<p class="note">Nothing logged yet. Add your first expense above.</p>'}</div>
           <div class="sd-exc"><h4>By category</h4>${catRows.length ? `<div class="sd-fun">${catRows.map(([c, v]) => `<div><span>${esc(c)}</span><i style="width:${Math.max(2, v / catMax * 100)}%"></i><b>${money0(v)}</b><small>${Math.round(v / exTot * 100)}%</small></div>`).join('')}</div>` : '<p class="note">No expenses in this period.</p>'}</div>
         </div></div>`;
-    const TABS = [['overview', 'Overview'], ['members', 'Members'], ['insights', 'Insights'], ['expenses', 'Expenses'], ['payments', 'Payments']];
-    if (!TABS.some(t => t[0] === S.tab)) S.tab = 'overview';
-    const tabN = { members: act.length, expenses: exTot ? money0(exTot) : '', payments: list.length };
+    const TABS = [['overview', 'Overview', 'sales'], ['members', 'Members', 'sales'], ['insights', 'Insights', 'sales'], ['payments', 'Payments', 'payments']].filter(t => P[t[2]]);
+    if (!TABS.some(t => t[0] === S.tab)) S.tab = TABS.length ? TABS[0][0] : 'none';
+    const tabN = { members: act.length, payments: list.length };
     box.innerHTML = `<div class="sd" data-view="${S.tab}">
       <div class="sd-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab-go="${k}" aria-selected="${S.tab === k}" class="${S.tab === k ? 'on' : ''}">${l}${tabN[k] != null && tabN[k] !== '' ? `<i>${tabN[k]}</i>` : ''}</button>`).join('')}</div>
       <div class="sd-bar0"><div class="sd-seg">${PER.map(([k, l]) => `<button type="button" data-per="${k}" class="${S.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -273,8 +278,9 @@ export function mount(box, d, { money, esc }) {
     const mb = box.querySelector('[data-more]'); if (mb) mb.onclick = () => { S.more += 50; redraw(); };
     { const post = async body => { try { return await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); } catch { return { error: 'Network error. Try again.' }; } };
       const ef = box.querySelector('.sd-exf'), em = box.querySelector('.sd-exm'), fail = r => { em.textContent = '⚠️ ' + (r.error || 'Something went wrong'); };
+      ef.kind.onchange = () => { ef.rep.hidden = ef.kind.value !== 'rec'; };
       ef.onsubmit = async e => { e.preventDefault(); const bt = ef.querySelector('button'); bt.disabled = true;
-        const r = await post({ action: 'exp_add', date: ef.date.value, what: ef.what.value, cat: ef.cat.value, amount: ef.amount.value, rep: ef.rep.checked ? 'monthly' : '' });
+        const r = await post({ action: 'exp_add', date: ef.date.value, what: ef.what.value, cat: ef.cat.value, amount: ef.amount.value, why: ef.why.value, rep: ef.kind.value === 'rec' ? ef.rep.value : '' });
         if (r.ok && r.expense) { d.expenses.push(r.expense); d.expenses.sort((x, y) => y.at - x.at); redraw(); } else { bt.disabled = false; fail(r); } };
       box.querySelectorAll('[data-exdel]').forEach(x => x.onclick = async () => { if (!x.dataset.arm) { x.dataset.arm = 1; x.textContent = 'Sure?'; x.classList.add('warn'); setTimeout(() => { if (x.isConnected) { delete x.dataset.arm; x.textContent = 'Remove'; x.classList.remove('warn'); } }, 4000); return; }
         const r = await post({ action: 'exp_del', id: +x.dataset.exdel }); if (r.ok) { d.expenses = d.expenses.filter(y => y.id !== +x.dataset.exdel); redraw(); } else fail(r); });

@@ -1,5 +1,6 @@
 // GET /api/me -> the signed-in account, its linked Discord and its website plan
 import { isAdmin } from './admin.js';
+import { staffOf } from '../_staff.js';
 import { summary } from '../_referrals.js';
 import { accessFor, discordLevel, webLevel, LEVELS } from '../_access.js';
 import { currentUser, customerSubs, tierOfPrice, stripe, firstName, updateUser, json, db } from '../_lib.js';
@@ -21,6 +22,7 @@ export async function onRequestGet(context) {
     lastName: user.last_name || null,
     username: user.web_name || null,
     admin: isAdmin(context.env, user),
+    staff: !isAdmin(context.env, user) && !!(await staffOf(context.env, user)),
     discord: user.discord_id ? { id: user.discord_id, name: user.discord_name, username: user.discord_username, avatar: user.discord_avatar } : null,
   };
   let plan = null, sub = null;

@@ -3,6 +3,7 @@ import { currentUser, db, stripe, tierOfPrice, json } from '../_lib.js';
 import { tvList } from '../_tv.js';
 import { wlTable, wlOn } from '../_waitlist.js';
 import { adminList, rates, withdrawRequests } from '../_referrals.js';
+import { staffOf, staffList, SECTIONS } from '../_staff.js';
 
 export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || '').toLowerCase()
   .split(/[,\s]+/).filter(Boolean).includes(user.email);
@@ -24,7 +25,12 @@ export async function onRequestGet(context) {
   const { env } = context;
   const user = await currentUser(context);
   if (!user) return json({ error: 'signin' }, 401);
-  if (!isAdmin(env, user)) return json({ error: 'forbidden' }, 403);
+  // head admin sees everything; an employee only the sections switched on for them (checked here, not just hidden on the page)
+  const owner = isAdmin(env, user), st = owner ? null : await staffOf(env, user);
+  if (!owner && !st) return json({ error: 'forbidden' }, 403);
+  const can = k => owner || !!st.perms[k];
+  const needStripe = can('sales') || can('payments') || can('members');
+  const NONE = { data: [], capped: false };
   const now = Math.floor(Date.now() / 1000);
 
   // Site accounts (D1)
@@ -41,7 +47,7 @@ export async function onRequestGet(context) {
   for (const r of rows.results || []) users[r.stripe_customer] = r;
 
   // Subscriptions (Stripe)
-  const SUBS = await every(env, 'subscriptions?status=all&limit=100&expand[]=data.customer'), subs = SUBS.data;
+  const SUBS = needStripe ? await every(env, 'subscriptions?status=all&limit=100&expand[]=data.customer') : NONE, subs = SUBS.data;
   const custId = c => typeof c === 'string' ? c : c?.id;
   const members = { tier1: 0, tier2: 0, pastDue: 0, cancelling: 0, mrr: 0 };
   for (const s of subs) {
@@ -65,14 +71,14 @@ export async function onRequestGet(context) {
   const cancelled30 = subs.filter(s => s.status === 'canceled' && (s.ended_at || s.canceled_at || 0) > now - 30 * DAY).length;
 
   // Paid invoices = money in (Stripe)
-  const INV = await every(env, 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code'), inv = INV.data;
+  const INV = needStripe ? await every(env, 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code') : NONE, inv = INV.data;
   const startOfMonth = Math.floor(new Date(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1).getTime() / 1000);
   const revenue = { last30: 0, thisMonth: 0, allTime: 0, months: [] };
   const monthKey = t => new Date(t * 1000).toISOString().slice(0, 7);
   const byMonth = {};
   const sales = [];
   const piOf = {}, refunded = {};
-  try {
+  if (needStripe) try {
     for (const p of (await every(env, 'invoice_payments?limit=100')).data) {
       const pi = p.payment?.payment_intent; if (pi && p.invoice) piOf[typeof p.invoice === 'string' ? p.invoice : p.invoice.id] = typeof pi === 'string' ? pi : pi.id;
     }
@@ -118,13 +124,31 @@ export async function onRequestGet(context) {
     waitlist = ((await (await wlTable(env)).prepare(`SELECT w.uid, w.created, w.tier, w.tv, w.heard, w.status, w.decided_at, w.decided_by, w.mailed, w.pm IS NOT NULL AS card, w.code,
       u.email, u.first_name, u.last_name, u.discord_username, u.discord_id FROM waitlist w LEFT JOIN users u ON u.id = w.uid ORDER BY w.created LIMIT 2000`).bind().all()).results) || [];
   } catch (e) { console.error('waitlist', e.message); }
-  let expenses = []; try { expenses = ((await d.prepare('SELECT id, at, what, cat, amount, rep, ended FROM expenses ORDER BY at DESC LIMIT 5000').bind().all()).results) || []; } catch { /* no expenses logged yet */ }
+  let expenses = [];
+  try { expenses = ((await d.prepare('SELECT id, at, what, cat, amount, rep, ended, by, why FROM expenses ORDER BY at DESC LIMIT 5000').bind().all()).results) || []; }
+  catch { try { expenses = ((await d.prepare('SELECT id, at, what, cat, amount, rep, ended, by FROM expenses ORDER BY at DESC LIMIT 5000').bind().all()).results) || []; } catch { /* no expenses logged yet */ } }
   const joined = {}; for (const k in users) joined[k] = users[k].created; // account made (for sign-up to purchase time)
   const rr = rates(env);
-  return json({
-    comps, referrals, withdrawals, refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays },
-    mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test',
-    accounts, members: { ...members, cancelled30 }, list, revenue, sales, signups, now,
-    capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, prices: { 1: 4999, 2: 8999 }, expenses,
+  const perms = {}; for (const k of SECTIONS) perms[k] = can(k);
+  const base = { mode: String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? 'live' : 'test', now, prices: { 1: 4999, 2: 8999 },
+    refRates: { first: rr.first, later: rr.later, off: rr.off, holdDays: rr.holdDays }, role: owner ? 'owner' : 'staff', perms, me: user.email };
+  if (owner) {
+    let staff = []; try { staff = await staffList(env); } catch (e) { console.error('staff', e.message); }
+    return json({ ...base, comps, referrals, withdrawals, accounts, members: { ...members, cancelled30 }, list, revenue, sales, signups,
+      capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, expenses, staff });
+  }
+  // employee: leave out every section that is switched off, and names/emails unless Payments or Memberships is on
+  const anonS = s => ({ ...s, name: '', email: '', discord: null }), anonL = x => ({ ...x, name: '', email: '', discord: null, discordId: null, userId: null });
+  const money = can('sales') || can('payments');
+  return json({ ...base,
+    comps: can('queue') ? comps : [], tv: can('queue') ? tv : [], waitlist: can('queue') ? waitlist : [], wlon,
+    referrals: can('codes') ? referrals : [], withdrawals: can('codes') ? withdrawals : [],
+    accounts: can('sales') ? accounts : { total: 0, last7: 0, paid: 0, discordLinked: 0 },
+    members: can('sales') ? { ...members, cancelled30 } : { tier1: 0, tier2: 0, pastDue: 0, cancelling: 0, mrr: 0, cancelled30: 0 },
+    revenue: money ? revenue : { last30: 0, thisMonth: 0, allTime: 0, months: [] },
+    sales: !money ? [] : can('payments') ? sales : sales.map(anonS),
+    list: can('members') || can('payments') ? list : can('sales') ? list.map(anonL) : [],
+    signups: can('sales') ? signups : [], joined: can('sales') ? joined : {},
+    capped: INV.capped || SUBS.capped, expenses: can('expenses') ? expenses : [],
   });
 }

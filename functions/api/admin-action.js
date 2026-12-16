@@ -5,6 +5,7 @@ import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample, cha
 import { tvQueue, tvTable, cleanTv } from '../_tv.js';
 import { getUserByEmail, normEmail, db, notifyPurchases, sendEmail, TERMS_VERSION } from '../_lib.js';
 import { wlTable, discordDM } from '../_waitlist.js';
+import { staffOf, staffTable, SECTIONS } from '../_staff.js';
 
 async function paymentIntentOf(env, invoiceId) {
   try {
@@ -20,9 +21,13 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   if (!sameOrigin(request, env) || !request.headers.get('Origin')) return json({ error: 'forbidden' }, 403);
   const user = await currentUser(context);
-  if (!isAdmin(env, user)) return json({ error: 'forbidden' }, 403);
+  if (!user) return json({ error: 'forbidden' }, 403);
+  const owner = isAdmin(env, user), st = owner ? null : await staffOf(env, user);
+  if (!owner && !st) return json({ error: 'forbidden' }, 403);
   let b;
   try { b = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
+  // employees only look. The one thing they can do is log expenses (and take back their own), when Expenses is on for them.
+  if (!owner && !(['exp_add', 'exp_del', 'exp_stop'].includes(b.action) && st.perms.expenses)) return json({ error: 'Only the head admin can do that.' }, 403);
   const sub = b.sub && /^sub_\w+$/.test(b.sub) ? b.sub : null;
   try {
     switch (b.action) {
@@ -110,21 +115,40 @@ export async function onRequestPost(context) {
       case 'exp_add': case 'exp_del': case 'exp_stop': {
         const d = await db(env);
         await d.prepare('CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, what TEXT NOT NULL, cat TEXT, amount INTEGER NOT NULL, rep TEXT, ended INTEGER, by TEXT, created INTEGER)').run();
+        try { await d.prepare('ALTER TABLE expenses ADD COLUMN why TEXT').run(); } catch { /* already there */ }
         const nowS = Math.floor(Date.now() / 1000);
         if (b.action === 'exp_add') {
+          const why = String(b.why || '').trim().slice(0, 200);
+          if (!why) return json({ error: 'Add the reason for this expense.' }, 400);
           const what = String(b.what || '').trim().slice(0, 120), cat = String(b.cat || 'Other').trim().slice(0, 40) || 'Other';
           const amount = Math.round(Number(b.amount) * 100), at = Math.floor(Date.parse(String(b.date || '') + 'T12:00:00Z') / 1000);
           if (!what) return json({ error: 'Say what the expense was.' }, 400);
           if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return json({ error: 'Type an amount above 0.' }, 400);
           if (!Number.isFinite(at)) return json({ error: 'Pick a date.' }, 400);
-          const rep = b.rep === 'monthly' ? 'monthly' : '';
-          const r = await d.prepare('INSERT INTO expenses (at, what, cat, amount, rep, ended, by, created) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)').bind(at, what, cat, amount, rep, user.email, nowS).run();
-          return json({ ok: true, expense: { id: r.meta && r.meta.last_row_id, at, what, cat, amount, rep, ended: null }, message: 'Expense saved.' });
+          const rep = ['weekly', 'biweekly', 'triweekly', 'monthly', 'yearly'].includes(b.rep) ? b.rep : '';
+          const r = await d.prepare('INSERT INTO expenses (at, what, cat, amount, rep, ended, by, created, why) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)').bind(at, what, cat, amount, rep, user.email, nowS, why).run();
+          return json({ ok: true, expense: { id: r.meta && r.meta.last_row_id, at, what, cat, amount, rep, ended: null, by: user.email, why }, message: 'Expense saved.' });
         }
         const id = Number(b.id); if (!Number.isInteger(id)) return json({ error: 'Missing expense.' }, 400);
-        if (b.action === 'exp_stop') { await d.prepare("UPDATE expenses SET ended = ? WHERE id = ? AND rep = 'monthly'").bind(nowS, id).run(); return json({ ok: true, ended: nowS, message: 'Stopped. Past months stay counted.' }); }
+        if (!owner) { const own = await d.prepare('SELECT by FROM expenses WHERE id = ?').bind(id).first(); if (!own || own.by !== user.email) return json({ error: 'You can only change expenses you logged.' }, 403); }
+        if (b.action === 'exp_stop') { await d.prepare("UPDATE expenses SET ended = ? WHERE id = ? AND rep IS NOT NULL AND rep != ''").bind(nowS, id).run(); return json({ ok: true, ended: nowS, message: 'Stopped. Past payments stay counted.' }); }
         await d.prepare('DELETE FROM expenses WHERE id = ?').bind(id).run();
         return json({ ok: true, message: 'Expense removed.' });
+      }
+      // employee admins: head admin only (checked above). Switch sections on and off, pause or remove an employee.
+      case 'staff_save': {
+        const email = normEmail(b.email);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return json({ error: 'Type their email.' }, 400);
+        if (isAdmin(env, { email })) return json({ error: 'That is a head admin already.' }, 400);
+        const perms = {}; for (const k of SECTIONS) if (b.perms && b.perms[k]) perms[k] = 1;
+        const d = await staffTable(env), nowS = Math.floor(Date.now() / 1000);
+        await d.prepare('INSERT INTO staff (email, name, perms, active, created, by) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, perms = excluded.perms, active = excluded.active')
+          .bind(email, String(b.name || '').trim().slice(0, 60), JSON.stringify(perms), b.active === false ? 0 : 1, nowS, user.email).run();
+        return json({ ok: true, staff: { email, name: String(b.name || '').trim().slice(0, 60), perms, active: b.active !== false, created: nowS }, message: 'Saved.' });
+      }
+      case 'staff_del': {
+        await (await staffTable(env)).prepare('DELETE FROM staff WHERE email = ?').bind(normEmail(b.email)).run();
+        return json({ ok: true, message: 'Removed. They can no longer open the admin page.' });
       }
       // members chat bot strategy notes (private, kept out of the public repo)
       case 'bot_kb': {
