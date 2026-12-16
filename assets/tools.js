@@ -114,7 +114,7 @@ export async function mount(el) {
   }
   function planStops() {
     const w = el.querySelector('.tl-plst');
-    w.innerHTML = S.plsyms.length ? S.plsyms.map(k => `<label class="tl-f"><span>${k} usual stop</span><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" value="${S.plstops[k] ?? ''}"><i style="padding-right:10px">pts</i></span></label>`).join('') : hint('Tap the tickers you trade.');
+    w.innerHTML = S.plsyms.length ? S.plsyms.map(k => `<label class="tl-f"><span>${k} stop</span><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" value="${S.plstops[k] ?? ''}"><i style="padding-right:10px">pts</i></span></label>`).join('') : hint('Tap the tickers you trade.');
     el.querySelectorAll('[data-plm]').forEach(x => { x.hidden = x.dataset.plm !== S.plmode; });
     el.querySelectorAll('select[data-selp]').forEach(x => { const k = x.dataset.k; if (!psyms().includes(S[k])) S[k] = psyms()[0]; x.innerHTML = psyms().map(s => `<option${S[k] === s ? ' selected' : ''}>${s}</option>`).join(''); });
   }
