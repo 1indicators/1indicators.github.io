@@ -379,3 +379,6 @@ body.t1v .aa-lock{display:none!important}
 .cio-hchart .cio-bull{opacity:.28;right:-14%;top:-18%;z-index:0}
 /* J 11:25pm: stats boxes gone, SEE IT AS sits above the 01-07 bar */
 .cio-tsw{margin-top:8px;margin-bottom:18px}
+.cio-tsw{margin-top:44px}
+/* calendar shows whole (J 11:42pm "make the calendar look full") */
+.cio-card .cio-shot{aspect-ratio:2160/1158}

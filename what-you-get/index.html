@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/site.css?v=390">
-<link rel="stylesheet" href="../assets/cio.css?v=24">
+<link rel="stylesheet" href="../assets/cio.css?v=25">
 </head>
 <body>
 <header class="top">
@@ -29,7 +29,6 @@
       <p class="kicker">CHECK IT OUT</p>
       <h1>Look inside<br><em>before you join.</em></h1>
       <p class="lead">The indicator that puts <mark class="hmk">the levels on your chart</mark>, the plan for the next session <mark class="hmk">every night</mark>, alerts <mark class="hmk">when price gets there</mark>, and the tools to run your trading. Here is all of it.</p>
-      <div class="cio-cta"><a class="btn" href="#indicator">Look inside ↓</a></div>
     </div>
     <div class="cio-hchart rv" aria-hidden="true">
       <div class="cio-pane"><div class="cio-pbar"><i></i><i></i><i></i><span>ES · 5 min</span><b>LIVE</b></div>
@@ -111,7 +110,7 @@
     </div>
     <div class="cio-duo">
       <figure class="cio-card rv"><div class="cio-shot"><img src="/assets/inside/prop-plan.jpg?v=1" alt="Prop Plan: risk per trade, losers before the drawdown and the stop for each ticker" loading="lazy" width="1400" height="927"><figcaption>Sample data</figcaption></div><figcaption class="cio-cc"><span class="tag both">Both tiers</span><h3>Prop Plan</h3><p>Set the account, the drawdown and how many losers you can take. It gives your risk per trade and the stop for each ticker you trade.</p></figcaption></figure>
-      <figure class="cio-card rv"><div class="cio-shot"><img src="/assets/inside/calendar.jpg?v=1" alt="Calendar: news, streams, market holidays, contract dates and trade recaps" loading="lazy" width="1440" height="745"><figcaption>Sample data</figcaption></div><figcaption class="cio-cc"><span class="tag both">Both tiers</span><h3>Calendar</h3><p>Medium and high impact news, streams, holidays, early closes, rolls and expiry. Days with a trade recap play it in one tap.</p></figcaption></figure>
+      <figure class="cio-card rv"><div class="cio-shot"><img src="/assets/inside/calendar.jpg?v=2" alt="Calendar: news, streams, market holidays, contract dates and trade recaps" loading="lazy" width="2160" height="1158"><figcaption>Sample data</figcaption></div><figcaption class="cio-cc"><span class="tag both">Both tiers</span><h3>Calendar</h3><p>Medium and high impact news, streams, holidays, early closes, rolls and expiry. Days with a trade recap play it in one tap.</p></figcaption></figure>
     </div>
   </div>
 </section>
@@ -205,5 +204,6 @@
 </footer>
 <script src="/assets/nav.js?v=61" defer></script>
 <script src="../assets/daily-quote.js?v=1" defer></script>
+<script>/* preview: prop tracker + Prop Plan picture options (J 11:42pm ET 15 Dec) ?pp=b close-up, ?pp=c floating cards */(function(){var v=(location.search.match(/[?&]pp=([bc])/)||[])[1];if(!v)return;document.querySelectorAll('img[src^="/assets/inside/props.jpg"],img[src^="/assets/inside/prop-plan.jpg"]').forEach(function(i){i.src=i.getAttribute('src').replace(/\.jpg.*/,'-'+v+'.jpg?v=1');i.removeAttribute('width');i.removeAttribute('height')})})()</script>
 </body>
 </html>
