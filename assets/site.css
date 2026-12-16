@@ -3834,3 +3834,13 @@ body.pg-pricing .ps-next{margin-top:24px}
 body.pg-pricing .ps-cmp{padding-top:44px!important}
 @media(max-width:760px){body.pg-pricing .ps-cards{gap:22px!important}body.pg-pricing .ps-which{text-align:left}}
 @media(min-width:761px){body.pg-pricing .ps-k>img{position:absolute;top:20px;right:22px;float:none}body.pg-pricing .ps-k .ps-ck{align-content:start}}
+/* Title spacing: waitlist + account pages (J 12:59pm ET 16 Dec "problems with the spacing of the titles and the stuff below it") */
+html[class*="lk-"] .wl-head.pagehead{padding-bottom:18px!important;min-height:0}
+html[class*="lk-"] body .sec.wlp{padding-top:14px!important;padding-bottom:80px!important}
+.wl-head h1{font-size:clamp(34px,5vw,62px)}.wl-head h1 em{white-space:nowrap}
+.wlp .wl-card{margin-left:0;margin-right:auto}
+.wlp>.note{max-width:680px}
+html[class*="lk-"] body.authpage .pagehead{padding-bottom:14px!important}
+html[class*="lk-"] body.authpage .sec.acct{padding-top:12px!important}
+body.authpage .acct .note+.su-sum,body.authpage .acct .su-sum{margin-top:14px}
+@media (max-width:600px){.wl-head h1 em{white-space:normal}}

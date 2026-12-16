@@ -18,6 +18,7 @@ export async function onRequestGet(context) {
   }).toString();
   const h = new Headers({ Location: auth.toString() });
   h.append('Set-Cookie', cookie('oneind_oauth', state, 600));
-  if (!user) h.append('Set-Cookie', cookie('oneind_next', safeNext(new URL(request.url).searchParams.get('next')), 600));
+  // signed out: where to go after signing in; signed in: where to go after linking (checkout's Link my Discord step comes back to checkout)
+  if (!user || new URL(request.url).searchParams.get('next')) h.append('Set-Cookie', cookie('oneind_next', safeNext(new URL(request.url).searchParams.get('next')), 600));
   return new Response(null, { status: 302, headers: h });
 }

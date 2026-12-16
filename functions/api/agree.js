@@ -1,5 +1,6 @@
 // POST /api/agree  (form: tier, code, terms, risk, billing) -> records that the buyer ticked every legal box, then on to payment.
 // GET  /api/agree -> { signedIn, agreed, version } for the /checkout/ page.
+import { isAdmin } from './admin.js';
 import { currentUser, sameOrigin, db, redirect, json, hasAgreed, TERMS_VERSION } from '../_lib.js';
 import { CODE_RE } from '../_referrals.js';
 import { accessFor } from '../_access.js';
@@ -10,7 +11,7 @@ export async function onRequestGet(context) {
   // Members who already pay elsewhere (Discord / Whop) are told so before they pay twice.
   let access = { tier: 0, source: null };
   try { access = await accessFor(context.env, user); } catch { /* billing or Discord down: the page just shows no notice */ }
-  return json({ signedIn: true, email: user.email, firstName: user.first_name || null, agreed: await hasAgreed(context.env, user.id), version: TERMS_VERSION, access, discordLinked: !!user.discord_id });
+  return json({ signedIn: true, email: user.email, firstName: user.first_name || null, agreed: await hasAgreed(context.env, user.id), version: TERMS_VERSION, access, discordLinked: !!user.discord_id, admin: isAdmin(context.env, user) });
 }
 
 export async function onRequestPost(context) {

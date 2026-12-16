@@ -70,5 +70,7 @@ export async function onRequestGet(context) {
     h.append('Set-Cookie', cookie('oneind_next', '', 0));
     return new Response(null, { status: 302, headers: h });
   }
+  const nx = getCookie(request, 'oneind_next');
+  if (nx) { const go = safeNext(nx); if (go && go !== '/go') { const h = new Headers({ Location: go }); h.append('Set-Cookie', cookie('oneind_oauth', '', 0)); h.append('Set-Cookie', cookie('oneind_next', '', 0)); return new Response(null, { status: 302, headers: h }); } }
   return back('?linked=1');
 }
