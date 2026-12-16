@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/site.css?v=407">
+<link rel="stylesheet" href="assets/site.css?v=408">
 </head>
 <body>
 <header class="top">
@@ -107,7 +107,7 @@
 
 
 <script>(function(){var s=document.getElementById('aplus');if(!s)return;var d=s.querySelectorAll('.apc-deck figure'),b=s.querySelectorAll('.apc-dots button'),i=0,t,hold=false;
-function go(n){i=n;d.forEach(function(f,k){f.style.setProperty('--p',(k-i+d.length)%d.length)});b.forEach(function(x,k){x.classList.toggle('on',k===i)})}
+var F=[0,1,-1,2,-2];function go(n){i=n;d.forEach(function(f,k){var p=(k-i+d.length)%d.length;f.style.setProperty('--p',p);f.style.setProperty('--f',F[p])});b.forEach(function(x,k){x.classList.toggle('on',k===i)})}
 function run(){clearInterval(t);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(function(){if(!hold)go((i+1)%d.length)},3500)}
 b.forEach(function(x,k){x.onclick=function(){go(k);run()}});d.forEach(function(f){f.onclick=function(){go((i+1)%d.length);run()}});
 s.addEventListener('mouseenter',function(){hold=true});s.addEventListener('mouseleave',function(){hold=false});go(0);run()})()</script>

@@ -3417,3 +3417,10 @@ html.lk-g .cal-keys button.on i{box-shadow:none}
 #wins .apc-tx p:not(.kicker){color:var(--muted);max-width:460px}
 @media(max-width:800px){#wins .apc{margin-top:40px;padding-top:44px}#wins .apc-tx p:not(.kicker){margin-left:auto;margin-right:auto}}
 html.lk-a #wins .apc-h em{background:none;color:#5fd8ff;-webkit-text-fill-color:#5fd8ff}
+/* A+ as a fanned hand of cards, close to the text (J 1:14am ET 16 Dec "put it as like a fan deck and move it closer to the text") */
+#wins .apc{grid-template-columns:minmax(0,440px) 460px;justify-content:center;gap:24px}
+#wins .apc-deck{height:470px}
+#wins .apc-deck figure{--f:0;width:250px;transform-origin:50% 115%;transform:translate(-50%,-50%) rotate(calc(var(--f)*11deg)) translateY(calc(var(--p)*6px));opacity:1;filter:brightness(calc(1 - var(--p)*.14))}
+#wins .apc-deck figure:hover{filter:none}
+#wins .apc-deck img{height:320px}
+@media(max-width:800px){#wins .apc{grid-template-columns:1fr}#wins .apc-deck{height:420px}#wins .apc-deck figure{left:50%;width:210px}#wins .apc-deck img{height:270px}}
