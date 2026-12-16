@@ -3922,3 +3922,13 @@ html body .jr-hd .jr-views.jr-tg>button{position:relative;z-index:1;border:0!imp
 html body .jr-hd .jr-views.jr-tg>button.on{color:#041004!important}
 html body .jr-hd .jr-views.jr-tg>button:not(.on):hover{color:#fff!important}
 @media (prefers-reduced-motion:reduce){html body .jr-hd .jr-views.jr-tg::before{transition:none}}
+/* EVERY period / view switch = the same small toggle (J 1:25pm ET 16 Dec "all things that have subsection like daily, weekly, monthly, yearly should be like that ... make them smaller") */
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg){display:inline-flex!important;flex-wrap:nowrap;align-items:center;gap:0!important;padding:3px!important;border:1px solid #39ff1440!important;border-radius:999px!important;background:#060a07!important;box-shadow:inset 0 0 10px #000a!important;overflow-x:auto;scrollbar-width:none;max-width:100%;vertical-align:middle}
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg)::-webkit-scrollbar{display:none}
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg)>button{flex:0 0 auto;margin:0!important;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;text-shadow:none!important;padding:5px 11px!important;font:700 11px/1.1 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:#9aa49a!important;white-space:nowrap;min-height:0!important;height:auto!important;transition:background .2s,color .2s}
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg)>button:not(.on):hover{color:#fff!important}
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg)>button.on{background:linear-gradient(135deg,#39ff14,#2de0a6)!important;color:#041004!important;box-shadow:0 0 10px #39ff1455!important}
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg)>button::before,html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg)>button::after{display:none!important}
+/* the Journal | Trade history toggle a size down to match */
+html body .jr-hd .jr-views.jr-tg{padding:3px!important}html body .jr-hd .jr-views.jr-tg::before{top:3px;bottom:3px;left:3px;width:calc(50% - 3px)}
+html body .jr-hd .jr-views.jr-tg>button{padding:6px 14px!important;font-size:11.5px!important}
