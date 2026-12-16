@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/site.css?v=403">
+<link rel="stylesheet" href="assets/site.css?v=405">
 </head>
 <body>
 <header class="top">
@@ -80,17 +80,6 @@
   </div>
 </section>
 
-<section class="wins wins-ap" id="aplus">
-  <div class="apg wrap">
-    <figure class="apf apf1"><img src="assets/wins/d1.jpg" alt="ES A+ long from 7002 to T1 7108" loading="lazy"><figcaption><span class="ap-s">ES</span><span class="ap-d">★ A+ LONG</span></figcaption></figure><figure class="apf apf2"><img src="assets/wins/d2.jpg" srcset="assets/wins/d2-300.jpg 300w, assets/wins/d2.jpg 600w" sizes="(max-width:700px) 46vw, 250px" alt="ES A+ long" loading="lazy"><figcaption><span class="ap-s">ES</span><span class="ap-d">★ A+ LONG</span></figcaption></figure><figure class="apf apf3"><img src="assets/wins/d3.jpg" srcset="assets/wins/d3-300.jpg 300w, assets/wins/d3.jpg 600w" sizes="(max-width:700px) 46vw, 250px" alt="ES A+ long from 7223 to T2 7264" loading="lazy"><figcaption><span class="ap-s">ES</span><span class="ap-d">★ A+ LONG</span></figcaption></figure>
-    <figure class="apf apf4"><img src="assets/wins/d4.jpg" alt="ES A+ long" loading="lazy"><figcaption><span class="ap-s">ES</span><span class="ap-d">★ A+ LONG</span></figcaption></figure>
-    <div class="apx-mid">
-      <p class="kicker">ES DAILY INPUTS</p>
-      <h2>The <em>A+</em> trade.</h2>
-      <p>The Market Digest gives you tomorrow&#39;s ES inputs every day. Paste them in and the A+ level is on your chart before the open.</p>
-    </div>
-  </div>
-</section>
 
 
 
@@ -98,20 +87,10 @@
 
 
 
-<!-- A+ section previews (J 1:09am ET 16 Dec "can we do something different with the A+ trade section"): ?ap=b|c|d -->
-<section class="wins apv apv-b" id="aplusB" hidden>
-  <div class="wrap apb">
-    <div class="apb-tx">
-      <p class="kicker">ES DAILY INPUTS</p>
-      <h2>The <em>A+</em> trade.</h2>
-      <p>The Market Digest gives you tomorrow&#39;s ES inputs every day. Paste them in and the A+ level is on your chart before the open.</p>
-      <ol class="apb-steps"><li><b>01</b>Digest lands at night</li><li><b>02</b>Paste the inputs</li><li><b>03</b>A+ level on your chart</li></ol>
-    </div>
-    <figure class="apb-main"><div class="apb-bar"><i></i><i></i><i></i><span>ES · A+ LONG</span></div><img src="assets/wins/d1.jpg" alt="ES A+ long" loading="lazy"></figure>
-    <div class="apb-row"><img src="assets/wins/d2-300.jpg" alt="ES A+ long" loading="lazy"><img src="assets/wins/d3-300.jpg" alt="ES A+ long" loading="lazy"><img src="assets/wins/d4-300.jpg" alt="ES A+ long" loading="lazy"></div>
-  </div>
-</section>
-<section class="wins apv apv-c" id="aplusC" hidden>
+
+<!-- A+ trade: rotating card deck (J 1:11am ET 16 Dec "do card deck") -->
+
+<section class="wins apv apv-c" id="aplus">
   <div class="wrap apc">
     <div class="apc-tx">
       <p class="kicker">ES DAILY INPUTS</p>
@@ -127,21 +106,12 @@
     </div>
   </div>
 </section>
-<section class="wins apv apv-d" id="aplusD" hidden>
-  <div class="wrap apd">
-    <p class="kicker">ES DAILY INPUTS</p>
-    <h2>The <em>A+</em> trade.</h2>
-    <p class="apd-l">From tonight&#39;s digest to tomorrow&#39;s trade, in three steps.</p>
-    <div class="apd-flow">
-      <div class="apd-s"><b>1</b><h3>Tonight</h3><p>The Market Digest lands with tomorrow&#39;s ES inputs.</p></div>
-      <div class="apd-s"><b>2</b><h3>Paste</h3><p>One tap copies them into #1STRAT.</p></div>
-      <div class="apd-s on"><b>3</b><h3>A+ level</h3><p>It is on your chart before the open.</p></div>
-    </div>
-    <div class="apd-strip"><img src="assets/wins/d1-300.jpg" alt="ES A+ long" loading="lazy"><img src="assets/wins/d2-300.jpg" alt="ES A+ long" loading="lazy"><img src="assets/wins/d3-300.jpg" alt="ES A+ long" loading="lazy"><img src="assets/wins/d4-300.jpg" alt="ES A+ long" loading="lazy"></div>
-  </div>
-</section>
-<script>(function(){var m=(location.search.match(/[?&]ap=([bcd])/)||[])[1];if(!m)return;document.getElementById('aplus').hidden=true;var s=document.getElementById('aplus'+m.toUpperCase());s.hidden=false;
-if(m==='c'){var d=s.querySelectorAll('.apc-deck figure'),b=s.querySelectorAll('.apc-dots button'),i=0;function go(n){i=n;d.forEach(function(f,k){f.style.setProperty('--p',(k-i+4)%4)});b.forEach(function(x,k){x.classList.toggle('on',k===i)})}b.forEach(function(x,k){x.onclick=function(){go(k)}});go(0);setInterval(function(){go((i+1)%4)},3500)}})()</script>
+
+<script>(function(){var s=document.getElementById('aplus');if(!s)return;var d=s.querySelectorAll('.apc-deck figure'),b=s.querySelectorAll('.apc-dots button'),i=0,t,hold=false;
+function go(n){i=n;d.forEach(function(f,k){f.style.setProperty('--p',(k-i+d.length)%d.length)});b.forEach(function(x,k){x.classList.toggle('on',k===i)})}
+function run(){clearInterval(t);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(function(){if(!hold)go((i+1)%d.length)},3500)}
+b.forEach(function(x,k){x.onclick=function(){go(k);run()}});d.forEach(function(f){f.onclick=function(){go((i+1)%d.length);run()}});
+s.addEventListener('mouseenter',function(){hold=true});s.addEventListener('mouseleave',function(){hold=false});go(0);run()})()</script>
 
 <section class="wrap sec" id="tiers">
   <p class="kicker">TWO TIERS</p>
