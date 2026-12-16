@@ -4479,3 +4479,17 @@ html body:not(#_) .tl-cx>h3{cursor:pointer}
 html body:not(#_) .tl-szbx .tl-in[data-plm] input{flex:1 1 auto!important;width:auto!important;min-width:60px!important}
 html body:not(#_) .tl-szbx .tl-in[data-plm] i{flex:0 0 auto;text-align:left}
 html body:not(#_) .tl-plan .tl-ddt .tl-seg{display:flex;width:100%}html body:not(#_) .tl-plan .tl-ddt .tl-seg button{flex:1}
+/* Trading Plan: current drawdown bar + options bars (J 6:47pm ET 16 Dec) */
+html body:not(#_) .tl-ddb{margin:8px 0 4px;padding:8px 10px;border:1px solid #1d2a1f;border-radius:10px;background:#060907}
+html body:not(#_) .tl-ddbt{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:#9aa59a;margin-bottom:5px}
+html body:not(#_) .tl-ddbt b{font-size:14px}html body:not(#_) .tl-ddbt b.g{color:#3ee08f}html body:not(#_) .tl-ddbt b.a{color:#ffc21a}html body:not(#_) .tl-ddbt b.r{color:#ff4d5e}
+html body:not(#_) .tl-ddbb{height:6px;border-radius:6px;background:#132016;overflow:hidden}html body:not(#_) .tl-ddbb i{display:block;height:100%;background:linear-gradient(90deg,#ffc21a,#ff4d5e);border-radius:6px}
+html body:not(#_) .tl-ddb small{display:block;margin-top:4px;font-size:11px;color:#7d877d}
+html body:not(#_) .tl-opt{margin:8px 0 12px;display:grid;grid-template-columns:1fr 1fr;gap:3px 14px}
+html body:not(#_) .tl-optt{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;margin-bottom:2px}html body:not(#_) .tl-optt b{font-size:12px;color:#dfe6df}html body:not(#_) .tl-optt span{font-size:11px;color:#7d877d}
+html body:not(#_) .tl-optr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:62px 1fr 56px 36px;gap:8px;align-items:center;padding:3px 6px;border-radius:7px;cursor:pointer;font-size:11.5px;color:#aab4aa}
+html body:not(#_) .tl-optr:hover{background:#0d150f}html body:not(#_) .tl-optr.on{background:rgba(62,224,143,.1);box-shadow:inset 0 0 0 1px rgba(62,224,143,.45);color:#e8f5ea}
+html body:not(#_) .tl-optb{height:8px;border-radius:6px;background:#111a13;overflow:hidden}html body:not(#_) .tl-optb i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#1f8f57,#3ee08f)}
+html body:not(#_) .tl-optr b{text-align:right;color:#e8f5ea;font-variant-numeric:tabular-nums}html body:not(#_) .tl-optr small{text-align:right;color:#7d877d;font-size:10.5px}
+html body:not(#_) .jr-autob{font-size:11px!important;padding:3px 8px!important;margin-left:auto;margin-right:4px;border-style:dashed!important}html body:not(#_) .jr-autob.on{border-style:solid!important;color:#3ee08f!important;border-color:rgba(62,224,143,.5)!important}
+@media(max-width:700px){html body:not(#_) .tl-opt{grid-template-columns:1fr}}

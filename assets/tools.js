@@ -3,7 +3,7 @@
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';
 import { accounts as propAccts, progress as propProg } from '/assets/propcore.js?v=4';
-import { pnl as tradePnl } from '/assets/journal.js?v=99';
+import { pnl as tradePnl } from '/assets/journal.js?v=100';
 
 // ticker: [$ per point, tick size, name]
 const C = { ES: [50, .25, 'S&P 500'], MES: [5, .25, 'Micro S&P 500'], NQ: [20, .25, 'Nasdaq 100'], MNQ: [2, .25, 'Micro Nasdaq'], YM: [5, 1, 'Dow'], MYM: [.5, 1, 'Micro Dow'],
@@ -150,10 +150,20 @@ export async function mount(el) {
     const today = dayKey(Date.now()), tp = TR.filter(t => Array.isArray(t.pa) && t.pa.some(x => String(x) === id) && dayKey(t.at) === today).reduce((s, t) => s + tradePnl(t) * ((t.pm && +t.pm[id]) || 1), 0);
     const left = p.ddLeft, lose = left != null ? Math.max(0, Math.floor(left / budget + 1e-9)) : NaN, dRoom = daily > 0 ? Math.max(0, daily + Math.min(0, tp)) : NaN, dLose = Number.isFinite(dRoom) ? Math.floor(dRoom / budget + 1e-9) : NaN, toGo = p.goal ? p.goal - p.pnl : NaN;
     const tone = n => n >= 5 ? 'g' : n >= 3 ? 'a' : 'r', ddt = a.ddt === 'static' ? 'static' : a.ddt === 'intraday' ? 'intraday trailing' : 'EOD trailing';
-    return { sel: `<label class="tl-acs"><span>Account</span><select data-k="plsel">${opt}</select></label>`,
+    const used = a.dd > 0 && left != null ? Math.max(0, a.dd - left) : NaN, pctUsed = Number.isFinite(used) ? Math.min(100, used / a.dd * 100) : 0;
+    const bar = Number.isFinite(used) ? `<div class="tl-ddb"><div class="tl-ddbt"><span>Current drawdown · ${esc(a.firm)} ${esc(a.name)}</span><b class="${pctUsed >= 70 ? 'r' : pctUsed >= 40 ? 'a' : 'g'}">${$(Math.max(0, left))} left</b></div><div class="tl-ddbb"><i style="width:${pctUsed.toFixed(1)}%"></i></div><small>${$(used)} used of ${$(a.dd)}${p.lim != null ? ` · fails at ${$(p.lim)}` : ''} · from your journal trades</small></div>` : '';
+    return { left: Number.isFinite(used) ? Math.max(0, left) : NaN, bar, sel: `<label class="tl-acs"><span>Account</span><select data-k="plsel">${opt}</select></label>`,
       tiles: p.ddHit ? `<div class="tl-st r tl-stw"><b>Past its drawdown</b><span>by your journal. Mark it blown in the Prop tracker if it is.</span></div>`
         : `${st(left != null ? $(left) : '·', 'Drawdown left', left != null ? tone(lose) : '')}${st(Number.isFinite(lose) ? lose : '·', 'Losers before it fails', tone(lose))}${st(Number.isFinite(dLose) ? dLose : '·', 'Losers left today', Number.isFinite(dLose) && !dLose ? 'r' : '')}`,
       line: `Balance ${$(p.bal)}${p.lim != null ? ` · fails at ${$(p.lim)} (${ddt})` : ''} · today ${tp >= 0 ? '+' : ''}${$(tp)}${Number.isFinite(toGo) ? ` · ${toGo > 0 ? $(toGo) + ' to the ' + (a.stage === 'eval' ? 'profit' : 'payout') + ' target' : 'target reached'}` : ''} · from ${p.n} journal trade${p.n === 1 ? '' : 's'}, not live` };
+  }
+  // OPTIONS (J 6:47pm ET 16 Dec): every 'losers to fail it' choice and the $ per trade it gives, as bars. Tap one to use it.
+  const LOSE = [3, 4, 5, 6, 8, 10, 12, 15, 20, 25];
+  function opts(base, budget, label) {
+    if (!(base > 0)) return '';
+    const mx = base / LOSE[0], cur = Math.floor(base / budget + 1e-9);
+    return `<div class="tl-opt"><div class="tl-optt"><b>Your options</b><span>${label}</span></div>${LOSE.map(n => { const v = base / n, on = S.plmode === 'n' ? +S.pln === n && base === planDD() : n === cur;
+      return `<button type="button" class="tl-optr${on ? ' on' : ''}" data-optn="${n}" title="Use ${n} losers to fail it"><span class="tl-optn">${n} losers</span><span class="tl-optb"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><b>${$(Math.floor(v))}</b><small>${N(100 / n, 1)}%</small></button>`; }).join('')}</div>`;
   }
   const st = (v, lab, cls) => `<div class="tl-st ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
   function plan() {
@@ -176,6 +186,7 @@ export async function mount(el) {
     O('plan').innerHTML = `<div class="tl-ph"><b class="tl-plt">${esc(S.plname || 'My plan')}</b>${an ? an.sel : ''}<span class="sp"></span><button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button></div>
       <div class="tl-strip${an ? ' two' : ''}"><div class="tl-sg">${st($(budget), 'Risk a trade', 'g')}${st(losers, 'Losers to the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${st(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'Losers to the DLL' : 'No DLL added', '')}</div>${an ? `<div class="tl-sg tl-sga">${an.tiles}</div>` : ''}</div>
       ${an ? `<p class="tl-acl">${an.line}${acc > 1 ? ` · ${$(budget * acc)} risked across ${acc} accounts` : ''}</p>` : acc > 1 ? `<p class="tl-acl">${$(budget * acc)} risked across ${acc} accounts on each trade</p>` : ''}${!prop ? `<p class="tl-acl">${$(dd)} ${({ static: 'static', eod: 'EOD trailing', intraday: 'intraday trailing' })[S.pltype] || 'static'} drawdown</p>` : ''}
+      ${an && an.bar ? an.bar : ''}${opts(an && Number.isFinite(an.left) ? an.left : dd, budget, an && Number.isFinite(an.left) ? `$ a trade from the ${$(an.left)} this account has left` : `$ a trade from a ${$(dd)} drawdown`)}
 `;
     return { budget, rows, losers, perDay, acc };
   }
@@ -264,6 +275,8 @@ export async function mount(el) {
     if (rk) { S.csym = rk.dataset.rk; const cs = el.querySelector('select[data-k="csym"]'); if (cs) cs.value = S.csym; save(); conv(); ref(); return; }
     const px = e.target.closest('[data-pcx]');
     if (px) { const k = px.dataset.pcx; delete S.plcus[k]; if (C0[k]) C[k] = C0[k].slice(); else { delete C[k]; S.plsyms = S.plsyms.filter(x => x !== k); for (const f of ['rsym', 'psym', 'csym']) if (S[f] === k) S[f] = 'MES'; } save(); paint(); boot(); return; }
+    const on = e.target.closest('[data-optn]');
+    if (on) { const n = +on.dataset.optn, base = planDD(); S.plmode = 'n'; S.pln = String(n); const lk = PA ? linked() : [], a = lk.find(x => String(x.id) === String(S.plsel)) || lk[0]; if (a && S.plsrc === 'prop') { const p = propProg(a, TR, tradePnl); if (p.ddLeft != null && p.ddLeft > 0 && base > 0 && p.ddLeft < base - .5) { /* account already down: size from what it has left */ S.plmode = 'usd'; S.plrisk = String(Math.floor(p.ddLeft / n)); } } save(); paint(); boot(); return; }
     const dl = e.target.closest('[data-dll]');
     if (dl) { S.pldllon = dl.dataset.dll === '1'; save(); paint(); boot(); if (S.pldllon) el.querySelector('[data-k="pldaily"]')?.focus(); return; }
     const sv = e.target.closest('.tl-plsave');
