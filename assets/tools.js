@@ -41,7 +41,8 @@ export async function mount(el) {
 
   // the calculators under the plan start folded (J 8:27pm ET 15 Dec); tap a title to open one, kept open on the account
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const open = new Set(Array.isArray(S.tlopen) ? S.tlopen : ['rr', 'prop', 'conv']);
+  if (!S.tlc0) { S.tlc0 = 1; S.tlopen = (Array.isArray(S.tlopen) ? S.tlopen : []).filter(k => k !== 'conv'); } /* Tick table folded by default (J 6:41pm ET 16 Dec); tap its title to open */
+  const open = new Set(Array.isArray(S.tlopen) ? S.tlopen : []);
   const paBox = lab => `<div class="tl-f tl-paf"><span>${lab}</span><details class="tl-pa"><summary><span class="tl-pas">${PA === null ? 'Loading your accounts…' : 'None picked (tap to pick)'}</span><b>▾</b></summary><div class="tl-pam"></div></details><small class="tl-ddsrc"></small></div>`;
   const paint = () => { el.innerHTML = `<div class="tl">
     <div class="tl-head"><h2>Trading Plan</h2><p>Build your plan for a prop or live account. Your numbers save on your account.</p></div>
