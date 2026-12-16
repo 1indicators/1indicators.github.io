@@ -3393,3 +3393,38 @@ html.lk-g .cal-keys button.on i{box-shadow:none}
   html.lk-g .cal-keys button{padding:6px 10px;font-size:10px}
 }
 @media(max-width:700px){html[class*="lk-"] body:not(:has(.subnav)) .sec:not(.pagehead){padding-top:64px;padding-bottom:64px}html.lk-a .lead,html.lk-a .cio-htx p,html.lk-a .cio-tx p{font-size:17px;line-height:1.55}html.lk-a h2{font-size:clamp(30px,8vw,40px)}}
+
+/* A+ section previews ?ap=b|c|d (J 1:09am ET 16 Dec) */
+.apv{--cy:#5fd8ff}
+.apv h2 em{background:none!important;color:var(--cy)!important;-webkit-text-fill-color:var(--cy)!important}
+/* B spotlight: text + step list left, one big framed chart right, three small ones under */
+.apb{display:grid;grid-template-columns:1fr 1.1fr;gap:28px 56px;align-items:center}
+.apb-steps{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px}
+.apb-steps li{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid #ffffff1c;border-radius:14px;background:#060807e6;font-weight:600}
+.apb-steps b{color:var(--cy);font-family:JBM,ui-monospace,monospace;font-weight:500}
+.apb-main{margin:0;border:1px solid #5fd8ff55;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 30px 70px -30px #000,0 0 60px -20px #5fd8ff55}
+.apb-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid #ffffff14;font:600 11px/1 JBM,monospace;color:#9fdcff;letter-spacing:.08em}
+.apb-bar i{width:9px;height:9px;border-radius:50%;background:#ffffff22}.apb-bar span{margin-left:auto}
+.apb-main img{display:block;width:100%;height:420px;object-fit:cover;object-position:right center}
+.apb-row{grid-column:2;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.apb-row img{width:100%;height:120px;object-fit:cover;object-position:right center;border-radius:12px;border:1px solid #ffffff1c}
+/* C deck: cards stacked like a hand that rotates every few seconds */
+.apc{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.apc-dots{display:flex;gap:8px;margin-top:22px}.apc-dots button{width:28px;height:6px;border-radius:6px;border:0;background:#ffffff22;cursor:pointer}.apc-dots button.on{background:var(--cy)}
+.apc-deck{position:relative;height:520px}
+.apc-deck figure{--p:0;position:absolute;left:50%;top:50%;width:300px;margin:0;border:1px solid #5fd8ff55;border-radius:18px;overflow:hidden;background:#000;
+ transform:translate(calc(-50% + var(--p)*34px),calc(-50% + var(--p)*-14px)) rotate(calc(var(--p)*6deg)) scale(calc(1 - var(--p)*.06));z-index:calc(10 - var(--p));opacity:calc(1 - var(--p)*.22);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s;box-shadow:0 30px 60px -20px #000}
+.apc-deck img{display:block;width:100%;height:380px;object-fit:cover;object-position:right center}
+.apc-deck figcaption{padding:10px 14px;font:600 12px/1 JBM,monospace;color:#9fdcff;border-top:1px solid #5fd8ff33}
+/* D flow: three steps across, the last one lit cyan, real A+ charts in a strip under */
+.apd{text-align:center}.apd h2{margin-bottom:10px}.apd-l{color:var(--muted);margin:0 auto 34px}
+.apd-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative;text-align:left}
+.apd-flow::before{content:"";position:absolute;left:8%;right:8%;top:34px;height:1px;background:linear-gradient(90deg,#ffffff22,var(--cy))}
+.apd-s{position:relative;padding:22px;border:1px solid #ffffff1c;border-radius:18px;background:#060807e6}
+.apd-s b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid #ffffff33;font-size:12px;margin-bottom:14px;background:#060807}
+.apd-s h3{margin:0 0 6px;font-size:18px}.apd-s p{margin:0;color:var(--muted);font-size:14.5px}
+.apd-s.on{border-color:#5fd8ff77;box-shadow:0 0 50px -24px #5fd8ff}.apd-s.on b{border-color:var(--cy);color:var(--cy)}.apd-s.on h3{color:var(--cy)}
+.apd-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.apd-strip img{width:100%;height:230px;object-fit:cover;object-position:right center;border-radius:14px;border:1px solid #5fd8ff44}
+@media(max-width:800px){.apb,.apc{grid-template-columns:1fr}.apb-row{grid-column:1}.apb-main img{height:320px}.apc-deck{height:460px}.apc-deck figure{width:250px}.apc-deck img{height:320px}
+ .apd-flow{grid-template-columns:1fr}.apd-flow::before{display:none}.apd-strip{grid-template-columns:repeat(2,1fr)}.apd-strip img{height:180px}}
