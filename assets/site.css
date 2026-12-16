@@ -3184,3 +3184,8 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .wl-fr{display:flex;align-items:center;gap:12px}.wl-ok{color:#39ff14}
 .ln-wl{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}
 .ln-wn{text-align:center;color:#a9b3a9;font-size:14px;margin:12px auto 0;max-width:520px}
+.ftuts{margin:26px 0 6px;padding-top:22px;border-top:1px solid #ffffff12}
+.ftuts h4{color:var(--g);font-size:13px;letter-spacing:.18em;margin:0 0 12px}.ftuts h4 small{color:#8a968a;letter-spacing:.04em;font-weight:400;margin-left:8px;font-size:12px}
+.ftuts>div{display:flex;flex-wrap:wrap;gap:8px}
+.ftuts button{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:999px;border:1px solid #39ff1430;background:#39ff1408;color:#cfd6cf;font:600 13px/1 inherit;cursor:pointer;transition:border-color .2s,color .2s,transform .2s}
+.ftuts button:hover{border-color:#39ff14;color:#fff;transform:translateY(-2px)}

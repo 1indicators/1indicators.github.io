@@ -168,4 +168,17 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 // the chat bull, bottom right (askbot.js)
+// TUTORIALS strip at the very bottom of every page (J 9:01-9:02pm ET 15 Dec): tap one and Robo Bull walks you through it (assets/tutorials.js)
+(function tutStrip() {
+  const go = () => {
+    const f = document.querySelector('footer.foot .wrap'); if (!f || f.querySelector('.ftuts')) return;
+    import('/assets/tutorials.js?v=1').then(T => {
+      const d = document.createElement('div'); d.className = 'ftuts';
+      d.innerHTML = '<h4>TUTORIALS <small>Robo Bull shows you how</small></h4><div>' + T.items.map((x, i) => `<button type="button" data-tut="${i}"><span>${x.ic}</span>${x.t}</button>`).join('') + '</div>';
+      const legal = f.querySelector('.legal'); f.insertBefore(d, legal || null);
+      d.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (b) T.open(+b.dataset.tut); });
+    }).catch(() => {});
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
 (function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=7'; s.defer = true; document.body.append(s); })();

@@ -1,0 +1,26 @@
+/* Tutorials + Robo Bull (J 9:01pm ET 15 Dec), loaded by tutorials.js */
+.tu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tu-t{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:20px 18px;border-radius:16px;border:1px solid #ffffff14;background:linear-gradient(160deg,#0b130b,#040604);transition:transform .2s,border-color .2s,box-shadow .2s}
+.tu-t:hover,.tu-t:focus-visible{transform:translateY(-4px);border-color:#39ff1466;box-shadow:0 12px 30px #000a,0 0 24px #39ff1422}
+.tu-ic{font-size:26px}.tu-t b{color:#fff;font-size:16px}.tu-t small{color:#9aa69a;font-size:13px}.tu-go{margin-top:6px;color:#39ff14;font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.tu-ov{position:fixed;inset:0;z-index:200;background:#000c;backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;animation:tuf .25s}
+@keyframes tuf{from{opacity:0}}
+.tu-box{position:relative;width:min(880px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;border-radius:20px;border:1px solid #39ff1444;background:linear-gradient(180deg,#0b130b,#030503);box-shadow:0 30px 90px #000,0 0 40px #39ff1418}
+.tu-x{position:absolute;top:12px;right:12px;background:none;border:1px solid #ffffff22;color:#cfd6cf;border-radius:999px;width:34px;height:34px;cursor:pointer}.tu-x:hover{border-color:#39ff14;color:#fff}
+.tu-k{margin:0 0 4px}.tu-h{font-family:Anton,Impact,sans-serif;font-size:clamp(26px,3vw,36px);text-transform:uppercase;margin:0 0 14px}
+.tu-stage{position:relative;height:clamp(300px,46vh,400px);border-radius:16px;overflow:hidden;background:radial-gradient(80% 60% at 50% 100%,#39ff1414,transparent),#050805;border:1px solid #ffffff10}
+.tu-screen{position:absolute;left:5%;right:5%;top:20px;height:46%;border:1.5px dashed #39ff1444;border-radius:12px;display:grid;place-items:center;color:#6f7b6f;font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase}
+.tu-say{position:absolute;left:clamp(12px,calc(var(--x,50%) - 120px),calc(100% - 292px));bottom:118px;width:280px;max-width:calc(100% - 24px);padding:12px 14px;border-radius:14px;background:#fff;color:#0a0f0a;font-size:14.5px;line-height:1.45;font-weight:600;transition:left .55s cubic-bezier(.4,1.4,.5,1)}
+.tu-bot{position:absolute;bottom:12px;left:50%;width:96px;margin-left:-48px;transition:left .55s cubic-bezier(.4,1.4,.5,1)}
+.tu-bot svg{width:96px;height:96px;display:block;animation:tubob 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 14px #000)}
+.tu-bot.hop svg{animation:tuhop .55s cubic-bezier(.3,.7,.4,1),tubob 1.6s .55s ease-in-out infinite}
+.tu-sh{position:absolute;left:18px;right:18px;bottom:-2px;height:8px;border-radius:50%;background:#39ff1433;filter:blur(3px)}
+@keyframes tubob{50%{transform:translateY(-6px)}}
+@keyframes tuhop{0%{transform:translateY(0) scale(1.05,.9)}40%{transform:translateY(-70px) rotate(-8deg)}80%{transform:translateY(0) scale(1.08,.88)}100%{transform:none}}
+@keyframes tuscan{from{transform:translateX(-22px)}to{transform:translateX(14px)}}.tu-scan{animation:tuscan 1.3s ease-in-out infinite alternate}
+.tu-ctl{display:flex;align-items:center;gap:12px;margin-top:14px}.tu-ctl [data-tu=next]{margin-left:auto}.tu-ctl button:disabled{opacity:.4;cursor:default}
+.tu-dots{display:flex;gap:6px}.tu-dots i{width:8px;height:8px;border-radius:50%;background:#ffffff26}.tu-dots i.on{background:#39ff14;box-shadow:0 0 8px #39ff14}
+.tu-n{color:#8a968a;font-size:12px}
+@media(max-width:900px){.tu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tu-t{padding:16px 14px}.tu-n{display:none}.tu-bot,.tu-bot svg{width:76px;height:76px}.tu-bot{margin-left:-38px}.tu-say{bottom:96px;width:230px;left:12px!important}}
+@media(prefers-reduced-motion:reduce){.tu-bot svg,.tu-scan{animation:none!important}.tu-bot,.tu-say{transition:none}}
