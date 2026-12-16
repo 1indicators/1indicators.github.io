@@ -4065,3 +4065,13 @@ html body:not(#_) .jr-dd .jr-mood button{font-size:15px!important;padding:2px!im
 html body:not(#_) .jr-dd .jr-ddx{width:24px;height:24px;font-size:12px;margin:8px 8px 0 0}
 html body:not(#_) .jr-dd>.jr-right{zoom:.8}
 html body:not(#_) .jr-dd .jr-form .jr-pa-none{margin:0;font-size:12px}
+/* J 2:16pm ET 16 Dec: thicker borders on every bump-out; compact = narrow and tall */
+html body:not(#_) .jr-dd,html body:not(#_) .jr-fp,html body:not(#_) .jr-eqtip{border-width:2px;border-color:#39ff1488}
+html body:not(#_) .jr-dd{width:min(360px,94vw);max-height:min(88vh,1000px)}
+html body:not(#_) .jr-fp{width:min(400px,96vw);max-height:min(88vh,1100px)}
+html body:not(#_) .jr-fp .rp-grid{grid-template-columns:1fr 1fr}
+html body:not(#_) .jr-fp .rp-wide,html body:not(#_) .jr-fp .rp-fs:has([data-rfk=setup]),html body:not(#_) .jr-fp .rp-fs:has([data-rfk=pa]),html body:not(#_) .jr-fp .rp-fs:has([data-rfk=mood]){grid-column:1/-1}
+html body:not(#_) .jr-fp .rp-rg input{width:100%;min-width:0;flex:1}
+html body:not(#_) .jr-fp .rp-act{flex-wrap:wrap}html body:not(#_) .jr-fp .jr-fsn{margin-left:0;width:100%}html body:not(#_) .jr-fp .jr-fsn input{flex:1}
+html body:not(#_) .jr-eqtip{width:min(240px,calc(100% - 12px))}
+html body:not(#_) .jr-fp .rp-fs:has(.rp-rg){grid-column:1/-1}html body:not(#_) .jr-fp .rp-rg input{max-width:140px}
