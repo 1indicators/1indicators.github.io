@@ -662,10 +662,13 @@
         fitting = false; return; }
       const top = mid.getBoundingClientRect().top + scrollY, room = (innerHeight - top - 14) / z;
       const fitRows = () => { LY.rh = Math.max(Math.round(RH0 * .62), Math.min(Math.round(RH0 * 1.5), Math.floor(room / lyRows() * 10) / 10)); lyApply(); };
+      // every column ends level: the last box of a column runs down to the bottom of the layout (J 3:43am ET 16 Dec: the game plan stopped short when the gauges pushed the other columns down)
+      const level = () => { const R = lyRows(); let ch = false; for (const k in LY.it) { const q = LY.it[k]; if (q.y + q.h >= R) continue;
+        if (!Object.keys(LY.it).some(o => o !== k && LY.it[o].y >= q.y + q.h && LY.it[o].x < q.x + q.w && q.x < LY.it[o].x + LY.it[o].w)) { q.h = R - q.y; ch = true; } } if (ch) lyApply(); };
       fitRows();
       // the Momentum gauges are a fixed picture: draw them a little smaller (down to 80%); if they still don't fit, that box gets more rows
       // (the boxes under it move down) and the rows are fitted again, so nothing is ever cut off
-      const gb = mid.querySelector('[data-b=gauge]'), ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) return; gb.style.removeProperty('--gk');
+      const gb = mid.querySelector('[data-b=gauge]'), ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) { level(); return; } gb.style.removeProperty('--gk');
       const over = () => ga2.scrollHeight > ga2.clientHeight + 1;
       for (let n = 0; n < 5 && over(); n++) {
         let k = 1; for (let i = 0; i < 4 && over(); i++) { k = Math.max(.8, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .8) break; }
@@ -674,7 +677,7 @@
         for (const o in LY.it) { const q = LY.it[o]; if (o !== 'gauge' && q.y >= bot && q.x < g.x + g.w && q.x + q.w > g.x) q.y += d; }
         for (const o in LY.it) { const q = LY.it[o]; if (o === 'gauge' || q.y >= bot + d) continue;
           for (const r in LY.it) { const w = LY.it[r]; if (r !== o && r !== 'gauge' && w.y >= bot + d && w.y < q.y + q.h && q.y < w.y + w.h && w.x < q.x + q.w && q.x < w.x + w.w) w.y = q.y + q.h; } }
-        g.h += d; gb.style.removeProperty('--gk'); fitRows(); } };
+        g.h += d; gb.style.removeProperty('--gk'); fitRows(); } level(); };
     let afT = 0; addEventListener("resize", () => { clearTimeout(afT); afT = setTimeout(autoFit, 120); }); addEventListener('mtab', () => { if (document.body.dataset.page === 'home') setTimeout(autoFit, 60); });
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
