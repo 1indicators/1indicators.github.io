@@ -3200,3 +3200,15 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .pbull-img{background-image:url(bulls/charge.jpg?v=1);aspect-ratio:1600/887;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%),linear-gradient(180deg,transparent,#000 12%,#000 75%,transparent 98%);mask-image:linear-gradient(90deg,transparent,#000 35%),linear-gradient(180deg,transparent,#000 12%,#000 75%,transparent 98%)}
 @media(min-width:701px){.pbull-img{right:0;opacity:.8}}
 @media(max-width:700px){.pbull-img{width:100%;opacity:.3;background-size:190%;background-position:100% center}}
+
+/* Home hero v2: circuit bull head on top, text underneath (J 9:23pm ET 15 Dec) */
+.bh-v2{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0;padding-top:52px}
+.bh-v2 .bh-bull{display:none}
+.bh-v2 .bh-shade{background:linear-gradient(180deg,transparent 70%,var(--bg) 100%)}
+.bh-cb{position:relative;width:min(700px,96vw);margin:0 auto -70px;opacity:0;animation:bhcb 1.4s cubic-bezier(.2,.7,.2,1) .1s forwards;pointer-events:none}
+@keyframes bhcb{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+.bh-cb img{display:block;width:100%;height:auto;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(60% 62% at 50% 46%,#000 55%,transparent 100%);mask-image:radial-gradient(60% 62% at 50% 46%,#000 55%,transparent 100%)}
+.bh-v2 .bh-tx{padding-top:0;padding-bottom:70px;z-index:1}
+.bh-v2 .bh-tx .lead{margin-top:0}
+@media(max-width:700px){.bh-v2{padding-top:48px}.bh-cb{width:150vw;margin-bottom:-60px}.bh-v2 .bh-tx{padding-top:0;padding-bottom:40px}.bh-v2 .bh-tx .lead{margin-top:0}}
+@media(prefers-reduced-motion:reduce){.bh-cb{animation:none;opacity:1}}
