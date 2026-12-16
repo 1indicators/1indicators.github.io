@@ -4086,3 +4086,4 @@ html body:not(#_) .jr-list .jr-ra button{font-size:10px!important;padding:2px 6p
 html body:not(#_) .jr-list tr[data-id]{height:auto}
 }
 @media(min-width:1101px){html body:not(#_) .jr-list td,html body:not(#_) .jr-list td *{font-size:11.5px}html body:not(#_) .jr-list td .jr-tkc,html body:not(#_) .jr-list td .jr-sdp,html body:not(#_) .jr-list td .jr-tag{font-size:9.5px!important}}
+html body:not(#_) .jr-dg>div{min-width:0}html body:not(#_) .jr-dg>div>small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html body:not(#_) .jr-dg>div>b{overflow-wrap:anywhere}
