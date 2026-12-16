@@ -979,7 +979,7 @@
   }
   if (PAGE === 'journal') { // trade journal (J 7:54pm ET 14 Dec)
     out.innerHTML = '<div id="jrout"></div>';
-    import('/assets/journal.js?v=88').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/journal.js?v=89').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
@@ -987,7 +987,7 @@
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
-    import('/assets/calendar.js?v=15').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/calendar.js?v=16').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'recaps') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="recapsout"><p class="note">Loading…</p></div>';
@@ -995,7 +995,7 @@
   }
   if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
     out.innerHTML = '<div id="ptout"></div>';
-    import('/assets/props.js?v=107').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/props.js?v=108').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();

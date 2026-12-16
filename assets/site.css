@@ -4106,3 +4106,5 @@ html body:not(#_) .jr-hd>.jr-hr1>h2{margin:0}
 html body:not(#_) .jr-hr>.jr-fb{margin-left:0;padding:8px 14px;font-size:12.5px}
 .jr .jr-lkall{font-size:13px;padding:4px 10px}.jr .jr-lkall.on{border-color:#39ff14;background:rgba(57,255,20,.08)}
 .jr-list>.jr-dhint{margin:-2px 0 6px}
+/* Edit layout + Import trades at the very bottom right of the journal (J 2:37pm ET 16 Dec) */
+.jr-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
