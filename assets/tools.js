@@ -116,7 +116,8 @@ export async function mount(el) {
     el.querySelectorAll('[data-plm]').forEach(x => { x.hidden = x.dataset.plm !== S.plmode; });
     el.querySelectorAll('select[data-selp]').forEach(x => { const k = x.dataset.k; if (!psyms().includes(S[k])) S[k] = psyms()[0]; x.innerHTML = psyms().map(s => `<option${S[k] === s ? ' selected' : ''}>${s}</option>`).join(''); });
   }
-  const budgetOf = () => { const dd = num(S.pldd);
+  const planDD = () => { if (S.plsrc !== 'prop') return num(S.pldd); const ds = (PA ? linked() : []).map(a => +a.dd).filter(x => x > 0); return ds.length ? Math.min(...ds) : NaN; };
+  const budgetOf = () => { const dd = planDD(); /* prop mode: the picked accounts' drawdown, not the manual box (J 6:25pm ET 16 Dec) */
     return S.plmode === 'n' ? (num(S.pln) >= 1 && dd > 0 ? dd / num(S.pln) : NaN) : S.plmode === 'pct' ? (dd > 0 && num(S.plpct) > 0 ? dd * num(S.plpct) / 100 : NaN) : num(S.plrisk); };
   // the stop for q contracts of ticker k at this risk, rounded DOWN to a whole tick so the loss never passes the risk
   const stopFor = (k, q, b) => { const [pv, tk] = C[k]; return +(Math.floor(b / (q * pv) / tk + 1e-9) * tk).toFixed(4); };
