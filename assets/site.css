@@ -3230,4 +3230,27 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 .wins .ap-s{font-size:10.5px;padding:3px 5px}.wins .ap-d{font-size:9.5px;letter-spacing:.08em;white-space:nowrap}
 .wins-head{min-height:0!important;padding-top:34px;padding-bottom:10px}
 }
+/* Phone menu: framed panel with dividers so it stands apart from the page (J 10:00pm ET 15 Dec) */
+@media (max-width:860px){
+ .menu{left:10px;right:10px;top:calc(100% + 6px);border:1px solid #39ff1455;border-radius:16px;background:linear-gradient(180deg,#0a120a,#050806);box-shadow:0 24px 60px #000e,0 0 0 100vmax #000a,0 0 30px #39ff1422;overflow-x:hidden}
+ .menu>*:not(:last-child){border-bottom:1px solid #ffffff12}
+ .menu>a,.menu>div{width:100%;box-sizing:border-box}
+}
+/* Phone menu style previews */
+@media (max-width:860px){
+ html.mn-b .menu{position:fixed;inset:0;top:0;left:0;right:0;border:0;border-radius:0;max-height:none;height:100vh;padding:90px 22px 30px;justify-content:center;background:radial-gradient(70% 50% at 50% 30%,#39ff1422,transparent 70%),#030503;box-shadow:none;z-index:60}
+ html.mn-b .menu>*{border:0!important}
+ html.mn-b .menu>a,html.mn-b .menu>.mewrap>a{font-size:22px;text-align:center;padding:16px}
+ html.mn-b .menu>.mewrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+ html.mn-b .menu>.mewrap>a{width:auto!important}
+ html.mn-b .menu>.mewrap>.medrop{flex-basis:100%}
+ html.mn-b .menu>div{display:flex;justify-content:center;align-items:center;gap:10px}
+ html.mn-b .menu>div>a{width:auto}
+ html.mn-b .menu .btn.sm{margin:20px auto 0;padding:14px 34px;font-size:16px}
+ html.mn-b .burger{position:relative;z-index:70}
+ html.mn-c .menu{position:fixed;top:0;bottom:0;left:auto;right:0;width:min(82vw,330px);max-height:none;height:100vh;border:0;border-left:1px solid #39ff1466;border-radius:0;padding:76px 0 20px;justify-content:flex-start;background:#060a06;box-shadow:-20px 0 60px #000e,0 0 0 100vmax #000b;z-index:60}
+ html.mn-c .menu>*:not(:last-child){border-bottom:1px solid #39ff1422}
+ html.mn-c .menu>a{border-left:3px solid transparent}
+ html.mn-c .menu>a.on{border-left-color:#39ff14;background:#39ff140d}
+ html.mn-c .burger{position:relative;z-index:70}
 }

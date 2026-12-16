@@ -186,3 +186,5 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 (function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=8'; s.defer = true; document.body.append(s); })();
+// phone menu style previews: ?mn=b (full screen) / ?mn=c (side drawer); default = framed card (J 10:01pm ET 15 Dec)
+(() => { const m = (location.search.match(/[?&]mn=([bc])/) || [])[1]; if (m) document.documentElement.classList.add('mn-' + m); })();
