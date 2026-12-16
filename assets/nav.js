@@ -6,7 +6,8 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
   // ticker style previews (J 2:55am ET 16 Dec): ?tk=b slim one-line tape, c still row (no scrolling), d tape under the menu, off = none; ?tk=a back to normal.
   // The pick sticks while you click around (this tab only).
   let tk = (location.search.match(/[?&]tk=(a|b|c|d|off)\b/) || [])[1];
-  try { if (tk) sessionStorage.setItem('oneind_tk', tk); else tk = sessionStorage.getItem('oneind_tk'); } catch { /* fine */ }
+  try { sessionStorage.removeItem('oneind_tk'); } catch { /* fine */ } // previews only show on a link that has ?tk= (the saved pick confused things on phones)
+  if (tk === 'c') tk = ''; // the still row broke on iPhone (white bands, cut-off numbers): dropped
   if (!tk || tk === 'a') tk = ''; if (tk === 'off') return;
   const box = document.createElement('div'); box.className = 'tkr' + (tk ? ' tkr-' + tk : '');
   box.innerHTML = '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
