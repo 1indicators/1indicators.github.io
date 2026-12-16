@@ -3738,3 +3738,14 @@ html.tlb-on{overflow:hidden}
 /* J 3:25am 16 Dec: Tier 1 price tinted gold (matches its emblem and button), not green */
 html.lk-g .htier.t1 .price{background:linear-gradient(180deg,#fff,#ffd84a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 html.lk-g .htier.t1 .price small{-webkit-text-fill-color:#ffd84a;color:#ffd84a}
+
+/* J 3:31am 16 Dec: journal stat tiles fold on phones (Stats card); desktop keeps the bare tiles */
+@media(min-width:701px){.jr-stw{display:contents}.jr-stw>h3{display:none}}
+@media(max-width:700px){
+ .jr-stw>h3 b{font-size:15px}.jr-stw>h3 small{font-weight:500;color:var(--muted);font-size:12.5px}
+ .jr-stw>.jr-stats{margin:10px 0 0}
+ .jx [data-new],.jx .jr-ainew{flex:0 1 auto;padding:0 12px!important;height:40px!important;min-height:0!important;font-size:13px!important;white-space:nowrap}
+ .jx [data-imp]{padding-inline:8px!important;font-size:11.5px!important;white-space:nowrap}
+}
+.jr-ainew{background:#0c130d!important;color:#39ff14!important;border:1px solid #39ff14aa!important;box-shadow:none!important}
+.jr-ainew:hover{background:#39ff1418!important}

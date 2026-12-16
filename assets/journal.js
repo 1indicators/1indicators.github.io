@@ -86,13 +86,13 @@ export function mount(el) {
     // REVAMP (J 1:50am ET 15 Dec): icon, tone glow and a small meter on each tile
     const tile = (l, v, s, c = '', ic = '', mt = null, tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span>${mt != null ? `<u class="jr-mt"><i style="width:${Math.max(0, Math.min(100, mt))}%"></i></u>` : ''}</div>`;
     const wr = ts.length ? w.length / ts.length * 100 : null, pf = gl ? gw / gl : null, kept = pl.length ? pl.filter(t => t.plan).length / pl.length * 100 : null;
-    return `<div class="jr-stats">
+    return `<div class="jr-card jr-stw"><h3>Stats <b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${ts.length ? money(net) : '$0'}</b> <small>this month</small></h3><div class="jr-stats">
       ${tile('Net P&amp;L', ts.length ? money(net) : '$0', 'this month · after fees', net > 0 ? 'pos' : net < 0 ? 'neg' : '', '💰', null, net > 0 ? 'g' : net < 0 ? 'r' : '')}
       ${tile('Win rate', wr != null ? Math.round(wr) + '%' : '–', `${w.length} W · ${l.length} L`, '', '🎯', wr, wr == null ? '' : wr >= 50 ? 'g' : 'r')}
       ${tile('Profit factor', gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–', 'won ÷ lost', '', '⚖️', pf != null ? pf / 3 * 100 : gw ? 100 : null, pf == null ? (gw ? 'g' : '') : pf >= 1 ? 'g' : 'r')}
       ${tile('Avg win / loss', `<span class="pos">${w.length ? money(gw / w.length, false) : '–'}</span><i>/</i><span class="neg">${l.length ? money(gl / l.length, false) : '–'}</span>`, rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1) + ' R average' : 'add a stop to see R', '', '📏', w.length && l.length ? gw / w.length / (gw / w.length + gl / l.length) * 100 : null)}
       ${tile('Best setup', best ? `<span style="color:${scol(best[0])}!important">${esc(best[0])}</span>` : '–', best ? `${best[1].w} of ${best[1].n} won · ${money(best[1].p)}` : 'needs 2+ trades', 'cy', '🏆', null, best ? 'c' : '')}
-      ${tile('Rules kept', kept != null ? Math.round(kept) + '%' : '–', 'followed the plan', '', '🧠', kept, kept == null ? '' : kept >= 70 ? 'g' : 'r')}</div>`;
+      ${tile('Rules kept', kept != null ? Math.round(kept) + '%' : '–', 'followed the plan', '', '🧠', kept, kept == null ? '' : kept >= 70 ? 'g' : 'r')}</div></div>`;
   }
   function cal() {
     const days = {}; S.trades.filter(t => inMonth(t) && pass(t)).forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
@@ -442,7 +442,8 @@ export function mount(el) {
   };
   // keep the page where it was on every redraw (J 11:00pm ET 14 Dec: nothing should jolt you back to the top)
   // phone: these cards fold from their header (Log a trade opens from + Log trade)
-  const JMF = [['jr-log', '.pt-blk[data-k=side] .jr-form', true], ['jr-cal', '.pt-blk[data-k=cal] .jr-card', false], ['jr-curve', '.pt-blk[data-k=curve] .jr-card', true], ['jr-list', '.pt-blk[data-k=list] .jr-card', false]];
+  // J 3:31am ET 16 Dec: on phones everything starts folded, the stat tiles too
+  const JMF = [['jr-stats2', '.pt-blk[data-k=stats] .jr-stw', true], ['jr-log', '.pt-blk[data-k=side] .jr-form', true], ['jr-cal2', '.pt-blk[data-k=cal] .jr-card', true], ['jr-curve', '.pt-blk[data-k=curve] .jr-card', true], ['jr-list2', '.pt-blk[data-k=list] .jr-card', true]];
   function draw() {
     const sy = window.scrollY, h0 = root.offsetHeight; if (h0) root.style.minHeight = h0 + 'px';
     draw0(); MF.apply(root, JMF); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
@@ -458,7 +459,7 @@ export function mount(el) {
         ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
-      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><button type="button" class="btn sm" data-new>+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
+      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><button type="button" class="btn sm" data-new>+ Log trade</button><button type="button" class="btn sm jr-ainew" data-ainew title="Pick a screenshot of the trade and the AI fills it in">✨ AI log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>' + (S.sample === 'tour' ? 'Made-up trades for the tutorial. Your own trades come back as soon as the tour ends.' : 'These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.') + '</span></div><div class="tr-box" hidden></div>' : ''}
       ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${form(S.edit)}</div>` } })}`;
     wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -483,6 +484,7 @@ export function mount(el) {
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = S.sel === r.dataset.id && !S.edit ? null : r.dataset.id; S.edit = null; draw(); }); // the trade opens under its own row in Trades (J 1:23am ET 15 Dec)
     root.querySelectorAll('[data-goview]').forEach(b => b.onclick = () => { S.jump = true; setView(b.dataset.goview); scrollTo({ top: 0, behavior: 'smooth' }); });
     root.querySelector('[data-imp]').onclick = e => { e.stopPropagation(); impOpen(e.currentTarget); };
+    { const an = root.querySelector('[data-ainew]'); if (an) an.onclick = () => { root.querySelector('[data-new]').onclick(); const a = root.querySelector('.jr-form [data-aitop]'); if (a) a.click(); }; } // AI log trade beside + Log trade (J 3:31am ET 16 Dec): opens Log a trade and the picture picker in one tap
     root.querySelector('[data-new]').onclick = () => { MF.open(root, 'jr-log', '.pt-blk[data-k=side] .jr-form'); S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
