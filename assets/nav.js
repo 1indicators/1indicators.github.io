@@ -260,13 +260,21 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   // and the page data (/api/... reads) is kept for 2 minutes, so a switch needs no network at all. Any save (POST etc.) clears the data copy.
   const PG = window.__mzPg || (window.__mzPg = new Map());
   const page = u => { const k = new URL(u, location.href).pathname; if (!PG.has(k)) PG.set(k, fetch(k, { credentials: 'same-origin' }).then(r => { if (!r.ok || r.redirected) throw 0; return r.text(); }).catch(e => { PG.delete(k); throw e; })); return PG.get(k); };
-  function pre() { if (window.__mzPre) return; window.__mzPre = 1; const go2 = () => document.querySelectorAll('nav.subnav>a[href]').forEach((a, i) => setTimeout(() => page(a.href).catch(() => {}), i * 150)); ('requestIdleCallback' in window) ? requestIdleCallback(go2, { timeout: 2500 }) : setTimeout(go2, 1200); }
+  const WARM = ['/api/me', '/api/prefs', '/api/journal', '/api/props', '/api/daily', '/api/calendar', '/api/recaps', '/api/alerts', '/api/live', '/api/ratings?iv=1D'];
+  function pre() { if (window.__mzPre) return; window.__mzPre = 1; const go2 = () => { document.querySelectorAll('nav.subnav>a[href]').forEach((a, i) => setTimeout(() => page(a.href).catch(() => {}), i * 120)); WARM.forEach((u, i) => setTimeout(() => fetch(u, { credentials: 'same-origin' }).catch(() => {}), 200 + i * 80)); }; ('requestIdleCallback' in window) ? requestIdleCallback(go2, { timeout: 1500 }) : setTimeout(go2, 800); }
   if (!window.__mzFetch) { const F0 = window.fetch.bind(window), C = new Map(); window.__mzFetch = 1;
+    const ttl = url => /^\/api\/(alerts|live)(\?|$)/.test(url) ? 15000 : /^\/api\/ratings/.test(url) ? 30000 : /^\/api\/(me|prefs|journal|props|daily|tv|leaderboard|playbook|tools|calendar|recaps)(\?|$)/.test(url) ? 1 / 0 : 0;
+    const get = (u, o, url) => { const p = F0(u, o).then(r => { if (!r.ok) C.delete(url); return r; }, e => { C.delete(url); throw e; }); C.set(url, { t: Date.now(), p }); return p; };
     window.fetch = (u, o) => { const url = typeof u === 'string' ? u : u && u.url || '', m = (o && o.method || (u && u.method) || 'GET').toUpperCase();
-      if (!/^\/api\//.test(url)) return F0(u, o); if (m === 'GET' && !/^\/api\/(me|prefs|journal|props|daily|tv|leaderboard|playbook|tools|calendar)(\?|$)/.test(url)) return F0(u, o); /* live things (alerts, chat, live status) are always fresh */
+      if (!/^\/api\//.test(url)) return F0(u, o);
       if (m !== 'GET') { const b = (url.match(/^\/api\/([a-z-]+)/) || [])[1], g = /^(journal|props)$/.test(b) ? /^\/api\/(journal|props)(\?|$)/ : new RegExp('^/api/' + b + '(\\?|$)'); [...C.keys()].forEach(k => { if (g.test(k)) C.delete(k); }); return F0(u, o); } /* a save only drops the copy it changes */
-      const c = C.get(url); if (c && Date.now() - c.t < 120000) return c.p.then(r => r.clone());
-      const p = F0(u, o).then(r => { if (!r.ok) C.delete(url); return r; }, e => { C.delete(url); throw e; }); C.set(url, { t: Date.now(), p }); return p.then(r => r.clone()); }; }
+      const T = ttl(url); if (!T) return F0(u, o); /* chat etc. always fresh */
+      const c = C.get(url); if (c && Date.now() - c.t < T) return c.p.then(r => r.clone());
+      if (c && T === 1 / 0) { if (Date.now() - c.t > 60000) get(u, o, url).catch(() => {}); return c.p.then(r => r.clone()); } /* account data: show the copy at once, refresh it quietly */
+      return get(u, o, url).then(r => r.clone()); }; }
+  // the new page stays invisible (tabs still showing) until it has drawn, so you never see a half-empty page
+  function hold() { const b = document.body; b.classList.add('mz-swap'); let q = 0, done = false; const end = () => { if (done) return; done = true; mo.disconnect(); clearTimeout(q); clearTimeout(cap); b.classList.remove('mz-swap'); };
+    const mo = new MutationObserver(() => { clearTimeout(q); q = setTimeout(end, 70); }); document.querySelectorAll('body>section.sec').forEach(x => mo.observe(x, { childList: true, subtree: true })); const cap = setTimeout(end, 700); }
   async function soft(url) {
     if (++n > 12) throw 0; /* a full load now and then keeps things fresh */
     const d = new DOMParser().parseFromString(await page(url), 'text/html'), nb = d.body;
@@ -278,7 +286,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     const at = oldS[0]; newS.forEach(x => { const y = document.importNode(x, true), ns = y.querySelector('nav.subnav'); if (ns && keep) ns.replaceWith(keep); at.before(y); }); oldS.forEach(x => x.remove());
     document.body.dataset.page = nb.dataset.page || ''; document.body.classList.remove('hxfull', 'hxwin'); document.title = d.title;
     if (location.href !== url) history.pushState({ mz: 1 }, '', url); scrollTo(0, 0);
-    go();
+    go(); hold();
     [...nb.querySelectorAll(':scope > script[src]')].filter(x => !x.defer && /holiday-bull|members\.js/.test(x.src)).forEach(x => { const e = document.createElement('script'); e.src = x.getAttribute('src'); document.body.append(e); });
   }
   if (!window.__mzPop) { window.__mzPop = 1; addEventListener('popstate', () => location.reload()); }
