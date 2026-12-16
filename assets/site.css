@@ -4143,3 +4143,10 @@ html.lk-g body:not(#_) :is(.hx-head>.hx-ttl,.jr-hd h2,.dtitle h2,.cal-head h2,.t
 html.lk-g body:not(#_) .mz-ttl{margin:0 0 18px}
 @media(max-width:700px){html.lk-g body:not(#_) :is(.hx-head>.hx-ttl,.jr-hd h2,.dtitle h2,.cal-head h2,.tl-head h2,.rc-head h2,.pb-head h2,.rxc-head h2,.mz-ttl){font-size:34px!important}}
 html body:not(#_) .jr-hr2>.jr-logrow{margin:0} /* log buttons sit on the toggles row, right side, above the sample message (J 2:57pm ET 16 Dec) */
+/* bull beside the Member Zone tabs, outside the scrolling bar (J 2:59pm ET 16 Dec) */
+.sn-wrap{position:relative;width:max-content;max-width:100%;margin:0 auto;z-index:2}
+html body:not(#_) .sn-wrap>nav.subnav{margin-left:0;margin-right:0}
+html body:not(#_) .sn-wrap>.nbull{display:block;position:absolute;left:calc(100% + 24px);right:auto;top:50%;transform:translateY(-36%);width:clamp(120px,10vw,160px);margin:0;pointer-events:none;z-index:2}
+body[data-page=welcome] .sn-wrap>.nbull{display:none!important}
+@media(max-width:1180px){html body:not(#_) .sn-wrap>.nbull{display:none}}
+@media(max-width:700px){.sn-wrap{width:auto}}
