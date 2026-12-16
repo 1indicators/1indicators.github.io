@@ -3762,5 +3762,7 @@ body.hxfull .hx .hx-mid>.hx-al .halist{zoom:.84}
 body.hxfull .hx .hx-mid>.hx-al .hmh{font-size:11.5px}
 
 /* Member Zone in the top menu: a little glow (J 3:47am ET 16 Dec) */
-.menu a[data-mem]:not(.locked){text-shadow:0 0 10px rgba(255,214,10,.55),0 0 22px rgba(255,214,10,.28)}
-.menu a[data-mem]:not(.locked):hover{text-shadow:0 0 12px rgba(255,214,10,.9),0 0 26px rgba(255,214,10,.45)!important}
+.menu a[data-mem]:not(.locked){text-shadow:0 0 6px rgba(255,214,10,.95),0 0 16px rgba(255,214,10,.75),0 0 32px rgba(255,214,10,.5)!important;animation:mzglow 2.8s ease-in-out infinite}
+.menu a[data-mem]:not(.locked):hover{text-shadow:0 0 8px #ffe98a,0 0 20px rgba(255,214,10,.95),0 0 40px rgba(255,214,10,.65)!important;animation:none}
+@keyframes mzglow{50%{text-shadow:0 0 8px #ffe98a,0 0 22px rgba(255,214,10,.95),0 0 44px rgba(255,214,10,.65)}}
+@media(prefers-reduced-motion:reduce){.menu a[data-mem]:not(.locked){animation:none}}
