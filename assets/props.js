@@ -5,8 +5,8 @@ import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=11';
 import * as MF from '/assets/mfold.js?v=2';
-import { accounts, progress } from '/assets/propcore.js?v=3';
-import { pnl } from '/assets/journal.js?v=98';
+import { accounts, progress } from '/assets/propcore.js?v=4';
+import { pnl } from '/assets/journal.js?v=99';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -150,7 +150,8 @@ export function mount(el, opts = {}) {
     const body = {
       set: `<b>Account settings</b>${who}${one ? `<label>Name<input name="name" maxlength="40" value="${esc(one.name)}"></label>` : '<small class="note">Leave a box empty to keep what each account has.</small>'}
         <div class="jr-r2">${inp('target', 'Profit target', one ? one.target : '', one ? '' : 'keep')}${inp('ptgt', 'Payout target', one ? one.ptgt : '', one ? '' : 'keep')}</div>
-        <div class="jr-r2">${inp('dd', 'Drawdown', one ? one.dd : '', one ? '' : 'keep')}${ddsel(one ? one.ddt : '')}</div>`,
+        <div class="jr-r2">${inp('dd', 'Drawdown', one ? one.dd : '', one ? '' : 'keep')}${ddsel(one ? one.ddt : '')}</div>
+        <div class="jr-r2">${inp('dll', 'Daily loss limit (DLL)', one ? one.dll || '' : '', one ? 'none' : 'keep')}</div>`,
       fund: `<b>Mark funded</b>${who}${inp('ptgt', 'Payout target', one ? one.ptgt || cfgFor(one).ptgt || '' : '', 'e.g. 2000')}${inp('fee', 'Activation fee' + each, lastAmt(A[0].firm, 'activation') || '', '0 if none')}${dt}`,
       pay: `<b>Log a payout</b>${who}${inp('amt', 'Payout amount' + each, one && p && p.pnl > 0 ? Math.round(p.pnl) : '', '')}${inp('ptgt', 'Next payout target', one ? one.ptgt : '', one ? '' : 'keep')}${dt}`,
       adj: `<b>Adjust profit</b>${who}${one && p ? `<small class="note">The bar shows <b class="${p.pnl < 0 ? 'neg' : 'pos'}">${money(Math.round(p.pnl * 100) / 100, true)}</b> from your journal trades.</small>` : ''}<label>Profit should be${each}<span class="pt-amt2 sm"><span>$</span><input name="pl" type="number" step="0.01" inputmode="decimal" value="${one && p ? Math.round(p.pnl * 100) / 100 : ''}" placeholder="what the firm shows"></span></label><label>Note<input name="note" maxlength="300" placeholder="optional · e.g. commissions"></label><small class="note">Type what the firm's dashboard shows. Use a minus for a loss. No money is added to your spending or payouts.</small>`,
@@ -173,8 +174,8 @@ export function mount(el, opts = {}) {
       else if (w === 'reset') { if (!(num('amt') > 0)) return 'Add what the reset cost.'; E.push({ ...base, kind: 'reset', amt: num('amt') }); }
       else if (w === 'adj') { if (v('pl') === '' || !Number.isFinite(+v('pl'))) return 'Type what the profit should be.'; const pl = Math.round((+v('pl') - progress(a, S.trades, pnl).pnl) * 100) / 100; if (pl) E.push({ ...base, kind: 'adj', amt: 0, pl, at: Date.now(), note: (v('note') || '').trim() }); }
       else if (w === 'live' || w === 'blown') E.push({ ...base, kind: w === 'live' ? 'golive' : 'blown', amt: 0 });
-      else if (w === 'set') { const b = a.buy; if (!b) continue; const e = { kind: 'buy', firm: b.firm, amt: b.amt, at: b.at, acct: A.length === 1 && v('name').trim() ? v('name').trim() : b.acct, note: b.note || '', size: b.size, start: b.start, target: b.target, dd: b.dd, ddt: b.ddt, ptgt: b.ptgt };
-        ['target', 'dd', 'ptgt'].forEach(n => { if (v(n) !== '') e[n] = num(n); }); if (v('ddt')) e.ddt = v('ddt'); U.push({ id: b.id, entry: e });
+      else if (w === 'set') { const b = a.buy; if (!b) continue; const e = { kind: 'buy', firm: b.firm, amt: b.amt, at: b.at, acct: A.length === 1 && v('name').trim() ? v('name').trim() : b.acct, note: b.note || '', size: b.size, start: b.start, target: b.target, dd: b.dd, ddt: b.ddt, ptgt: b.ptgt, dll: b.dll };
+        ['target', 'dd', 'ptgt', 'dll'].forEach(n => { if (v(n) !== '') e[n] = num(n); }); if (v('ddt')) e.ddt = v('ddt'); U.push({ id: b.id, entry: e });
         // a funded account's payout target lives on its last Funded entry
         if (v('ptgt') !== '' && a.stage !== 'eval' && !a.direct) E.push({ ...base, kind: 'pass', amt: 0, ptgt: num('ptgt'), note: 'new payout target', at: Date.now() }); }
       else if (w === 'del') { if (a.ents.some(x => x.rcpt)) continue; a.ents.forEach(x => D.push(x.id)); } }
@@ -188,7 +189,7 @@ export function mount(el, opts = {}) {
   function acard(a) {
     const p = progress(a, S.trades, pnl), ev = a.stage === 'eval', act = S.act && S.act.k === a.key ? S.act.w : '', lk = !S.sample;
     const bar = (l, v, g, cl) => `<div class="pt-pg ${cl}"><div class="pt-pgl"><span>${l}</span><b>${money(Math.round(v), true)}${g ? ` <small>/ ${money(g)}</small>` : ''}</b></div><div class="pt-pgb"><i style="width:${(g ? Math.max(0, Math.min(1, v / g)) * 100 : 0).toFixed(1)}%"></i></div></div>`;
-    const dd = a.dd ? `<div class="pt-dd${p.ddHit ? ' hit' : p.ddLeft != null && p.ddLeft < a.dd * .3 ? ' low' : ''}" title="${a.size ? `Limit ${money(Math.round(p.lim))} · ` : ''}${money(a.dd)} ${DDT[a.ddt] || ''}"><span>${p.ddHit ? '⚠ Drawdown hit' : 'Room before the limit'}</span><b>${money(Math.max(0, Math.round(p.ddLeft)))}</b><small class="pt-ddn">${a.size ? `Limit ${money(Math.round(p.lim))} · ` : ''}${money(a.dd)} ${DDT[a.ddt] || ''}</small><div class="pt-pgb"><i style="width:${(Math.max(0, Math.min(1, p.ddLeft / a.dd)) * 100).toFixed(1)}%"></i></div></div>` : '';
+    const dd = a.dd ? `<div class="pt-dd${p.ddHit ? ' hit' : p.ddLeft != null && p.ddLeft < a.dd * .3 ? ' low' : ''}" title="${a.size ? `Limit ${money(Math.round(p.lim))} · ` : ''}${money(a.dd)} ${DDT[a.ddt] || ''}"><span>${p.ddHit ? '⚠ Drawdown hit' : 'Room before the limit'}</span><b>${money(Math.max(0, Math.round(p.ddLeft)))}</b><small class="pt-ddn">${a.size ? `Limit ${money(Math.round(p.lim))} · ` : ''}${money(a.dd)} ${DDT[a.ddt] || ''}${a.dll ? ` · DLL ${money(a.dll)}` : ''}</small><div class="pt-pgb"><i style="width:${(Math.max(0, Math.min(1, p.ddLeft / a.dd)) * 100).toFixed(1)}%"></i></div></div>` : '';
     const goal = ev ? (a.target ? bar('Profit target', p.pnl, a.target, p.ready ? 'done' : '') : `<p class="note pt-ng">No profit target set. <button type="button" class="jr-x" data-act="set">Set it</button></p>`)
       : (a.ptgt ? bar(a.pays.length ? 'Next payout' : 'Payout target', p.pnl, a.ptgt, p.ready ? 'done' : '') : `<p class="note pt-ng">No payout target yet. <button type="button" class="jr-x" data-act="set">Set it</button></p>`);
     const btns = a.stage === 'blown' ? `<span class="pt-blt">💥 Blown ${fd(a.end)}</span>` : ev ? `<button type="button" class="btn sm pt-gofund${p.ready ? ' glow' : ''}" data-act="fund"${!p.ready && a.target && lk ? ' disabled title="Reach the profit target first"' : ''}>${p.ready ? '✓ ' : ''}Funded</button>`
@@ -425,14 +426,14 @@ export function mount(el, opts = {}) {
   function ndraft() {
     const e = S.edit && S.edit.kind === 'buy' ? S.edit : null, id = e ? e.id : 'new';
     if (!S.nd || S.nd.for !== id) {
-      if (e) S.nd = { for: id, firm: e.firm, size: e.size || '', start: e.start || 'eval', target: e.target || '', dd: e.dd || '', ddt: e.ddt || 'eod', ptgt: e.ptgt || '', amt: e.amt || '', cnt: 1, name: e.acct || '', at: ymdL(e.at), note: e.note || '', rc: undefined, other: false };
+      if (e) S.nd = { for: id, firm: e.firm, size: e.size || '', start: e.start || 'eval', target: e.target || '', dd: e.dd || '', ddt: e.ddt || 'eod', ptgt: e.ptgt || '', dll: e.dll || '', amt: e.amt || '', cnt: 1, name: e.acct || '', at: ymdL(e.at), note: e.note || '', rc: undefined, other: false };
       else { const firm = S.firm || LS('oneind_prop_firm') || firms()[0] || 'Apex', size = +LS('oneind_prop_size') || 50000; S.nd = { for: id, firm, size, start: 'eval', pm: LS('oneind_prop_pmode') === 'total' ? 'total' : 'each', cnt: 1, name: '', at: ymdL(Date.now()), note: '', rc: undefined, other: false }; preset(S.nd); }
     }
     return S.nd;
   }
   // fill target, drawdown, payout target and price from the last account of that firm + size
   function preset(d) { const c = cfgAll()[d.firm + '|' + d.size] || {}, last = S.entries.filter(e => !e.sample && e.kind === 'buy' && e.firm === d.firm && +e.size === +d.size).sort((a, b) => b.at - a.at)[0] || {};
-    d.target = last.target || c.target || ''; d.dd = last.dd || c.dd || ''; d.ddt = last.ddt || c.ddt || d.ddt || 'eod'; d.ptgt = last.ptgt || c.ptgt || ''; d.amt = last.amt || c.amt || ''; if (d.pm === 'total' && d.amt) d.amt = Math.round(d.amt * nN(d) * 100) / 100; }
+    d.target = last.target || c.target || ''; d.dd = last.dd || c.dd || ''; d.ddt = last.ddt || c.ddt || d.ddt || 'eod'; d.ptgt = last.ptgt || c.ptgt || ''; d.dll = last.dll || c.dll || ''; d.amt = last.amt || c.amt || ''; if (d.pm === 'total' && d.amt) d.amt = Math.round(d.amt * nN(d) * 100) / 100; }
   const nN = d => S.edit ? 1 : Math.max(1, Math.min(50, Math.floor(+d.cnt) || 1));
   const nTot = d => (d.pm === 'total' && !S.edit ? +d.amt || 0 : (+d.amt || 0) * nN(d));
   const nSum = d => `${nN(d) > 1 ? nN(d) + ' × ' : ''}${d.firm} ${d.size ? kfmt(+d.size) : ''} · ${d.start === 'funded' ? 'straight to funded' : 'eval'}${+d.amt ? ' · −' + money(nTot(d)) + (nN(d) > 1 ? ` (${money(nTot(d) / nN(d))} each)` : '') : ''}`;
@@ -496,7 +497,7 @@ export function mount(el, opts = {}) {
       ${d.other || !inList ? `<label class="pt-m"><span>Firm name</span><input name="ofirm" maxlength="40" value="${inList ? '' : esc(d.firm)}" placeholder="e.g. Elite Trader Funding"></label>` : ''}
       <div class="pt-m"><span>Account size</span><div class="pt-sz">${SIZES.map(z => `<button type="button" data-size="${z}" class="${+d.size === z ? 'on' : ''}">${kfmt(z)}</button>`).join('')}<span class="pt-amt2 sm"><span>$</span><input name="size" type="number" step="1000" min="0" value="${SIZES.includes(+d.size) ? '' : d.size}" placeholder="other"></span></div></div>
       <div class="pt-g pt-g3">
-        ${fu ? money2('ptgt', 'Payout target', d.ptgt, 'e.g. 2000') : money2('target', 'Profit target', d.target, 'e.g. 3000')}${money2('dd', 'Drawdown', d.dd, 'e.g. 2500')}
+        ${fu ? money2('ptgt', 'Payout target', d.ptgt, 'e.g. 2000') : money2('target', 'Profit target', d.target, 'e.g. 3000')}${money2('dd', 'Drawdown', d.dd, 'e.g. 2500')}${money2('dll', 'Daily loss limit (DLL)', d.dll, 'none')}
         <div class="pt-m"><span>Drawdown type</span><div class="pt-seg2 three">${Object.entries({ static: 'Static', eod: 'EOD', intraday: 'Intraday' }).map(([k, l]) => `<button type="button" data-ddt="${k}" class="${d.ddt === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       </div>
       <div class="pt-g pt-g3">
@@ -514,7 +515,7 @@ export function mount(el, opts = {}) {
   }
   function wireAcct() {
     const f = root.querySelector('.pt-nf'); if (!f) return; const d = ndraft();
-    const grab = () => { ['target', 'dd', 'ptgt', 'amt', 'cnt', 'name', 'at', 'note'].forEach(n => { if (f.elements[n]) d[n] = f.elements[n].value; }); if (f.elements.size && f.elements.size.value) d.size = +f.elements.size.value; if (f.elements.ofirm) d.firm = f.elements.ofirm.value.trim() || d.firm; };
+    const grab = () => { ['target', 'dd', 'ptgt', 'dll', 'amt', 'cnt', 'name', 'at', 'note'].forEach(n => { if (f.elements[n]) d[n] = f.elements[n].value; }); if (f.elements.size && f.elements.size.value) d.size = +f.elements.size.value; if (f.elements.ofirm) d.firm = f.elements.ofirm.value.trim() || d.firm; };
     const redo = () => { const box = f.parentNode; box.innerHTML = acctForm(); wireAcct(); };
     f.querySelectorAll('[data-ntpl]').forEach(b => b.onclick = () => { const i = +b.dataset.ntpl, a = S.ntpl = S.ntpl || []; const k = a.indexOf(i); if (k < 0) a.push(i); else a.splice(k, 1); b.classList.toggle('on', k < 0); });
     const pre = () => { if (!S.edit) preset(d); };
@@ -540,9 +541,9 @@ export function mount(el, opts = {}) {
     f.onsubmit = async ev => { ev.preventDefault(); grab(); const er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
       const firm = (f.elements.ofirm ? f.elements.ofirm.value.trim() : d.firm), at = new Date(d.at + 'T12:00').getTime(), amt = +d.amt, ed = S.edit && !S.edit.sample ? S.edit : null, fu = d.start === 'funded';
       if (!firm) return say('Pick or type the firm.'); if (!(+d.size > 0)) return say('Pick the account size.'); if (!(amt > 0)) return say('Add what you paid.'); if (!at) return say('Pick the date.');
-      const cfg = { size: +d.size, start: fu ? 'funded' : 'eval', target: fu ? 0 : +d.target || 0, dd: +d.dd || 0, ddt: d.ddt, ptgt: +d.ptgt || 0 };
+      const cfg = { size: +d.size, start: fu ? 'funded' : 'eval', target: fu ? 0 : +d.target || 0, dd: +d.dd || 0, ddt: d.ddt, ptgt: +d.ptgt || 0, dll: +d.dll || 0 };
       const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Saving…'; LS('oneind_prop_firm', firm); LS('oneind_prop_size', String(+d.size)); S.firm = firm;
-      const C = cfgAll(); C[firm + '|' + cfg.size] = { target: cfg.target || (C[firm + '|' + cfg.size] || {}).target, dd: cfg.dd, ddt: cfg.ddt, ptgt: cfg.ptgt || (C[firm + '|' + cfg.size] || {}).ptgt, amt: d.pm === 'total' && !ed ? Math.round(amt / nN(d) * 100) / 100 : amt }; LS('oneind_prop_cfg', JSON.stringify(C));
+      const C = cfgAll(); C[firm + '|' + cfg.size] = { target: cfg.target || (C[firm + '|' + cfg.size] || {}).target, dd: cfg.dd, ddt: cfg.ddt, dll: cfg.dll, ptgt: cfg.ptgt || (C[firm + '|' + cfg.size] || {}).ptgt, amt: d.pm === 'total' && !ed ? Math.round(amt / nN(d) * 100) / 100 : amt }; LS('oneind_prop_cfg', JSON.stringify(C));
       let r;
       if (ed) r = await post({ action: 'update', id: ed.id, rcpt: d.rc, entry: { kind: 'buy', firm, amt, at, acct: d.name.trim() || ed.acct, note: d.note, ...cfg } });
       else { // names: "<name> #n" carrying on from the numbers this firm already has; one account with a fresh name keeps it plain

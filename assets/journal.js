@@ -17,7 +17,7 @@ import * as AP from '/assets/acct-prefs.js?v=2';
 import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=11';
 import * as MF from '/assets/mfold.js?v=2';
-import { accounts as propAccts } from '/assets/propcore.js?v=3';
+import { accounts as propAccts } from '/assets/propcore.js?v=4';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 

@@ -2,8 +2,8 @@
 // points-ticks-dollars. Trimmed 16 Dec (J 3:46am ET): position size calculator and contract table removed. All of it is worked out in the browser; the numbers a member types
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';
-import { accounts as propAccts, progress as propProg } from '/assets/propcore.js?v=3';
-import { pnl as tradePnl } from '/assets/journal.js?v=98';
+import { accounts as propAccts, progress as propProg } from '/assets/propcore.js?v=4';
+import { pnl as tradePnl } from '/assets/journal.js?v=99';
 
 // ticker: [$ per point, tick size, name]
 const C = { ES: [50, .25, 'S&P 500'], MES: [5, .25, 'Micro S&P 500'], NQ: [20, .25, 'Nasdaq 100'], MNQ: [2, .25, 'Micro Nasdaq'], YM: [5, 1, 'Dow'], MYM: [.5, 1, 'Micro Dow'],
@@ -49,14 +49,14 @@ export async function mount(el) {
       <section class="tl-card tl-wide tl-plan src-${S.plsrc}" data-c="plan"><h3><b>01</b> Your trading plan</h3>
         <div class="tl-pl">
           <div class="tl-plin">
-            <label class="tl-f tl-srcf"><span>Plan from</span>${seg('plsrc', [['man', '✎ Enter my numbers'], ['prop', '👥 Use my prop accounts']])}</label>
+            <label class="tl-f tl-srcf"><span>Plan from</span>${seg('plsrc', [['man', '✎ Enter my numbers'], ['prop', '👥 Analyze my prop account']])}</label>
             ${S.plsrc === 'prop' ? paBox('Prop accounts on this plan') : ''}
             <div class="tl-szbx"><label class="tl-f"><span>Size each trade by</span>${seg('plmode', [['n', 'Losers to fail it'], ['usd', '$ per trade'], ['pct', '% per trade']])}</label>
             <span class="tl-in" data-plm="n"><input data-k="pln" inputmode="decimal" autocomplete="off" value="${S.pln}"><i style="padding-right:10px">losing trades in a row fails it</i></span>
             <span class="tl-in" data-plm="usd"><i>$</i><input data-k="plrisk" inputmode="decimal" autocomplete="off" value="${S.plrisk}"><i style="padding-right:10px">risk on every trade</i></span>
             <div data-plm="pct"><span class="tl-in"><input data-k="plpct" inputmode="decimal" autocomplete="off" value="${S.plpct}"><i style="padding-right:10px">% of the drawdown on every trade</i></span></div>
             <div class="tl-szr"></div></div>
-            <div class="tl-row tl-ddrow">${S.plsrc === 'man' ? inp('pldd', 'Account drawdown', '$') : ''}${S.pldllon ? `<div class="tl-dllf">${inp('pldaily', 'Daily loss limit (DLL)', '$', '1000')}<button type="button" class="tl-dllx" data-dll="0" title="Remove the DLL" aria-label="Remove the DLL">✕</button></div>` : `<div class="tl-f tl-dlladd"><span>&nbsp;</span><button type="button" class="btn ghost sm" data-dll="1">+ Add a DLL</button></div>`}</div>
+            ${S.plsrc === 'prop' ? '' : `<div class="tl-row tl-ddrow">${inp('pldd', 'Account drawdown', '$')}${S.pldllon ? `<div class="tl-dllf">${inp('pldaily', 'Daily loss limit (DLL)', '$', '1000')}<button type="button" class="tl-dllx" data-dll="0" title="Remove the DLL" aria-label="Remove the DLL">✕</button></div>` : `<div class="tl-f tl-dlladd"><span>&nbsp;</span><button type="button" class="btn ghost sm" data-dll="1">+ Add a DLL</button></div>`}</div>`}
             <div class="tl-f"><span>Tickers you trade</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
             <details class="tl-addt"><summary>+ Add a ticker</summary>
               <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
@@ -143,7 +143,7 @@ export async function mount(el) {
   const dayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
   function acctNow(lk, budget, daily) {
     if (!lk.length) return '';
-    const a = lk.find(x => String(x.id) === String(S.plsel)) || lk[0], id = String(a.id), p = propProg(a, TR, tradePnl);
+    const a = lk.find(x => String(x.id) === String(S.plsel)) || lk[0], id = String(a.id), p = propProg(a, TR, tradePnl); if (a.dll > 0) daily = a.dll; /* each account's own DLL from the Prop tracker */
     const opt = lk.map(x => `<option value="${x.id}"${x === a ? ' selected' : ''}>${esc(x.firm)} ${esc(x.name)}${x.stage === 'eval' ? ' · Eval' : x.stage === 'live' ? ' · Live' : ' · Funded'}</option>`).join('');
     const today = dayKey(Date.now()), tp = TR.filter(t => Array.isArray(t.pa) && t.pa.some(x => String(x) === id) && dayKey(t.at) === today).reduce((s, t) => s + tradePnl(t) * ((t.pm && +t.pm[id]) || 1), 0);
     const left = p.ddLeft, lose = left != null ? Math.max(0, Math.floor(left / budget + 1e-9)) : NaN, dRoom = daily > 0 ? Math.max(0, daily + Math.min(0, tp)) : NaN, dLose = Number.isFinite(dRoom) ? Math.floor(dRoom / budget + 1e-9) : NaN, toGo = p.goal ? p.goal - p.pnl : NaN;
@@ -155,8 +155,8 @@ export async function mount(el) {
   }
   const st = (v, lab, cls) => `<div class="tl-st ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
   function plan() {
-    const prop = S.plsrc === 'prop', lk = PA ? linked() : [], ds = lk.map(a => +a.dd).filter(x => x > 0), dd = prop ? (ds.length ? Math.min(...ds) : NaN) : num(S.pldd), daily = S.pldllon ? num(S.pldaily) : NaN, acc = Math.max(1, lk.length);
-    const dsrc = el.querySelector('.tl-ddsrc'); if (dsrc) dsrc.textContent = prop && ds.length ? `Drawdown from your accounts: ${$(dd)}${new Set(ds).size > 1 ? ' (the smallest one)' : ''}` : '';
+    const prop = S.plsrc === 'prop', lk = PA ? linked() : [], ds = lk.map(a => +a.dd).filter(x => x > 0), dd = prop ? (ds.length ? Math.min(...ds) : NaN) : num(S.pldd), dls = lk.map(a => +a.dll).filter(x => x > 0), daily = prop ? (dls.length ? Math.min(...dls) : NaN) : S.pldllon ? num(S.pldaily) : NaN, acc = Math.max(1, lk.length);
+    const dsrc = el.querySelector('.tl-ddsrc'); if (dsrc) dsrc.innerHTML = prop && ds.length ? `Drawdown ${$(dd)}${new Set(ds).size > 1 ? ' (the smallest)' : ''} · ${dls.length ? `DLL ${$(daily)}${new Set(dls).size > 1 ? ' (the smallest)' : ''}` : 'no DLL saved, add it in the <a href="/members/props/">Prop tracker</a>'} · from your accounts` : '';
     { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = ''; }
     if (prop && PA === null) { ratio(NaN); return O('plan').innerHTML = hint('Loading your prop accounts…'); }
     if (prop && !lk.length) { ratio(NaN); return O('plan').innerHTML = hint(PA && PA.length ? 'Pick the prop accounts this plan is for. Their drawdown fills in on its own.' : 'Add your accounts in the <a href="/members/props/">Prop tracker</a> first, or switch to Enter my numbers.'); }

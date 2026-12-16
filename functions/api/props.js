@@ -23,7 +23,7 @@ export function cleanEntry(e) {
   const out = { kind: e.kind, at: Math.round(at), amt: Math.round(amt * 100) / 100, firm, acct: str(e.acct, 40), note: str(e.note, 300) };
   // account settings (J 9:57pm ET 14 Dec): size, eval or straight to funded, profit target, drawdown + type, payout target
   const n = v => { const x = +v; return Number.isFinite(x) && x > 0 && x <= 1e8 ? Math.round(x * 100) / 100 : 0; };
-  if (e.kind === 'buy') { out.size = n(e.size); out.start = e.start === 'funded' ? 'funded' : 'eval'; out.target = n(e.target); out.dd = n(e.dd); out.ddt = ['static', 'eod', 'intraday'].includes(e.ddt) ? e.ddt : 'static'; out.ptgt = n(e.ptgt); }
+  if (e.kind === 'buy') { out.size = n(e.size); out.start = e.start === 'funded' ? 'funded' : 'eval'; out.target = n(e.target); out.dd = n(e.dd); out.ddt = ['static', 'eod', 'intraday'].includes(e.ddt) ? e.ddt : 'static'; out.ptgt = n(e.ptgt); out.dll = n(e.dll); }
   if (e.kind === 'pass' && n(e.ptgt)) out.ptgt = n(e.ptgt);
   // profit adjustment (J 11:47pm ET 14 Dec): moves an account's progress, no money in or out
   if (e.kind === 'adj') { const pl = +e.pl; if (!Number.isFinite(pl) || !pl || Math.abs(pl) > 1e7) return null; out.pl = Math.round(pl * 100) / 100; }
