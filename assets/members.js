@@ -40,7 +40,7 @@
   document.getElementById('mhello').innerHTML = u.firstName ? 'Welcome back, <span class="mname">' + esc(u.firstName) + '</span>' : 'Welcome back';
   // Discord XP rank: badge under the welcome line (the highest level role they hold)
   // unread messages: total on the Channels tab (J 2:06pm ET 14 Dec), filled by chat.js while a chat is on screen
-  document.addEventListener('cxunread', e => { document.querySelectorAll('.subnav a[href="/members/"]').forEach(a => { let b = a.querySelector('.tabn'); if (!b) { b = document.createElement('span'); b.className = 'tabn'; a.append(b); } b.textContent = e.detail > 99 ? '99+' : e.detail || ''; b.hidden = !e.detail; }); });
+  /* no unread count on the #1DASHBOARD tab any more (J 3:18pm ET 16 Dec) */
   const LV = me.level, LVS = me.levels || [];
   const RANKS = !!(u.discord || u.username); // site-only members rank from site XP (J 1:36pm ET 14 Dec)
   if (RANKS) {
