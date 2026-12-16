@@ -4235,3 +4235,16 @@ html body:not(#_) .tl-rtbl th,html body:not(#_) .tl-rtbl td{min-width:118px}
 html body:not(#_) .tl-rtbl th:first-child,html body:not(#_) .tl-rtbl td.tl-q{min-width:84px}
 html body:not(#_) .tl-rtbl tr:nth-child(even) td.tl-q{background:#0a0f0b}
 @media(max-width:600px){html body:not(#_) .tl-rtbl th,html body:not(#_) .tl-rtbl td{min-width:92px}html body:not(#_) .tl-rtbl th:first-child,html body:not(#_) .tl-rtbl td.tl-q{min-width:60px}}
+/* Trading Plan box 01 v2 (J 5:10pm ET 16 Dec): ratio table in the right column, own tickers */
+html body:not(#_) .tl-plout .tl-ratio{margin-top:14px;padding-top:12px}
+html body:not(#_) .tl-plsy button.cus{display:inline-flex;align-items:center;gap:6px;border-style:dashed}
+html body:not(#_) .tl-plsy button.cus.on{border-style:solid}
+html body:not(#_) .tl-plsy button i[data-pcx]{font-style:normal;font-size:10px;opacity:.6;padding:0 1px}
+html body:not(#_) .tl-plsy button i[data-pcx]:hover{opacity:1;color:var(--r)}
+html body:not(#_) .tl-addt summary{cursor:pointer;font-size:12.5px;color:var(--g);font-weight:700;list-style:none;width:max-content}
+html body:not(#_) .tl-addt summary::-webkit-details-marker{display:none}
+html body:not(#_) .tl-addt[open]{border:1px solid #1f3a25;border-radius:12px;padding:10px 12px;background:#050806}
+html body:not(#_) .tl-addt[open]>:not(summary){margin-top:10px}
+html body:not(#_) .tl-addt .btn{margin-top:10px}
+html body:not(#_) .tl-atm{margin:6px 0 0;font-size:12.5px;color:var(--g)}html body:not(#_) .tl-atm:empty{display:none}html body:not(#_) .tl-atm.r{color:var(--r)}
+html body:not(#_) .tl-plout .tl-rtbl th,html body:not(#_) .tl-plout .tl-rtbl td{min-width:96px}

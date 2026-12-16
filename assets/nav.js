@@ -68,8 +68,8 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
         const LK = r.tier === 1 ? ' <svg class="lk" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' : ''; // Tier 1: ALL-ACCESS pages show a lock (J 4:47pm ET 13 Dec; Dashboard + Prop tracker too, J 15 Dec)
         // Tier 1 (J 2:48am ET 15 Dec): their open pages first, the locked ones under them
         d.innerHTML = r.tier === 1
-          ? `<div><a href="/members/journal/">Journal</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a><a href="/members/tools/">Prop Plan</a><small class="medsep">ALL-ACCESS</small><a href="/members/" class="lkd2">#1DASHBOARD${LK}</a><a href="/members/digest/" class="lkd2">Market Digest${LK}</a><a href="/members/props/" class="lkd2">Prop tracker${LK}</a><a href="/members/live/" class="lkd2">Livestream${LK}</a></div>`
-          : `<div><a href="/members/">#1DASHBOARD</a><a href="/members/journal/">Journal</a><a href="/members/digest/">Market Digest</a><a href="/members/live/">Livestream</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a><a href="/members/tools/">Prop Plan</a><a href="/members/props/">Prop tracker</a></div>`;
+          ? `<div><a href="/members/journal/">Journal</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a><a href="/members/tools/">Trading Plan</a><small class="medsep">ALL-ACCESS</small><a href="/members/" class="lkd2">#1DASHBOARD${LK}</a><a href="/members/digest/" class="lkd2">Market Digest${LK}</a><a href="/members/props/" class="lkd2">Prop tracker${LK}</a><a href="/members/live/" class="lkd2">Livestream${LK}</a></div>`
+          : `<div><a href="/members/">#1DASHBOARD</a><a href="/members/journal/">Journal</a><a href="/members/digest/">Market Digest</a><a href="/members/live/">Livestream</a><a href="/members/calendar/">Calendar</a><a href="/members/resources/">Resources</a><a href="/members/tools/">Trading Plan</a><a href="/members/props/">Prop tracker</a></div>`;
         a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Member Zone opens the Welcome page; pick a card to get the tabs
         w.append(a, d); chev(w, d, 'Member Zone pages'); return;
       }
@@ -204,7 +204,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
 (function tutCol() {
   const go = () => {
     const c = document.querySelector('footer.foot .fcols'); if (!c || c.querySelector('.ftut')) return;
-    import('/assets/tutorials.js?v=2').then(T => {
+    import('/assets/tutorials.js?v=3').then(T => {
       const d = document.createElement('div'); d.className = 'ftut';
       const fill = () => { d.innerHTML = '<h4>Tutorials</h4>' + T.items.map((x, i) => `<a href="#" data-tut="${i}" class="${T.locked(i) ? 'tlk' : ''}">${T.locked(i) ? '🔒 ' : ''}${x.t}${x.tier === 2 ? ' <small>ALL-ACCESS</small>' : ''}</a>`).join(''); };
       fill(); setTimeout(fill, 1500); addEventListener('load', () => setTimeout(fill, 300)); // the tier lands once /api/me answers
@@ -216,7 +216,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
-(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=11'; s.defer = true; document.body.append(s); })();
+(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=12'; s.defer = true; document.body.append(s); })();
 // phone menu style previews: ?mn=b full screen, c side drawer, g bottom sheet, h small pop-over; default = framed card (J 10:01pm ET 15 Dec, more 2:56am 16 Dec)
 (() => { let m = (location.search.match(/[?&]mn=([abcgh])\b/) || [])[1]; try { if (m) sessionStorage.setItem('oneind_mn', m); else m = sessionStorage.getItem('oneind_mn'); } catch { /* fine */ }
   // J 3:03am ET 16 Dec picked H (small pop-over): it is the phone menu now; ?mn=a shows the old framed card.

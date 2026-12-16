@@ -1,4 +1,4 @@
-// Member Zone PROP PLAN tab (open to every tier): the plan builder, then risk / reward, prop drawdown room and
+// Member Zone TRADING PLAN tab (was Prop Plan; renamed J 5:10pm ET 16 Dec, works for live accounts too) (open to every tier): the plan builder, then risk / reward, prop drawdown room and
 // points-ticks-dollars. Trimmed 16 Dec (J 3:46am ET): position size calculator and contract table removed. All of it is worked out in the browser; the numbers a member types
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';
@@ -6,6 +6,7 @@ import * as P from '/assets/acct-prefs.js?v=2';
 // ticker: [$ per point, tick size, name]
 const C = { ES: [50, .25, 'S&P 500'], MES: [5, .25, 'Micro S&P 500'], NQ: [20, .25, 'Nasdaq 100'], MNQ: [2, .25, 'Micro Nasdaq'], YM: [5, 1, 'Dow'], MYM: [.5, 1, 'Micro Dow'],
   RTY: [50, .1, 'Russell 2000'], M2K: [5, .1, 'Micro Russell'], GC: [100, .1, 'Gold'], MGC: [10, .1, 'Micro gold'], CL: [1000, .01, 'Crude oil'], MCL: [100, .01, 'Micro crude'] };
+const C0 = JSON.parse(JSON.stringify(C));
 const PAIR = { ES: 'MES', NQ: 'MNQ', YM: 'MYM', RTY: 'M2K', GC: 'MGC', CL: 'MCL' };
 const DEF = { plname: 'My 50K plan', plsize: 50000, pldd: 2500, pltype: 'eod', pltgt: 3000, pldaily: 1000, plmode: 'n', pln: 10, plrisk: 250, plpct: 1, pltpls: [], plr: 2, plwr: 50, placc: 1, plsyms: ['MES', 'MNQ'], plqty: {}, plstops: { ES: 10, MES: 10, NQ: 30, MNQ: 30, YM: 60, MYM: 60, RTY: 8, M2K: 8, GC: 8, MGC: 8, CL: .3, MCL: .3 },
   acct: 50000, rmode: 'pct', rv: 1, sym: 'MES', stop: 10, rsym: 'MES', e: 7082.75, s: 7072.75, t: 7108, q: 1, psize: 50000, pdd: 2500, ptype: 'eod', ppeak: '', pbal: '', pstop: 10, psym: 'MES', csym: 'MES', cq: 1, cpts: 10 };
@@ -17,6 +18,10 @@ const num = v => { const n = parseFloat(String(v).replace(/[$,\s]/g, '')); retur
 export async function mount(el) {
   await P.pull();
   let S = { ...DEF }; try { S = { ...DEF, ...JSON.parse(P.get(KEY) || '{}') }; } catch { /* defaults */ }
+  // tickers the member adds, with their own tick size and $ per tick (J 5:10pm ET 16 Dec); a built-in name overrides that ticker
+  S.plcus = S.plcus && typeof S.plcus === 'object' && !Array.isArray(S.plcus) ? S.plcus : {};
+  const cusC = (k, v) => { C[k] = [v.ptick / v.tick, v.tick, C0[k] ? `${C0[k][2]} (your $${N(v.ptick)} a tick)` : `Your ticker · $${N(v.ptick)} a tick`]; };
+  for (const [k, v] of Object.entries(S.plcus)) if (v && v.tick > 0 && v.ptick > 0) cusC(k, v);
   for (const k of ['rsym', 'psym', 'csym']) if (!C[S[k]]) S[k] = 'MES';
   S.plstops = { ...DEF.plstops, ...(S.plstops || {}) }; S.plqty = { ...(S.plqty || {}) }; if (!Array.isArray(S.pltpls)) S.pltpls = []; if (!['n', 'usd', 'pct'].includes(S.plmode)) S.plmode = 'n'; if (!Array.isArray(S.plsyms)) S.plsyms = DEF.plsyms.slice(); S.plsyms = S.plsyms.filter(k => C[k]);
   const save = () => P.set(KEY, JSON.stringify(S));
@@ -25,12 +30,12 @@ export async function mount(el) {
   const seg = (k, opts) => `<span class="tl-seg hmseg" data-seg="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</span>`;
 
   // the calculators under the plan start folded (J 8:27pm ET 15 Dec); tap a title to open one, kept open on the account
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const open = new Set(Array.isArray(S.tlopen) ? S.tlopen : []);
   const paint = () => { el.innerHTML = `<div class="tl">
-    <div class="tl-head"><h2>Prop Plan</h2><p>Build your plan for a prop account. Your numbers save on your account.</p></div>
+    <div class="tl-head"><h2>Trading Plan</h2><p>Build your plan for a prop or live account. Your numbers save on your account.</p></div>
     <div class="tl-grid">
-      <section class="tl-card tl-wide tl-plan" data-c="plan"><h3><b>01</b> Your plan</h3>
-        <div class="tl-qk"><label class="tl-f"><span>Quick plan · type a size, a risk and a ticker</span><span class="tl-in"><input data-qk autocomplete="off" placeholder="Try: 50K MNQ · $500 MNQ · 1% MES · 10 losers NQ"></span></label><button type="button" class="btn sm tl-qkgo">Build my plan</button><p class="tl-qkm" aria-live="polite"></p></div>
+      <section class="tl-card tl-wide tl-plan" data-c="plan"><h3><b>01</b> Your trading plan</h3>
         <div class="tl-pl">
           <div class="tl-plin">
             <div class="tl-plnm"><label class="tl-f"><span>Plan name</span><span class="tl-in"><input data-k="plname" autocomplete="off" value="${String(S.plname || '').replace(/"/g, '&quot;')}" maxlength="40"></span></label><button type="button" class="btn ghost sm tl-plsave">Save as template</button></div>
@@ -40,20 +45,22 @@ export async function mount(el) {
             <span class="tl-in" data-plm="n"><input data-k="pln" inputmode="decimal" autocomplete="off" value="${S.pln}"><i style="padding-right:10px">losing trades in a row fails it</i></span>
             <span class="tl-in" data-plm="usd"><i>$</i><input data-k="plrisk" inputmode="decimal" autocomplete="off" value="${S.plrisk}"><i style="padding-right:10px">risk on every trade</i></span>
             <div data-plm="pct"><span class="tl-in"><input data-k="plpct" inputmode="decimal" autocomplete="off" value="${S.plpct}"><i style="padding-right:10px">% of the account on every trade</i></span><small class="tl-pcth"></small></div>
-            <div class="tl-f"><span>Tickers you trade</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}">${k}</button>`).join('')}</div></div>
+            <div class="tl-f"><span>Tickers you trade</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
+            <details class="tl-addt"><summary>+ Add a ticker</summary>
+              <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
+              <button type="button" class="btn sm tl-atgo">Add ticker</button><p class="tl-atm" aria-live="polite"></p></details>
             <div class="tl-plst"></div>
-            <details class="tl-more"${S.plmore ? ' open' : ''}><summary>More: drawdown type, profit target, daily limit, R, win rate, accounts</summary>
+            <details class="tl-more"${S.plmore ? ' open' : ''}><summary>More: drawdown type, daily loss limit, accounts</summary>
               <label class="tl-f"><span>Drawdown type</span>${seg('pltype', [['static', 'Static'], ['eod', 'EOD'], ['intra', 'Intraday']])}</label>
-              <div class="tl-row">${inp('pltgt', 'Profit target', '$', 'none')}${inp('pldaily', 'Daily loss limit', '$', 'none')}</div>
-              <div class="tl-row3">${inp('plr', 'Target (R)', '', '2')}${inp('plwr', 'Win rate %', '', '50')}${inp('placc', 'Accounts', '', '1')}</div>
+              <div class="tl-row">${inp('pldaily', 'Daily loss limit', '$', 'none')}${inp('placc', 'Accounts', '', '1')}</div>
             </details>
           </div>
-          <div class="tl-out tl-plout" data-o="plan"></div>
-        </div>
-        <div class="tl-ratio" data-o="ratio"></div></section>
+          <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div></div>
+        </div></section>
       <section class="tl-card tl-cx${open.has('rr') ? '' : ' tl-cl'}" data-c="rr"><h3><b>02</b> Risk and reward</h3><p class="tl-sub">What the trade risks, what it can make, and the win rate it needs.</p>
         <div class="tl-row3">${inp('e', 'Entry', '', '7082.75')}${inp('s', 'Stop', '', '7072.75')}${inp('t', 'Target', '', '7108')}</div>
         <div class="tl-row"><label class="tl-f"><span>Ticker</span>${sel('rsym')}</label>${inp('q', 'Contracts')}</div>
+        <div class="tl-row">${inp('plwr', 'Your win rate %', '', '50')}${inp('pltgt', 'Profit target', '$', 'none')}</div>
         <div class="tl-out" data-o="rr"></div></section>
       <section class="tl-card tl-cx${open.has('prop') ? '' : ' tl-cl'}" data-c="prop"><h3><b>03</b> Drawdown room</h3><p class="tl-sub">How far you are from the limit, and how big you can trade.</p>
         <div class="tl-row">${inp('psize', 'Account size', '$')}${inp('pdd', 'Drawdown', '$')}</div>
@@ -74,13 +81,11 @@ export async function mount(el) {
   const kv = (k, v, cls) => `<div class="tl-kv"><span>${k}</span><b class="${cls || ''}">${v}</b></div>`;
   const hint = t => `<p class="tl-hint">${t}</p>`;
 
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // ── 01 YOUR PLAN (rebuilt J 4:52pm ET 16 Dec): name + saved templates, size + drawdown, ONE toggle for how each trade is sized
   // (losers to fail it / $ per trade / % per trade), tickers, then a ratio table: every contract count and the stop it gets
-  // for that risk, per ticker (e.g. $500 on MNQ: 10 micros = 25 pts, 5 micros = 50 pts). A quick box builds a plan from "50K MNQ".
+  // for that risk, per ticker (e.g. $500 on MNQ: 10 micros = 25 pts, 5 micros = 50 pts). Members can add their own tickers (tick size + $ per tick).
   const PF = ['plname', 'plsize', 'pldd', 'pltype', 'pltgt', 'pldaily', 'plmode', 'pln', 'plrisk', 'plpct', 'plr', 'plwr', 'placc', 'plsyms', 'plstops'];
   const QS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50];
-  const DDOF = { 25000: 1500, 50000: 2000, 75000: 2500, 100000: 3000, 150000: 4500, 200000: 6000, 250000: 6500, 300000: 7500 };
   function tpls() {
     const w = el.querySelector('.tl-tpls'); if (!w) return;
     w.innerHTML = S.pltpls.length ? `<span>Saved plans</span>${S.pltpls.map((t, i) => `<span class="tl-tpl${t.plname === S.plname ? ' on' : ''}"><button type="button" data-tpl="${i}">${esc(t.plname || 'Plan ' + (i + 1))}</button><button type="button" data-tpld="${i}" aria-label="Delete ${esc(t.plname || '')}">✕</button></span>`).join('')}` : '';
@@ -111,52 +116,36 @@ export async function mount(el) {
       <tbody>${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   function plan() {
-    const size = num(S.plsize), dd = num(S.pldd), tgt = num(S.pltgt), daily = num(S.pldaily), acc = Math.max(1, Math.floor(num(S.placc)) || 1);
-    const R = num(S.plr) > 0 ? num(S.plr) : 2, wr = Math.min(99, Math.max(1, num(S.plwr) > 0 ? num(S.plwr) : 50)) / 100;
+    const size = num(S.plsize), dd = num(S.pldd), daily = num(S.pldaily), acc = Math.max(1, Math.floor(num(S.placc)) || 1);
     const pcth = el.querySelector('.tl-pcth'); if (pcth) pcth.textContent = size > 0 && num(S.plpct) > 0 ? `= ${$(size * num(S.plpct) / 100)} a trade${dd > 0 ? `, ${N(size * num(S.plpct) / dd, 0)}% of the drawdown` : ''}` : '';
-    if (!(dd > 0)) { ratio(NaN); return O('plan').innerHTML = hint('Type the account\'s max drawdown to start, or use the quick plan above.'); }
+    if (!(dd > 0)) { ratio(NaN); return O('plan').innerHTML = hint('Type the account\'s drawdown (or the most you\'re willing to lose on a live account) to start.'); }
     const budget = budgetOf();
     if (!(budget > 0)) { ratio(NaN); return O('plan').innerHTML = hint(S.plmode === 'n' ? 'Type how many losing trades in a row it takes to fail the account.' : S.plmode === 'pct' ? 'Type the account size and the % you risk on each trade.' : 'Type how much you want to risk on each trade.'); }
     const losers = Math.floor(dd / budget + 1e-9), perDay = daily > 0 ? Math.floor(daily / budget + 1e-9) : NaN;
-    const exp = wr * R - (1 - wr), wins = tgt > 0 ? Math.ceil(tgt / (budget * R) - 1e-9) : NaN, trades = tgt > 0 && exp > 0 ? Math.ceil(tgt / (exp * budget)) : NaN;
     const rows = S.plsyms.map(k => { const q = fitOf(k, budget), [pv] = C[k]; if (!(q >= 1)) return { k, bad: !(num(S.plstops[k]) > 0) ? 'nostop' : 'big', one: stopFor(k, 1, budget) };
-      const st = stopFor(k, q, budget), mini = Object.keys(PAIR).find(m => PAIR[m] === k); return { k, q, st, risk: st * pv * q, win: st * pv * q * R, tgt: +(st * R).toFixed(4), mini: mini && q >= 10 ? `${Math.floor(q / 10)} ${mini}${q % 10 ? ` + ${q % 10} ${k}` : ''}` : '' }; });
+      const st = stopFor(k, q, budget), mini = Object.keys(PAIR).find(m => PAIR[m] === k); return { k, q, st, risk: st * pv * q, mini: mini && q >= 10 && !S.plcus[k] ? `${Math.floor(q / 10)} ${mini}${q % 10 ? ` + ${q % 10} ${k}` : ''}` : '' }; });
     ratio(budget);
     O('plan').innerHTML = `<div class="tl-plt">${esc(S.plname || 'My plan')}</div>
-      <div class="tl-bigs tl-bigs3">${big($(budget), 'risk on each trade', 'g')}${big(losers, 'full losers in a row before the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${big(Number.isFinite(wins) ? wins : '·', Number.isFinite(wins) ? `${N(R)}R winners to the target` : 'add a profit target under More', '')}</div>
-      ${rows.length ? `<div class="tl-bfit"><span>Best fit for your usual stop</span>${rows.map(r => r.bad ? kv(r.k, r.bad === 'nostop' ? 'type your usual stop' : r.one >= C[r.k][1] ? `1 contract only gets a ${N(r.one)} pt stop (your usual is ${N(num(S.plstops[r.k]))})` : 'too big for this risk, use the micro', 'r') : kv(r.k, `${r.q} contract${r.q === 1 ? '' : 's'}${r.mini ? ` (or ${r.mini})` : ''} · ${N(r.st)} pt stop · +${N(r.tgt)} pts at ${N(R)}R`)).join('')}</div>` : hint('Tap the tickers you trade to see the contracts and stops for each.')}
-      ${Number.isFinite(perDay) ? kv('Full losers before the daily limit', perDay ? `${perDay} a day` : 'not even 1', perDay ? '' : 'r') : ''}
-      ${Number.isFinite(trades) ? kv(`Trades to the target at ${N(wr * 100, 0)}% wins`, `about ${trades}`) : tgt > 0 ? kv('Trades to the target', `${N(wr * 100, 0)}% wins at ${N(R)}R loses money over time`, 'r') : ''}
-      ${acc > 1 ? kv(`Across ${acc} accounts (copy trading)`, `${$(-budget * acc)} risk · +${$(budget * R * acc)} at target`) : ''}
+      <div class="tl-bigs tl-bigs3">${big($(budget), 'risk on each trade', 'g')}${big(losers, 'full losers in a row before the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${big(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'full losers before the daily limit' : 'add a daily loss limit under More', Number.isFinite(perDay) && !perDay ? 'r' : '')}</div>
+      ${rows.length ? `<div class="tl-bfit"><span>Best fit for your usual stop</span>${rows.map(r => r.bad ? kv(r.k, r.bad === 'nostop' ? 'type your usual stop' : r.one >= C[r.k][1] ? `1 contract only gets a ${N(r.one)} pt stop (your usual is ${N(num(S.plstops[r.k]))})` : 'too big for this risk, use the micro', 'r') : kv(r.k, `${r.q} contract${r.q === 1 ? '' : 's'}${r.mini ? ` (or ${r.mini})` : ''} · ${N(r.st)} pt stop`)).join('')}</div>` : hint('Tap the tickers you trade to see the contracts and stops for each.')}
+      ${acc > 1 ? kv(`Across ${acc} accounts (copy trading)`, `${$(-budget * acc)} risk on each trade`) : ''}
       <button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button>`;
-    return { budget, rows, losers, perDay, wins, trades, R, wr, acc };
+    return { budget, rows, losers, perDay, acc };
   }
-  // quick plan: "50K MNQ", "$500 MNQ", "1% MES NQ", "10 losers 100k NQ", "50k dd 2500 $400 mnq"
-  function quick(txt) {
-    let t = ' ' + String(txt || '').toLowerCase().replace(/,/g, '') + ' ', size, dd, usd, pct, n; const got = [];
-    const take = (re, f) => { t = t.replace(re, (...m) => { f(m); return ' '; }); };
-    take(/(?:dd|drawdown|draw down)\s*\$?\s*(\d+(?:\.\d+)?)\s*(k?)\b/g, m => { dd = +m[1] * (m[2] ? 1000 : 1); });
-    take(/(\d+(?:\.\d+)?)\s*%/g, m => { pct = +m[1]; });
-    take(/(\d+)\s*(?:losers?|losses|loss|trades?|stops?|l)\b/g, m => { n = +m[1]; });
-    take(/\$?\s*(\d+(?:\.\d+)?)\s*k\b/g, m => { size = +m[1] * 1000; });
-    const syms = []; take(/\b([a-z][a-z0-9]{1,3})\b/g, m => { const k = m[1].toUpperCase(); if (C[k]) syms.push(k); else return; });
-    for (const m of t.matchAll(/\$?\s*(\d+(?:\.\d+)?)/g)) { const v = +m[1]; if (v >= 5000 && !size) size = v; else if (v > 0 && v < 5000 && !usd) usd = v; }
-    if (!size && !dd && !usd && !pct && !n && !syms.length) return 'Type something like 50K MNQ, $500 MNQ or 1% MES.';
-    if (size) { S.plsize = size; got.push(`${$(size)} account`); }
-    if (dd) S.pldd = dd; else if (size) { S.pldd = DDOF[size] || Math.round(size * .04); got.push(`${$(S.pldd)} drawdown (common for that size, change it to your firm's)`); }
-    if (dd) got.push(`${$(dd)} drawdown`);
-    if (usd) { S.plmode = 'usd'; S.plrisk = usd; got.push(`${$(usd)} a trade`); } else if (pct) { S.plmode = 'pct'; S.plpct = pct; got.push(`${N(pct)}% a trade`); } else if (n) { S.plmode = 'n'; S.pln = n; got.push(`${n} losers to fail it`); }
-    if (syms.length) { S.plsyms = Object.keys(C).filter(k => syms.includes(k)); got.push(syms.join(', ')); }
-    const sz = num(S.plsize); S.plname = `${sz >= 1000 ? N(sz / 1000) + 'K ' : ''}${S.plsyms.join('/')} plan`.trim();
-    return 'Built: ' + got.join(' · ') + '.';
+  function addTicker() {
+    const v = k => el.querySelector(`[data-at="${k}"]`).value.trim(), sym = v('sym').toUpperCase().replace(/[^A-Z0-9!]/g, ''), tick = num(v('tick')), ptick = num(v('ptick')), m = el.querySelector('.tl-atm');
+    if (!sym || !(tick > 0) || !(ptick > 0)) { m.textContent = 'Type the ticker, its tick size and what one tick is worth for one contract.'; m.className = 'tl-atm r'; return; }
+    if (Object.keys(S.plcus).length >= 12 && !S.plcus[sym]) { m.textContent = 'You can add up to 12 of your own tickers.'; m.className = 'tl-atm r'; return; }
+    S.plcus[sym] = { tick, ptick }; cusC(sym, S.plcus[sym]); if (!S.plsyms.includes(sym)) S.plsyms.push(sym);
+    save(); paint(); boot(); const a = el.querySelector('.tl-addt'); a.open = true; const mm = el.querySelector('.tl-atm'); mm.textContent = `${sym} added: ${$(ptick)} a tick, ${$(ptick / tick)} a point. Type your usual stop for it below.`; mm.className = 'tl-atm';
   }
   function copyPlan(cp) {
     const r = plan(); if (!r) return;
     const mode = S.plmode === 'n' ? `${S.pln} losers to fail it` : S.plmode === 'pct' ? `${N(num(S.plpct))}% a trade` : `${$(r.budget)} a trade`;
     const lines = [S.plname || 'My plan', `Account ${$(num(S.plsize) || 0)} · drawdown ${$(num(S.pldd))} ${S.pltype === 'static' ? 'static' : S.pltype === 'eod' ? 'EOD' : 'intraday'}`, `Risk per trade ${$(r.budget)} (${mode}) · ${r.losers} losers in a row before the drawdown`];
     for (const k of S.plsyms) { const ok = QS.map(q => [q, stopFor(k, q, r.budget)]).filter(([, st]) => st >= C[k][1] * 4).slice(0, 6); if (ok.length) lines.push(`${k}: ` + ok.map(([q, st]) => `${q} = ${N(st)} pts`).join(' · ')); }
-    for (const x of r.rows) if (!x.bad) lines.push(`Best fit ${x.k}: ${x.q} contracts, ${N(x.st)} pt stop, target +${N(x.tgt)} pts (${N(r.R)}R)`);
-    if (Number.isFinite(r.perDay)) lines.push(`Stop for the day after ${r.perDay} full loser${r.perDay === 1 ? '' : 's'}`); if (Number.isFinite(r.wins)) lines.push(`${r.wins} winners at ${N(r.R)}R to the profit target`);
+    for (const x of r.rows) if (!x.bad) lines.push(`Best fit ${x.k}: ${x.q} contracts, ${N(x.st)} pt stop`);
+    if (Number.isFinite(r.perDay)) lines.push(`Stop for the day after ${r.perDay} full loser${r.perDay === 1 ? '' : 's'}`);
     navigator.clipboard?.writeText(lines.join('\n')).then(() => { cp.textContent = 'Copied ✓'; setTimeout(() => { cp.textContent = 'Copy my plan'; }, 1600); }).catch(() => { cp.textContent = 'Couldn\'t copy'; });
   }
 
@@ -169,6 +158,10 @@ export async function mount(el) {
     O('rr').innerHTML = `<div class="tl-bigs">${big(long ? 'LONG' : 'SHORT', 'from the entry and stop', long ? 'g' : 'r')}${has ? big(N(R) + 'R', 'reward for each 1 risked', R >= 2 ? 'g' : R >= 1 ? '' : 'r') : ''}</div>
       <div class="tl-bar"><i style="width:${w}%"></i>${has ? `<u style="width:${100 - w}%"></u>` : ''}</div>
       ${kv('Risk', `${N(rp)} pts · ${$(-risk)}`, 'r')}${has ? kv('Reward', `${N(wp)} pts · +${$(wp * pv * q)}`, 'g') + kv('Win rate to break even', N(be, 0) + '%') + kv('1R, 2R, 3R sit at', [1, 2, 3].map(k => N(e + (long ? 1 : -1) * rp * k)).join(' · ')) : kv('1R, 2R, 3R sit at', [1, 2, 3].map(k => N(e + (long ? 1 : -1) * rp * k)).join(' · '))}`;
+    // win rate and profit target live here now (J 5:10pm ET 16 Dec: the plan box is just stops)
+    if (has) { const wr = Math.min(99, Math.max(1, num(S.plwr) > 0 ? num(S.plwr) : 50)) / 100, ev = (wr * R - (1 - wr)) * risk, tgt = num(S.pltgt), win = wp * pv * q;
+      O('rr').innerHTML += kv(`Average per trade at ${N(wr * 100, 0)}% wins`, `${ev >= 0 ? '+' : ''}${$(ev)}`, ev > 0 ? 'g' : 'r')
+        + (tgt > 0 ? kv('Winners to the profit target', `${Math.ceil(tgt / win - 1e-9)} in a row`) + kv(`Trades to the target at ${N(wr * 100, 0)}% wins`, ev > 0 ? `about ${Math.ceil(tgt / ev)}` : 'never, it loses over time', ev > 0 ? '' : 'r') : ''); }
   }
   function prop() {
     const size = num(S.psize), dd = num(S.pdd), bal = Number.isFinite(num(S.pbal)) ? num(S.pbal) : size, peak = Math.max(bal, Number.isFinite(num(S.ppeak)) ? num(S.ppeak) : bal, size);
@@ -199,20 +192,20 @@ export async function mount(el) {
   el.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset.cv) { conv(t.dataset.cv); save(); return; }
-    if (t.dataset.qk != null) return;
+    if (t.dataset.at) return;
     if (t.dataset.us) { S.plstops[t.dataset.us] = t.value.trim(); save(); plan(); return; }
     const k = t.dataset.k; if (!k) return;
     S[k] = t.tagName === 'SELECT' ? t.value : t.value.trim();
     save(); if (k === 'csym' || k === 'cq') conv(); else all();
     if (k === 'plname') tpls();
   });
-  const runQuick = () => { const v = el.querySelector('[data-qk]').value, msg = quick(v), ok = msg.startsWith('Built'); save(); if (ok) { paint(); boot(); } const m = el.querySelector('.tl-qkm'); m.textContent = msg; m.classList.toggle('r', !ok); if (!ok) el.querySelector('[data-qk]').value = v; };
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.qk != null) { e.preventDefault(); runQuick(); } });
   el.addEventListener('toggle', e => { if (e.target.classList?.contains('tl-more')) { S.plmore = e.target.open; save(); } }, true);
   el.addEventListener('click', e => {
     const hd = e.target.closest('.tl-cx > h3');
     if (hd) { const c = hd.parentNode, k = c.dataset.c, shut = c.classList.toggle('tl-cl'); shut ? open.delete(k) : open.add(k); S.tlopen = [...open]; save(); return; }
-    if (e.target.closest('.tl-qkgo')) return runQuick();
+    if (e.target.closest('.tl-atgo')) return addTicker();
+    const px = e.target.closest('[data-pcx]');
+    if (px) { const k = px.dataset.pcx; delete S.plcus[k]; if (C0[k]) C[k] = C0[k].slice(); else { delete C[k]; S.plsyms = S.plsyms.filter(x => x !== k); for (const f of ['rsym', 'psym', 'csym']) if (S[f] === k) S[f] = 'MES'; } save(); paint(); boot(); return; }
     const sv = e.target.closest('.tl-plsave');
     if (sv) { const name = String(S.plname || '').trim() || 'My plan', t = Object.fromEntries(PF.map(k => [k, JSON.parse(JSON.stringify(S[k] ?? ''))])); t.plname = name;
       const i = S.pltpls.findIndex(x => x.plname === name); if (i >= 0) S.pltpls[i] = t; else { if (S.pltpls.length >= 20) S.pltpls.shift(); S.pltpls.push(t); }

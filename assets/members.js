@@ -952,7 +952,7 @@
       ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
       ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Every firm and account, payouts vs spent, break-even day and a tax sheet.', !t2],
-      ['/members/tools/', 'Prop Plan', 'tools', 'Build your prop plan: risk per trade, contracts and stops per ticker, plus size, risk and drawdown calculators.', false],
+      ['/members/tools/', 'Trading Plan', 'tools', 'Build your trading plan for a prop or live account: risk per trade, contracts and stops per ticker, plus size, risk and drawdown calculators.', false],
       ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
       ['/members/calendar/', 'Calendar', 'calendar', 'Economic news, stream times, market holidays and contract roll dates in one month view.', false],
       ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
@@ -984,7 +984,7 @@
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
-    import('/assets/tools.js?v=5').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/tools.js?v=6').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
@@ -1046,7 +1046,7 @@
 
   // Tabs switch in place, no page reload (J 12:03am ET 13 Dec). Each tab renders once and is kept,
   // so the dashboard (audio, chart zoom, alerts) stays as you left it.
-  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', '#1DASHBOARD'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/tools/': ['tools', 'Prop Plan'], '/members/calendar/': ['calendar', 'Calendar'] };
+  const TABS = { '/members/welcome/': ['welcome', 'Welcome'], '/members/': ['home', '#1DASHBOARD'], '/members/digest/': ['dash', 'Market Digest'], '/members/live/': ['live', 'Livestream'], '/members/resources/': ['resources', 'Resources'], '/members/bank/': ['bank', 'Member bank'], '/members/account/': ['account', 'Your account'], '/members/level/': ['level', 'Your level'], '/members/journal/': ['journal', 'Journal'], '/members/props/': ['props', 'Prop tracker'], '/members/tools/': ['tools', 'Trading Plan'], '/members/calendar/': ['calendar', 'Calendar'] };
   const panes = {};
   out.innerHTML = '';
   const show = (path, push) => {
