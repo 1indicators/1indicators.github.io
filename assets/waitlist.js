@@ -14,7 +14,8 @@ export async function mount(el) {
   catch { el.innerHTML = '<p class="note">Could not load. Refresh to try again.</p>'; return; }
   if (sid) history.replaceState(null, '', '/waitlist/');
   const card = h => { el.innerHTML = `<div class="wl-card">${h}</div>`; };
-  if (!d.on && d.status !== 'wait') return card(`<h2>The website is open.</h2><p>No waitlist right now. Pick a tier on <a href="/pricing/">pricing</a> and you're in straight away.</p>`);
+  // waitlist switched OFF in admin (J 1:05pm ET 16 Dec "when we go off waitlist then that page will be bypassed"): Join skips straight past this page
+  if (!d.on && !['wait', 'ok'].includes(d.status)) { const t = +new URLSearchParams(location.search).get('tier'); location.replace(t === 1 || t === 2 ? '/checkout/?tier=' + t : '/pricing/'); return; }
   if (!d.signedIn) return card(`<h2>Get on the list.</h2><p>The #1INDICATORS website opens to everyone on <b>January 31st, 2027</b>. Until then we let people in by hand from the waitlist.</p>${HOW}${JOIN}<p class="note">Already joined? <a href="/account/?next=/waitlist/">Log in</a> to check where you stand.</p>`);
   if (d.status === 'ok') return card(`<h2>You're in. 🎉</h2><p>You were accepted and your membership has started.</p><div class="wl-join"><a class="btn" href="/members/">Go to the Member Zone</a><a class="btn ghost" href="/account/">My account</a></div>`);
   if (d.status === 'no') return card(`<h2>Not this round.</h2><p>We couldn't take you in this time. Your saved card was removed and you were not charged. Questions? Open a ticket in our Discord.</p>`);

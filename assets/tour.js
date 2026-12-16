@@ -5,11 +5,14 @@
 import * as AP from '/assets/acct-prefs.js?v=2';
 
 const OR = '#ffd400';
+// ROBO BULL HOSTS THE TOUR (J 1:05pm ET 16 Dec "robo bull ... jumping around the screen with you helping you"): he hops to each stop and the tip is his speech bubble
+const BOT = "<svg viewBox=\"0 0 120 120\"><defs><linearGradient id=\"tbRID\" x1=\"0\" x2=\"0\" y1=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8a948a\"/><stop offset=\"1\" stop-color=\"#2a302a\"/></linearGradient></defs><path d=\"M34 42 L10 20 L22 48Z M86 42 L110 20 L98 48Z\" fill=\"#8a948a\" stroke=\"#222\" stroke-width=\"1.5\"/><path d=\"M60 30 L94 46 V82 L60 102 L26 82 V46Z\" fill=\"url(#tbRID)\" stroke=\"#1a1f1a\" stroke-width=\"2\"/><rect x=\"32\" y=\"50\" width=\"56\" height=\"14\" rx=\"3\" fill=\"#050805\"/><g class=\"ab-scan\"><rect x=\"56\" y=\"54\" width=\"16\" height=\"6\" fill=\"#39ff14\" opacity=\".25\"/><rect x=\"58\" y=\"51\" width=\"14\" height=\"12\" rx=\"2\" fill=\"#39ff14\" style=\"filter:drop-shadow(0 0 4px #39ff14)\"/></g><path d=\"M42 74 h36 l-6 20 h-24Z\" fill=\"#1a1f1a\"/><circle cx=\"53\" cy=\"82\" r=\"2.5\" fill=\"#000\"/><circle cx=\"67\" cy=\"82\" r=\"2.5\" fill=\"#000\"/><path d=\"M60 34 v-14\" stroke=\"#8a948a\" stroke-width=\"3\"/><circle cx=\"60\" cy=\"18\" r=\"4.5\" fill=\"#39ff14\" style=\"filter:drop-shadow(0 0 4px #39ff14)\"/></svg>";
 // [page path, selector(s) (first one on screen wins; none = centred), title, text, section]
 const ALL = [
-  ['/members/welcome/', '', 'Welcome to the Member Zone 👋', 'This quick tour points at everything the site does. It takes about 2 minutes. Click Next to go on, or Skip and come back to it any time from Resources.', 'Start'],
+  ['/members/welcome/', '', 'Hey, I\'m Robo Bull 👋', 'I\'ll walk you around the Member Zone and show you everything the site does. It takes about 2 minutes. Click Next and follow me, or Skip and come back to it any time from Resources.', 'Start'],
   ['/members/welcome/', '.wl-grid', 'Your apps', 'Every part of the Member Zone has a card here. Tap one to open it. This page is where you land after you log in.', 'Start'],
-  ['/members/welcome/', '.top .mewrap:not(.mz), .top .login.me', 'Your account', 'Hover or tap your name for your plan, your Discord rank, linking Discord, help and sign out. A red number here means you have a notice.', 'Start'],
+  ['/members/welcome/', '.top .mewrap:not(.mz), .top .login.me', 'Your account', 'Hover or tap your name for your plan, your Discord rank, linking Discord, help and sign out.', 'Start'],
+  ['/members/welcome/', '.top .nbell', 'Notifications', 'This bell glows and shows a red number when I have something for you, like your plan ending soon or a payment that didn\'t go through. Tap it to read them.', 'Start'],
   ['/members/', '.subnav', 'The tabs', 'These tabs switch between the pages right away, without reloading. The tour walks through each one now, starting with the #1DASHBOARD.', '#1DASHBOARD'],
   ['/members/', '.hx-q', 'Daily Trading Mindset', 'A new quote every weekday morning, the same one that posts in the Discord.', '#1DASHBOARD'],
   ['/members/', '.hx-chat', 'The Discord, on the site', 'Read every channel you have in the Discord and reply from here. The number on the Dashboard tab counts what you haven\'t read.', '#1DASHBOARD'],
@@ -35,7 +38,7 @@ const ALL = [
   ['/members/live/', '#lvout', 'Livestream', 'Morning Breakdown and the other streams, with the chat beside it. Keep watching in a mini player while you use the other tabs. (ALL-ACCESS)', 'Livestream'],
   ['/members/resources/', '.rxc-setup', 'Get set up', 'The Discord quickstart walks you through the Discord step by step. This tutorial lives here too if you want it again.', 'Resources'],
   ['/members/resources/', '.rxc-cvs', 'Courses', 'Futures 101, the #1STRAT course, the Trading Toolkit and the monthly Trading Psychology series. Each has the videos and key points.', 'Resources'],
-  ['/members/resources/', '', 'You\'re all set ✅', 'That\'s the whole site. Replay this tour any time from the orange Website tutorial card here on Resources. Good trading.', 'Resources']];
+  ['/members/resources/', '', 'You\'re all set ✅', 'That\'s the whole site. Need me again? Tap me in the bottom right corner any time, or replay this tour from the Website tutorial card here on Resources. Good trading.', 'Resources']];
 let STEPS = ALL, SECS = [...new Set(STEPS.map(s => s[4]))];
 // Tier 1 skips the ALL-ACCESS pages (window.__mLocked from members.js)
 const trim = () => { const L = window.__mLocked || []; STEPS = ALL.filter(s => !L.includes(s[0])); SECS = [...new Set(STEPS.map(s => s[4]))]; };
@@ -48,7 +51,7 @@ const find = sel => { for (const s of sel.split(',')) { const e = [...document.q
 function build() {
   ui = document.createElement('div'); ui.className = 'tour' + (innerWidth <= 700 ? ' fold' : ''); ui.style.setProperty('--o', OR);
   ui.innerHTML = `<div class="tour-hole" hidden></div><div class="tour-dim" hidden></div>
-    <div class="tour-tip" role="dialog" aria-live="polite"><i class="tour-ar"></i><p class="tour-k"></p><h4></h4><p class="tour-d"></p>
+    <div class="tour-bot" aria-hidden="true"><div class="tb-in">${BOT}</div><i class="tb-sh"></i></div><div class="tour-tip" role="dialog" aria-live="polite"><i class="tour-ar"></i><p class="tour-k"></p><h4></h4><p class="tour-d"></p>
       <div class="tour-bt"><button type="button" class="tour-skip" data-t="skip">Skip tour</button><span></span><button type="button" class="tour-b" data-t="back">← Back</button><button type="button" class="tour-n" data-t="next">Next →</button></div></div>
     <div class="tour-list"><button type="button" class="tour-lh" data-t="fold"><b>Website tutorial</b><small></small><i>▾</i></button><div class="tour-bar"><i></i></div><ol></ol></div>`;
   document.body.append(ui);
@@ -70,7 +73,8 @@ function list() {
 async function go(i) {
   if (i < 0) i = 0; cur = i; seen.add(i); AP.set('oneind_tour_step', String(i)); const my = ++tok, [path, sel, t, d, sec] = STEPS[i];
   if (location.pathname !== path) { if (!(window.__mShow && window.__mShow(path, true))) { location.href = path; return; } scrollTo(0, 0); }
-  const tip = ui.querySelector('.tour-tip'); tip.querySelector('.tour-k').textContent = `${sec} · ${i + 1} of ${STEPS.length}`;
+  const tip = ui.querySelector('.tour-tip'); tip.querySelector('.tour-k').textContent = `Robo Bull · ${sec} · ${i + 1} of ${STEPS.length}`;
+  hop();
   tip.querySelector('h4').textContent = t; tip.querySelector('.tour-d').textContent = d;
   tip.querySelector('[data-t=back]').hidden = i === 0; tip.querySelector('[data-t=next]').textContent = i === STEPS.length - 1 ? 'Finish ✓' : i === 0 ? 'Start the tour →' : 'Next →';
   list(); ui.target = null; place();
@@ -83,11 +87,11 @@ async function go(i) {
 function place() {
   if (!ui) return; const hole = ui.querySelector('.tour-hole'), dim = ui.querySelector('.tour-dim'), tip = ui.querySelector('.tour-tip'), ar = tip.querySelector('.tour-ar'), el = ui.target;
   const W = innerWidth, H = innerHeight, phone = W <= 700;
-  if (!el || !vis(el)) { hole.hidden = true; dim.hidden = false; tip.className = 'tour-tip mid'; tip.style.left = tip.style.top = ''; return; }
+  if (!el || !vis(el)) { hole.hidden = true; dim.hidden = false; tip.className = 'tour-tip mid'; tip.style.left = tip.style.top = ''; return bot(W / 2 - tip.offsetWidth / 2, H / 2 - tip.offsetHeight / 2, 'mid'); }
   dim.hidden = true; hole.hidden = false; const r = el.getBoundingClientRect(), p = 8;
   const x = Math.max(4, r.left - p), y = Math.max(4, r.top - p), w = Math.min(W - 8, r.right + p) - x, h = Math.min(Math.max(r.height + 2 * p, 30), H - 8 - Math.max(0, y - 0));
   Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: Math.max(30, Math.min(r.bottom + p, H - 4) - y) + 'px' });
-  tip.className = 'tour-tip'; if (phone) { tip.classList.add('ph'); tip.style.left = tip.style.top = ''; return; }
+  tip.className = 'tour-tip'; if (phone) { tip.classList.add('ph'); tip.style.left = tip.style.top = ''; return bot(10, H - 12 - tip.offsetHeight, 'ph', r); }
   const tw = tip.offsetWidth, th = tip.offsetHeight, below = Math.min(r.bottom + p, H) + 14, above = y - 14 - th;
   let top, side; if (below + th < H - 8) { top = below; side = 'up'; } else if (above > 8) { top = above; side = 'down'; } else { top = Math.max(8, Math.min(H - th - 8, r.top + 20)); side = r.left > tw + 40 ? 'right' : 'left'; }
   let left = side === 'right' ? x - tw - 16 : side === 'left' ? Math.min(W - tw - 8, x + w + 16) : Math.max(8, Math.min(W - tw - 8, r.left + Math.min(r.width, 260) / 2 - 30));
@@ -95,8 +99,23 @@ function place() {
   const L = ui.querySelector('.tour-list').getBoundingClientRect(); if (left < L.right + 12 && top + th > L.top - 8 && top < L.bottom) left = Math.min(W - tw - 8, L.right + 14);
   tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.classList.add('ar-' + side);
   const ax = Math.max(14, Math.min(tw - 28, r.left + Math.min(r.width, 260) / 2 - left)); ar.style.left = side === 'up' || side === 'down' ? ax + 'px' : ''; ar.style.top = side === 'left' || side === 'right' ? Math.max(14, Math.min(th - 28, r.top + 20 - top)) + 'px' : '';
-  void h;
+  void h; bot(left, top, side, r);
 }
+// where Robo Bull stands: beside his bubble, on the side away from what he's showing; on top of it when there's no room
+function bot(tl, tt, side, r) {
+  const b = ui && ui.querySelector('.tour-bot'); if (!b) return; const tip = ui.querySelector('.tour-tip'), tw = tip.offsetWidth, th = tip.offsetHeight, W = innerWidth, B = b.offsetWidth || 76;
+  let x, y, face = 1;
+  if (side === 'mid') { x = tl + tw / 2 - B / 2; y = tt - B + 6; }
+  else if (side === 'ph') { x = tl + 6; y = tt - B + 8; }
+  else if (tl - B - 6 > 4) { x = tl - B + 4; y = tt + 4; }
+  else if (tl + tw + B + 6 < W) { x = tl + tw - 4; y = tt + 4; face = -1; }
+  else { x = tl + 10; y = side === 'up' ? tt + th - 10 : tt - B + 8; }
+  if (r && side !== 'mid') face = r.left + r.width / 2 < x + B / 2 ? -1 : 1; // he looks toward the spot
+  y = Math.max(4, Math.min(innerHeight - B - 4, y)); x = Math.max(4, Math.min(W - B - 4, x));
+  b.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; b.style.setProperty('--f', face);
+}
+let hopT = 0;
+function hop() { const b = ui && ui.querySelector('.tour-bot'); if (!b) return; b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); clearTimeout(hopT); hopT = setTimeout(() => b.classList.remove('hop'), 700); }
 
 function finish(skipped) {
   AP.set('oneind_tour_done', '1'); AP.set('oneind_tour_step', null); tok++; demo(false);
