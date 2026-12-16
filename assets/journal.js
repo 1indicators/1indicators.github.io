@@ -76,12 +76,17 @@ export function mount(el) {
   const inMonth = t => { const d = new Date(t.at); return d.getFullYear() === S.y && d.getMonth() === S.m; };
   // tick-box filters (J 8:11pm ET 14 Dec): what's unticked is left out of the list, stats, calendar and equity curve. Saved per browser.
   const planKey = t => (t.plan == null ? 'Not marked' : t.plan ? 'Followed' : 'Broke it'), sideKey = t => (t.side === 'S' ? 'Short' : 'Long'), setKey = t => t.setup || 'No setup';
-  const pass = t => !S.hide.tick.includes(t.sym) && !S.hide.setup.includes(setKey(t)) && !S.hide.side.includes(sideKey(t)) && !S.hide.plan.includes(planKey(t));
+  const fLoad = k => { try { const o = JSON.parse(LS(k) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+  const fInit = () => { S.gf = Object.assign(RF0(), fLoad('oneind_jr_gf')); S.bf = fLoad('oneind_jr_bf'); Object.keys(S.bf).forEach(k => { S.bf[k] = Object.assign(RF0(), S.bf[k]); }); };
+  const bp = k => t => !S.bf[k] || rpPass(t, S.bf[k]);
+  const FON = f => ['sym', 'side', 'setup', 'res', 'plan', 'mood', 'dow', 'pa'].filter(k => f[k].length).length + ['tf', 'tt', 'qmin', 'qmax', 'pmin', 'pmax', 'rmin', 'rmax', 'stop', 'pic', 'note', 'kw'].filter(k => String(f[k]).trim()).length + (f.per !== 'all' ? 1 : 0);
+  const fbtn = (k, lb = 'Filter') => { const f = k === 'gf' ? S.gf : S.bf[k], n = f ? FON(f) : 0; return `<button type="button" class="jr-fb${n ? ' on' : ''}${S.fp === k ? ' open' : ''}" data-fp="${k}" aria-expanded="${S.fp === k}">⚲ ${lb}${n ? ` <b>${n}</b>` : ''}</button>`; };
+  const pass = t => rpPass(t, S.gf); // the old tick-box Filter is replaced by the shared filter panel (J 2:07pm ET 16 Dec)
   const nHidden = () => Object.values(S.hide).reduce((a, v) => a + v.length, 0);
   const shown = () => S.trades.filter(t => inMonth(t) && pass(t)).sort((a, b) => b.at - a.at);
 
   function stats(ts0) {
-    const ts = listRows(ts0), lb = S.day ? new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : rng.k === 'all' ? 'this month' : rng.k === 'custom' ? 'custom dates' : RNG.find(x => x[0] === rng.k)[1].toLowerCase(); // stats follow the Trades filter (J 2:05pm ET 16 Dec)
+    const ts = listRows(ts0).filter(bp('stats')), lb = S.day ? new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : rng.k === 'all' ? 'this month' : rng.k === 'custom' ? 'custom dates' : RNG.find(x => x[0] === rng.k)[1].toLowerCase(); // stats follow the Trades filter (J 2:05pm ET 16 Dec)
     const w = ts.filter(t => pnl(t) > 0), l = ts.filter(t => pnl(t) < 0), gw = w.reduce((s, t) => s + pnl(t), 0), gl = -l.reduce((s, t) => s + pnl(t), 0);
     const by = {}; ts.forEach(t => { const k = t.setup || 'No setup'; (by[k] = by[k] || { n: 0, w: 0, p: 0 }); by[k].n++; by[k].p += pnl(t); if (pnl(t) > 0) by[k].w++; });
     const best = Object.entries(by).filter(([, v]) => v.n >= 2 && v.p > 0).sort((a, b) => b[1].p - a[1].p)[0];
@@ -90,7 +95,7 @@ export function mount(el) {
     // REVAMP (J 1:50am ET 15 Dec): icon, tone glow and a small meter on each tile
     const tile = (l, v, s, c = '', ic = '', mt = null, tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span>${mt != null ? `<u class="jr-mt"><i style="width:${Math.max(0, Math.min(100, mt))}%"></i></u>` : ['🎯', '⚖️', '📏', '🧠'].includes(ic) ? '<u class="jr-mt"><i style="width:0"></i></u>' : ''}</div>`; /* empty meter keeps the tile height when a filter has no trades */
     const wr = ts.length ? w.length / ts.length * 100 : null, pf = gl ? gw / gl : null, kept = pl.length ? pl.filter(t => t.plan).length / pl.length * 100 : null;
-    return `<div class="jr-card jr-stw"><h3>Stats <b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${ts.length ? money(net) : '$0'}</b> <small>${esc(lb)}</small></h3><div class="jr-stats">
+    return `<div class="jr-card jr-stw"><h3>Stats ${fbtn('stats')} <b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${ts.length ? money(net) : '$0'}</b> <small>${esc(lb)}</small></h3><div class="jr-stats">
       ${tile('Net P&amp;L', ts.length ? money(net) : '$0', `${esc(lb)} · after fees`, net > 0 ? 'pos' : net < 0 ? 'neg' : '', '💰', null, net > 0 ? 'g' : net < 0 ? 'r' : '')}
       ${tile('Win rate', wr != null ? Math.round(wr) + '%' : '–', `${w.length} W · ${l.length} L`, '', '🎯', wr, wr == null ? '' : wr >= 50 ? 'g' : 'r')}
       ${tile('Profit factor', gl ? (gw / gl).toFixed(2) : gw ? '∞' : '–', 'won ÷ lost', '', '⚖️', pf != null ? pf / 3 * 100 : gw ? 100 : null, pf == null ? (gw ? 'g' : '') : pf >= 1 ? 'g' : 'r')}
@@ -99,7 +104,7 @@ export function mount(el) {
       ${tile('Rules kept', kept != null ? Math.round(kept) + '%' : '–', 'followed the plan', '', '🧠', kept, kept == null ? '' : kept >= 70 ? 'g' : 'r')}</div></div>`;
   }
   function cal() {
-    const days = {}, wl = {}; S.trades.filter(t => inMonth(t) && pass(t)).forEach(t => { const k = tday(t.at), v = pnl(t); days[k] = (days[k] || 0) + v; const o = wl[k] || (wl[k] = [0, 0]); if (v > 0) o[0]++; else if (v < 0) o[1]++; });
+    const days = {}, wl = {}; S.trades.filter(t => inMonth(t) && pass(t) && bp('cal')(t)).forEach(t => { const k = tday(t.at), v = pnl(t); days[k] = (days[k] || 0) + v; const o = wl[k] || (wl[k] = [0, 0]); if (v > 0) o[0]++; else if (v < 0) o[1]++; });
     // extra lines in the boxes (J 1:26pm ET 16 Dec): win rate and W/L count, switched on from the Show ▾ button
     const X = (() => { try { return JSON.parse(LS('oneind_jr_calx2') || '{"wr":true,"wl":true}') || {}; } catch { return {}; } })(), xl = o => { if (!o || !(X.wr || X.wl)) return ''; const n = o[0] + o[1]; return `<em class="jr-cx">${X.wl ? `${o[0]}W ${o[1]}L` : ''}${X.wl && X.wr && n ? ' · ' : ''}${X.wr && n ? Math.round(o[0] / n * 100) + '%' : ''}</em>`; };
     let wkwl = [0, 0];
@@ -116,7 +121,7 @@ export function mount(el) {
       if (w === 5) wkCell(); }
     if ((cells.length) % 6) { while (cells.length % 6 !== 5) cells.push('<i></i>'); wkCell(); }
     const wk = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'WEEK'].map(x => `<small>${x}</small>`).join('');
-    return `<div class="jr-card"><h3>Daily P&amp;L<details class="jr-cxd"><summary>Show ▾</summary><div><label><input type="checkbox" data-calx="wr"${X.wr ? ' checked' : ''}> Win rate</label><label><input type="checkbox" data-calx="wl"${X.wl ? ' checked' : ''}> Wins / losses</label></div></details></h3><div class="jr-cal${X.wr || X.wl ? ' xt' : ''}">${wk}${cells.join('')}</div></div>`;
+    return `<div class="jr-card"><h3>Daily P&amp;L ${fbtn('cal')}<details class="jr-cxd"><summary>Show ▾</summary><div><label><input type="checkbox" data-calx="wr"${X.wr ? ' checked' : ''}> Win rate</label><label><input type="checkbox" data-calx="wl"${X.wl ? ' checked' : ''}> Wins / losses</label></div></details></h3><div class="jr-cal${X.wr || X.wl ? ' xt' : ''}">${wk}${cells.join('')}</div></div>`;
   }
   // period switch on the equity curve (J 2:08am ET 15 Dec "pick all, monthly weekly daily"): All = every trade, Month = the month on screen,
   // Week = the week of the picked day (else the newest week with trades this month), Day = the picked day (else the newest trading day). Saved oneind_jr_eqp.
@@ -132,14 +137,14 @@ export function mount(el) {
     return { a: all().filter(t => { const k = new Date(tday(t.at) + 'T12:00').getTime(); return k >= w0 && k < w0 + 7 * DAY; }), lb: 'week of ' + new Date(w0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) };
   }
   function curve(ts0) {
-    const R = eqRange(ts0), ts = R.a, sw = `<span class="jr-eqp">${EQP.map(([k, l]) => `<button type="button" data-eqp="${k}" class="${(S.eqp || 'm') === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
+    const R = eqRange(ts0), ts = R.a.filter(bp('curve')), sw = `<span class="jr-eqp">${EQP.map(([k, l]) => `<button type="button" data-eqp="${k}" class="${(S.eqp || 'm') === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
     const a = ts.slice().sort((x, y) => x.at - y.at); let c = 0; const ys = [0, ...a.map(t => (c += pnl(t)))];
-    if (a.length < 1) return `<div class="jr-card"><h3>Equity curve ${sw}</h3><p class="note">No trades for ${R.lb}.</p></div>`;
+    if (a.length < 1) return `<div class="jr-card"><h3>Equity curve ${fbtn('curve')} ${sw}</h3><p class="note">No trades for ${R.lb}.</p></div>`;
     const W = 300, H = 140, lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), sy = v => H - 8 - (v - lo) / ((hi - lo) || 1) * (H - 16), sx = i => i / (ys.length - 1) * W;
     const d = ys.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' '), up = c >= 0, col = up ? '#39ff14' : '#ff4d5e';
     const pk = i => ys[i] > ys[i - 1] && (i === ys.length - 1 || ys[i] >= ys[i + 1]), pdot = (i, v) => { const x = sx(i).toFixed(1), y = sy(v).toFixed(1), l = (w, c) => `<line x1="${x}" y1="${y}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; return `<g class="pk${S.sel === String(a[i - 1].id) ? ' on' : ''}">${l(12, '#041004')}${l(8, col)}</g>`; }; // dots on the peaks (J 1:52pm ET 16 Dec): tap one and the trade opens in Trades
     const dots = ys.map((v, i) => i && pk(i) ? pdot(i, v) : '').join('') + ys.map((v, i) => i ? `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="7" class="hit" data-eqt="${a[i - 1].id}"><title>${esc(fdt(a[i - 1].at))} · ${a[i - 1].sym} ${money(pnl(a[i - 1]))} → ${money(v)}</title></circle>` : '').join('');
-    return `<div class="jr-card"><h3>Equity curve <span class="${up ? 'pos' : 'neg'}">${money(c)}</span> <small class="jr-eql">${esc(R.lb)}</small> ${sw}</h3><svg viewBox="0 0 ${W} ${H}" class="jr-eq" preserveAspectRatio="none"><defs><linearGradient id="jrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    return `<div class="jr-card"><h3>Equity curve <span class="${up ? 'pos' : 'neg'}">${money(c)}</span> <small class="jr-eql">${esc(R.lb)}</small> ${fbtn('curve')} ${sw}</h3><svg viewBox="0 0 ${W} ${H}" class="jr-eq" preserveAspectRatio="none"><defs><linearGradient id="jrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
       <line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" stroke="#2a382b" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#jrg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="6" stroke-opacity=".18" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg>${eqStats(a)}</div>`;
   }
   // under the curve: the numbers behind it, so a tall box fills with something useful (J 1:19am ET 15 Dec "put something there, don't just make the thing bigger")
@@ -164,10 +169,10 @@ export function mount(el) {
   const rngBar = n => `<span class="jr-rng"><select data-rng aria-label="Show trades from">${RNG.map(([k, l]) => `<option value="${k}"${rng.k === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${rng.k === 'custom' ? `<input type="date" data-rfrom value="${esc(rng.from)}" aria-label="From"><span>to</span><input type="date" data-rto value="${esc(rng.to)}" aria-label="To">` : ''}${n != null ? `<small>${n} trade${n === 1 ? '' : 's'}</small>` : ''}</span>`;
   const listRows = ts => (S.day ? ts.filter(t => tday(t.at) === S.day) : ts.filter(inRng));
   function list(ts) {
-    const rowsAll = listRows(ts), rows = rowsAll.slice(0, 20); // only the last 20 trades (J 1:52pm ET 16 Dec); the rest are in Trade history
+    const rowsAll = listRows(ts).filter(bp('list')), rows = rowsAll.slice(0, 20); // only the last 20 trades (J 1:52pm ET 16 Dec); the rest are in Trade history
     const LC = LS('oneind_jr_listcol') === '1', lcb = `<button type="button" class="jr-x jr-lcol" data-lcol aria-expanded="${!LC}">${LC ? 'Show ▾' : 'Hide ▴'}</button>`;
-    if (!rows.length) return `<div class="jr-card jr-list${LC ? ' lcol' : ''}"><h3>Trades${S.day ? '' : rngBar(0)}${lcb}</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
-    return `<div class="jr-card jr-list${LC ? ' lcol' : ''}"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : rngBar(rows.length)}${lcb}</h3>
+    if (!rows.length) return `<div class="jr-card jr-list${LC ? ' lcol' : ''}"><h3>Trades${S.day ? '' : rngBar(0)}${fbtn('list')}${lcb}</h3><p class="note">${S.trades.length && !S.sample ? 'No trades for this pick.' : 'No trades yet.'} <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
+    return `<div class="jr-card jr-list${LC ? ' lcol' : ''}"><h3>Trades${S.day ? ` · ${new Date(S.day + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} <button type="button" class="jr-x" data-clearday>Show all ✕</button>` : rngBar(rows.length)}${fbtn('list')}${lcb}</h3>
       <div class="jr-tw"><table><thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Entry → Exit</th><th>Qty</th><th>Setup</th><th class="r">P&amp;L</th><th></th></tr></thead><tbody>
       ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${v > 0 ? 'rw ' : v < 0 ? 'rl ' : ''}${S.sel === String(t.id) ? 'on' : ''}${UNL.has(String(t.id)) ? ' unl' : ''}"><td${qa(t, 'at')}>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}><span class="jr-tkc">${esc(t.sym)}</span></td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}><span class="jr-sdp">${t.side === 'S' ? '▼ SHORT' : '▲ LONG'}</span></td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}"${qa(t, 'pl')}><span class="jr-plp">${money(Math.round(v * 100) / 100)}</span>${t.pl != null ? '<small class="jr-plm" title="Typed in by hand"> ✎</small>' : ''}</td><td class="jr-ra">${t.sample ? '' : `<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button><button type="button" class="jr-lk" data-lock title="${UNL.has(String(t.id)) ? 'Unlocked: tap a value to change it. Tap to lock.' : 'Locked. Tap to unlock and change values right here.'}">${UNL.has(String(t.id)) ? '🔓' : '🔒'}</button>`}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
       </tbody></table></div>${rowsAll.length > 20 ? `<p class="note jr-l20">Showing the last 20 of ${rowsAll.length}. <button type="button" class="jr-x" data-view="term">See them all in Trade history</button></p>` : ''}<p class="note">Tap a trade to see its notes and picture. Tap 🔒 to unlock a row and change any value right there. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
@@ -288,9 +293,11 @@ export function mount(el) {
   // J 10:03pm ET 14 Dec: save GROUPS of accounts that take the same trades, and a MULTIPLIER per account
   // (e.g. ×2 = that account ran twice the contracts, so it gets twice this trade's P&L). Saved on the trade as pa (ids) + pm {id: ×}.
   const paLast = () => { let v; try { v = JSON.parse(LS('oneind_jr_pa') || '{}'); } catch { v = {}; } return Array.isArray(v) ? Object.fromEntries(v.map(id => [id, 1])) : v || {}; };
+  // prop templates (made in the Prop tracker, J 2:07pm ET 16 Dec). Auto ones hold every live account that matches the firm / size / stage.
+  const gIds = g => g.rule ? Object.fromEntries((S.pa || []).filter(a => a.stage !== 'blown' && (!g.rule.firm || a.firm === g.rule.firm) && (!+g.rule.size || +a.size === +g.rule.size) && (!g.rule.stage || a.stage === g.rule.stage)).map(a => [String(a.id), 1])) : g.a || {};
   const paGroups = () => { try { const g = JSON.parse(LS('oneind_jr_groups') || '[]'); return Array.isArray(g) ? g : []; } catch { return []; } };
   const pmx = v => (v === 1 ? '' : String(v));
-  const grpHtml = () => paGroups().map((g, i) => `<span class="jr-gc"><button type="button" data-grp="${i}">👥 ${esc(g.n)} <small>${Object.keys(g.a || {}).length}</small></button><button type="button" data-grpx="${i}" title="Delete group">✕</button></span>`).join('') + '<button type="button" class="jr-gsave" data-gsave>+ Save these as a group</button>';
+  const grpHtml = () => paGroups().map((g, i) => `<span class="jr-gc"><button type="button" data-grp="${i}">👥 ${esc(g.n)} <small>${Object.keys(gIds(g)).length}</small></button><button type="button" data-grpx="${i}" title="Delete group">✕</button></span>`).join('') + '<button type="button" class="jr-gsave" data-gsave>+ Save as a prop template</button>';
   // J 10:10pm ET 14 Dec: a dropdown CHECKLIST of accounts that aren't blown; ticks stay from trade to trade until you untick them
   function paChips(t) {
     const A = (S.pa || []), cur = t.id ? Object.fromEntries((t.pa || []).map(id => [id, (t.pm && +t.pm[id]) || 1])) : paLast();
@@ -470,14 +477,15 @@ export function mount(el) {
       && (tf == null || mi >= tf) && (tt == null || mi <= tt) && numOk(t.qty, f.qmin, f.qmax) && numOk(pnl(t), f.pmin, f.pmax) && numOk(rOf(t), f.rmin, f.rmax)
       && (!f.stop || (f.stop === 'y') === (t.stop != null)) && (!f.pic || (f.pic === 'y') === !!t.pic) && (!f.note || (f.note === 'y') === !!((t.notes || '') + (t.lesson || '')).trim())
       && (!f.kw.trim() || f.kw.toLowerCase().split(/\s+/).filter(Boolean).every(w => [t.sym, t.setup, t.notes, t.lesson, t.ai].join(' ').toLowerCase().includes(w))); };
-  function rptForm() {
-    const f = S.rf = S.rf || rfGet(), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups().concat(S.trades.some(t => !t.setup) ? ['No setup'] : []);
+  // ONE filter panel for Run report, the top Filter and every box (J 2:07pm ET 16 Dec)
+  function fGrid(f) {
+    const ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups().concat(S.trades.some(t => !t.setup) ? ['No setup'] : []);
     const chips = (k, h, vals, lab = esc) => vals.length ? `<fieldset class="rp-fs"><legend>${h}</legend><div class="rp-ch">${vals.map(v => { const [val, l] = Array.isArray(v) ? v : [v, v]; return `<button type="button" data-rfk="${k}" data-v="${esc(val)}" class="${f[k].includes(String(val)) ? 'on' : ''}">${lab(l)}</button>`; }).join('')}</div></fieldset>` : '';
     const num = (k1, k2, h, ph) => `<fieldset class="rp-fs"><legend>${h}</legend><div class="rp-rg"><input type="number" step="any" data-rfn="${k1}" value="${esc(f[k1])}" placeholder="min${ph ? ' ' + ph : ''}"><span>to</span><input type="number" step="any" data-rfn="${k2}" value="${esc(f[k2])}" placeholder="max${ph ? ' ' + ph : ''}"></div></fieldset>`;
     const yn = (k, h, y, n) => `<fieldset class="rp-fs"><legend>${h}</legend><div class="rp-ch rp-one">${[['', 'Any'], ['y', y], ['n', n]].map(([v, l]) => `<button type="button" data-rf1="${k}" data-v="${v}" class="${f[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div></fieldset>`;
-    const pa = (S.pa || []).map(a => [String(a.id), (a.firm ? a.firm + ' ' : '') + (a.name || '')]);
-    return `<div class="jr-card rp-f"><div class="rp-top"><h3>Run report</h3><p class="note">Pick any filters, then hit Run report. Nothing ticked in a group means all of it.</p></div>
-      <div class="rp-grid">
+    const pa = (S.pa || []).map(a => [String(a.id), (a.firm ? a.firm + ' ' : '') + (a.name || '')]), gs = paGroups(), gOn = g => { const ids = Object.keys(gIds(g)); return ids.length && ids.every(id => f.pa.includes(id)); };
+    const tpl = gs.length ? `<div class="rp-ch rp-tpl"><span class="note">Prop templates:</span>${gs.map((g, i) => `<button type="button" data-rfg="${i}" class="${gOn(g) ? 'on' : ''}">👥 ${esc(g.n)}</button>`).join('')}</div>` : '';
+    return `<div class="rp-grid">
         <fieldset class="rp-fs rp-wide"><legend>Time period</legend><div class="rp-rg"><select data-rfs="per">${RPER.map(([k, l]) => `<option value="${k}"${f.per === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
           <span class="rp-cus"${f.per === 'cus' ? '' : ' hidden'}><input type="date" data-rfn="from" value="${esc(f.from)}"><span>to</span><input type="date" data-rfn="to" value="${esc(f.to)}"></span></div></fieldset>
         ${chips('sym', 'Tickers', ticks)}${chips('side', 'Side', ['Long', 'Short'])}${chips('res', 'Result', ['Win', 'Loss', 'Breakeven'])}
@@ -485,10 +493,23 @@ export function mount(el) {
         ${chips('mood', 'How I felt', MOODN.map((n, i) => [n, MOODS[i] + ' ' + n]).concat([['Not marked', 'Not marked']]))}${chips('dow', 'Day of the week', DOWS)}
         <fieldset class="rp-fs"><legend>Time of day (entry)</legend><div class="rp-rg"><input type="time" data-rfn="tf" value="${esc(f.tf)}"><span>to</span><input type="time" data-rfn="tt" value="${esc(f.tt)}"></div></fieldset>
         ${num('qmin', 'qmax', 'Contracts')}${num('pmin', 'pmax', 'P&L per trade ($)')}${num('rmin', 'rmax', 'R multiple')}
-        ${S.noprops ? '' : chips('pa', 'Prop accounts', pa.concat([['none', 'No account tagged']]))}
+        ${S.noprops ? '' : (pa.length ? chips('pa', 'Prop accounts', pa.concat([['none', 'No account tagged']])).replace('<div class="rp-ch">', tpl + '<div class="rp-ch">') : '')}
         ${yn('stop', 'Stop logged', 'Has a stop', 'No stop')}${yn('pic', 'Chart picture', 'Has a picture', 'No picture')}${yn('note', 'Notes or lesson', 'Has notes', 'No notes')}
         <fieldset class="rp-fs rp-wide"><legend>Words in notes, lesson or setup</legend><input data-rfn="kw" value="${esc(f.kw)}" placeholder="e.g. chased, news, revenge"></fieldset>
-      </div><div class="rp-act"><button type="button" class="btn sm" data-rprun>▶ Run report</button><button type="button" class="btn ghost sm" data-rpreset>Reset filters</button><span class="rp-n note"></span></div></div>
+      </div>`;
+  }
+  function wireGrid(box, f, ch) {
+    const paSync = () => { box.querySelectorAll('[data-rfk=pa]').forEach(b => b.classList.toggle('on', f.pa.includes(b.dataset.v))); const gs = paGroups(); box.querySelectorAll('[data-rfg]').forEach(b => { const ids = Object.keys(gIds(gs[+b.dataset.rfg] || {})); b.classList.toggle('on', !!ids.length && ids.every(id => f.pa.includes(id))); }); };
+    box.querySelectorAll('[data-rfk]').forEach(b => b.onclick = () => { const k = b.dataset.rfk, v = b.dataset.v, a = f[k], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); b.classList.toggle('on', i < 0); if (k === 'pa') paSync(); ch(); });
+    box.querySelectorAll('[data-rfg]').forEach(b => b.onclick = () => { const ids = Object.keys(gIds(paGroups()[+b.dataset.rfg] || {})); const on = ids.every(id => f.pa.includes(id)); f.pa = on ? f.pa.filter(id => !ids.includes(id)) : [...new Set([...f.pa, ...ids])]; paSync(); ch(); });
+    box.querySelectorAll('[data-rf1]').forEach(b => b.onclick = () => { f[b.dataset.rf1] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ch(); });
+    box.querySelectorAll('[data-rfn]').forEach(i => i.oninput = () => { f[i.dataset.rfn] = i.value; ch(); });
+    const per = box.querySelector('[data-rfs=per]'); if (per) per.onchange = e => { f.per = e.target.value; box.querySelector('.rp-cus').hidden = f.per !== 'cus'; ch(); };
+  }
+  function rptForm() {
+    const f = S.rf = S.rf || rfGet();
+    return `<div class="jr-card rp-f"><div class="rp-top"><h3>Run report</h3><p class="note">Pick any filters, then hit Run report. Nothing ticked in a group means all of it.</p></div>
+      ${fGrid(f)}<div class="rp-act"><button type="button" class="btn sm" data-rprun>▶ Run report</button><button type="button" class="btn ghost sm" data-rpreset>Reset filters</button><span class="rp-n note"></span></div></div>
       <div class="rp-out">${S.rpOn ? rptOut() : ''}</div>`;
   }
   function rpGroup(ts, key, order) { const m = new Map(); ts.forEach(t => { const k = key(t); const g = m.get(k) || m.set(k, []).get(k); g.push(t); });
@@ -533,14 +554,49 @@ export function mount(el) {
         const rows = [['Date', 'Ticker', 'Side', 'Setup', 'Contracts', 'Entry', 'Exit', 'Stop', 'R', 'Fees', 'P&L', 'Followed plan', 'Notes']].concat(ts.map(t => [new Date(t.at).toISOString(), t.sym, sideKey(t), t.setup || '', t.qty, t.entry, t.exit, t.stop ?? '', rOf(t) == null ? '' : rOf(t).toFixed(2), t.fees || 0, Math.round(pnl(t) * 100) / 100, planKey(t), t.notes || '']));
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'trade-report.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
       out.querySelectorAll('tr[data-rptid]').forEach(r => r.onclick = () => { const t = S.trades.find(x => String(x.id) === r.dataset.rptid); if (!t) return; const d = new Date(t.at); S.y = d.getFullYear(); S.m = d.getMonth(); S.day = ''; S.sel = String(t.id); S.edit = null; setView('journal'); }); };
-    box.querySelectorAll('[data-rfk]').forEach(b => b.onclick = () => { const k = b.dataset.rfk, v = b.dataset.v, a = f[k], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); b.classList.toggle('on', i < 0); save(); });
-    box.querySelectorAll('[data-rf1]').forEach(b => b.onclick = () => { f[b.dataset.rf1] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); save(); });
-    box.querySelectorAll('[data-rfn]').forEach(i => i.oninput = () => { f[i.dataset.rfn] = i.value; save(); });
-    box.querySelector('[data-rfs=per]').onchange = e => { f.per = e.target.value; box.querySelector('.rp-cus').hidden = f.per !== 'cus'; save(); };
+    wireGrid(box, f, save);
     box.querySelector('[data-rprun]').onclick = run;
     box.querySelector('[data-rpreset]').onclick = () => { S.rf = RF0(); LS('oneind_jr_rptf', JSON.stringify(S.rf)); S.rpOn = false; draw(); };
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); run(); } });
     save(); wireOut();
+  }
+  const FNAME = { gf: 'every box', stats: 'Stats', list: 'Trades', cal: 'Daily P&L', curve: 'Equity curve' };
+  const fSets = () => { try { const a = JSON.parse(LS('oneind_jr_fsets') || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+  function fPanel() {
+    const k = S.fp, f = S.fw, sv = fSets();
+    return `<div class="jr-fp" role="dialog" aria-label="Filter ${esc(FNAME[k])}"><div class="jr-fph"><b>Filter ${esc(FNAME[k])}</b><span class="note">${k === 'gf' ? 'Applies to every box. Each box can add its own on top.' : 'Only this box. The top filter still applies.'}</span><button type="button" class="jr-ddx" data-fpx aria-label="Close">✕</button></div>
+      ${sv.length ? `<div class="rp-ch jr-fsv"><span class="note">Saved filters:</span>${sv.map((x, i) => `<span class="jr-gc"><button type="button" data-fsv="${i}">★ ${esc(x.n)}</button><button type="button" data-fsvx="${i}" title="Delete">✕</button></span>`).join('')}</div>` : ''}
+      ${fGrid(f)}<div class="rp-act"><button type="button" class="btn sm" data-fpok>Apply</button><button type="button" class="btn ghost sm" data-fpreset>Clear</button><span class="jr-fsn"><input data-fsname placeholder="Name these filters" maxlength="40"><button type="button" class="btn ghost sm" data-fsave>★ Save</button></span><span class="rp-n note"></span></div></div>`;
+  }
+  function wireFp() {
+    root.querySelectorAll('[data-fp]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.fp; if (S.fp === k) { S.fp = ''; draw(); return; } S.fp = k; S.pop = ''; S.edit = null; S.fw = Object.assign(RF0(), JSON.parse(JSON.stringify((k === 'gf' ? S.gf : S.bf[k]) || RF0()))); draw(); });
+    const box = root.querySelector('.jr-fp'); if (!box) return; const k = S.fp, f = S.fw, n = box.querySelector('.rp-n');
+    const cnt = () => { n.textContent = S.trades.filter(t => rpPass(t, f) && (k === 'gf' || rpPass(t, S.gf))).length + ' trades match'; };
+    const shut = () => { S.fp = ''; draw(); };
+    const apply = () => { if (k === 'gf') { S.gf = f; LS('oneind_jr_gf', JSON.stringify(f)); } else { if (FON(f)) S.bf[k] = f; else delete S.bf[k]; LS('oneind_jr_bf', JSON.stringify(S.bf)); } shut(); };
+    wireGrid(box, f, cnt); cnt();
+    box.querySelector('[data-fpx]').onclick = shut; box.querySelector('[data-fpok]').onclick = apply;
+    box.querySelector('[data-fpreset]').onclick = () => { S.fw = RF0(); draw(); };
+    box.querySelector('[data-fsave]').onclick = () => { const nm = box.querySelector('[data-fsname]').value.trim() || 'My filters'; const a = fSets().filter(x => x.n !== nm); a.push({ n: nm, f }); LS('oneind_jr_fsets', JSON.stringify(a.slice(-20))); draw(); };
+    box.querySelectorAll('[data-fsv]').forEach(b => b.onclick = () => { const x = fSets()[+b.dataset.fsv]; if (x) { S.fw = Object.assign(RF0(), JSON.parse(JSON.stringify(x.f))); draw(); } });
+    box.querySelectorAll('[data-fsvx]').forEach(b => b.onclick = () => { const a = fSets(); a.splice(+b.dataset.fsvx, 1); LS('oneind_jr_fsets', JSON.stringify(a)); draw(); });
+    box.addEventListener('click', e => e.stopPropagation()); box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([data-fsname])')) { e.preventDefault(); apply(); } });
+    const btn = root.querySelector(`[data-fp="${k}"]`); if (btn && innerWidth > 700) { const R = root.getBoundingClientRect(), r = btn.getBoundingClientRect(), w = box.offsetWidth; box.style.left = Math.max(0, Math.min(r.left - R.left, root.clientWidth - w)) + 'px'; box.style.top = (r.bottom - R.top + 6) + 'px'; }
+    else if (btn) box.style.top = (btn.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 6) + 'px';
+    if (!root._fpOut) { root._fpOut = 1; document.addEventListener('click', e => { if (!root.isConnected || !S.fp || e.target.closest('.jr-fp,[data-fp]') || !e.target.isConnected) return; S.fp = ''; draw(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && root.isConnected && S.fp) { S.fp = ''; draw(); } }); }
+  }
+  function eqTip(c, t) {
+    root.querySelectorAll('.jr-eqtip').forEach(x => x.remove()); const card = c.closest('.jr-card'), v = pnl(t), r = rOf(t), sv = c.ownerSVGElement;
+    const tip = document.createElement('div'); tip.className = 'jr-eqtip';
+    tip.innerHTML = `<button type="button" class="jr-ddx" aria-label="Close">✕</button><div class="jr-eth"><b>${esc(t.sym)}</b><span class="${t.side === 'S' ? 'S' : 'L'}">${t.side === 'S' ? 'SHORT' : 'LONG'}</span>${t.setup ? stag(t.setup) : ''}</div><small>${fdt(t.at)}</small>
+      <div class="jr-etg"><span>P&amp;L<b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${money(Math.round(v * 100) / 100)}</b></span><span>Entry → exit<b>${px(t.entry)} → ${px(t.exit)}</b></span><span>Contracts<b>${t.qty}</b></span><span>Points<b>${px(Math.round(pts(t) * 100) / 100)}</b></span>${r != null ? `<span>R<b>${(r > 0 ? '+' : '') + r.toFixed(1)}</b></span>` : ''}${t.plan != null ? `<span>Plan<b>${t.plan ? '✓ kept' : '✗ broke'}</b></span>` : ''}</div>
+      ${t.notes ? `<p class="jr-etn">${esc(t.notes).slice(0, 160)}</p>` : ''}<div class="jr-etp">${t.pic && !t.sample ? '<p class="note">Loading picture…</p>' : '<p class="note">No picture on this trade.</p>'}</div>`;
+    card.style.position = 'relative'; card.append(tip);
+    const cr = card.getBoundingClientRect(), dr = c.getBoundingClientRect(), w = tip.offsetWidth, x = dr.left + dr.width / 2 - cr.left, y = dr.top + dr.height / 2 - cr.top;
+    tip.style.left = Math.max(6, Math.min(x - w / 2, card.clientWidth - w - 6)) + 'px'; tip.style.top = (y > card.clientHeight / 2 ? Math.max(6, y - tip.offsetHeight - 12) : y + 14) + 'px';
+    tip.querySelector('.jr-ddx').onclick = () => tip.remove(); tip.onclick = e => e.stopPropagation();
+    if (t.pic && !t.sample) { const id = String(t.id); (PICS.get(id) || PICS.set(id, fetch('/api/journal?pic=' + encodeURIComponent(id), { credentials: 'same-origin' }).then(r2 => r2.json()).then(r2 => r2.pic).catch(() => null)).get(id)).then(u => { const pe = tip.querySelector('.jr-etp'); if (pe) pe.innerHTML = u ? `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Chart of this trade"></a>` : '<p class="note">The picture didn\'t load.</p>'; }); }
+    if (!root._etOut) { root._etOut = 1; document.addEventListener('click', e => { if (!e.target.closest('.jr-eqtip')) root.querySelectorAll('.jr-eqtip').forEach(x => x.remove()); }); addEventListener('keydown', e => { if (e.key === 'Escape') root.querySelectorAll('.jr-eqtip').forEach(x => x.remove()); }); }
   }
   function wireViews() {
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { const tg = b.closest('.jr-tg'), i = VIEWS.findIndex(v => v[0] === b.dataset.view); if (tg && !b.classList.contains('on') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tg.style.setProperty('--i', i); tg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); setTimeout(() => setView(b.dataset.view), 230); } else setView(b.dataset.view); }); // toggle slides first (J 1:24pm ET 16 Dec)
@@ -590,25 +646,17 @@ export function mount(el) {
     const ts = shown(), sel = S.sel && S.trades.find(t => String(t.id) === S.sel), LY = LAYS[S.view];
     const mname = new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), ticks = [...new Set(S.trades.map(t => t.sym))].sort(), sets = setups();
     root.innerHTML = `<div class="jr-hd"><h2>Trade journal</h2><span class="jr-views jr-tg" role="tablist" style="--i:${Math.max(0, VIEWS.findIndex(v => v[0] === S.view))}">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" class="${S.view === k ? 'on' : ''}">${l}</button>`).join('')}</span>${S.view === 'journal' ? `<span class="jr-mon"><button type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${mname}</b><button type="button" data-mo="1" aria-label="Next month">›</button></span>` : ''}
-      <details class="jr-fd"${S.fOpen ? ' open' : ''}><summary>Filter ${nHidden() ? `<b>${nHidden()} hidden</b>` : '<span>showing all</span>'} ▾</summary><div class="jr-fm">
-        ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
-          .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
-        <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
+      ${fbtn('gf', 'Filter every box')}<span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><span class="jr-logb"><button type="button" class="btn sm${S.pop === 'rb' && !S.edit ? ' on' : ''}" data-lnew="rb" aria-expanded="${S.pop === 'rb' && !S.edit}" title="Robo Bull reads your screenshot or the trade you type, asks what is missing and logs it">🤖 Log with Robo Bull</button><button type="button" class="btn ghost sm${S.pop === 'hand' || S.edit ? ' on' : ''}" data-lnew="hand" aria-expanded="${S.pop === 'hand' || !!S.edit}">✋ Log by hand</button>${S.pop || S.edit ? `<div class="jr-dd${S.edit ? ' ed' : ''}" role="dialog"><button type="button" class="jr-ddx" data-ddx aria-label="Close">✕</button><div class="jr-right">${form(S.edit)}</div></div>` : ''}</span></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>' + (S.sample === 'tour' ? 'Made-up trades for the tutorial. Your own trades come back as soon as the tour ends.' : 'These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.') + '</span></div><div class="tr-box" hidden></div>' : ''}
       ${S.view === 'term' ? term() : S.view === 'rpt' ? rptForm() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts) } })}`; // Log a trade is no longer a box on the page: it drops down from the two buttons in the corner (J 1:37pm ET 16 Dec)
-    wire(sel); wireViews(); wireRpt(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw); capList();
+    if (S.fp) root.insertAdjacentHTML('beforeend', fPanel());
+    wire(sel); wireViews(); wireRpt(); wireFp(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw); capList();
   }
 
   function wire(sel) {
     root.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { S.m += +b.dataset.mo; if (S.m < 0) { S.m = 11; S.y--; } if (S.m > 11) { S.m = 0; S.y++; } S.day = ''; draw(); });
     const saveHide = () => { LS('oneind_jr_hide', JSON.stringify(S.hide)); S.fOpen = true; draw(); };
-    const fd = root.querySelector('.jr-fd'); fd.ontoggle = () => { S.fOpen = fd.open; };
-    fd.querySelectorAll('[data-fk]').forEach(c => c.onchange = () => { const k = c.dataset.fk; S.hide[k] = c.checked ? S.hide[k].filter(v => v !== c.value) : [...S.hide[k], c.value]; saveHide(); });
-    fd.querySelectorAll('[data-fall]').forEach(b => b.onclick = () => { S.hide[b.dataset.fall] = []; saveHide(); });
-    fd.querySelectorAll('[data-fnone]').forEach(b => b.onclick = () => { const k = b.dataset.fnone; S.hide[k] = [...fd.querySelectorAll(`[data-fk="${k}"]`)].map(c => c.value); saveHide(); });
-    fd.querySelector('[data-freset]').onclick = () => { S.hide = { tick: [], setup: [], side: [], plan: [] }; saveHide(); };
-    if (!root._fdOut) { root._fdOut = true; document.addEventListener('click', e => { const d = root.querySelector('.jr-fd'); if (d && d.open && e.target.isConnected && !d.contains(e.target)) { d.open = false; S.fOpen = false; } }); }
     root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { S.eqp = b.dataset.eqp; LS('oneind_jr_eqp', S.eqp); draw(); });
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelector('[data-clearday]')?.addEventListener('click', () => { S.day = ''; draw(); });
@@ -623,18 +671,17 @@ export function mount(el) {
     root.querySelectorAll('tr[data-id] [data-rdel]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (!b.classList.contains('sure')) { root.querySelectorAll('[data-rdel].sure').forEach(x => { x.classList.remove('sure'); x.textContent = 'Delete'; }); b.classList.add('sure'); b.textContent = 'Sure?'; return; } b.disabled = true; const id = b.closest('tr').dataset.id, t = S.trades.find(x => String(x.id) === id); if (!t) return; await post({ action: 'delete', id: t.id }); if (S.sel === id) { S.sel = null; S.edit = null; } load(); });
     root.querySelectorAll('tr[data-id] [data-lock]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.closest('tr').dataset.id; UNL.has(id) ? UNL.delete(id) : UNL.add(id); draw(); });
     root.querySelectorAll('[data-qe]').forEach(x => x.onclick = e => { e.stopPropagation(); const id = x.closest('[data-id]')?.dataset.id || S.sel, t = S.trades.find(y => String(y.id) === String(id)); if (!t || t.sample) return; if (x.classList.contains('qe-on')) return qeClose(); qeOpen(x, t, x.dataset.qe); });
-    root.querySelectorAll('.jr-eq [data-eqt]').forEach(c => c.onclick = () => { const t = S.trades.find(x => String(x.id) === c.dataset.eqt); if (!t) return; const d = new Date(t.at); S.y = d.getFullYear(); S.m = d.getMonth(); S.day = ''; S.sel = String(t.id); S.edit = null; S.pop = '';
-      if (!listRows(shown()).slice(0, 20).includes(t)) S.day = tday(t.at); draw(); const r = root.querySelector(`.jr-list tr[data-id="${t.id}"]`); if (r) { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); r.classList.add('jr-flash'); setTimeout(() => r.classList.remove('jr-flash'), 1400); } });
+    root.querySelectorAll('.jr-eq [data-eqt]').forEach(c => c.onclick = e => { e.stopPropagation(); const t = S.trades.find(x => String(x.id) === c.dataset.eqt); if (!t) return; eqTip(c, t); }); // a dot opens a small card on the curve (J 2:11pm ET 16 Dec)
     root.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => { S.sel = S.sel === r.dataset.id && !S.edit ? null : r.dataset.id; S.edit = null; draw(); }); // the trade opens under its own row in Trades (J 1:23am ET 15 Dec)
     root.querySelectorAll('[data-goview]').forEach(b => b.onclick = () => { S.jump = true; setView(b.dataset.goview); scrollTo({ top: 0, behavior: 'smooth' }); });
     root.querySelector('[data-imp]').onclick = e => { e.stopPropagation(); impOpen(e.currentTarget); };
     { const an = root.querySelector('[data-ainew]'); if (an) an.onclick = () => { root.querySelector('[data-lnew=hand]')?.click(); const a = root.querySelector('.jr-form [data-aitop]'); if (a) a.click(); }; } // AI log trade beside + Log trade (J 3:31am ET 16 Dec): opens Log a trade and the picture picker in one tap
     // ONE log button (J 5:40am ET 16 Dec): it opens Robo Bull, which reads the picture or the typed trade, asks what is missing and logs it. The form stays for editing a trade.
-    root.querySelectorAll('[data-lnew]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.dataset.lnew; const same = S.pop === m && !S.edit; S.sel = null; S.edit = null; S.pop = same ? '' : m; if (S.view !== 'journal' && S.pop) { S.view = 'journal'; LS('oneind_jr_view', 'journal'); } draw(); });
+    root.querySelectorAll('[data-lnew]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.dataset.lnew; const same = S.pop === m && !S.edit; S.fp = ''; S.sel = null; S.edit = null; S.pop = same ? '' : m; if (S.view !== 'journal' && S.pop) { S.view = 'journal'; LS('oneind_jr_view', 'journal'); } draw(); });
     { const dd = root.querySelector('.jr-dd'), lb = root.querySelector('.jr-logb'), hd = root.querySelector('.jr-hd'); if (dd && lb && hd && innerWidth > 700) { const l = lb.getBoundingClientRect().left - hd.getBoundingClientRect().left; if (l + dd.offsetWidth < hd.clientWidth - 40) { dd.style.left = Math.max(0, l) + 'px'; dd.style.right = 'auto'; } } } // panel sits under its buttons when they wrap to the left
     { const dd = root.querySelector('.jr-dd'); if (dd) { const shut = () => { S.pop = ''; S.edit = null; draw(); };
       dd.querySelector('[data-ddx]').onclick = shut; dd.onclick = e => e.stopPropagation();
-      if (!root._ddOut) { root._ddOut = 1; document.addEventListener('click', e => { if (!root.isConnected || !(S.pop || S.edit) || e.target.closest('.jr-dd,[data-lnew],[data-redit],[data-edit],.ab-p,.qe-pop,.jr-qo')) return; S.pop = ''; S.edit = null; draw(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && root.isConnected && (S.pop || S.edit) && !document.querySelector('.ab-p.open')) { S.pop = ''; S.edit = null; draw(); } }); }
+      if (!root._ddOut) { root._ddOut = 1; document.addEventListener('click', e => { if (!root.isConnected || !(S.pop || S.edit) || e.target.closest('.jr-dd,[data-lnew],[data-redit],[data-edit],.ab-p,.qe-pop,.jr-qo,.jr-fp,[data-fp]')) return; S.pop = ''; S.edit = null; draw(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && root.isConnected && (S.pop || S.edit) && !document.querySelector('.ab-p.open')) { S.pop = ''; S.edit = null; draw(); } }); }
       dd.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
@@ -691,7 +738,7 @@ export function mount(el) {
       pad.querySelectorAll('[data-paall]').forEach(b => b.onclick = () => { paw.querySelectorAll('[data-pa]').forEach(c => { c.checked = b.dataset.paall === '1'; }); paRead(); });
       const gw = pad.querySelector('.jr-grp');
       gw.onclick = e => { const b = e.target.closest('button'); if (!b) return; const G = paGroups();
-        if (b.dataset.grp != null) { const g = G[+b.dataset.grp]; if (g) paSet(Object.fromEntries(Object.entries(g.a || {}).filter(([id]) => paw.querySelector(`[data-pa="${id}"]`)))); gw.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x === b)); return; }
+        if (b.dataset.grp != null) { const g = G[+b.dataset.grp]; if (g) paSet(Object.fromEntries(Object.entries(gIds(g)).filter(([id]) => paw.querySelector(`[data-pa="${id}"]`)))); gw.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x === b)); return; }
         if (b.dataset.grpx != null) { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Delete?'; return; } G.splice(+b.dataset.grpx, 1); LS('oneind_jr_groups', JSON.stringify(G)); gw.innerHTML = grpHtml(); paRead(); return; }
         if (b.hasAttribute('data-gsave')) { if (gw.querySelector('.jr-gname')) return gw.querySelector('.jr-gname').focus(); b.insertAdjacentHTML('beforebegin', '<input class="jr-gname" maxlength="24" placeholder="Group name, then Enter">'); const i = gw.querySelector('.jr-gname'); i.focus();
           i.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const n = i.value.replace(/[<>]/g, '').trim().slice(0, 24); if (!n) return; paRead();
@@ -823,5 +870,5 @@ export function mount(el) {
   window.__jrTour = () => { if (!S.trades) return; if (window.__tourDemo && !S.sample) { S._real = S.trades; S.sample = 'tour'; S.trades = sample(); draw(); }
     else if (!window.__tourDemo && S.sample === 'tour') { S.trades = S._real || []; S._real = null; S.sample = false; draw(); } };
   addEventListener('tourdemo', window.__jrTour);
-  AP.pull().then(() => { S.view = (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view'));S.eqp = (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp')); S.hide = (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(); load(); });
+  AP.pull().then(() => { fInit(); S.view = (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view'));S.eqp = (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp')); S.hide = (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(); load(); });
 }

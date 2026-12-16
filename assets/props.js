@@ -6,7 +6,7 @@ import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=10';
 import * as MF from '/assets/mfold.js?v=2';
 import { accounts, progress } from '/assets/propcore.js?v=3';
-import { pnl } from '/assets/journal.js?v=81';
+import { pnl } from '/assets/journal.js?v=82';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -61,7 +61,9 @@ export function mount(el, opts = {}) {
     S.entries = r.entries || []; S.sample = !S.entries.length; if (S.sample) S.entries = sample(); else if (window.__tourDemo) { S._real = S.entries; S.sample = 'tour'; S.entries = sample(); }
     // journal trades tagged with prop accounts drive each account's progress bar
     let j; try { j = await (await fetch('/api/journal', { credentials: 'same-origin' })).json(); } catch { j = null; }
-    S.trades = (j && j.trades) || []; draw();
+    S.trades = (j && j.trades) || [];
+    if (S.addTpl) { const q = S.addTpl; S.addTpl = null; const A = accounts(S.entries).filter(a => a.id != null && a.firm === q.firm && q.names.includes(a.name) && a.stage !== 'blown'), G = TPL(); q.tpl.forEach(i => { const g = G[i]; if (g && !g.rule) { g.a = g.a || {}; A.forEach(a => { g.a[String(a.id)] = g.a[String(a.id)] || 1; }); } }); tplSet(G); } // a new account goes straight into the templates picked on the form
+    draw();
   };
   const rate = () => { const v = parseFloat(LS('oneind_prop_tax')); return Number.isFinite(v) && v >= 0 && v <= 70 ? v : 25; };
   const myFirms = () => { let L = null; try { L = JSON.parse(LS('oneind_prop_firms') || 'null'); } catch { L = null; }
@@ -201,6 +203,43 @@ export function mount(el, opts = {}) {
   // stage groups fold open/shut (J 11:18pm ET 14 Dec); folded stages saved on the account
   const folded = () => { try { return JSON.parse(LS('oneind_prop_fold') || '[]'); } catch { return []; } };
   const hideBlown = () => LS('oneind_prop_hideblown') !== '0';
+  // PROP TEMPLATES (J 2:07pm ET 16 Dec): named groups of accounts, used when logging a trade and in the journal filters. Saved as oneind_jr_groups (the journal reads the same list).
+  // Pick = chosen accounts (a blown one is skipped when logging, its old trades still count). Auto = every live account at a firm / size / stage.
+  const TPL = () => { try { const g = JSON.parse(LS('oneind_jr_groups') || '[]'); return Array.isArray(g) ? g : []; } catch { return []; } };
+  const tplSet = g => LS('oneind_jr_groups', JSON.stringify(g.slice(0, 30)));
+  const tplAccs = (g, accs) => g.rule ? accs.filter(a => a.stage !== 'blown' && a.id != null && (!g.rule.firm || a.firm === g.rule.firm) && (!+g.rule.size || +a.size === +g.rule.size) && (!g.rule.stage || a.stage === g.rule.stage)) : accs.filter(a => a.id != null && (g.a || {})[String(a.id)] != null);
+  const ksz = v => (+v >= 1000 ? Math.round(+v / 1000) + 'K' : String(v));
+  function tplBox(accs) {
+    const G = TPL(), E = S.tpe, live = accs.filter(a => a.stage !== 'blown' && a.id != null);
+    const row = (g, i) => { const A = tplAccs(g, accs), on = A.filter(a => a.stage !== 'blown').length, gone = A.length - on;
+      return `<div class="pt-tr"><b>👥 ${esc(g.n)}</b><span class="note">${g.rule ? `Auto · every live ${esc([g.rule.firm || 'any firm', +g.rule.size ? ksz(g.rule.size) : '', g.rule.stage || ''].filter(Boolean).join(' '))} account` : `${on} live account${on === 1 ? '' : 's'}`}${gone ? ` · ${gone} blown (skipped when logging)` : ''}</span><span class="pt-trb"><button type="button" class="jr-x" data-tpe="${i}">Edit</button><button type="button" class="jr-x" data-tpx="${i}">Delete</button></span></div>`; };
+    const ed = E ? (() => { const firms = [...new Set(live.map(a => a.firm))].sort(), sizes = [...new Set(live.filter(a => !E.firm || a.firm === E.firm).map(a => +a.size).filter(Boolean))].sort((a, b) => a - b);
+      return `<div class="pt-te"><label>Name<input data-tn maxlength="40" value="${esc(E.n)}" placeholder="e.g. Apex evals"></label>
+        <div class="rp-ch pt-tm"><button type="button" data-tmode="pick" class="${E.mode === 'pick' ? 'on' : ''}">Pick accounts</button><button type="button" data-tmode="auto" class="${E.mode === 'auto' ? 'on' : ''}">Auto (always up to date)</button></div>
+        ${E.mode === 'pick' ? `<div class="pt-tp">${live.length ? live.map(a => `<label><input type="checkbox" data-tpa="${a.id}"${E.ids.includes(String(a.id)) ? ' checked' : ''}> ${esc(a.firm)} · ${esc(a.name)} <small>${a.stage}</small></label>`).join('') : '<p class="note">Add an account first.</p>'}</div>`
+          : `<div class="pt-ta"><label>Firm<select data-tf><option value="">Any firm</option>${firms.map(f => `<option${f === E.firm ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></label><label>Size<select data-tz><option value="">Any size</option>${sizes.map(z => `<option value="${z}"${+E.size === z ? ' selected' : ''}>${ksz(z)}</option>`).join('')}</select></label><label>Stage<select data-ts>${[['', 'Any'], ['eval', 'Eval'], ['funded', 'Funded'], ['live', 'Live']].map(([v, l]) => `<option value="${v}"${E.stage === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+            <p class="note">Holds ${tplAccs({ rule: { firm: E.firm, size: E.size, stage: E.stage } }, accs).length} live account(s) right now. New accounts join on their own, blown ones drop out.</p></div>`}
+        <p class="jr-err" hidden></p><div class="jr-btns"><button type="button" class="btn sm" data-tsave>Save template</button><button type="button" class="btn ghost sm" data-tcancel>Cancel</button></div></div>`; })() : '';
+    return `<details class="pt-tpl"${S.tplOpen || E ? ' open' : ''}><summary>👥 Prop templates <span>${G.length}</span><i class="pt-car">▾</i></summary><p class="note">Pick a template when you log a trade in the Journal and it tags those accounts. Use them in the journal filters too.</p>
+      ${G.map(row).join('')}${E ? ed : '<button type="button" class="btn ghost sm" data-tnew>+ New template</button>'}</details>`;
+  }
+  function wireTpl(accs) {
+    const bx = root.querySelector('.pt-tpl'); if (!bx) return; bx.ontoggle = () => { S.tplOpen = bx.open; };
+    const E = S.tpe, G = TPL();
+    bx.querySelector('[data-tnew]')?.addEventListener('click', () => { S.tpe = { i: -1, n: '', mode: 'pick', ids: [], firm: '', size: '', stage: '' }; draw(); });
+    bx.querySelectorAll('[data-tpe]').forEach(b => b.onclick = () => { const g = G[+b.dataset.tpe]; S.tpe = { i: +b.dataset.tpe, n: g.n, mode: g.rule ? 'auto' : 'pick', ids: Object.keys(g.a || {}), firm: (g.rule || {}).firm || '', size: (g.rule || {}).size || '', stage: (g.rule || {}).stage || '' }; draw(); });
+    bx.querySelectorAll('[data-tpx]').forEach(b => b.onclick = () => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again'; return; } G.splice(+b.dataset.tpx, 1); tplSet(G); draw(); });
+    if (!E) return; const nm = bx.querySelector('[data-tn]'); nm.oninput = () => { E.n = nm.value; };
+    bx.querySelectorAll('[data-tmode]').forEach(b => b.onclick = () => { E.mode = b.dataset.tmode; draw(); });
+    bx.querySelectorAll('[data-tpa]').forEach(c => c.onchange = () => { const id = c.dataset.tpa; E.ids = c.checked ? [...new Set([...E.ids, id])] : E.ids.filter(x => x !== id); });
+    [['tf', 'firm'], ['tz', 'size'], ['ts', 'stage']].forEach(([a, k]) => { const el = bx.querySelector(`[data-${a}]`); if (el) el.onchange = () => { E[k] = el.value; if (k === 'firm') E.size = ''; draw(); }; });
+    bx.querySelector('[data-tcancel]').onclick = () => { S.tpe = null; draw(); };
+    bx.querySelector('[data-tsave]').onclick = () => { const er = bx.querySelector('.jr-err'), n = E.n.trim(); if (!n) { er.textContent = 'Give it a name.'; er.hidden = false; return; }
+      const keep = E.i >= 0 ? Object.fromEntries(Object.entries(G[E.i].a || {}).filter(([id]) => E.ids.includes(id))) : {};
+      const g = E.mode === 'auto' ? { n, rule: { firm: E.firm, size: +E.size || 0, stage: E.stage } } : { n, a: Object.fromEntries(E.ids.map(id => [id, keep[id] || 1])) };
+      if (E.mode === 'pick' && !E.ids.length) { er.textContent = 'Tick at least one account.'; er.hidden = false; return; }
+      const G2 = G.filter((x, i) => i !== E.i && x.n !== n); G2.splice(E.i >= 0 ? Math.min(E.i, G2.length) : G2.length, 0, g); tplSet(G2); S.tpe = null; S.tplOpen = true; draw(); };
+  }
   function board(accs) {
     const hb = hideBlown(), open = accs.filter(a => a.stage !== 'blown'), nb = accs.length - open.length;
     const G = STG.concat([['blown', 'Blown', '#ff4d5e']]).filter(([k]) => k !== 'blown' || !hb);
@@ -210,7 +249,7 @@ export function mount(el, opts = {}) {
         const common = sel.length ? Object.keys(ACTS).filter(w => sel.every(a => actsFor(a).includes(w))) : [];
         return `<div class="pt-bulk2"><label class="pt-hb"><input type="checkbox" data-selall${all ? ' checked' : ''}> Select all</label>${sel.length ? `<b>${sel.length} selected</b><details class="pt-emenu"${S.bulk ? '' : ''}><summary>Edit selected ▾</summary><div>${common.map(w => `<button type="button" data-bulk="${w}">${ACTS[w]}</button>`).join('') || '<small class="note">No action fits all of them.</small>'}</div></details><button type="button" class="jr-x" data-selnone>Clear</button>` : '<small class="note">or tick accounts to edit several at once</small>'}
         ${S.bulk && sel.length ? `<div class="pt-apan pt-bpan" data-w="${S.bulk}">${panel(S.bulk, sel)}</div>` : ''}</div>`; })()}
-      ${S.sample ? '<p class="note">Sample accounts. Add your first account to use this.</p>' : '<p class="note">Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.</p>'}
+      ${S.sample ? '' : tplBox(accs)}${S.sample ? '<p class="note">Sample accounts. Add your first account to use this.</p>' : '<p class="note">Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.</p>'}
       ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); const rd = A.filter(a => progress(a, S.trades, pnl).ready).length; return A.length ? `<details class="pt-sg" data-sg="${k}" style="--sc:${c}"${folded().includes(k) ? '' : ' open'}><summary class="pt-chd"><b>${l}</b><span>${A.length}</span>${rd && k !== 'blown' ? `<em class="pt-rdy">${rd} ready</em>` : ''}<i class="pt-car">▾</i></summary><div class="pt-cl">${A.map(acard).join('')}</div></details>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
   }
   const cfgAll = () => { try { return JSON.parse(LS('oneind_prop_cfg') || '{}') || {}; } catch { return {}; } };
@@ -359,7 +398,7 @@ export function mount(el, opts = {}) {
           + sec('taxes', 'Summary &amp; taxes', 'year sheet · set aside · quarterly', `<div class="pt-tx2">${sh.sheet}${sh.side}</div>`); })()}
       ${report(accs)}
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
-    wire(); wireFe(); wireBoard(); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
+    wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
   // ADD / EDIT ENTRY v2 (J 9:31pm ET 14 Dec "i want the add entry to be better"): tap tiles and chips instead of dropdowns and typing.
@@ -465,6 +504,7 @@ export function mount(el, opts = {}) {
         <div class="pt-g pt-g2">${ed ? '' : `<label class="pt-m"><span>Name <small class="note">optional</small></span><input name="name" maxlength="40" value="${esc(d.name)}" placeholder="${d.size ? kfmt(+d.size) : 'e.g. 50K'}"></label>`}
         <label class="pt-m"><span>Note</span><input name="note" maxlength="300" placeholder="optional" value="${esc(d.note)}"></label></div>
         <div class="pt-rc"><label class="btn ghost sm pt-rcb"><input type="file" accept="image/*,application/pdf" hidden><span>${e.rcpt || d.rc ? 'Replace receipt' : '📎 Upload receipt'}</span></label><span class="pt-rcn">${d.rc ? '<small class="pos">✓ receipt added</small>' : d.rc === null ? '<small class="note">Receipt will be removed when you save.</small>' : e.rcpt && !e.sample ? '<button type="button" class="jr-x" data-rview>🧾 View</button>' : '<small class="note">for your taxes · picture or PDF</small>'}</span></div></details>
+      ${!ed && TPL().some(g => !g.rule) ? `<div class="pt-lab">Add to prop templates <small>auto templates pick it up on their own</small></div><div class="rp-ch pt-ntpl">${TPL().map((g, i) => g.rule ? '' : `<button type="button" data-ntpl="${i}" class="${(S.ntpl || []).includes(i) ? 'on' : ''}">👥 ${esc(g.n)}</button>`).join('')}</div>` : ''}
       <p class="jr-err" hidden></p>
       <div class="jr-btns"><span class="pt-prev pt-pline">${pline(d)}</span><button class="btn sm" type="submit">${ed ? 'Save changes' : n > 1 ? `Add ${n} accounts` : 'Add account'}</button>${ed ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' + (e.rcpt ? '<small class="pt-keep2">🧾 Has a receipt, so it stays on your records</small>' : '<button type="button" class="btn ghost jr-del" data-del>Delete</button>') : ''}</div></form>`;
   }
@@ -472,6 +512,7 @@ export function mount(el, opts = {}) {
     const f = root.querySelector('.pt-nf'); if (!f) return; const d = ndraft();
     const grab = () => { ['target', 'dd', 'ptgt', 'amt', 'cnt', 'name', 'at', 'note'].forEach(n => { if (f.elements[n]) d[n] = f.elements[n].value; }); if (f.elements.size && f.elements.size.value) d.size = +f.elements.size.value; if (f.elements.ofirm) d.firm = f.elements.ofirm.value.trim() || d.firm; };
     const redo = () => { const box = f.parentNode; box.innerHTML = acctForm(); wireAcct(); };
+    f.querySelectorAll('[data-ntpl]').forEach(b => b.onclick = () => { const i = +b.dataset.ntpl, a = S.ntpl = S.ntpl || []; const k = a.indexOf(i); if (k < 0) a.push(i); else a.splice(k, 1); b.classList.toggle('on', k < 0); });
     const pre = () => { if (!S.edit) preset(d); };
     f.elements.firmsel.onchange = () => { grab(); const v = f.elements.firmsel.value; if (v === '_other') { d.other = true; redo(); root.querySelector('.pt-nf [name=ofirm]')?.focus(); return; } d.firm = v; d.other = false; pre(); redo(); };
     f.querySelector('[data-fe]').onclick = ev => { ev.preventDefault(); S.fe = true; draw(); };
@@ -505,7 +546,7 @@ export function mount(el, opts = {}) {
         // price total (J 10:08pm ET 14 Dec): split it across the accounts, the first one takes the leftover cent
         const each = d.pm === 'total' ? Math.floor(amt / names.length * 100) / 100 : amt, first = d.pm === 'total' ? Math.round((amt - each * (names.length - 1)) * 100) / 100 : amt;
         const E = names.map((acct, i) => ({ kind: 'buy', firm, amt: i ? each : first, at, acct, note: d.note, ...cfg }));
-        r = await post(E.length > 1 ? { action: 'addmany', rcpt: d.rc || undefined, entries: E } : { action: 'add', rcpt: d.rc, entry: E[0] }); }
+        r = await post(E.length > 1 ? { action: 'addmany', rcpt: d.rc || undefined, entries: E } : { action: 'add', rcpt: d.rc, entry: E[0] }); if (r && r.ok && S.ntpl && S.ntpl.length) S.addTpl = { firm, names, tpl: S.ntpl.slice() }; S.ntpl = []; }
       if (!r || !r.ok) { b.disabled = false; b.textContent = 'Try again'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
       if (!S.all) S.y = new Date(at).getFullYear(); S.edit = null; S.nd = null; load(); };
   }
