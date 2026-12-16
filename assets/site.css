@@ -3882,3 +3882,23 @@ body.authpage .acct .note+.su-sum,body.authpage .acct .su-sum{margin-top:14px}
 .tour-tip .tour-k{color:#8dff6e}
 @media (max-width:700px){.tour-bot{width:62px;height:62px}}
 @media (prefers-reduced-motion:reduce){.tour-bot,.tour-bot *{animation:none!important;transition:none!important}}
+
+/* Journal (J 1:17pm ET 16 Dec): hand-entry button under Robo Bull; trades box scrolls after 20 trades */
+.jr-form.jr-lf.jr-rb>button.jr-x.jr-mango.jr-mango.jr-mango{display:inline-flex!important;margin:2px auto 0;width:auto}
+.jr-mango{font-size:12.5px!important;padding:7px 12px!important}
+.jr-form.jr-rb{text-align:center}.jr-form.jr-rb>h3{text-align:left}
+.jr-list .jr-tw.cap{overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin}
+.jr-list .jr-tw.cap thead th{position:sticky;top:0;z-index:1;background:#0a0d0b}
+.jr-list>p.note{font-size:11px!important;line-height:1.4;color:#7f897f;margin-top:8px}.jr-list>p.note .jr-x{font-size:10.5px!important;padding:3px 8px!important}
+
+/* "?" in the corner of Log a trade: what Robo Bull needs in the picture (J 1:19pm ET 16 Dec) */
+.jr-lf>h3{position:relative;padding-right:34px}
+.jr-rbq{position:absolute;right:0;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:1px solid #39ff1488;background:#39ff1414;color:#8dff6e;font:800 13px/1 Inter,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.jr-rbq:hover,.jr-rbq[aria-expanded=true]{background:#39ff14;color:#041004}
+.jr-form.jr-lf.jr-rb>div.jr-rbtips.jr-rbtips.jr-rbtips:not([hidden]){display:block!important}
+.jr-rbtips{text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid #39ff1444;background:#0a120b;font-size:12.5px;line-height:1.45;color:#cfd8cf}
+.jr-rbtips>b{display:block;color:#fff;font-size:13px;margin-bottom:6px}.jr-rbtips ol{margin:0;padding-left:18px;display:grid;gap:5px}.jr-rbtips li b{color:#8dff6e}.jr-rbtips p{margin:8px 0 0;color:#9aa69a;font-size:12px}
+.jr-lf:not(.jr-rb) .jr-rbq,.jr-lf:not(.jr-rb) .jr-rbtips{display:none!important}
+.jr-form.jr-lf.jr-rb.mf>button.jr-x.jr-mango.jr-mango.jr-mango,.jr-form.jr-lf.jr-rb.mf>div.jr-rbtips.jr-rbtips.jr-rbtips{display:none!important}
+.jr-form.jr-lf.jr-rb>button.jr-x.jr-mango.jr-mango.jr-mango{justify-self:center;align-self:center;margin:4px auto 0}
+.jr-form.jr-lf.jr-rb>div.jr-rbtips{grid-column:1/-1;width:100%;box-sizing:border-box}

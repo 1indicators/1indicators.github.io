@@ -155,6 +155,10 @@ export function mount(el) {
       ${rows.map(t => { const v = pnl(t); return `<tr data-id="${t.id}" class="${v > 0 ? 'rw ' : v < 0 ? 'rl ' : ''}${S.sel === String(t.id) ? 'on' : ''}${UNL.has(String(t.id)) ? ' unl' : ''}"><td${qa(t, 'at')}>${fdt(t.at)}</td><td class="tk"${qa(t, 'sym')}><span class="jr-tkc">${esc(t.sym)}</span></td><td class="${t.side === 'S' ? 'S' : 'L'}"${qa(t, 'side')}><span class="jr-sdp">${t.side === 'S' ? '▼ SHORT' : '▲ LONG'}</span></td><td><span class="jr-qc"${qa(t, 'entry')}>${px(t.entry)}</span> → <span class="jr-qc"${qa(t, 'exit')}>${px(t.exit)}</span>${t.exits && t.exits.length > 1 ? ` <small class="jr-np">${t.exits.length} exits</small>` : ''}</td><td${qa(t, 'qty')}>${t.qty}</td><td${qa(t, 'setup')}>${t.setup ? stag(t.setup) : t.sample ? '' : '<span class="jr-qadd">+ setup</span>'}${t.pic ? ' <span class="jr-pic" title="Has a chart picture">▣</span>' : ''}</td><td class="r ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}"${qa(t, 'pl')}><span class="jr-plp">${money(Math.round(v * 100) / 100)}</span>${t.pl != null ? '<small class="jr-plm" title="Typed in by hand"> ✎</small>' : ''}</td><td class="jr-ra">${t.sample ? '' : `<button type="button" data-redit title="Edit this trade">Edit</button><button type="button" data-rdel title="Delete this trade">Delete</button><button type="button" class="jr-lk" data-lock title="${UNL.has(String(t.id)) ? 'Unlocked: tap a value to change it. Tap to lock.' : 'Locked. Tap to unlock and change values right here.'}">${UNL.has(String(t.id)) ? '🔓' : '🔒'}</button>`}</td></tr>${S.sel === String(t.id) && S.edit !== t ? `<tr class="jr-dtr"><td colspan="8">${detail(t)}</td></tr>` : ''}`; }).join('')}
       </tbody></table></div><p class="note">Tap a trade to see its notes and picture. Tap 🔒 to unlock a row and change any value right there. <button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></p><div class="tr-box" hidden></div></div>`;
   }
+  // TRADES BOX (J 1:17pm ET 16 Dec): grows with the trades up to 20, then stays that tall and scrolls inside
+  function capList() { requestAnimationFrame(() => { const tw = root.querySelector('.jr-list .jr-tw'); if (!tw) return; tw.style.maxHeight = ''; tw.classList.remove('cap');
+    const trs = [...tw.querySelectorAll('tr[data-id]')]; if (trs.length <= 20) return;
+    const h = trs[19].getBoundingClientRect().bottom - tw.getBoundingClientRect().top + 6; if (h > 60) { tw.style.maxHeight = Math.round(h) + 'px'; tw.classList.add('cap'); } }); }
   // QUICK EDIT (J 1:42am ET 15 Dec): tap a value on a trade (setup, side, prices, plan, mood...) and change it right there in a small pop-over
   // rows start LOCKED; the 🔒 at the end of a row unlocks quick edit for that trade (J 1:47am ET 15 Dec)
   const UNL = new Set();
@@ -276,8 +280,15 @@ export function mount(el) {
   function form(t) {
     t = t || {}; const fee = LS('oneind_jr_fee') || '', sym = t.sym || LS('oneind_jr_sym') || 'ES', other = !TICKS.includes(sym);
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-    return `<form class="jr-card jr-form jr-lf${t.id ? '' : ' jr-rb'}" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
-      ${t.id ? '' : '<button type="button" class="jr-rbgo">🤖 Log a trade with Robo Bull <small>drop a screenshot here, paste one (Ctrl+V), or tap and tell it the trade</small></button><p class="jr-rbnote">Robo Bull reads the trade, asks for anything missing and logs it for you.</p>'}
+    return `<form class="jr-card jr-form jr-lf${t.id ? '' : ' jr-rb'}" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade<button type="button" class="jr-rbq" aria-expanded="false" title="What Robo Bull needs in your picture">?</button>'}</h3>${t.id ? '' : `<div class="jr-rbtips" hidden><b>What Robo Bull needs in your picture</b><ol>
+        <li><b>The green and red P&amp;L box.</b> Draw TradingView's Long or Short Position box from your entry to your stop and target. That's what he reads.</li>
+        <li><b>Execution labels on.</b> The buy and sell marks with their prices make it faster and exact.</li>
+        <li><b>The price axis showing</b> on the right, so he can read your entry, stop and target.</li>
+        <li><b>The symbol in the top left</b>, like MES or ES. If it isn't there he'll ask if it was the mini or the micro.</li>
+        <li><b>The candles after your entry</b>, so he can see if price hit your stop or your target first. If he can't tell, he'll ask.</li>
+        <li><b>Your contracts</b> on the box or in the labels. If not, he'll ask.</li></ol>
+        <p>A chart with only a P&amp;L box on it works too. He'll just ask you for the rest.</p></div>`}
+      ${t.id ? '' : '<button type="button" class="jr-rbgo">🤖 Log a trade with Robo Bull <small>drop a screenshot here, paste one (Ctrl+V), or tap and tell it the trade</small></button><p class="jr-rbnote">Robo Bull reads the trade, asks for anything missing and logs it for you.</p><button type="button" class="jr-x jr-mango">✎ No picture? Add a trade by hand</button>'}
       <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>drop a screenshot here, paste one (Ctrl+V), or click to pick</small></button>
       <div class="jr-ai"><div class="jr-pv"><span class="jr-pvt"><img alt="Your screenshot"></span><input class="jr-pin" placeholder="📋 Paste a screenshot here (Ctrl+V)" aria-label="Paste a screenshot here" autocomplete="off"><button type="button" data-pvx title="Remove this picture" aria-label="Remove this picture">✕</button></div><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div><p class="jr-aitip">Tip: draw a <b>Long / Short position box</b> (the <span class="pos">green</span> and <span class="neg">red</span> P&amp;L box) on your trade before the screenshot. The AI reads your entry, stop and target from it, and from the candles whether the stop or the target got hit.</p></div>
       <details class="jr-man"${t.id || LS('oneind_jr_man') === '1' ? ' open' : ''}><summary><i>▾</i><b>${t.id ? 'Trade details' : 'Fill in or fix by hand'}</b><span></span></summary><div class="jr-manin"><div class="jr-mg">
@@ -466,7 +477,7 @@ export function mount(el) {
       ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><button type="button" class="btn sm" data-new title="Robo Bull reads your screenshot or the trade you type, asks what is missing and logs it">+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>' + (S.sample === 'tour' ? 'Made-up trades for the tutorial. Your own trades come back as soon as the tour ends.' : 'These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.') + '</span></div><div class="tr-box" hidden></div>' : ''}
       ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${form(S.edit)}</div>` } })}`;
-    wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
+    wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw); capList();
   }
 
   function wire(sel) {
@@ -577,6 +588,8 @@ export function mount(el) {
     // New trades go through Robo Bull: a picture dropped or pasted here is handed to the chat, which pops up and takes it from there (J 5:41am ET 16 Dec).
     if (f.classList.contains('jr-rb')) { const go = f.querySelector('.jr-rbgo'), rb = fl => { if (window.__askLog) { window.__askLog(fl); return true; } f.classList.remove('jr-rb'); return false; };
       go.onclick = () => rb();
+      const q = f.querySelector('.jr-rbq'), tp = f.querySelector('.jr-rbtips'); if (q && tp) q.onclick = () => { tp.hidden = !tp.hidden; q.setAttribute('aria-expanded', String(!tp.hidden)); }; // picture tips (J 1:19pm ET 16 Dec)
+      f.querySelector('.jr-mango').onclick = () => { f.classList.remove('jr-rb'); f.querySelector('.jr-mango').remove(); const s0 = f.querySelector('input:not([type=hidden]),select'); if (s0) s0.focus({ preventScroll: true }); }; // manual entry for trades without a picture (J 1:17pm ET 16 Dec)
       f.ondragenter = e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dn++; go.classList.add('over'); } }; f.ondragleave = () => { if (--dn <= 0) { dn = 0; go.classList.remove('over'); } };
       f.ondrop = e => { const fl = e.dataTransfer?.files?.[0]; dn = 0; go.classList.remove('over'); if (!fl) return; e.preventDefault(); e.stopPropagation(); if (!rb(fl)) { st.aiAuto = true; take(fl); } };
       document.removeEventListener('paste', window.__jrPaste);

@@ -124,7 +124,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     if (!hist.length || hist[hist.length - 1].t !== LOGHI) { hist.push({ r: 'a', t: LOGHI }); save(); }
     draw(); const ta = p.querySelector('textarea'); if (ta) ta.focus();
   };
-  const LOGHI = "Let's log a trade. Send me a screenshot of it (📎, paste it or drop it here), or just type it: ticker, long or short, entry, exit and contracts.";
+  const LOGHI = "Let's log a trade. Send me a screenshot of it (📎, paste it or drop it here), or just type it: ticker, long or short, entry, exit and contracts.\n\nTip: I read your trade off the green and red P&L box on your chart. Keep the execution labels and the price axis showing and I'm faster and more accurate.";
   window.__askLog = startLog;
   const shrink = f => new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => res(null); im.src = r.result; }; r.readAsDataURL(f); });
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
