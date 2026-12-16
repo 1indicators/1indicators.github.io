@@ -133,3 +133,43 @@ html.lk-e .launch *{text-shadow:none!important}
 html.lk-e .launch .ln-cd>*{box-shadow:none!important;border-color:#ffffff14!important;background:#0a0a0a!important}
 html.lk-e mark.hmk{background:none;color:#fff}
 html.lk-e .wn-s,html.lk-e .tg{filter:grayscale(1)}
+
+/* ===== F-I: built on A (nav.js adds lk-a too) — J 12:15am "i still want more" ===== */
+/* F · AURORA: soft green/teal light behind sections, gradient-edged cards, gradient button */
+html.lk-f body{background:radial-gradient(900px 520px at 85% 0%,#39ff1424,transparent 65%),radial-gradient(800px 600px at 0% 35%,#2fe6c81c,transparent 65%),radial-gradient(900px 600px at 100% 75%,#39ff1414,transparent 65%),#060807}
+html.lk-f .card,html.lk-f .htier,html.lk-f .t4t,html.lk-f .wn{border:1px solid transparent;background:linear-gradient(#0d1110,#0d1110) padding-box,linear-gradient(135deg,#39ff1455,#ffffff10 40%,#2fe6c844) border-box;border-radius:22px}
+html.lk-f .btn:not(.ghost):not(.gold){background:linear-gradient(90deg,#39ff14,#2fe6c8);color:#000;border:0}
+html.lk-f .kicker{display:inline-block;padding:6px 12px;border-radius:999px;background:#39ff1412;border:1px solid #39ff1433;color:#a8ffc4}
+html.lk-f .launch .ln-cd>*{border-radius:18px!important;background:#0d1110!important;border-color:#2fe6c833!important;box-shadow:none!important}
+
+/* G · OUTLINE: no filled boxes, thin lines only, big gradient numbers */
+html.lk-g{--card:transparent}
+html.lk-g .card,html.lk-g .htier,html.lk-g .wn{background:#060807e6;backdrop-filter:blur(6px);border:1px solid #ffffff1c;border-radius:16px}
+html.lk-g .card:hover{border-color:#39ff1466}
+html.lk-g .t4t{background:#060807e6;border:0;border-top:1px solid #ffffff1c;border-bottom:1px solid #ffffff1c;border-radius:0}
+html.lk-g .btn{border-radius:12px}
+html.lk-g .btn.ghost{border:1px solid #ffffff33}
+html.lk-g .launch .ln-cd>*{background:none!important;border:1px solid #ffffff1c!important;box-shadow:none!important;border-radius:16px!important}
+html.lk-g .launch .ln-cd b,html.lk-g .launch .ln-cd strong,html.lk-g .price{background:linear-gradient(180deg,#fff,#39ff14);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none!important}
+html.lk-g .kicker{color:#7d8a82;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
+html.lk-g .kicker::before{content:"";display:inline-block;width:18px;height:2px;margin:0 10px 3px 0;vertical-align:middle;background:linear-gradient(90deg,#39ff14,#2fe6c8)}
+
+/* H · EDITORIAL: left-aligned, huge tight headings, hairline rules between sections, grey lead */
+html.lk-h h2{font-size:clamp(40px,5.6vw,76px);font-weight:900;letter-spacing:-.05em;line-height:.98}
+html.lk-h .bh-tx h1{font-size:clamp(52px,7.6vw,104px);font-weight:900;letter-spacing:-.055em;line-height:.95}
+html.lk-h section+section{border-top:1px solid #ffffff0f}
+html.lk-h .kicker{color:#8a948e;font-size:14px;font-weight:500}
+html.lk-h .kicker::after{content:" ↘";color:#39ff14}
+html.lk-h .lead{color:#8d9590;font-size:21px}
+html.lk-h .card,html.lk-h .wn{border-radius:8px;background:#0c0e0d}
+html.lk-h .t4t{border-radius:8px}
+html.lk-h .btn{border-radius:8px}
+
+/* I · DEPTH: lit card tops, soft shadows, chip kickers, tabular gradient numbers */
+html.lk-i body{background:linear-gradient(180deg,#0a0d0b,#050605 40%)}
+html.lk-i .card,html.lk-i .htier,html.lk-i .t4t,html.lk-i .wn{background:linear-gradient(180deg,#141917,#0b0e0c);border:1px solid #ffffff12;box-shadow:inset 0 1px 0 #ffffff14,0 20px 40px -20px #000c;border-radius:18px}
+html.lk-i .card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 #39ff1440,0 24px 48px -20px #000}
+html.lk-i .htier.t2{box-shadow:inset 0 1px 0 #39ff1466,0 0 0 1px #39ff1444,0 30px 60px -30px #39ff1455}
+html.lk-i .btn:not(.ghost):not(.gold){box-shadow:inset 0 1px 0 #ffffff66,0 8px 24px -8px #39ff1499}
+html.lk-i .kicker{display:inline-block;padding:5px 10px;border-radius:8px;background:#ffffff0a;border:1px solid #ffffff14;color:#cfe9d6;font-size:12px}
+html.lk-i .launch .ln-cd>*{background:linear-gradient(180deg,#141917,#0b0e0c)!important;box-shadow:inset 0 1px 0 #ffffff14,0 20px 40px -20px #000c!important;border-color:#ffffff12!important;border-radius:16px!important}

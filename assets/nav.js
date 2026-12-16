@@ -1,13 +1,13 @@
 // Design refresh previews (J 12:01am ET 16 Dec): ?look=a..e turns one on (kept on this browser), ?look=off goes back.
 (() => {
-  const q = (location.search.match(/[?&]look=(a|b|c|d|e|off)/) || [])[1];
+  const q = (location.search.match(/[?&]look=([a-i]|off)/) || [])[1];
   try { if (q === 'off') localStorage.removeItem('oneind_look'); else if (q) localStorage.setItem('oneind_look', q); } catch { /* fine */ }
   let v = null; try { v = localStorage.getItem('oneind_look'); } catch { /* fine */ }
-  if (!/^[a-e]$/.test(v || '')) return;
-  document.documentElement.classList.add('lk-' + v);
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/look.css?v=3'; document.head.appendChild(l);
+  if (!/^[a-i]$/.test(v || '')) return;
+  document.documentElement.classList.add('lk-' + v); if (v > 'e') document.documentElement.classList.add('lk-a');
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/look.css?v=5'; document.head.appendChild(l);
   const sw = document.createElement('div'); sw.id = 'lkSw';
-  sw.innerHTML = '<span>LOOK</span>' + [['a', 'A Clean'], ['b', 'B Terminal'], ['c', 'C Premium'], ['d', 'D Bold'], ['e', 'E Minimal'], ['off', 'Now']].map(([k, t]) => `<a href="?look=${k}" class="${k === v ? 'on' : ''}">${t}</a>`).join('');
+  sw.innerHTML = '<span>LOOK</span>' + [['a', 'A Clean+'], ['f', 'F Aurora'], ['g', 'G Outline'], ['h', 'H Editorial'], ['i', 'I Depth'], ['b', 'B'], ['c', 'C'], ['d', 'D'], ['e', 'E'], ['off', 'Now']].map(([k, t]) => `<a href="?look=${k}" class="${k === v ? 'on' : ''}">${t}</a>`).join('');
   const put = () => document.body.appendChild(sw); document.body ? put() : addEventListener('DOMContentLoaded', put);
 })();
 // Price ticker across the top of every page (TradingView ticker tape, free embed).
