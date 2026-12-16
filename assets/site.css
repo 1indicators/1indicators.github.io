@@ -4007,3 +4007,5 @@ html body:not(#_) .jr-eqs b{display:block;font-size:clamp(12px,1.05vw,15px);over
 .jr-list tr.jr-flash td{animation:jrfl 1.4s ease-out}
 @keyframes jrfl{0%,40%{background:#39ff1433}100%{background:transparent}}
 .jr-l20{margin:8px 0 0!important;font-size:11.5px}
+/* J 1:55pm ET 16 Dec: equity curve chart grows to fill its box (no empty space under the stats) */
+@media(min-width:1101px){html body:not(#_) .pt-blk.fill .jr-card:has(>.jr-eq){display:flex;flex-direction:column;justify-content:flex-start}html body:not(#_) .pt-blk.fill .jr-card>.jr-eq{flex:1 1 140px;height:auto;min-height:140px}}
