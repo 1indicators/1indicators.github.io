@@ -4458,3 +4458,12 @@ html body:not(#_) .pt-plan{display:inline-flex;gap:4px;align-items:center;font-s
 html body:not(#_) .pt-plan b{color:#3ee08f;font-weight:700}html body:not(#_) .pt-plan:hover{border-color:#3ee08f}
 html body:not(#_) .tl-plan .tl-paf{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:6px}
 html body:not(#_) .tl-plan .tl-paf>span{text-align:left}html body:not(#_) .tl-plan .tl-paf .tl-pa{width:100%}html body:not(#_) .tl-plan .tl-paf .tl-ddsrc{text-align:left}
+/* QUIET HELPER TEXT (J 6:26pm ET 16 Dec "all little things like this through the site need to be smaller and kind of out of the way"):
+   hint / note / source lines = small, normal case, muted grey; links in them muted, green on hover */
+html body:not(#_) .note:not(td):not(b):not(button):not(.r),html body:not(#_) .tl-hint,html body:not(#_) .tl-ddsrc,html body:not(#_) .tl-acl,html body:not(#_) .tl-svm,html body:not(#_) .tl-sub,html body:not(#_) .tl-atm,
+html body:not(#_) .jr-dhint,html body:not(#_) .pt-hint,html body:not(#_) .pt-ng,html body:not(#_) .pt-disc,html body:not(#_) .jr-pa-none,html body:not(#_) .cx-none,html body:not(#_) .tvq-empty,html body:not(#_) .pc-src,html body:not(#_) .jr-rbnote{
+  font-size:min(1em,11.5px)!important;text-transform:none!important;letter-spacing:0!important;color:#7d877d!important;font-weight:400!important;line-height:1.45}
+html body:not(#_) .tl-hint.r{color:#d97a82!important}
+html body:not(#_) :is(.note,.tl-hint,.tl-ddsrc,.tl-acl,.tl-svm,.tl-sub,.jr-dhint,.pt-hint,.pt-ng,.pt-disc) a{color:#a9b4a9!important;text-decoration:underline;text-decoration-color:rgba(255,255,255,.2);text-underline-offset:2px}
+html body:not(#_) :is(.note,.tl-hint,.tl-ddsrc,.tl-acl,.tl-svm,.tl-sub,.jr-dhint,.pt-hint,.pt-ng,.pt-disc) a:hover{color:#3ee08f!important}
+html body:not(#_) .tl-plan .tl-ddsrc{margin-top:4px}

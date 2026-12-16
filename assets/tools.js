@@ -157,7 +157,7 @@ export async function mount(el) {
   const st = (v, lab, cls) => `<div class="tl-st ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
   function plan() {
     const prop = S.plsrc === 'prop', lk = PA ? linked() : [], ds = lk.map(a => +a.dd).filter(x => x > 0), dd = prop ? (ds.length ? Math.min(...ds) : NaN) : num(S.pldd), dls = lk.map(a => +a.dll).filter(x => x > 0), daily = prop ? (dls.length ? Math.min(...dls) : NaN) : S.pldllon ? num(S.pldaily) : NaN, acc = Math.max(1, lk.length);
-    const dsrc = el.querySelector('.tl-ddsrc'); if (dsrc) dsrc.innerHTML = prop && ds.length ? `Drawdown ${$(dd)}${new Set(ds).size > 1 ? ' (the smallest)' : ''} · ${dls.length ? `DLL ${$(daily)}${new Set(dls).size > 1 ? ' (the smallest)' : ''}` : 'no DLL saved, add it in the <a href="/members/props/">Prop tracker</a>'} · from your accounts` : '';
+    const dsrc = el.querySelector('.tl-ddsrc'); if (dsrc) dsrc.innerHTML = prop && ds.length ? `Drawdown ${$(dd)}${new Set(ds).size > 1 ? ' (the smallest)' : ''} · ${dls.length ? `DLL ${$(daily)}${new Set(dls).size > 1 ? ' (the smallest)' : ''}` : 'DLL not set (<a href="/members/props/">Prop tracker</a>)'}` : '';
     { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = ''; }
     if (prop && PA === null) { ratio(NaN); return O('plan').innerHTML = hint('Loading your prop accounts…'); }
     if (prop && !lk.length) { ratio(NaN); return O('plan').innerHTML = hint(PA && PA.length ? 'Pick the prop accounts this plan is for. Their drawdown fills in on its own.' : 'Add your accounts in the <a href="/members/props/">Prop tracker</a> first, or switch to Enter my numbers.'); }
