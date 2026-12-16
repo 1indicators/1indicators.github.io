@@ -52,3 +52,10 @@
 .imk-r figcaption{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #39ff1422}
 @media(max-width:960px){.ian{grid-template-columns:1fr;gap:26px}.imk-r{grid-template-columns:repeat(5,70vw);overflow-x:auto;scroll-snap-type:x mandatory}.imk-r figure{scroll-snap-align:start}}
 .ireal img{max-height:600px;object-position:center 85%}
+/* Companion page v2 + #1STRAT kept secret (J 8:02pm ET 15 Dec) */
+.ivp{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px;align-items:center;margin:0 0 60px}
+.ivp h2 em,.isec2 h2 em{color:#39ff14;font-style:normal}.ireal2 img{display:block;width:100%;height:auto}
+.isec2{max-width:720px;margin:10px 0 26px}
+.imk-h+.itiles{margin-bottom:50px}
+@media(max-width:960px){.ivp{grid-template-columns:1fr;gap:22px}}
+.isec2{margin-bottom:46px}
