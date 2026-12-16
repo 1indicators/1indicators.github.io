@@ -3799,3 +3799,10 @@ body.hxfull .hx .hx-mid>.hx-al .hmh{font-size:11.5px}
 .apc figcaption .ap-p{color:#39ff14;font-weight:800;margin-left:6px;white-space:nowrap}
 /* J 5:38am ET 16 Dec "space it out more" */
 @media(max-width:700px){.lt .grid3{gap:44px}}
+
+/* J 5:40am ET 16 Dec: new trades are logged through Robo Bull; the Log a trade card is one button (the form shows when editing a trade) */
+.jr-form.jr-rb>:not(h3):not(.jr-rbgo):not(.jr-rbnote){display:none!important}
+.jr-rbgo{display:grid;justify-items:center;gap:4px;width:100%;padding:18px 12px;margin:0 0 10px;border:2px dashed #04100488;border-radius:12px;background:var(--g,#39ff14);color:#041004;font:800 16px/1.2 InterV,Inter,system-ui,sans-serif;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.jr-rbgo small{font-weight:600;font-size:11.5px;opacity:.8}.jr-rbgo:hover{box-shadow:0 0 22px #39ff1466}.jr-rbgo.over{background:#fff;box-shadow:0 0 0 3px var(--g,#39ff14),0 0 34px #39ff14;transform:scale(1.02)}
+.jr-rbnote{margin:0;color:var(--muted);font-size:12.5px;text-align:center}
+.jr-form.jr-rb .jr-rbgo,.jr-form.jr-rb .jr-rbnote{grid-column:1/-1}

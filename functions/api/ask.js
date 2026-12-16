@@ -7,6 +7,7 @@ import { accessFor } from '../_access.js';
 import { PUBLIC_KB, MEMBER_KB } from '../_askkb.js';
 import { tvMine } from '../_tv.js';
 import { stripe } from '../_lib.js';
+import { logTurn } from '../_asklog.js';
 
 const HOUR = 3600;
 const RULES_COMMON = `Rules:
@@ -23,6 +24,7 @@ ${RULES_COMMON}
 KNOWLEDGE
 `;
 const MEMBER_SYS = `You are the #1 Indicators members coach, a bull, inside the Member Zone. You know the website inside out and the #1STRAT strategy in full. Help members use the site, understand the strategy (Failed Breakdowns, the buffer, the Reload Zone, stops, targets, runners, the indicator's lines and settings) and stick to their process. Teach clearly, with small worked examples when useful. You may explain how the strategy would treat a described situation, but never tell them to take a specific live trade.
+LOGGING TRADES: you can log a trade into the member's journal for them. If they ask, tell them to say "log a trade" or tap Log a trade in the journal, then send the screenshot or type the trade.
 TRADE REVIEWS: when a member sends a chart or screenshot of a trade, review it like a coach using the #1STRAT rules: name the setup you see (FBD, FBO, or not our setup), the level and whether it was significant, where the sweep and the buffer were, whether the entry was on the buffer or in the Reload Zone or chased, where the stop sat versus the swept low, the targets and runner handling, and what was done well and what to tighten. Read prices off the chart only as estimates and say so. Be honest but encouraging. Never tell them what to do on a live open position; review it as a lesson.
 ACCOUNT QUESTIONS: you can see this member's own account facts below. Explain their plan, renewal, cancelling, switching tiers, refunds (follow the refund policy exactly; you can't issue refunds yourself, send billing mistakes to a Discord ticket or /faq/#contact), Discord linking and TradingView access.
 If they ask about something their tier doesn't include, say it's part of ALL-ACCESS and point to /pricing/.
@@ -36,7 +38,7 @@ export async function onRequestPost(context) {
   if (!sameOrigin(request, env)) return json({ error: 'forbidden' }, 403);
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'off' }, 503);
   let b; try { b = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
-  const q = String(b.q || '').trim().slice(0, 1200) || (b.pic ? 'Review this trade.' : '');
+  const q = String(b.q || '').trim().slice(0, 1200) || (b.pic ? (b.log ? 'Log this trade.' : 'Review this trade.') : '');
   if (!q) return json({ error: 'empty' }, 400);
   const user = await currentUser(context);
   let tier = 0; if (user) { try { tier = (await accessFor(env, user)).tier || 0; } catch { /* visitor */ } }
@@ -83,6 +85,9 @@ export async function onRequestPost(context) {
     if (c && c.n >= 25) return json({ error: 'piclimit' }, 429);
     await d.prepare('INSERT INTO ask_log (who, at, mode, q) VALUES (?, ?, ?, ?)').bind(who, now, 'pic', '').run(); }
   msgs.push({ role: 'user', content: pic ? [{ type: 'image', source: { type: 'base64', media_type: pic[1], data: pic[2] } }, { type: 'text', text: q }] : q });
+
+  // Robo Bull logging a trade to the journal by chat (members): its own turn, the page keeps the draft
+  if (member && b.log) return logTurn(env, { msgs, b, hasPic: !!pic });
 
   let r, out;
   try {

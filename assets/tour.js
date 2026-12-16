@@ -19,7 +19,7 @@ const ALL = [
   ['/members/', '.hx-gp', 'Game plan', 'The plan for the session with the levels on the chart. Hover or tap a level to read its note.', '#1DASHBOARD'],
   ['/members/', '.hxz', 'Make it fit', 'Make the whole dashboard bigger or smaller, or press Fit to get it on one screen.', '#1DASHBOARD'],
   ['/members/digest/', '#mout .dgrid, #mout .lkd, #mout .mpane:not([hidden])', 'Market Digest', 'The full daily plan: levels, charts, the outlook and the week ahead. Customize layout lets you drag the boxes where you want them. (ALL-ACCESS)', 'Market Digest'],
-  ['/members/journal/', '.jr-aitop', 'Log a trade with AI', 'Drop a screenshot of your trade here and the AI fills in the trade for you. Draw the green and red Long / Short position box on your chart first and it reads your entry, stop and target from it.', 'Journal'],
+  ['/members/journal/', '.jr-rbgo', 'Log a trade with Robo Bull', 'Drop a screenshot of your trade here and Robo Bull reads it, asks for anything missing and logs it for you. Draw the green and red Long / Short position box on your chart first and it reads your entry, stop and target from it.', 'Journal'],
   ['/members/journal/', '.jr-pin', 'Or just paste it', 'Copied a screenshot? Click here and press Ctrl+V (Cmd+V on a Mac). You can paste anywhere on the page too.', 'Journal'],
   ['/members/journal/', 'details.jr-man', 'Fill in by hand', 'Anything the AI missed, or a trade without a picture, goes in here. Tick your prop accounts so the Prop tracker counts the trade.', 'Journal'],
   ['/members/journal/', '[data-imp]', 'Import your trades', 'Bring in a trade log from your broker (Tradovate, NinjaTrader, TopstepX and more). Then add the setup to each trade.', 'Journal'],

@@ -59,6 +59,9 @@ export function mount(el) {
   const S = { view: (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')), wk: null, eqp: (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp')), q: '', sort: { k: 'at', d: -1 }, trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '' };
   el.innerHTML = '<div class="jr jx"><p class="note">Loading your journal…</p></div>';
   const root = el.firstChild;
+  if (window.__jrLogged) removeEventListener('jr-logged', window.__jrLogged);
+  window.__jrLogged = e => { if (!root.isConnected) return; const d = new Date((e.detail && e.detail.at) || Date.now()); S.y = d.getFullYear(); S.m = d.getMonth(); S.day = ''; S.sel = null; S.edit = null; load(); }; // a trade Robo Bull just logged shows up straight away
+  addEventListener('jr-logged', window.__jrLogged);
   const load = async () => {
     let r; try { r = await (await fetch('/api/journal', { credentials: 'same-origin' })).json(); } catch { r = null; }
     if (!r || r.error) { root.innerHTML = `<p class="note">${r && r.error === 'signin' ? 'Sign in to use your journal.' : 'Your journal didn\'t load. Refresh to try again.'}</p>`; return; }
@@ -273,7 +276,8 @@ export function mount(el) {
   function form(t) {
     t = t || {}; const fee = LS('oneind_jr_fee') || '', sym = t.sym || LS('oneind_jr_sym') || 'ES', other = !TICKS.includes(sym);
     const dt = new Date(t.at || Date.now()), loc = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-    return `<form class="jr-card jr-form jr-lf" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
+    return `<form class="jr-card jr-form jr-lf${t.id ? '' : ' jr-rb'}" autocomplete="off" novalidate><h3>${t.id ? 'Edit trade' : 'Log a trade'}</h3>
+      ${t.id ? '' : '<button type="button" class="jr-rbgo">🤖 Log a trade with Robo Bull <small>drop a screenshot here, paste one (Ctrl+V), or tap and tell it the trade</small></button><p class="jr-rbnote">Robo Bull reads the trade, asks for anything missing and logs it for you.</p>'}
       <button type="button" class="jr-aitop" data-aitop>✨ Fill in with AI <small>drop a screenshot here, paste one (Ctrl+V), or click to pick</small></button>
       <div class="jr-ai"><div class="jr-pv"><span class="jr-pvt"><img alt="Your screenshot"></span><input class="jr-pin" placeholder="📋 Paste a screenshot here (Ctrl+V)" aria-label="Paste a screenshot here" autocomplete="off"><button type="button" data-pvx title="Remove this picture" aria-label="Remove this picture">✕</button></div><button type="button" class="btn ghost sm" data-ai hidden>✨ Read the picture again</button><div class="jr-aiout"></div><p class="jr-aitip">Tip: draw a <b>Long / Short position box</b> (the <span class="pos">green</span> and <span class="neg">red</span> P&amp;L box) on your trade before the screenshot. The AI reads your entry, stop and target from it, and from the candles whether the stop or the target got hit.</p></div>
       <details class="jr-man"${t.id || LS('oneind_jr_man') === '1' ? ' open' : ''}><summary><i>▾</i><b>${t.id ? 'Trade details' : 'Fill in or fix by hand'}</b><span></span></summary><div class="jr-manin"><div class="jr-mg">
@@ -459,7 +463,7 @@ export function mount(el) {
         ${[['setup', 'Setups', sets.concat(S.trades.some(t => !t.setup) ? ['No setup'] : []), x => x === 'No setup' ? x : stag(x)], ['tick', 'Tickers', ticks, esc], ['side', 'Side', ['Long', 'Short'], esc], ['plan', 'Followed plan', ['Followed', 'Broke it', 'Not marked'], esc]]
           .map(([k, h, vals, lab]) => vals.length ? `<fieldset><legend>${h}<button type="button" data-fall="${k}">all</button><button type="button" data-fnone="${k}">none</button></legend>${vals.map(v => `<label><input type="checkbox" data-fk="${k}" value="${esc(v)}"${S.hide[k].includes(v) ? '' : ' checked'}> ${lab(v)}</label>`).join('')}</fieldset>` : '').join('')}
         <button type="button" class="jr-x" data-freset>Show everything</button></div></details><span class="sp"></span>${LY ? LY.bar(S.lay) : ''}
-      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><button type="button" class="btn sm" data-new>+ Log trade</button><button type="button" class="btn sm jr-ainew" data-ainew title="Pick a screenshot of the trade and the AI fills it in">✨ AI log trade</button></div>${LY ? LY.help(S.lay) : ''}
+      ${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}<button type="button" class="btn ghost sm" data-imp title="Bring in trades from your broker's trade log (CSV)">⇪ Import trades</button><button type="button" class="btn sm" data-new title="Robo Bull reads your screenshot or the trade you type, asks what is missing and logs it">+ Log trade</button></div>${LY ? LY.help(S.lay) : ''}
       ${S.sample ? '<div class="jr-sample"><b>SAMPLE JOURNAL</b><span>' + (S.sample === 'tour' ? 'Made-up trades for the tutorial. Your own trades come back as soon as the tour ends.' : 'These are made-up trades so you can see how it works. Log your first trade and they disappear. Only you can see your journal.') + '</span></div><div class="tr-box" hidden></div>' : ''}
       ${S.view === 'term' ? term() : (v => (v.top || '') + LY.html(v.B, S.lay) + (v.more || ''))(S.view === 'report' ? report() : S.view === 'hud' ? hud() : { more: moreSecs(), B: { stats: stats(ts), cal: cal(), curve: curve(ts), list: list(ts), side: `<div class="jr-right">${form(S.edit)}</div>` } })}`;
     wire(sel); wireViews(); if (LY) LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -485,7 +489,8 @@ export function mount(el) {
     root.querySelectorAll('[data-goview]').forEach(b => b.onclick = () => { S.jump = true; setView(b.dataset.goview); scrollTo({ top: 0, behavior: 'smooth' }); });
     root.querySelector('[data-imp]').onclick = e => { e.stopPropagation(); impOpen(e.currentTarget); };
     { const an = root.querySelector('[data-ainew]'); if (an) an.onclick = () => { root.querySelector('[data-new]').onclick(); const a = root.querySelector('.jr-form [data-aitop]'); if (a) a.click(); }; } // AI log trade beside + Log trade (J 3:31am ET 16 Dec): opens Log a trade and the picture picker in one tap
-    root.querySelector('[data-new]').onclick = () => { MF.open(root, 'jr-log', '.pt-blk[data-k=side] .jr-form'); S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
+    // ONE log button (J 5:40am ET 16 Dec): it opens Robo Bull, which reads the picture or the typed trade, asks what is missing and logs it. The form stays for editing a trade.
+    root.querySelector('[data-new]').onclick = () => { if (window.__askLog) { S.sel = null; S.edit = null; window.__askLog(); return; } MF.open(root, 'jr-log', '.pt-blk[data-k=side] .jr-form'); S.sel = null; S.edit = null; S.jump = true; setView('journal'); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('[name=entry]').focus({ preventScroll: true }); };
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/journal', x => `${esc(fdt(x.at))} · ${esc(x.sym)} ${x.side === 'S' ? 'short' : 'long'}${x.setup ? ' · ' + esc(x.setup) : ''} · ${money(Math.round(pnl(x)))}`, load)));
     const det = root.querySelector('.jr-det');
@@ -569,6 +574,14 @@ export function mount(el) {
     if (window.__jrPaste) document.removeEventListener('paste', window.__jrPaste);
     window.__jrPaste = e => { if (!f.isConnected || !f.offsetParent) return; const it = [...(e.clipboardData?.items || [])].find(x => /^image\//.test(x.type)); if (it) { e.preventDefault(); st.aiAuto = true; take(it.getAsFile()); f.scrollIntoView({ block: 'nearest' }); } };
     document.addEventListener('paste', window.__jrPaste);
+    // New trades go through Robo Bull: a picture dropped or pasted here is handed to the chat, which pops up and takes it from there (J 5:41am ET 16 Dec).
+    if (f.classList.contains('jr-rb')) { const go = f.querySelector('.jr-rbgo'), rb = fl => { if (window.__askLog) { window.__askLog(fl); return true; } f.classList.remove('jr-rb'); return false; };
+      go.onclick = () => rb();
+      f.ondragenter = e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dn++; go.classList.add('over'); } }; f.ondragleave = () => { if (--dn <= 0) { dn = 0; go.classList.remove('over'); } };
+      f.ondrop = e => { const fl = e.dataTransfer?.files?.[0]; dn = 0; go.classList.remove('over'); if (!fl) return; e.preventDefault(); e.stopPropagation(); if (!rb(fl)) { st.aiAuto = true; take(fl); } };
+      document.removeEventListener('paste', window.__jrPaste);
+      window.__jrPaste = e => { if (!f.isConnected || !f.offsetParent || (e.target.closest && e.target.closest('.ab-p'))) return; const it = [...(e.clipboardData?.items || [])].find(x => /^image\//.test(x.type)); if (it) { e.preventDefault(); const fl = it.getAsFile(); if (!rb(fl)) { st.aiAuto = true; take(fl); } } };
+      document.addEventListener('paste', window.__jrPaste); }
     // AI reads the picture and fills the form (J 8:12pm ET 14 Dec). Nothing is saved until the member presses Save.
     const setv = (n, v) => { if (v != null && f.elements[n]) f.elements[n].value = v; };
     const fill = t => { if (t.sym) { if (TICKS.includes(t.sym)) setv('sym', t.sym); else { setv('sym', '_'); setv('osym', t.sym); } f.querySelector('.jr-oth').hidden = val('sym') !== '_'; }

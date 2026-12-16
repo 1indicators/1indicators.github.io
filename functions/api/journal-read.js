@@ -6,7 +6,7 @@ import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin } from '../_lib.js';
 
 const PER_DAY = 40, MAX_PIC = 4000000; // the page sends a sharp copy (up to 2400px) for reading
-const PROMPT = `You read screenshots that futures traders upload to their trade journal: broker fill lists, order history, position or P&L panels, a chart with entry and exit marks, or a chart with a long/short position box drawn on it.
+export const PROMPT = `You read screenshots that futures traders upload to their trade journal: broker fill lists, order history, position or P&L panels, a chart with entry and exit marks, or a chart with a long/short position box drawn on it.
 Extract every completed trade you can see. Exact prices matter more than anything else: the trader's P&L is worked out from them.
 PRECISION (do this before you answer):
 - First find every price that is PRINTED on the picture: fill prices, axis tags (the coloured boxes on the price axis), labels on lines, arrows or boxes, the position box's own text. A printed price always beats a reading off the axis.

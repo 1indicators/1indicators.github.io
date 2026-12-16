@@ -12,7 +12,7 @@
   const av = (m, id) => (m === 'member' ? AV.mem : AV.pub).replace(/RID/g, id);
   const T = {
     public: { name: 'Robo Bull', sub: 'Ask me anything about #1 Indicators', hi: "Hey! I'm Robo Bull. Ask me about the indicators, the two tiers, or how to join.", chips: ['What do I get?', 'Tier 1 vs ALL-ACCESS?', 'How do I join?', 'Can I cancel anytime?'] },
-    member: { name: 'Robo Bull Coach', sub: 'Your #1STRAT and Member Zone coach', hi: "Hey! I'm your coach. Ask me anything about the #1STRAT strategy, send me a trade screenshot (📎 or paste it) for a review, or ask about your account and the site.", chips: ['What is a Failed Breakdown?', 'How does the buffer work?', 'Where do I put my stop?', '📎 Review my trade', 'When does my plan renew?'] },
+    member: { name: 'Robo Bull Coach', sub: 'Your #1STRAT and Member Zone coach', hi: "Hey! I'm your coach. Ask me anything about the #1STRAT strategy, send me a trade screenshot (📎 or paste it) for a review, tell me to log a trade to your journal, or ask about your account and the site.", chips: ['📝 Log a trade', '📎 Review my trade', 'What is a Failed Breakdown?', 'How does the buffer work?', 'When does my plan renew?'] },
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)(\/[a-z0-9\-\/#]+\/?)(?=[\s.,)]|$)/gi, '$1<a href="$2">$2</a>').replace(/\n- /g, '\n• ').replace(/\n/g, '<br>');
@@ -43,6 +43,7 @@
 .ab-at{display:grid;place-items:center;width:42px;border:1px solid #2a352a;border-radius:12px;cursor:pointer;font-size:18px}.ab-at:hover{border-color:#39ff14}
 .ab-pv{padding:8px 14px 0;position:relative}.ab-pv img{max-height:90px;max-width:100%;border-radius:10px;border:1px solid #39ff1466;display:block}.ab-pv button{position:absolute;top:2px;left:8px;width:22px;height:22px;border-radius:50%;border:0;background:#ff3b3b;color:#fff;cursor:pointer;font-size:12px}
 .ab-m .u img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}
+.ab-c button.go{background:#39ff14;color:#041004;border-color:#39ff14;font-weight:800}.ab-lg .ab-h small::after{content:" · logging a trade";color:#39ff14}
 .ab-fine{padding:0 14px 8px;color:#6d746d;font-size:10.5px}
 body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 @media(max-width:600px){.ab-b{width:54px;height:54px;right:12px;bottom:12px}.ab-b svg{width:44px;height:44px}.ab-p{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 150px)}}
@@ -74,7 +75,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       ['Took a trade today? Send me the chart and I\'ll review it.', 'pic'], ['Need help setting up #1STRAT on your chart?', 'How do I set up #1STRAT on my chart?'],
       ['Want me to explain how the alerts work?', 'How do the RADAR alerts work?'], ['Want to know when your plan renews?', 'When does my plan renew?'],
       ['Not sure where something is on the site? Ask me.', 'Give me a quick tour of the Member Zone.'], ['Want a trade looked at? Paste a screenshot and I\'ll break it down.', 'pic']],
-    '/members/journal/': [['Want me to review your last trade? Send me the screenshot.', 'pic'], ['Want tips on what to write in your journal?', 'What should I write down for each trade in my journal?']],
+    '/members/journal/': [['Took a trade? Send me the screenshot and I\'ll log it for you.', 'log'], ['Want me to review your last trade? Send me the screenshot.', 'pic'], ['Want tips on what to write in your journal?', 'What should I write down for each trade in my journal?']],
     '/members/tools/': [['Want me to walk you through the Prop Plan?', 'How do I use the Prop Plan?']],
     '/members/props/': [['Questions about the prop tracker? I can walk you through it.', 'How do I use the prop tracker?']],
     public: [['Not sure which tier? Ask me.', 'Which tier is right for me?'], ['Want to know what you get inside?', 'What do I get when I join?'],
@@ -87,30 +88,77 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     const t = tipEl = document.createElement('span'); t.className = 'ab-tip'; t.innerHTML = '<span></span><i role="button" aria-label="Stop these for today" title="Stop these for today">✕</i>'; t.firstChild.textContent = text;
     t.addEventListener('click', e => { e.stopPropagation(); t.remove(); tipEl = null;
       if (e.target.tagName === 'I') { localStorage.setItem('oneind_ask_quiet', today); return; }
-      if (!p) open(); if (act === 'pic') { if (mode === 'member') p.querySelector('.ab-at input').click(); } else ask(act); });
+      if (!p) open(); if (act === 'log') startLog(); else if (act === 'pic') { if (mode === 'member') p.querySelector('.ab-at input').click(); } else ask(act); });
     b.append(t); sessionStorage.setItem('oneind_ask_nudges', ++nudges); setTimeout(() => { if (tipEl === t) { t.remove(); tipEl = null; } }, 9000);
   };
   if (!QUIET) { setTimeout(nudge, nudges ? 45000 : 5000); setInterval(nudge, 90000); }
   let p = null, busy = false, pic = null;
+  // LOGGING A TRADE BY CHAT (J 5:40am ET 16 Dec): Robo Bull reads the screenshot or the typed trade, asks for what is missing and
+  // saves it to the journal. lg = the draft while a log is going on (kept for this tab); lgPic = the picture that goes on the trade.
+  const LG = 'oneind_ask_log'; let lg = null, lgPic = null, lastPic = null; try { lg = JSON.parse(sessionStorage.getItem(LG) || 'null'); } catch { lg = null; }
+  const saveLg = () => { try { if (lg) sessionStorage.setItem(LG, JSON.stringify(lg)); else sessionStorage.removeItem(LG); } catch { /* */ } };
+  const PVT = { ES: 50, MES: 5, NQ: 20, MNQ: 2, YM: 5, MYM: 0.5, RTY: 50, M2K: 5, GC: 100, MGC: 10, CL: 1000, MCL: 100, SI: 5000, ZB: 1000, BTC: 5, MBT: 0.1 };
+  const LOGRE = /\b(log|journal|record)\b[^.?!]{0,40}\b(trade|it|this|that|one)\b/i, NOTLOG = /^\s*(how|what|why|where|when|should|do i|is)\b/i;
+  // the journal keeps pictures under ~400 KB: make a copy that fits
+  const fit = src => new Promise(res => { const im = new Image(); im.onload = () => { let k = Math.min(1, 1400 / Math.max(im.width, im.height)), q = .8, out = null;
+    for (let i = 0; i < 7; i++) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length <= 380000) break; k *= .8; q = Math.max(.5, q - .07); }
+    res(out && out.length <= 380000 ? out : null); }; im.onerror = () => res(null); im.src = src; });
+  const saveTrade = async d => {
+    let at = Date.now(); if (d.date) { const x = new Date(d.date + 'T' + (d.time || new Date().toTimeString().slice(0, 5))); if (!isNaN(x)) at = x.getTime(); }
+    let fee = 0; try { fee = +localStorage.getItem('oneind_jr_fee') || 0; } catch { /* */ }
+    const trade = { sym: d.sym, at, side: d.side, entry: d.entry, exit: d.exit, qty: d.qty, stop: d.stop == null ? undefined : d.stop, fees: fee * d.qty, setup: d.setup || '', plan: d.plan === 'yes' ? true : d.plan === 'no' ? false : null, notes: d.notes || '', ai: 'Logged with Robo Bull' };
+    const picFit = lgPic ? await fit(lgPic) : null;
+    let r; try { r = await (await fetch('/api/journal', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add', trade, pic: picFit || undefined }) })).json(); } catch { r = null; }
+    if (!r || !r.ok) return { err: r && r.error === 'full' ? 'your journal is full (3,000 trades)' : r && r.error === 'members' ? 'the journal is for members' : r && r.error === 'trade' ? 'one of the numbers did not pass the journal\'s checks' : 'the journal did not answer' };
+    try { if (PVT[d.sym]) localStorage.setItem('oneind_jr_sym', d.sym); } catch { /* */ }
+    const pts = (d.side === 'S' ? d.entry - d.exit : d.exit - d.entry), pv = PVT[d.sym], usd = pv ? pts * pv * d.qty - fee * d.qty : null;
+    try { dispatchEvent(new CustomEvent('jr-logged', { detail: { id: r.id, at } })); } catch { /* */ }
+    return { line: `${d.sym} ${d.side === 'S' ? 'short' : 'long'} · ${pts >= 0 ? '+' : ''}${Math.round(pts * 100) / 100} pts${usd == null ? '' : ' · ' + (usd >= 0 ? '+$' : '-$') + Math.abs(Math.round(usd * 100) / 100).toLocaleString('en-US')}${picFit ? ' · chart attached' : ''}` };
+  };
+  // Opens the chat ready to log. With a picture file (dropped in the journal) it is sent straight away.
+  const startLog = async file => {
+    syncTier(); if (!p) open();
+    if (mode !== 'member') { hist.push({ r: 'a', t: 'Logging trades is for members. See /pricing/ to join.' }); save(); draw(); return; }
+    if (!lg) { lg = { draft: null }; lgPic = null; saveLg(); }
+    if (file) { await setPic(file); if (pic) return ask(''); }
+    if (!hist.length || hist[hist.length - 1].t !== LOGHI) { hist.push({ r: 'a', t: LOGHI }); save(); }
+    draw(); const ta = p.querySelector('textarea'); if (ta) ta.focus();
+  };
+  const LOGHI = "Let's log a trade. Send me a screenshot of it (📎, paste it or drop it here), or just type it: ticker, long or short, entry, exit and contracts.";
+  window.__askLog = startLog;
   const shrink = f => new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => res(null); im.src = r.result; }; r.readAsDataURL(f); });
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
   const draw = () => {
-    const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['How do I set up #1STRAT?', 'What is a Failed Breakdown?', '📎 Review my trade', 'What does ALL-ACCESS add?'] } : T[mode];
+    const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['📝 Log a trade', '📎 Review my trade', 'How do I set up #1STRAT?', 'What does ALL-ACCESS add?'] } : T[mode];
     p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><small>${t.sub}</small></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
     const m = p.querySelector('.ab-m');
     m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? '🖼️ <i>trade screenshot</i><br>' : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
     p.querySelector('.ab-at').hidden = mode !== 'member';
-    p.querySelector('.ab-c').innerHTML = hist.length ? '' : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
+    const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
+    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + '<button type="button" data-logx>✕ Stop logging</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? '' : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
+    p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type the trade or answer…' : 'Type your question…';
     m.scrollTop = m.scrollHeight;
   };
   const ask = async q => {
-    q = q.trim(); if ((!q && !pic) || busy) return; const sendPic = pic; pic = null; const pv = p && p.querySelector('.ab-pv'); if (pv) { pv.hidden = true; pv.innerHTML = ''; }
+    q = q.trim(); if ((!q && !pic) || busy) return; const sendPic = pic; pic = null;
+    if (!lg && mode === 'member' && LOGRE.test(q) && !NOTLOG.test(q)) { lg = { draft: null }; { const pa = hist.length && hist[hist.length - 1]; lgPic = sendPic || (pa && pa.rev ? lastPic : null); } saveLg(); }
+    const logging = !!lg && mode === 'member'; if (sendPic) { lastPic = sendPic; if (logging) lgPic = sendPic; } const pv = p && p.querySelector('.ab-pv'); if (pv) { pv.hidden = true; pv.innerHTML = ''; }
     const prior = hist.slice(-10);
-    hist.push({ r: 'u', t: q || 'Review this trade.', pic: !!sendPic }); busy = true; save(); draw();
-    let r; try { r = await (await fetch('/api/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, history: prior.map(x => ({ r: x.r, t: x.t })), pic: sendPic || undefined }) })).json(); } catch { r = { error: 'net' }; }
+    hist.push({ r: 'u', t: q || (logging ? 'Log this trade.' : 'Review this trade.'), pic: !!sendPic }); busy = true; save(); draw();
+    let r; try { r = await (await fetch('/api/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, history: prior.map(x => ({ r: x.r, t: x.t })), pic: sendPic || undefined, ...(logging ? { log: true, draft: lg.draft, last: (() => { try { return localStorage.getItem('oneind_jr_sym') || ''; } catch { return ''; } })(), today: (d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10))(new Date()) } : {}) }) })).json(); } catch { r = { error: 'net' }; }
+    let extra = '';
+    if (logging && r && r.log) {
+      if (r.log.action === 'save' && r.log.trade) { const sv = await saveTrade(r.log.trade);
+        if (sv.err) { lg.draft = r.log.trade; lg.confirm = true; r.a = "I couldn't save it: " + sv.err + '. Say "log it" to try again.'; }
+        else { lg = null; lgPic = null; r.a = '✅ **Logged to your journal.** ' + sv.line + '\nSee it in /members/journal/. Tap the trade there to change anything or tag prop accounts. Send another one any time.'; } }
+      else if (r.log.action === 'cancel') { lg = null; lgPic = null; }
+      else { lg.draft = r.log.trade; lg.confirm = r.log.action === 'confirm'; }
+      saveLg();
+    }
     busy = false;
     if (r && r.mode && r.mode !== mode) { mode = r.mode; sessionStorage.setItem('oneind_ask_mode', mode); b.innerHTML = av(mode, 'abv1'); }
     hist.push({ r: 'a', t: r && r.a ? r.a : r && r.error === 'limit' ? "You've asked a lot this hour. Give me a little break and try again soon, or open a ticket in the Discord." : r && r.error === 'piclimit' ? "That's the most trade reviews for today. Send more tomorrow!" : r && r.error === 'big' ? 'That picture is too big. Try a smaller screenshot.' : r && r.error === 'off' ? "I'm not switched on yet. Check back soon!" : "Something went wrong on my end. Try again in a moment." });
+    if (!logging && sendPic && r && r.a) hist[hist.length - 1].rev = 1; // a trade review: offer to log it
     save(); draw();
   };
   const open = () => {
@@ -121,8 +169,11 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     const ta = p.querySelector('textarea'); ta.focus();
     p.addEventListener('click', e => {
       if (e.target.closest('.ab-x')) { p.remove(); p = null; return; }
-      if (e.target.closest('.ab-n')) { hist = []; save(); draw(); return; }
-      const c = e.target.closest('.ab-c button'); if (c) { if (c.textContent.startsWith('📎')) p.querySelector('.ab-at input').click(); else ask(c.textContent); }
+      if (e.target.closest('.ab-n')) { hist = []; lg = null; lgPic = null; saveLg(); save(); draw(); return; }
+      if (e.target.closest('[data-logx]')) { lg = null; lgPic = null; saveLg(); hist.push({ r: 'a', t: 'Okay, stopped. Nothing was logged.' }); save(); draw(); return; }
+      if (e.target.closest('[data-logit]')) { lg = { draft: null }; lgPic = lastPic; saveLg(); ask('Log that trade to my journal.'); return; }
+      { const sy = e.target.closest('[data-say]'); if (sy) { ask(sy.dataset.say); return; } }
+      const c = e.target.closest('.ab-c button'); if (c) { if (c.textContent.startsWith('📝')) startLog(); else if (c.textContent.startsWith('📎')) p.querySelector('.ab-at input').click(); else ask(c.textContent); }
     });
     p.querySelector('.ab-at input').addEventListener('change', e => { setPic(e.target.files[0]); e.target.value = ''; });
     p.querySelector('.ab-pv').addEventListener('click', e => { if (e.target.closest('button')) { pic = null; const v = p.querySelector('.ab-pv'); v.hidden = true; v.innerHTML = ''; } });
