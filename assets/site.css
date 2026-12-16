@@ -4138,3 +4138,7 @@ body.hxfull .hx-head{display:none!important}
 /* Member Zone tabs never wrap: one row, scroll sideways when the window is narrow */
 html body:not(#_) nav.subnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}html body:not(#_) nav.subnav::-webkit-scrollbar{display:none}html body:not(#_) nav.subnav>a{flex:0 0 auto;white-space:nowrap}
 html body:not(#_) nav.subnav{justify-content:flex-start}
+/* EVERY Member Zone page title = the same size and look (J 2:53pm ET 16 Dec) */
+html.lk-g body:not(#_) :is(.hx-head>.hx-ttl,.jr-hd h2,.dtitle h2,.cal-head h2,.tl-head h2,.rc-head h2,.pb-head h2,.rxc-head h2,.mz-ttl){font:800 56px/1.02 InterV,Inter,system-ui,sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important;color:#f2f4f3}
+html.lk-g body:not(#_) .mz-ttl{margin:0 0 18px}
+@media(max-width:700px){html.lk-g body:not(#_) :is(.hx-head>.hx-ttl,.jr-hd h2,.dtitle h2,.cal-head h2,.tl-head h2,.rc-head h2,.pb-head h2,.rxc-head h2,.mz-ttl){font-size:34px!important}}
