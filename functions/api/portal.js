@@ -36,6 +36,8 @@ export async function onRequestGet(context) {
   if (!user.stripe_customer) return redirect('/pricing/');
   let configuration = null;
   try { configuration = await portalConfig(context.env); } catch (e) { console.error('portal config', e.message); } // falls back to the dashboard's default portal
-  const p = await stripe(context.env, 'POST', 'billing_portal/sessions', { customer: user.stripe_customer, return_url: context.env.SITE_URL + '/members/account/', configuration });
+  let p;
+  try { p = await stripe(context.env, 'POST', 'billing_portal/sessions', { customer: user.stripe_customer, return_url: context.env.SITE_URL + '/members/account/', configuration }); }
+  catch (e) { if (/No such customer/i.test(String(e && e.message))) return redirect('/pricing/'); throw e; } // id left over from test mode
   return redirect(p.url);
 }

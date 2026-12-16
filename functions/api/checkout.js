@@ -22,6 +22,8 @@ export async function onRequestGet(context) {
   }
   // No payment page until they have ticked the boxes for the current documents.
   if (!(await hasAgreed(env, user.id))) return redirect(review);
+  // Left over from test mode (or deleted in Stripe): forget it and make a fresh customer below.
+  if (customer) { try { const c = await stripe(env, 'GET', 'customers/' + customer); if (c.deleted) customer = null; } catch (e) { if (/No such customer/i.test(String(e && e.message))) customer = null; else throw e; } }
   if (!customer) {
     const meta = { user_id: user.id };
     if (user.discord_id) Object.assign(meta, { discord_id: user.discord_id, discord_username: user.discord_username });

@@ -229,7 +229,9 @@ export async function findCustomer(env, discordId) {
 }
 // Active-ish subscriptions for a customer, newest first.
 export async function customerSubs(env, customerId) {
-  const r = await stripe(env, 'GET', 'subscriptions', { customer: customerId, status: 'all', limit: 10 });
+  // A customer id saved while the site ran on Stripe test mode does not exist in live mode: treat it as no subscription.
+  let r; try { r = await stripe(env, 'GET', 'subscriptions', { customer: customerId, status: 'all', limit: 10 }); }
+  catch (e) { if (/No such customer/i.test(String(e && e.message))) return []; throw e; }
   return r.data.filter(s => ['active', 'trialing', 'past_due'].includes(s.status));
 }
 export function tierOfPrice(env, priceId) {
