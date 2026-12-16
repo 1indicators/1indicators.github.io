@@ -3496,3 +3496,35 @@ html.lk-g #adm > p{margin-top:0;margin-bottom:14px;max-width:900px}
 html.lk-g #adm .tblwrap{max-height:560px;overflow:auto;overscroll-behavior:contain}
 html.lk-g #adm .tblwrap thead th{position:sticky;top:0;z-index:1;background:#0b0e0c}
 html.lk-g #tvq td:nth-child(3) *{white-space:nowrap}
+/* Sales dashboard: modern look G (J 1:42am 16 Dec "make it more modern too") */
+html.lk-g #adm .sd-c,html.lk-g #adm .tvq,html.lk-g #adm .tblwrap{background:#060807e6;border:1px solid #ffffff14;border-radius:18px;box-shadow:0 24px 60px -40px #000}
+html.lk-g #adm .sd-c{padding:20px 22px}
+html.lk-g #adm .tvq{padding:22px 24px}
+html.lk-g #adm .sd-c h4{text-transform:none;letter-spacing:-.01em;font-size:15px;font-weight:700;color:#f2f4f3;margin:0 0 12px}
+html.lk-g #adm .sd-c h4.sd-mt{margin-top:22px!important}
+html.lk-g #adm .tvq-head h3,html.lk-g #adm > h3{text-transform:none!important;letter-spacing:-.015em;color:#f2f4f3;font-size:20px;font-weight:800}
+html.lk-g #adm > h3{font-size:22px;margin-top:48px}
+html.lk-g #adm .sd-ks{gap:12px}
+html.lk-g #adm .sd-k{background:#060807e6;border:1px solid #ffffff14;border-radius:16px;padding:18px 18px 16px;gap:6px;transition:border-color .2s,transform .2s}
+html.lk-g #adm .sd-k:hover{border-color:#ffffff2e;transform:translateY(-1px)}
+html.lk-g #adm .sd-k small{color:#8a948d;font-size:12.5px;letter-spacing:0}
+html.lk-g #adm .sd-k b{font-weight:800;letter-spacing:-.02em}
+html.lk-g #adm .sd-k.big{border-color:#39ff1455;box-shadow:none;background:linear-gradient(160deg,#39ff140d,#060807e6 60%)}
+html.lk-g #adm .sd-k.big b{background:linear-gradient(90deg,#39ff14,#2fe6c8);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.lk-g #adm .sd-seg{background:#060807;border-color:#ffffff1a}
+html.lk-g #adm .sd-seg button{font-weight:600}
+html.lk-g #adm .sd-seg button.on{background:#39ff141f;color:#39ff14;box-shadow:inset 0 0 0 1px #39ff1466}
+html.lk-g #adm .sd-gbar{height:10px;background:#ffffff0d}
+html.lk-g #adm .sd-gbar>i{box-shadow:none;background:linear-gradient(90deg,#39ff14,#2fe6c8)}
+html.lk-g #adm .sd-fun i{height:8px;border-radius:4px;background:linear-gradient(90deg,#39ff14,#2fe6c8)}
+html.lk-g #adm .sd-mv i{height:8px;background:#ffffff0a}
+html.lk-g #adm .sd-ul li,html.lk-g #adm .sd-t td{border-color:#ffffff0d}
+html.lk-g #adm .tbl thead th{font-size:11.5px;letter-spacing:.08em;color:#7d8a82;font-weight:600}
+html.lk-g #adm .tbl tbody tr{transition:background .15s}
+html.lk-g #adm .tbl tbody tr:hover{background:#ffffff06}
+html.lk-g #adm .tbl td{border-color:#ffffff0d}
+html.lk-g #adm .tbl .btn,html.lk-g #adm .tbl button{border-radius:999px}
+html.lk-g #adm :is(input,select,textarea){border-radius:12px}
+html.lk-g #adm textarea{font-family:InterV,system-ui,sans-serif}
+html.lk-g #adm .sd-hm rect,html.lk-g #adm .sd-hm i{rx:4px}
+html.lk-g #adm .sd-svg .sd-bar rect{rx:3px}
