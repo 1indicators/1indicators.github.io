@@ -10,7 +10,7 @@ const C = { ES: [50, .25, 'S&P 500'], MES: [5, .25, 'Micro S&P 500'], NQ: [20, .
   RTY: [50, .1, 'Russell 2000'], M2K: [5, .1, 'Micro Russell'], GC: [100, .1, 'Gold'], MGC: [10, .1, 'Micro gold'], CL: [1000, .01, 'Crude oil'], MCL: [100, .01, 'Micro crude'] };
 const C0 = JSON.parse(JSON.stringify(C));
 const PAIR = { ES: 'MES', NQ: 'MNQ', YM: 'MYM', RTY: 'M2K', GC: 'MGC', CL: 'MCL' };
-const DEF = { plname: 'My plan', plsize: 50000, pldd: 2500, pltype: 'eod', pltgt: 3000, pldaily: 1000, plmode: 'n', pln: 10, plrisk: 250, plpct: 10, pltpls: [], plr: 2, plwr: 50, placc: 1, plsyms: ['MES', 'MNQ'], plqty: {}, plstops: { ES: 10, MES: 10, NQ: 30, MNQ: 30, YM: 60, MYM: 60, RTY: 8, M2K: 8, GC: 8, MGC: 8, CL: .3, MCL: .3 },
+const DEF = { plname: 'My plan', plsize: 50000, pldd: 2500, pltype: 'eod', pltgt: 3000, pldaily: 1000, plmode: 'n', pln: 10, plrisk: 250, plpct: 10, pltpls: [], plr: 2, plwr: 50, placc: 1, plsyms: ['MES', 'MNQ'], plqty: {}, plstops: {},
   acct: 50000, rmode: 'pct', rv: 1, sym: 'MES', stop: 10, rsym: 'MES', e: 7082.75, s: 7072.75, t: 7108, q: 1, psize: 50000, pdd: 2500, ptype: 'eod', ppeak: '', pbal: '', pstop: 10, psym: 'MES', csym: 'MES', cq: 1, cpts: 10 };
 const KEY = 'oneind_jr_tools';
 const $ = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) % 1 ? 2 : 0, minimumFractionDigits: Math.abs(n) % 1 ? 2 : 0 });
@@ -25,7 +25,7 @@ export async function mount(el) {
   const cusC = (k, v) => { C[k] = [v.ptick / v.tick, v.tick, C0[k] ? `${C0[k][2]} (your $${N(v.ptick)} a tick)` : `Your ticker · $${N(v.ptick)} a tick`]; };
   for (const [k, v] of Object.entries(S.plcus)) if (v && v.tick > 0 && v.ptick > 0) cusC(k, v);
   for (const k of ['rsym', 'psym', 'csym']) if (!C[S[k]]) S[k] = 'MES';
-  S.plstops = { ...DEF.plstops, ...(S.plstops || {}) }; S.plqty = { ...(S.plqty || {}) }; if (!Array.isArray(S.pltpls)) S.pltpls = []; if (!['n', 'usd', 'pct'].includes(S.plmode)) S.plmode = 'n';
+  S.plstops = { ...(S.plstops || {}) }; if (!S.stp0) { S.stp0 = 1; const OLD = { ES: 10, MES: 10, NQ: 30, MNQ: 30, YM: 60, MYM: 60, RTY: 8, M2K: 8, GC: 8, MGC: 8, CL: .3, MCL: .3 }; for (const k in OLD) if (+S.plstops[k] === OLD[k]) delete S.plstops[k]; } /* stops start at 0 unless you set them (J 5:55pm ET 16 Dec) */ S.plqty = { ...(S.plqty || {}) }; if (!Array.isArray(S.pltpls)) S.pltpls = []; if (!['n', 'usd', 'pct'].includes(S.plmode)) S.plmode = 'n';
   if (!S.pctdd) { S.pctdd = 1; if (+S.plpct === 1) S.plpct = 10; } /* % per trade is now % of the DRAWDOWN, not the account (J 5:23pm ET 16 Dec) */ if (!Array.isArray(S.plsyms)) S.plsyms = DEF.plsyms.slice(); S.plsyms = S.plsyms.filter(k => C[k]);
   const save = () => P.set(KEY, JSON.stringify(S));
   // boxes 02 and 03 only offer the tickers picked in the plan (J 5:15pm ET 16 Dec: tie 1-3 together)
@@ -55,7 +55,6 @@ export async function mount(el) {
             <details class="tl-addt"><summary>+ Add a ticker</summary>
               <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
               <button type="button" class="btn sm tl-atgo">Add ticker</button><p class="tl-atm" aria-live="polite"></p></details>
-            <div class="tl-plst"></div>
             <div class="tl-f"><span>Prop accounts on this plan</span><details class="tl-pa"><summary><span class="tl-pas">Loading your accounts…</span><b>▾</b></summary><div class="tl-pam"></div></details></div>
             <details class="tl-more"${S.plmore ? ' open' : ''}><summary>More: account count without the Prop tracker</summary>
               <div class="tl-row">${inp('placc', 'Accounts (used when none are picked above)', '', '1')}</div>
@@ -109,8 +108,6 @@ export async function mount(el) {
     w.innerHTML = S.pltpls.length ? `<span>Saved plans</span>${S.pltpls.map((t, i) => `<span class="tl-tpl${t.plname === S.plname ? ' on' : ''}"><button type="button" data-tpl="${i}">${esc(t.plname || 'Plan ' + (i + 1))}</button><button type="button" data-tpld="${i}" aria-label="Delete ${esc(t.plname || '')}">✕</button></span>`).join('')}` : '';
   }
   function planStops() {
-    const w = el.querySelector('.tl-plst');
-    w.innerHTML = S.plsyms.length ? S.plsyms.map(k => `<label class="tl-f"><span>${k} stop</span><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" value="${S.plstops[k] ?? ''}"><i style="padding-right:10px">pts</i></span></label>`).join('') : hint('Tap the tickers you trade.');
     el.querySelectorAll('[data-plm]').forEach(x => { x.hidden = x.dataset.plm !== S.plmode; });
     el.querySelectorAll('select[data-selp]').forEach(x => { const k = x.dataset.k; if (!psyms().includes(S[k])) S[k] = psyms()[0]; x.innerHTML = psyms().map(s => `<option${S[k] === s ? ' selected' : ''}>${s}</option>`).join(''); });
   }
@@ -122,7 +119,7 @@ export async function mount(el) {
   const fitOf = (k, b) => { const [pv] = C[k], us = num(S.plstops[k]); return us > 0 ? Math.floor(b / (us * pv) + 1e-9) : NaN; };
   function ratio(b) {
     const w = O('ratio'); if (!w) return;
-    if (!(b > 0) || !S.plsyms.length) return w.innerHTML = '';
+    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = S.plsyms.length ? '' : hint('Tap the tickers you trade.'); }
     const ks = S.plsyms, fit = Object.fromEntries(ks.map(k => [k, fitOf(k, b)]));
     const qs = [...new Set([...QS, ...ks.map(k => fit[k]).filter(q => q >= 1 && q <= 200)])].sort((a, c) => a - c)
       .filter(q => ks.some(k => { const st = stopFor(k, q, b), us = num(S.plstops[k]) || st; return st >= C[k][1] && st <= us * 6; }) || ks.some(k => fit[k] === q));
@@ -130,9 +127,12 @@ export async function mount(el) {
       if (st < tk) return '<td class="tl-x">·</td>';
       const cls = q === fit[k] ? 'tl-fit' : us > 0 && st < us * .4 ? 'r' : us > 0 && st >= us * .6 && st <= us * 1.6 ? 'g' : '';
       return `<td class="${cls}" title="${q} ${k} with a ${N(st)} pt stop risks ${$(st * pv * q)}">${N(st)}<small> pts</small></td>`; };
-    w.innerHTML = `<div class="tl-rth"><h4>Max stop for ${$(b)} a trade</h4><p>The widest stop you can use for each number of contracts. Pick a row: that many contracts stopped out at that max stop loses about ${$(b)}. <i class="g">Green</i> is close to your usual stop, <i class="tl-fitk">boxed</i> is the best fit, <i class="r">red</i> is very tight.</p></div>
-      <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
-      <tbody>${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const tb = `${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}`, key = ks.join(',');
+    if (w.dataset.ks === key && w.querySelector('tbody')) { w.querySelector('.tl-rth h4').textContent = `Max stop for ${$(b)} a trade`; w.querySelector('tbody').innerHTML = tb; return; } /* typing a stop keeps the boxes (and focus) in place */
+    w.dataset.ks = key;
+    w.innerHTML = `<div class="tl-rth"><h4>Max stop for ${$(b)} a trade</h4><p>Type the stop you use for each ticker in the box above it. Each cell is the widest stop for that many contracts: stopped out there, you lose about your risk. <i class="g">Green</i> is close to your stop, <i class="tl-fitk">boxed</i> is the most contracts that fit it, <i class="r">red</i> is very tight.</p></div>
+      <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr class="tl-stin"><th>Your stop</th>${ks.map(k => `<th><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" placeholder="0" value="${num(S.plstops[k]) > 0 ? S.plstops[k] : ''}" aria-label="Your ${k} stop in points"><i>pts</i></span></th>`).join('')}</tr><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
+      <tbody>${tb}</tbody></table></div>`;
   }
   // pick one linked account: its drawdown left from the journal trades tagged with it, and how many plan-sized losers it can still take (J 5:37pm ET 16 Dec)
   const dayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
@@ -159,7 +159,7 @@ export async function mount(el) {
     ratio(budget);
     O('plan').innerHTML = `<div class="tl-plt">${esc(S.plname || 'My plan')}</div>
       <div class="tl-bigs tl-bigs3">${big($(budget), 'risk on each trade', 'g')}${big(losers, 'full losers in a row before the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${big(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'full losers before the DLL' : 'add your daily loss limit (DLL)', Number.isFinite(perDay) && !perDay ? 'r' : '')}</div>
-      ${rows.length ? `<div class="tl-bfit"><span>Best fit for your usual stop</span>${rows.map(r => r.bad ? kv(r.k, r.bad === 'nostop' ? 'type your usual stop' : r.one >= C[r.k][1] ? `1 contract only gets a ${N(r.one)} pt stop (your usual is ${N(num(S.plstops[r.k]))})` : 'too big for this risk, use the micro', 'r') : kv(r.k, `${r.q} contract${r.q === 1 ? '' : 's'}${r.mini ? ` (or ${r.mini})` : ''} · ${N(r.st)} pt stop`)).join('')}</div>` : hint('Tap the tickers you trade to see the contracts and stops for each.')}
+      ${rows.length ? `<div class="tl-bfit"><span>Best fit for your stop</span>${rows.map(r => r.bad ? kv(r.k, r.bad === 'nostop' ? 'type your stop above the table' : r.one >= C[r.k][1] ? `1 contract only gets a ${N(r.one)} pt stop (your usual is ${N(num(S.plstops[r.k]))})` : 'too big for this risk, use the micro', 'r') : kv(r.k, `${r.q} contract${r.q === 1 ? '' : 's'}${r.mini ? ` (or ${r.mini})` : ''} · ${N(r.st)} pt stop`)).join('')}</div>` : hint('Tap the tickers you trade to see the contracts and stops for each.')}
       ${lk.length ? kv(`On ${lk.length} prop account${lk.length === 1 ? '' : 's'}`, firmsOf(lk)) : ''}${acc > 1 ? kv(`Risk across ${acc} accounts`, `${$(-budget * acc)} on each trade`) : ''}
       ${ddWarn(lk, dd)}${acctNow(lk, budget, daily)}
       <button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button>`;
