@@ -3090,3 +3090,5 @@ body[data-page=home] .hxfbs{position:static}body[data-page=home] .hx-top{display
 .apx-l li{justify-content:flex-start;gap:12px;font:600 13.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;color:#e6eef0}
 .apx-l li i{font-style:normal;width:22px;text-align:center}
 @media(max-width:700px){.apf figcaption{justify-content:center}}
+/* order (J 7:47pm ET 15 Dec): What we do, then the A+ graphic, then the #1STRAT real trades */
+.wins .apx{margin-top:40px;margin-bottom:10px}
