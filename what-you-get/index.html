@@ -12,8 +12,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=375">
-<link rel="stylesheet" href="../assets/cio.css?v=15">
+<link rel="stylesheet" href="../assets/site.css?v=376">
+<link rel="stylesheet" href="../assets/cio.css?v=17">
 </head>
 <body>
 <header class="top">
@@ -168,6 +168,12 @@
         <g class="cl-me" id="clMe" transform="translate(70,548)"><circle r="9"/><circle class="p" r="9"/></g>
       </svg>
     </div>
+    <div class="rkc rv" id="rkChart" hidden aria-label="The eight member ranks as a rising chart, from Paper Hands at level 1 to King of the Break at level 100">
+      <div class="rkc-top"><span class="rkc-tk">RANK · 1D</span><span class="rkc-px">KING OF THE BREAK <b>▲</b></span></div>
+      <ol class="rkc-l"><li style="--rc:#9aa3ad;--h:18%;--i:0"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 1</b><em>Paper Hands</em></span></li><li style="--rc:#ffd84a;--h:30%;--i:1"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 5</b><em>Wick Watcher</em></span></li><li style="--rc:#ff8a7a;--h:41%;--i:2"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 10</b><em>Level Hunter</em></span></li><li style="--rc:#ff5a3c;--h:52%;--i:3"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 25</b><em>Sweep Caller</em></span></li><li style="--rc:#ff4fd8;--h:64%;--i:4"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 35</b><em>Trap Master</em></span></li><li style="--rc:#5ab8ff;--h:76%;--i:5"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 50</b><em>Liquidity Lord</em></span></li><li style="--rc:#3fbf3f;--h:87%;--i:6"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 75</b><em>#1 Bull</em></span></li><li style="--rc:#39ff14;--h:98%;--i:7"><span class="rk-c"><i class="rk-w"></i><i class="rk-b"></i></span><span class="rk-t"><b>LVL 100</b><em>King of the Break</em></span></li></ol>
+      <p class="rkc-ft">Post trades → earn XP → your candle grows. Only a few close at the top.</p>
+    </div>
+    <script>if(/[?&]rk=2/.test(location.search)){document.getElementById("cioClimb").hidden=true;document.getElementById("rkChart").hidden=false;var r=document.getElementById("rkChart");new IntersectionObserver(function(e,o){if(e[0].isIntersecting){r.classList.add("in");o.disconnect()}},{threshold:.3}).observe(r)}</script>
   </div>
 </section>
 

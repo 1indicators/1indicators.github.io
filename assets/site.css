@@ -3223,12 +3223,11 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 @keyframes cbsm{0%{opacity:0;transform:translate(0,0) scale(.35)}8%{opacity:1}45%{opacity:.6}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(var(--s))}}
 @keyframes cbsw{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:.5}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(var(--s))}}
 @media(prefers-reduced-motion:reduce){.bh-fx *{animation:none!important}}
-/* Phones: A+ cards in a clean 2x2 grid, no tilt or overlap; tighter Real trades head (J 9:55pm ET 15 Dec) */
+/* Phones: keep the tilted A+ cards, but show each whole chart inside its card (J 9:58pm ET 15 Dec) */
 @media(max-width:700px){
-.wins .apx{grid-template-columns:1fr 1fr;column-gap:12px;row-gap:12px;padding-inline:16px;box-sizing:border-box;max-width:100%}
-.wins .apf{transform:none!important;margin:0!important;width:auto;min-width:0;justify-self:stretch!important}
-.wins .apf img{height:auto;aspect-ratio:3/4;object-fit:cover;object-position:right center}
+.wins .apf img{height:auto;aspect-ratio:600/799;object-fit:contain;background:#000}
 .wins .apf figcaption{padding:8px 6px;gap:6px;justify-content:center}
 .wins .ap-s{font-size:10.5px;padding:3px 5px}.wins .ap-d{font-size:9.5px;letter-spacing:.08em;white-space:nowrap}
 .wins-head{min-height:0!important;padding-top:34px;padding-bottom:10px}
+}
 }
