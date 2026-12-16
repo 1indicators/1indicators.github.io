@@ -339,8 +339,22 @@
 @media(max-width:640px){.tsw-p[data-p="1"]:not([hidden]){grid-template-columns:1fr}.tsw-bar>span{display:none}.tsw-bar button{padding:9px 12px}}
 /* Tier 1 view: ALL-ACCESS parts locked */
 body.t1v .aa-lock{display:none!important}
-.tsw-miss:not([hidden]){display:flex;justify-content:center;margin-top:30px;animation:tswin .35s ease-out}
-.tsw-miss .tsw-c{width:min(520px,100%)}
+.tsw-miss:not([hidden]){display:flex;justify-content:center;margin-top:48px;animation:tswin .35s ease-out}
+.tm-card{position:relative;width:min(980px,100%);padding:34px 36px 32px;border:1px solid #39ff1455;border-radius:18px;background:radial-gradient(120% 90% at 50% 0%,#0d2a0a 0%,#050806 60%);box-shadow:0 0 50px #39ff1418,inset 0 0 40px #39ff140c;text-align:center}
+.tm-card::before,.tm-card::after{content:"";position:absolute;width:22px;height:22px;border:2px solid #39ff14;filter:drop-shadow(0 0 6px #39ff14)}
+.tm-card::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:18px}
+.tm-card::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:18px}
+.tm-k{margin:0 0 8px;font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#ffd60a}
+.tm-card h3{margin:0 0 22px;font:400 clamp(30px,4.4vw,48px)/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#f2f5f2}
+.tm-card h3 em{font-style:normal;white-space:nowrap;color:#39ff14;text-shadow:0 0 18px #39ff1488}
+.tm-card ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;text-align:left}
+.tm-card ul li{flex:0 1 calc(33.333% - 7px);min-width:260px}
+.tm-card li{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #ffffff14;border-radius:12px;background:#070a07cc;font-size:15.5px;font-weight:600;color:#dfe6df;transition:border-color .25s,transform .25s}
+.tm-card li:hover{border-color:#39ff1466;transform:translateY(-2px)}
+.tm-card li i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#39ff1414;border:1px solid #39ff1444;color:#39ff14;font-style:normal;font-size:15px}
+.tm-card li span{flex:1}
+.tm-card li::after{content:"🔒";font-size:12px;opacity:.55;filter:grayscale(1)}
+@media(max-width:640px){.tm-card{padding:26px 16px 18px}.tm-card li{font-size:14.5px}}
 /* J 11:13pm: Tier 2 ALL-ACCESS glows on the toggle, on or off */
 .tsw-bar button[data-t="2"]{position:relative;color:#39ff14;border-color:#39ff1466;text-shadow:0 0 10px #39ff14aa;animation:tswglow 2.2s ease-in-out infinite}
 .tsw-bar button[data-t="2"].on{color:#031003;text-shadow:none}
