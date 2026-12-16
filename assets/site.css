@@ -4118,12 +4118,14 @@ html body:not(#_) .jr-logrow .jr-logb .btn{height:38px;padding:0 16px!important;
 html body:not(#_) .jr .jr-pab{padding:1px 6px;line-height:1.2;font-size:10px;height:18px;vertical-align:middle}
 html body:not(#_) .jr-list tbody tr[data-id]{height:32px}
 /* Member Zone tabs = sliding toggle: dark capsule, green→teal pill slides to the tab (J 2:45pm ET 16 Dec) */
-html body:not(#_) .subnav.sn-tg{position:relative;display:flex;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;gap:0;padding:4px;border:1px solid #39ff1455;border-radius:999px;background:#060a07}
-html body:not(#_) .subnav.sn-tg>a{position:relative;z-index:1;border:0!important;background:none!important;box-shadow:none!important;outline:0;border-radius:999px;color:#a9b3ab;transition:color .2s}
-html body:not(#_) .subnav.sn-tg>a:hover{color:#fff}
-html body:not(#_) .subnav.sn-tg>a.on{color:#041004!important;background:none!important}
-html body:not(#_) .subnav.sn-tg>a.on .ti{color:#041004}
+html body:not(#_) nav.subnav{position:relative;display:flex;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;gap:0;padding:4px;border:1px solid #39ff1455;border-radius:999px;background:#060a07}
+html body:not(#_) nav.subnav>a{position:relative;z-index:1;border:0!important;background:none!important;box-shadow:none!important;outline:0;border-radius:999px;color:#a9b3ab;transition:color .2s}
+html body:not(#_) nav.subnav>a:hover{color:#fff}
+html body:not(#_) nav.subnav>a.on{color:#041004!important;background:none!important}
+html body:not(#_) nav.subnav>a.on .ti{color:#041004}
 .sn-pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:linear-gradient(135deg,#39ff14,#2de0a6);box-shadow:0 0 14px #39ff1466;transition:left .22s cubic-bezier(.4,0,.2,1),width .22s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:0}
-@media(max-width:700px){html body:not(#_) .subnav.sn-tg{width:auto;-webkit-mask-image:none;mask-image:none}}
+@media(max-width:700px){html body:not(#_) nav.subnav{width:auto;-webkit-mask-image:none;mask-image:none}}
 @media(prefers-reduced-motion:reduce){.sn-pill{transition:none}}
-html body:not(#_) .subnav.sn-tg>.nbull{right:auto;left:calc(100% + 24px)}
+html body:not(#_) nav.subnav>.nbull{right:auto;left:calc(100% + 24px)}
+html body:not(#_) nav.subnav:not(.sn-tg)>a.on{background:linear-gradient(135deg,#39ff14,#2de0a6)!important;box-shadow:0 0 14px #39ff1466!important} /* same look before nav.js adds the sliding pill, so no flash of the old tabs (J 2:49pm ET 16 Dec) */
+html body:not(#_) nav.subnav{view-transition-name:mz-tabs}::view-transition-group(mz-tabs){animation-duration:0s} /* the tabs stay put between pages */

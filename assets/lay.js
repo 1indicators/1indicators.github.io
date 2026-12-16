@@ -47,9 +47,9 @@ export function make({ key: key0, def: def0, defP = null, names, LS, nofold = []
   function place(lay, first, L0) {
     const bs = [...lay.querySelectorAll(':scope>.pt-blk')];
     if (!isWide()) { const L = get(), P = Object.keys(pos).length ? pos : null; const rk = k => (P && P[k] ? P[k].y * 100 + P[k].x : L.findIndex(x => x.k === k) * 1e4);
-      bs.forEach(b => { b.style.gridRow = ''; b.style.gridColumn = ''; b.style.order = rk(b.dataset.k); }); return; }
+      bs.forEach(b => { b.style.gridRow = ''; b.style.gridColumn = ''; b.style.order = rk(b.dataset.k); if (b.classList.contains('fill')) { b.classList.remove('fill'); b.style.height = ''; } }); return; } /* a narrower window drops the stretched heights too (J 2:47pm ET 16 Dec) */
     bs.forEach(b => { if (b.classList.contains('fill')) { b.classList.remove('fill'); b.style.height = ''; } });
-    const rows = {}; bs.forEach(b => { rows[b.dataset.k] = Math.max(1, Math.ceil((b.offsetHeight + GAP) / RU)); });
+    const rows = {}; bs.forEach(b => { b.style.alignSelf = 'start'; }); bs.forEach(b => { rows[b.dataset.k] = Math.max(1, Math.ceil((b.offsetHeight + GAP) / RU)); }); bs.forEach(b => { b.style.alignSelf = ''; }); /* measure what is in the box, not the rows it had, so a box grows when the window gets narrower (J 2:47pm ET 16 Dec) */
     const P = resolve(L0 || get(), rows, first, !!L0); pos = {};
     // NO DEAD SPACE (J 1:08am ET 15 Dec): a box grows down to the box under it (or to the bottom row), so row-mates end level.
     // Not while editing, and never for a box the member sized by hand.
