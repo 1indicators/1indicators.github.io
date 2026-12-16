@@ -3490,7 +3490,7 @@ html.lk-g section#adm.sec{padding-top:28px!important;padding-bottom:64px!importa
 html.lk-g #adm .tbl td,html.lk-g #adm .tbl th{vertical-align:middle}
 html.lk-g #adm .tbl td{padding-top:12px;padding-bottom:12px}
 html.lk-g #adm .tbl td small,html.lk-g #adm .tbl td .sub{display:block;margin-top:2px}
-html.lk-g #adm > h3{margin-top:40px;margin-bottom:10px}
+html.lk-g #adm .ad-p > h3{margin-top:40px;margin-bottom:10px}
 html.lk-g #adm > p{margin-top:0;margin-bottom:14px;max-width:900px}
 /* long admin lists scroll inside their box, header row stays put (J 1:39am 16 Dec) */
 html.lk-g #adm .tblwrap{max-height:560px;overflow:auto;overscroll-behavior:contain}
@@ -3502,8 +3502,8 @@ html.lk-g #adm .sd-c{padding:20px 22px}
 html.lk-g #adm .tvq{padding:22px 24px}
 html.lk-g #adm .sd-c h4{text-transform:none;letter-spacing:-.01em;font-size:15px;font-weight:700;color:#f2f4f3;margin:0 0 12px}
 html.lk-g #adm .sd-c h4.sd-mt{margin-top:22px!important}
-html.lk-g #adm .tvq-head h3,html.lk-g #adm > h3{text-transform:none!important;letter-spacing:-.015em;color:#f2f4f3;font-size:20px;font-weight:800}
-html.lk-g #adm > h3{font-size:22px;margin-top:48px}
+html.lk-g #adm .tvq-head h3,html.lk-g #adm .ad-p > h3{text-transform:none!important;letter-spacing:-.015em;color:#f2f4f3;font-size:20px;font-weight:800}
+html.lk-g #adm .ad-p > h3{font-size:22px;margin-top:48px}
 html.lk-g #adm .sd-ks{gap:12px}
 html.lk-g #adm .sd-k{background:#060807e6;border:1px solid #ffffff14;border-radius:16px;padding:18px 18px 16px;gap:6px;transition:border-color .2s,transform .2s}
 html.lk-g #adm .sd-k:hover{border-color:#ffffff2e;transform:translateY(-1px)}
@@ -3592,3 +3592,16 @@ html.lk-g #adm .sd-bar0{position:sticky;top:8px;z-index:6;padding:8px 10px;margi
 .sd-tabs button.on i{background:#39ff1420;color:#39ff14}
 .sd-tabs button:focus-visible{outline:2px solid #39ff14;outline-offset:-2px}
 @media(max-width:700px){html.lk-g #adm .sd-bar0{position:static;margin:0 0 12px}.sd-tabs button{padding:10px 12px 11px;font-size:13px}}
+
+/* admin page tabs */
+#adm[data-pg="sales"]>.ad-p:not([data-pg="sales"]),#adm[data-pg="queue"]>.ad-p:not([data-pg="queue"]),#adm[data-pg="members"]>.ad-p:not([data-pg="members"]),#adm[data-pg="codes"]>.ad-p:not([data-pg="codes"]),#adm[data-pg="tools"]>.ad-p:not([data-pg="tools"]){display:none}
+.ad-tabs{display:flex;gap:8px;margin:0 0 22px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.ad-tabs::-webkit-scrollbar{display:none}
+.ad-tabs button{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:99px;border:1px solid #ffffff1c;background:#060807e6;color:#b9c2b9;font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.ad-tabs button:hover{color:#fff;border-color:#ffffff3a}
+.ad-tabs button.on{color:#fff;border-color:#39ff14;background:#39ff1414}
+.ad-tabs button i{font-style:normal;font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;background:#ffffff12;color:#c9d1c9}
+.ad-tabs button.on i{background:#39ff1426;color:#39ff14}
+.ad-tabs button:focus-visible{outline:2px solid #39ff14;outline-offset:2px}
+#adm .ad-p>h3:first-child{margin-top:0}
+@media(max-width:700px){.ad-tabs button{padding:9px 13px;font-size:13px}}

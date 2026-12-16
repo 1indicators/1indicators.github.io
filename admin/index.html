@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=433">
+<link rel="stylesheet" href="../assets/site.css?v=434">
 </head>
 <body>
 <header class="top">
@@ -64,34 +64,41 @@
   const wdRows = (d.withdrawals || []).map(w => `<tr><td>${new Date(w.created * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
     <td><b>${esc(w.first_name || '—')}</b><br><small>${esc(w.email || '')}${w.discord_username ? ' · @' + esc(w.discord_username) : ''}</small></td><td class="num">${money(w.amount_cents)}</td><td>${esc(w.method)}</td>
     <td class="acts"><button class="act" data-a="withdraw_paid" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Mark paid</button><button class="act" data-a="withdraw_reject" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Turn down</button></td></tr>`).join('');
+  const AT = [['sales', 'Sales'], ['queue', 'Waitlist and access', (d.tv || []).filter(x => x.status === 'pending').length], ['members', 'Memberships', (d.list || []).filter(x => x.status !== 'canceled').length], ['codes', 'Codes and payouts', (d.withdrawals || []).length], ['tools', 'Bot and chat']];
+  let at = 'sales'; try { at = localStorage.getItem('oneind_ad_tab') || 'sales'; } catch { /* */ }
+  if (!AT.some(t => t[0] === at)) at = 'sales';
+  el.dataset.pg = at;
   el.innerHTML = `
-    <div id="wlq"></div>
-    <div id="tvq"></div>
-    <div id="sdash"><p class="note">Loading the sales dashboard…</p></div>
-    <h3>Memberships</h3>
-    ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
+    <div class="ad-tabs" role="tablist">${AT.map(([k, l, n]) => `<button type="button" role="tab" data-pg-go="${k}" aria-selected="${at === k}" class="${at === k ? 'on' : ''}">${l}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>
     <div id="toast" class="lock" hidden></div>
-    <h3>Give access</h3>
+    <div class="ad-p" data-pg="queue"><div id="wlq"></div>
+    <div id="tvq"></div></div>
+    <div class="ad-p" data-pg="sales"><div id="sdash"><p class="note">Loading the sales dashboard…</p></div></div>
+    <div class="ad-p" data-pg="members"><h3>Memberships</h3>
+    ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
+    </div><div class="ad-p" data-pg="queue"><h3>Give access</h3>
     <p class="note">Set anyone to Tier 1 or Tier 2 (staff, giveaways, partners, or to move a member up or down). Your pick wins right away over whatever they pay for or hold in Discord, on their next page load. Remove puts them back to their own plan. They need a site account; their Discord role follows once Discord is linked.</p>
     <form id="grant" class="assign"><input name="email" type="email" placeholder="Their site account email" required>
       <select name="tier"><option value="2">Tier 2 · ALL-ACCESS</option><option value="1">Tier 1 · INDICATORS</option></select>
       <input name="note" maxlength="120" placeholder="Note (optional), like giveaway winner"><button class="btn sm" type="submit">Give access</button></form>
     ${compRows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Given</th><th>Note</th><th>Discord</th><th></th></tr></thead><tbody>${compRows}</tbody></table></div>` : ''}
-    <h3>🤖 Robo Bull: members coach notes</h3>
+    </div><div class="ad-p" data-pg="tools"><h3>🤖 Robo Bull: members coach notes</h3>
     <p class="note">Private strategy notes the members coach answers from (members only, never shown to visitors, not in the public code). Paste or edit them here.</p>
     <form id="botkb" class="assign" style="flex-direction:column;align-items:stretch"><textarea name="kb" rows="8" style="width:100%;background:#050705;color:#fff;border:1px solid #2a352a;border-radius:10px;padding:10px;font:12.5px/1.45 ui-monospace,monospace" placeholder="Loading…"></textarea><div style="display:flex;gap:10px;align-items:center"><button class="btn sm" type="submit">Save notes</button><small class="note" id="botkbn"></small></div></form>
     <h3>Website chat</h3>
     <p class="note">Stop someone posting in the Channels tab from the website (useful for members without Discord, since a Discord ban doesn't reach them). Live stream: set it on the Live tab.</p>
     <form id="chatmute" class="assign"><input name="email" type="email" placeholder="Their site account email" required>
       <button class="btn sm" type="submit" data-a="chat_mute">Mute</button><button class="btn ghost sm" type="submit" data-a="chat_unmute">Unmute</button></form>
-    <h3>Member codes</h3>
+    </div><div class="ad-p" data-pg="codes"><h3>Member codes</h3>
     <p class="note">Buyers get ${d.refRates.off}% off their first month. The member earns ${d.refRates.first}% of that payment, then ${d.refRates.later}% of every later payment while the buyer stays. Earnings are held ${d.refRates.holdDays} days, then go into the member's bank, where they use it on their bill or ask to withdraw it.</p>
     ${wdRows ? `<h3>💸 Withdrawals to send</h3><p class="note">Send the money the way they asked, then mark it paid.</p><div class="tblwrap"><table class="tbl"><thead><tr><th>Asked</th><th>Member</th><th class="num">Amount</th><th>Send to</th><th></th></tr></thead><tbody>${wdRows}</tbody></table></div>` : ''}
     ${refRows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Code</th><th>Member</th><th class="num">Buyers</th><th class="num">Sales</th><th class="num">Earned</th><th class="num">Ready</th><th class="num">On hold</th><th class="num">Paid out</th><th></th></tr></thead><tbody>${refRows}</tbody></table></div>` : '<p class="note">No member codes yet. Paying members can make one on their account page.</p>'}
     <form id="assign" class="assign"><b>Give an existing Stripe code to a member</b><input name="code" placeholder="Code, like MIKE20" required pattern="[A-Za-z0-9]{3,15}"><input name="email" type="email" placeholder="Their site account email" required><button class="btn sm" type="submit">Give code</button></form>
     ${d.mode === 'test' ? `<form id="sample" class="assign"><b>Test mode: fill an account with sample earnings (to preview the member bank)</b><input name="email" type="email" placeholder="Account email" required><button class="btn sm" type="submit" data-a="sample_fill">Fill sample data</button><button class="btn ghost sm" type="submit" data-a="sample_clear">Remove</button></form>` : ''}
-
+    </div>
     <p class="note">Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
+  el.querySelectorAll('[data-pg-go]').forEach(x => x.onclick = () => { el.dataset.pg = x.dataset.pgGo; try { localStorage.setItem('oneind_ad_tab', x.dataset.pgGo); } catch { /* */ }
+    el.querySelectorAll('[data-pg-go]').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-selected', y === x); }); });
   import('/assets/wlq.js?v=1').then(W => W.mount(document.getElementById('wlq'), d, { esc, money })).catch(e => console.error(e));
   import('/assets/tvq.js?v=1').then(T => T.mount(document.getElementById('tvq'), d.tv || [], { esc })).catch(e => console.error(e));
   import('/assets/sales.js?v=4').then(S => { const sb = document.getElementById('sdash'); S.mount(sb, d, { money, esc });
