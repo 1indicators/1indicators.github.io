@@ -702,11 +702,11 @@
       const src2 = JSON.parse(JSON.stringify(src)), tr = Object.keys(src2).filter(k => src2[k].y === 0 && src2[k].x + src2[k].w === COLS && src2[k].w >= 6)[0], bb = mid.querySelector('[data-b=bull]');
       if (tr && bb) { src2[tr].w -= 2; src2.bull = { x: COLS - 2, y: 0, w: 2, h: src2[tr].h };
         if (!bb.querySelector('.dbull')) bb.insertAdjacentHTML('beforeend', '<div class="dbull"><img src="/hero.jpg" alt="" width="1200" height="900"><svg viewBox="0 0 1200 900"><defs><radialGradient id="bhg2"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient></defs><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#bhg2)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#bhg2)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>'); } // the plain bull: no holiday look in full screen (J 12:02pm ET 15 Dec) }
-      fitCore(src2, room, z, 0, src2.bull ? { bull: tr } : null);
+      fitCore(src2, room, z, 0, src2.bull ? { bull: tr } : null, src.alerts ? { alerts: src.alerts.h * fullPrev.rh * (fullPrev.z || 1) } : null);
       if (LY.it.bull && tr && LY.it[tr]) { LY.it.bull.h = LY.it[tr].h; lyApply(); }
       fitting = false; };
     // minPx = the least height (before zoom) the whole layout may be squeezed to; under that the page scrolls instead
-    function fitCore(src, room, z, minPx, tie) { /* tie = { box: other }: box always takes other's height (the full screen bull box) */ const rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), rhOf = R => Math.max(2, Math.floor(Math.max(room / z, minPx) / R * 100) / 100);
+    function fitCore(src, room, z, minPx, tie, keep) { /* tie = { box: other }: box always takes other's height (the full screen bull box) */ const rows0 = Math.max(...Object.values(src).map(q => q.y + q.h)), rhOf = R => Math.max(2, Math.floor(Math.max(room / z, minPx) / R * 100) / 100);
       LY.it = {}; for (const k in src) { const q = src[k]; LY.it[k] = { x: q.x, y: q.y * FF, w: q.w, h: q.h * FF }; }
       let R = rows0 * FF;
       const need = { gauge: b => { const ga = b.querySelector('.hxga'), c = ga && [...ga.children].filter(e => e.offsetParent); if (!c || !c.length) return 0;
@@ -726,7 +726,20 @@
           for (const o in LY.it) { const w = LY.it[o]; if (o !== k && xo(q, w) && w.y >= q.y + q.h) bot = Math.min(bot, w.y); }
           if ((need[k] || (tie && tie[k])) && bot !== R) return; q.h = bot - q.y; });
         if (!changed && R === R0) break; }
-      LY.rh = rhOf(R); lyApply(); }
+      LY.rh = rhOf(R);
+      // keep = { box: px }: that box stays the height it had before full screen (J 3:28am ET 16 Dec: Live alerts doesn't need to grow).
+      // The rows it gives up go to the box right under it, else the box right over it (only when that box sits inside its columns); at the bottom of a column it just ends early.
+      if (keep) for (const k in keep) { const a = LY.it[k]; if (!a) continue; const t = Math.max(FF * 3, Math.ceil(keep[k] / (LY.rh * z))); if (a.h <= t) continue;
+        const d = a.h - t, inX = o => o.x >= a.x && o.x + o.w <= a.x + a.w, ks = Object.keys(LY.it).filter(o => o !== k && xo(a, LY.it[o]));
+        const below = ks.filter(o => LY.it[o].y === a.y + a.h), above = ks.filter(o => LY.it[o].y + LY.it[o].h === a.y);
+        if (below.length && below.every(o => inX(LY.it[o]))) { a.h = t; below.forEach(o => { LY.it[o].y -= d; LY.it[o].h += d; }); }
+        else if (above.length && above.every(o => inX(LY.it[o]) && !need[o] && !(tie && tie[o]))) { a.y += d; a.h = t; above.forEach(o => { LY.it[o].h += d; }); }
+        else if (below.length) { // the box under it is wider (heat map under Live alerts + news): the boxes standing on it beside this one keep step, and the box under takes the rows
+          const row = Object.keys(LY.it).filter(o => below.some(w => xo(LY.it[o], LY.it[w]) && LY.it[o].y + LY.it[o].h === LY.it[w].y));
+          if (row.every(o => o === k || (!need[o] && !(tie && tie[o]) && LY.it[o].h - d >= FF * 3)) && below.every(w => Object.keys(LY.it).every(o => o === w || !xo(LY.it[o], LY.it[w]) || LY.it[o].y + LY.it[o].h <= LY.it[w].y - 0 && (row.includes(o) || LY.it[o].y + LY.it[o].h < LY.it[w].y) || LY.it[o].y >= LY.it[w].y + LY.it[w].h))) {
+            row.forEach(o => { LY.it[o].h -= d; }); below.forEach(w => { LY.it[w].y -= d; LY.it[w].h += d; }); } }
+        else a.h = t; }
+      lyApply(); }
     addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
     const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
       if (on && !was) { fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)) }; if (PORT() && !usingT && autoZ) { fullPrev.rh = RH0; fullPrev.it = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; fullPrev.it[k] = { x, y, w, h }; } } setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
