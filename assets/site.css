@@ -3254,3 +3254,10 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
  html.mn-c .menu>a.on{border-left-color:#39ff14;background:#39ff140d}
  html.mn-c .burger{position:relative;z-index:70}
 }
+/* Real trades = auto-scrolling carousel, pauses on hover/touch (J 10:26pm ET 15 Dec) */
+.wins-mq{overflow:hidden;scroll-snap-type:none;padding:8px 0 18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.wq-t{display:flex;gap:16px;width:max-content;animation:wq 55s linear infinite;will-change:transform}
+.wins-mq:hover .wq-t,.wins-mq:active .wq-t{animation-play-state:paused}
+@keyframes wq{to{transform:translateX(calc(-50% - 8px))}}
+@media(max-width:700px){.wins-mq .wn{flex-basis:230px}.wins-mq .wn img{height:290px}.wq-t{animation-duration:45s}}
+@media(prefers-reduced-motion:reduce){.wins-mq{overflow-x:auto}.wq-t{animation:none}}
