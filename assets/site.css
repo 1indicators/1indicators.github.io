@@ -3449,3 +3449,5 @@ html.lk-a #wins .apc-h em{background:none;color:#5fd8ff;-webkit-text-fill-color:
 #mhello .mname{font-weight:900}
 html.lk-g .wl-h{font-family:InterV,system-ui,sans-serif;font-weight:500}
 html.lk-g .wl-h b{font-family:InterV,system-ui,sans-serif;font-weight:900}
+/* members zone cards: 2 per row on phones (6 cards, 16 Dec) */
+@media(max-width:700px){#zone .grid3{grid-template-columns:1fr 1fr;gap:10px}#zone .card{padding:16px 14px}#zone .card .ci{font-size:22px;margin-bottom:6px}#zone .card h3{font-size:15px}#zone .card p{font-size:13px;line-height:1.45}}
