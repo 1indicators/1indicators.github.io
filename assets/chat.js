@@ -49,7 +49,7 @@ export async function mount(root, opts = {}) {
   root.innerHTML = `<div class="cx-wrap">
     <aside class="cx-side">${groups.map(g => `<div class="cx-grp"><small>${esc(g.name)}</small>${g.list.map(c => `<button type="button" class="cx-ch${c.locked ? ' lk' : ''}" data-ch="${c.id}"${c.locked ? ' title="ALL-ACCESS only"' : ''}><span class="cx-em">${esc(c.emoji)}</span><span class="cx-nm">${esc(c.name)}</span>${c.locked ? LOCK : '<i class="cx-dot"></i>'}</button>`).join('')}</div>`).join('')}</aside>
     <section class="cx-main">
-      <header class="cx-head"><button type="button" class="cx-back" aria-label="Back to channels">‹</button><div><b><span class="cx-em"></span><span class="cx-title"></span></b><small class="cx-topic"></small></div>${(info.voice || []).length ? `<a class="cx-vc" href="https://discord.com/channels/${G}/${info.voice[0].id}" target="_blank" rel="noopener" title="Opens ${esc(info.voice[0].name)} in Discord">🔊 Join <span class="cx-vct">the </span>livestream voice ↗</a>` : ''}<span class="cx-live"><i></i>LIVE</span><a class="cx-open" target="_blank" rel="noopener">Open in Discord ↗</a></header>
+      <header class="cx-head"><button type="button" class="cx-back" aria-label="Back to channels">‹</button><div><b><span class="cx-em"></span><span class="cx-title"></span><span class="cx-live"><i></i>LIVE</span></b><small class="cx-topic"></small></div>${(info.voice || []).length ? `<a class="cx-vc" href="https://discord.com/channels/${G}/${info.voice[0].id}" target="_blank" rel="noopener" title="Opens ${esc(info.voice[0].name)} in Discord">🔊 Join <span class="cx-vct">the </span>livestream voice ↗</a>` : ''}<button type="button" class="cx-fs" title="Text size">Aa<sup></sup></button></header>
       <div class="cx-msgs" aria-live="polite"></div>
       <div class="cx-locked" hidden><div class="cx-lkcard">${LOCK}<h3>ALL-ACCESS only</h3><p class="note">This channel opens with the ALL-ACCESS plan. Upgrade to read it and post in it.</p><a class="btn" href="/pricing/">Upgrade</a></div></div>
       <form class="cx-form">
@@ -64,6 +64,10 @@ export async function mount(root, opts = {}) {
         <p class="cx-note"></p><a class="cx-linkd" href="/auth/discord">Or link your Discord to post as yourself</a></form>
     </section></div>`;
   const $ = s => root.querySelector(s), box = $('.cx-msgs'), form = $('.cx-form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]');
+  // text size button (J 12:27am ET 17 Dec): Aa cycles S / M / L / XL, saved per browser
+  { const FS = [['S', .88], ['M', 1], ['L', 1.15], ['XL', 1.3]], fb = $('.cx-fs'); let fi = Math.max(0, FS.findIndex(x => x[0] === (ls.get('oneind_chat_fs') || 'M')));
+    const setFs = () => { root.style.setProperty('--cxz', FS[fi][1]); if (fb) { fb.querySelector('sup').textContent = FS[fi][0]; fb.title = 'Text size: ' + FS[fi][0] + ' (tap to change)'; } };
+    setFs(); if (fb) fb.onclick = () => { fi = (fi + 1) % FS.length; ls.set('oneind_chat_fs', FS[fi][0]); setFs(); }; }
   let file = null, replyTo = null, msgs = [], timer = null, listTimer = null, busy = false;
   // member level chip beside the send button, for every member (J 1:40pm ET 14 Dec); site XP fills its bar
   const xpChip = form.querySelector('.cx-xp');
@@ -132,7 +136,7 @@ export async function mount(root, opts = {}) {
     busy = false;
   };
   const pick = c => {
-    const lk = !!c.locked; $('.cx-locked').hidden = !lk; box.hidden = lk; $('.cx-open').hidden = lk; $('.cx-live').hidden = lk;
+    const lk = !!c.locked; $('.cx-locked').hidden = !lk; box.hidden = lk; $('.cx-live').hidden = lk;
     if (lk) { // locked: show the upgrade card, keep the last open channel's polling paused
       cur = c; form.hidden = true; nf.hidden = true; $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = 'ALL-ACCESS only';
       dots(); return;
@@ -140,7 +144,6 @@ export async function mount(root, opts = {}) {
     form.hidden = false;
     cur = c; ls.set(LAST, c.id); history.replaceState(history.state, '', '#' + c.id);
     $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = c.topic || '';
-    $('.cx-open').href = `https://discord.com/channels/${G}/${c.id}`;
     ta.placeholder = c.canSend ? '' : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
     form.classList.toggle('ro', !c.canSend); ta.disabled = !c.canSend; form.querySelector('.cx-send').disabled = !c.canSend;
     form.querySelector('.cx-att').hidden = !c.canAttach;

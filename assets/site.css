@@ -5157,3 +5157,24 @@ html body:not(#_) .pt.nofx details.pt-sg[open]>.pt-cl,html body:not(#_) .pt .pt-
 html body:not(#_) .jr .jr-list>.jr-dhint{margin:0 0 4px!important;height:17px;line-height:17px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0!important}
 /* Trading Plan size box keeps one height in every mode (Auto was 3px shorter) */
 html body:not(#_) .tl-szbx{min-height:151px;box-sizing:border-box}
+/* CHAT header (J 12:27am ET 17 Dec): LIVE beside the channel name, no Open in Discord, Aa text size button */
+html body:not(#_) .cx-head .cx-live{display:inline-flex;align-items:center;gap:4px;margin-left:9px;vertical-align:middle;font-size:10px}
+html body:not(#_) .cx-head .cx-live[hidden]{display:none}
+html body:not(#_) .cx-wrap .cx-msgs>*{zoom:var(--cxz,1)}
+html body:not(#_) .cx-head .cx-fs{margin-left:auto;flex:none;height:26px;padding:0 9px;border-radius:999px;border:1px solid #39ff1455;background:linear-gradient(135deg,#39ff1412,#2de0a60a);color:#dfe7e1;font:800 12px/1 Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:2px}
+html body:not(#_) .cx-head .cx-fs sup{font-size:8.5px;color:#39ff14;font-weight:800;top:-.35em}
+html body:not(#_) .cx-head .cx-fs:hover{border-color:#39ff14;box-shadow:0 0 12px -4px #39ff14}
+html body:not(#_) .cx-head .cx-vc+.cx-fs{margin-left:8px}
+/* LIVESTREAM chat collapse (J 12:27am ET 17 Dec) */
+html body:not(#_) .lvch .lvcc{flex:none;width:24px;height:24px;border-radius:7px;border:1px solid #ffffff22;background:#ffffff06;color:#cfd8d2;cursor:pointer;display:grid;place-items:center;margin-right:8px;padding:0;font-size:13px}
+html body:not(#_) .lvch .lvcc:hover{border-color:#39ff14;color:#39ff14}
+html body:not(#_) .lvgrid.lvgc.nochat{grid-template-columns:minmax(0,1fr) 44px}
+html body:not(#_) .lvgc.nochat .lvchat>:not(.lvch){display:none!important}
+html body:not(#_) .lvgc.nochat .lvch{flex-direction:column;align-items:center;gap:10px;padding:12px 0;height:100%;border-bottom:0}
+html body:not(#_) .lvgc.nochat .lvch>:not(.lvcc):not(b){display:none}
+html body:not(#_) .lvgc.nochat .lvch>b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;letter-spacing:.04em}
+html body:not(#_) .lvgc.nochat .lvch .lvcc{margin:0}html body:not(#_) .lvgc.nochat .lvch .lvcc span{display:inline-block;transform:scaleX(-1)}
+html body:not(#_) .lvgc.nochat .lvchat{min-height:0}
+/* FILL WINDOW / FULL SCREEN exit button: top middle, only while the mouse is near it (J 12:27am ET 17 Dec) */
+html body:not(#_).hxfull .hxfx{top:12px!important;bottom:auto!important;right:auto!important;left:50%!important;transform:translate(-50%,-8px);opacity:0!important;pointer-events:none;transition:opacity .18s,transform .18s;z-index:9500}
+html body:not(#_).hxfull .hxfx.show,html body:not(#_).hxfull .hxfx:focus-visible{opacity:1!important;pointer-events:auto;transform:translate(-50%,0)}

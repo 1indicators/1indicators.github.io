@@ -477,8 +477,9 @@
       el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
         <label class="lvmini-opt"><input type="checkbox"${mini ? ' checked' : ''}> Keep playing in the corner on other tabs</label>
         <a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
-        <div class="lvgrid lvgc"><div class="lvplayer lvslot"></div><aside class="lvchat"><div class="lvch"><b>Live chat</b><span class="hmsp"></span><a href="https://www.youtube.com/live_chat?is_popout=1&amp;v=${encodeURIComponent(v)}" target="_blank" rel="noopener">Pop out ↗</a></div><iframe src="https://www.youtube.com/live_chat?v=${encodeURIComponent(v)}&amp;embed_domain=${encodeURIComponent(host)}&amp;dark_theme=1" title="YouTube live chat" loading="lazy"></iframe></aside></div>${admin}</div>`; /* YouTube chat back on the right, in our frame (J 9:34pm ET 16 Dec; SUPERSEDES "no YouTube chat" 2:15pm ET 14 Dec) */
+        <div class="lvgrid lvgc${(() => { try { return localStorage.getItem('oneind_live_chatc') === '1' ? ' nochat' : ''; } catch { return ''; } })()}"><div class="lvplayer lvslot"></div><aside class="lvchat"><div class="lvch"><button type="button" class="lvcc" title="Hide or show the live chat" aria-label="Hide or show the live chat"><span>⇥</span></button><b>Live chat</b><span class="hmsp"></span><a href="https://www.youtube.com/live_chat?is_popout=1&amp;v=${encodeURIComponent(v)}" target="_blank" rel="noopener">Pop out ↗</a></div><iframe src="https://www.youtube.com/live_chat?v=${encodeURIComponent(v)}&amp;embed_domain=${encodeURIComponent(host)}&amp;dark_theme=1" title="YouTube live chat" loading="lazy"></iframe></aside></div>${admin}</div>`; /* YouTube chat back on the right, in our frame (J 9:34pm ET 16 Dec; SUPERSEDES "no YouTube chat" 2:15pm ET 14 Dec) */
       floatPlayer(v, el.querySelector('.lvslot'));
+      { const g = el.querySelector('.lvgc'), cb = el.querySelector('.lvcc'); if (g && cb) cb.onclick = () => { const on = !g.classList.contains('nochat'); g.classList.toggle('nochat', on); try { localStorage.setItem('oneind_live_chatc', on ? '1' : '0'); } catch { /* private */ } requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }; } /* collapse the live chat (J 12:27am ET 17 Dec) */
       el.querySelector('.lvmini-opt input').onchange = e => { try { localStorage.setItem('oneind_live_mini', e.target.checked ? '1' : '0'); } catch { /* private */ } };
       // a new stream (or the admin's "Show this" link) switches in by itself: check again every minute
       const recheck = async () => { if (document.body.dataset.page !== 'live') { el._t = setTimeout(recheck, 60000); return; } let n; try { n = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { n = null; } if (n && !n.error && n.video !== v) liveTab(el); else el._t = setTimeout(recheck, 60000); };
@@ -766,7 +767,9 @@
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('hxfull')) fullSet(false); });
     el.querySelector('.hxfb1:not(.hxfb2)').onclick = () => fullTog(); el.querySelector('.hxfb2').onclick = () => fullTog(true);
     addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('hxfull') && !document.fullscreenElement && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !hx.classList.contains('edit')) fullSet(false); }); // Full screen sits top left of the dashboard (J 2:18am ET 15 Dec)
-    { const x = document.createElement('button'); x.type = 'button'; x.className = 'hxfx'; x.textContent = '✕ Exit full screen'; x.onclick = () => fullTog(); el.append(x); }
+    { const x = document.createElement('button'); x.type = 'button'; x.className = 'hxfx'; x.textContent = '✕ Exit full screen'; x.onclick = () => fullTog(); el.append(x);
+      /* J 12:27am ET 17 Dec: the Exit button sits top middle and only shows when the mouse is up there */
+      document.addEventListener('mousemove', e => { if (!document.body.classList.contains('hxfull')) return; const near = e.clientY < 90 && Math.abs(e.clientX - innerWidth / 2) < 260; x.classList.toggle('show', near); }, { passive: true }); }
     el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
       if (k === 'full') { fullTog(); return; }
       if (k === 'edit') { const on = hx.classList.toggle('edit'); b.classList.toggle('on', on); b.textContent = on ? '✓ Done' : '✥ Edit layout'; return; }
@@ -795,7 +798,7 @@
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=18').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=19').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -977,7 +980,7 @@
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
   if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
     out.innerHTML = '<div id="cxout"></div>';
-    import('/assets/chat.js?v=18').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/chat.js?v=19').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'journal') { // trade journal (J 7:54pm ET 14 Dec)
     out.innerHTML = '<div id="jrout"></div>';
