@@ -65,11 +65,12 @@ export async function mount(el) {
             <details class="tl-addt"><summary>+ Add a ticker</summary>
               <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
               <button type="button" class="btn sm tl-atgo">Add ticker</button><p class="tl-atm" aria-live="polite"></p></details>
-            ${S.plsrc === 'man' ? `<div class="tl-stp">Link prop accounts (optional)</div>${paBox('Prop accounts that take this plan')}` : ''}
             <div class="tl-stp">Name and save your plan</div>
             <div class="tl-plnm"><label class="tl-f"><span>Plan name</span><span class="tl-in"><input data-k="plname" autocomplete="off" value="${String(S.plname || '').replace(/"/g, '&quot;')}" maxlength="40"></span></label><button type="button" class="btn sm tl-plsave">Save plan</button></div>
             <small class="tl-svm" aria-live="polite"></small>
             <div class="tl-tpls"></div>
+            <div class="tl-stp">Put the plan on your accounts</div>
+            <div class="tl-put"><details class="tl-pa tl-pa2"><summary><span class="tl-puts">Loading your accounts…</span><b>▾</b></summary><div class="tl-putm"></div></details><button type="button" class="btn sm tl-putgo">Save to accounts</button><small class="tl-putmsg" aria-live="polite"></small></div>
           </div>
           <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div></div>
         </div>
@@ -112,7 +113,17 @@ export async function mount(el) {
   const loadPA = async () => { let p, j; try { [p, j] = await Promise.all(['/api/props', '/api/journal'].map(u => fetch(u, { credentials: 'same-origin' }).then(r => r.json()).catch(() => null))); } catch { p = null; }
     TR = (j && Array.isArray(j.trades)) ? j.trades : [];
     PA = p && Array.isArray(p.entries) ? propAccts(p.entries).filter(a => a.id != null && a.stage !== 'blown') : [];
-    const ids = new Set(PA.map(a => a.id)); S.placts = S.placts.filter(i => ids.has(i)); acctPick(); plan(); };
+    const ids = new Set(PA.map(a => a.id)); S.placts = S.placts.filter(i => ids.has(i)); acctPick(); putBox(); plan(); };
+  // last step (J 7:02pm ET 16 Dec): pick prop accounts and put this plan on them. One plan per account; the Prop tracker cards show it.
+  let PUT = null;
+  function putBox() {
+    const sm = el.querySelector('.tl-puts'), w = el.querySelector('.tl-putm'); if (!sm || !w || PA === null) return;
+    if (!PA.length) { sm.textContent = 'No prop accounts yet'; w.innerHTML = `<p class="tl-hint">Add accounts in the <a href="/members/props/">Prop tracker</a> first.</p>`; return; }
+    const name = String(S.plname || '').trim() || 'My plan';
+    if (!PUT || PUT.name !== name) PUT = { name, ids: new Set(PA.filter(a => S.plby[String(a.id)] === name || (S.plsrc === 'prop' && S.placts.includes(a.id))).map(a => String(a.id))) };
+    sm.textContent = PUT.ids.size ? `${PUT.ids.size} of ${PA.length} accounts picked` : 'Pick accounts (tap to open)';
+    w.innerHTML = `<div class="tl-patop"><button type="button" data-putall="1">All</button><button type="button" data-putall="0">None</button></div><div class="tl-pal">${PA.map(a => { const id = String(a.id), on = PUT.ids.has(id), other = S.plby[id] && S.plby[id] !== name ? S.plby[id] : ''; return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-putid="${id}"${on ? ' checked' : ''}><span class="tl-pan"><b>${esc(a.firm)} ${esc(a.name)}</b><small>${a.stage === 'eval' ? 'Eval' : a.stage === 'live' ? 'Live' : 'Funded'}${other ? ` · on "${esc(other)}" now` : S.plby[id] === name ? ' · on this plan' : ''}</small></span></label>`; }).join('')}</div>`;
+  }
   function tpls() {
     const w = el.querySelector('.tl-tpls'); if (!w) return;
     w.innerHTML = S.pltpls.length ? `<span>Saved plans</span>${S.pltpls.map((t, i) => `<span class="tl-tpl${t.plname === S.plname ? ' on' : ''}"><button type="button" data-tpl="${i}">${esc(t.plname || 'Plan ' + (i + 1))}</button><button type="button" data-tpld="${i}" aria-label="Delete ${esc(t.plname || '')}">✕</button></span>`).join('')}` : '';
@@ -129,14 +140,17 @@ export async function mount(el) {
   // the stop for q contracts of ticker k at this risk, rounded DOWN to a whole tick so the loss never passes the risk
   const stopFor = (k, q, b) => { const [pv, tk] = C[k]; return +(Math.floor(b / (q * pv) / tk + 1e-9) * tk).toFixed(4); };
   // most contracts whose stop is still at least your usual stop
-  const fitOf = (k, b) => { const [pv] = C[k], us = num(S.plstops[k]); return us > 0 ? Math.floor(b / (us * pv) + 1e-9) : NaN; };
+  // default stops per ticker (J 7:03pm ET 16 Dec; 15 for ES/MES); a stop you type wins
+  const STOPD = { ES: 15, MES: 15, NQ: 30, MNQ: 30, YM: 60, MYM: 60, RTY: 8, M2K: 8, GC: 8, MGC: 8, CL: .3, MCL: .3 };
+  const usOf = k => { const v = num(S.plstops[k]); return v > 0 ? v : STOPD[k] || NaN; };
+  const fitOf = (k, b) => { const [pv] = C[k], us = usOf(k); return us > 0 ? Math.floor(b / (us * pv) + 1e-9) : NaN; };
   function ratio(b) {
     const w = O('ratio'); if (!w) return;
     if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = S.plsyms.length ? '' : hint('Tap the tickers you trade.'); }
     const ks = S.plsyms, fit = Object.fromEntries(ks.map(k => [k, fitOf(k, b)]));
     const qs = [...new Set([...QS, ...ks.map(k => fit[k]).filter(q => q >= 1 && q <= 200)])].sort((a, c) => a - c)
-      .filter(q => ks.some(k => { const st = stopFor(k, q, b), us = num(S.plstops[k]) || st; return st >= C[k][1] && st <= us * 6; }) || ks.some(k => fit[k] === q));
-    const cell = (k, q) => { const st = stopFor(k, q, b), [pv, tk] = C[k], us = num(S.plstops[k]);
+      .filter(q => ks.some(k => { const st = stopFor(k, q, b), us = usOf(k) || st; return st >= C[k][1] && st <= us * 6; }) || ks.some(k => fit[k] === q));
+    const cell = (k, q) => { const st = stopFor(k, q, b), [pv, tk] = C[k], us = usOf(k);
       if (st < tk) return '<td class="tl-x">·</td>';
       const cls = q === fit[k] ? 'tl-fit' : us > 0 && st < us * .4 ? 'r' : us > 0 && st >= us * .6 && st <= us * 1.6 ? 'g' : '';
       return `<td class="${cls}" title="${q} ${k} with a ${N(st)} pt stop risks ${$(st * pv * q)}">${N(st)}<small> pts</small></td>`; };
@@ -144,7 +158,7 @@ export async function mount(el) {
     if (w.dataset.ks === key && w.querySelector('tbody')) { w.querySelector('.tl-rth h4').textContent = `Max stop for ${$(b)} a trade`; w.querySelector('tbody').innerHTML = tb; return; } /* typing a stop keeps the boxes (and focus) in place */
     w.dataset.ks = key;
     w.innerHTML = `<div class="tl-rth"><h4>Max stop for ${$(b)} a trade</h4><p>Type your stop above each ticker. Cells = widest stop for that many contracts. <i class="tl-fitk">Boxed</i> = most contracts that fit your stop, <i class="g">green</i> = close to it, <i class="r">red</i> = very tight.</p></div>
-      <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr class="tl-stin"><th>Your stop</th>${ks.map(k => `<th><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" placeholder="0" value="${num(S.plstops[k]) > 0 ? S.plstops[k] : ''}" aria-label="Your ${k} stop in points"><i>pts</i></span></th>`).join('')}</tr><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
+      <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr class="tl-stin"><th>Your stop</th>${ks.map(k => `<th><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" placeholder="${STOPD[k] || 0}" value="${Number.isFinite(usOf(k)) ? usOf(k) : ''}" aria-label="Your ${k} stop in points"><i>pts</i></span></th>`).join('')}</tr><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
       <tbody>${tb}</tbody></table></div>`;
   }
   // pick one linked account: its drawdown left from the journal trades tagged with it, and how many plan-sized losers it can still take (J 5:37pm ET 16 Dec)
@@ -173,7 +187,7 @@ export async function mount(el) {
   }
   const st = (v, lab, cls) => `<div class="tl-st ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
   function plan() {
-    const prop = S.plsrc === 'prop', lk = PA ? linked() : [], ds = lk.map(a => +a.dd).filter(x => x > 0), dd = prop ? (ds.length ? Math.min(...ds) : NaN) : num(S.pldd), dls = lk.map(a => +a.dll).filter(x => x > 0), daily = prop ? (dls.length ? Math.min(...dls) : NaN) : S.pldllon ? num(S.pldaily) : NaN, acc = Math.max(1, lk.length);
+    const prop = S.plsrc === 'prop', lk = PA && prop ? linked() : [], ds = lk.map(a => +a.dd).filter(x => x > 0), dd = prop ? (ds.length ? Math.min(...ds) : NaN) : num(S.pldd), dls = lk.map(a => +a.dll).filter(x => x > 0), daily = prop ? (dls.length ? Math.min(...dls) : NaN) : S.pldllon ? num(S.pldaily) : NaN, acc = Math.max(1, lk.length);
     const DT = { static: 'static', eod: 'EOD trailing', intraday: 'intraday trailing' }, dts = [...new Set(lk.filter(a => +a.dd > 0).map(a => DT[a.ddt] || 'static'))].join(' / ');
     const dsrc = el.querySelector('.tl-ddsrc'); if (dsrc) dsrc.innerHTML = prop && ds.length ? `Drawdown ${$(dd)} ${dts}${new Set(ds).size > 1 ? ' (the smallest)' : ''} · ${dls.length ? `DLL ${$(daily)}${new Set(dls).size > 1 ? ' (the smallest)' : ''}` : 'DLL not set (<a href="/members/props/">Prop tracker</a>)'}` : '';
     { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = ''; }
@@ -185,7 +199,7 @@ export async function mount(el) {
     if (!(budget > 0)) { ratio(NaN); return O('plan').innerHTML = hint(S.plmode === 'n' ? 'Type how many losing trades in a row it takes to fail the account.' : S.plmode === 'pct' ? 'Type the % of the drawdown you risk on each trade.' : 'Type how much you want to risk on each trade.'); }
     const isAuto = S.plmode === 'auto', losers = isAuto ? (+S.plautoN || 10) : Math.floor(dd / budget + 1e-9), perDay = daily > 0 ? Math.floor(daily / budget + 1e-9) : NaN;
     { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = `<b>${$(budget)}</b><span>risk on every trade · ${losers} loser${losers === 1 ? '' : 's'} in a row fails it${isAuto && S.plsrc === 'prop' ? ` · from ${$(autoBase())} left` : ''}</span>`; }
-    const rows = S.plsyms.map(k => { const q = fitOf(k, budget), [pv] = C[k]; if (!(q >= 1)) return { k, bad: !(num(S.plstops[k]) > 0) ? 'nostop' : 'big', one: stopFor(k, 1, budget) };
+    const rows = S.plsyms.map(k => { const q = fitOf(k, budget), [pv] = C[k]; if (!(q >= 1)) return { k, bad: !(usOf(k) > 0) ? 'nostop' : 'big', one: stopFor(k, 1, budget) };
       const st = stopFor(k, q, budget), mini = Object.keys(PAIR).find(m => PAIR[m] === k); return { k, q, st, risk: st * pv * q, mini: mini && q >= 10 && !S.plcus[k] ? `${Math.floor(q / 10)} ${mini}${q % 10 ? ` + ${q % 10} ${k}` : ''}` : '' }; });
     ratio(budget);
     const an = acctNow(lk, budget, daily);
@@ -252,7 +266,7 @@ export async function mount(el) {
       </tbody></table></div><p class="tl-hint">Tap a ticker to use it in the calculator. Prices are per contract; check your broker for fees.</p>`;
   }
   const all = () => { plan(); }; /* Check a trade removed (J 5:34pm ET 16 Dec) */ /* drawdown room removed (J 5:21pm ET 16 Dec) */
-  const boot = () => { tpls(); planStops(); all(); conv(); ref(); acctPick(); };
+  const boot = () => { tpls(); planStops(); all(); conv(); ref(); acctPick(); putBox(); };
   boot(); loadPA();
 
   el.addEventListener('input', e => {
@@ -263,7 +277,7 @@ export async function mount(el) {
     const k = t.dataset.k; if (!k) return;
     S[k] = t.tagName === 'SELECT' ? t.value : t.value.trim();
     save(); if (k === 'csym' || k === 'cq') { conv(); ref(); } else all();
-    if (k === 'plname') tpls();
+    if (k === 'plname') { tpls(); PUT = null; putBox(); }
   });
   el.addEventListener('click', e => {
     const hd = e.target.closest('.tl-cx > h3');
@@ -284,18 +298,20 @@ export async function mount(el) {
     const on = e.target.closest('[data-optn]');
     if (on && S.plmode === 'auto') { S.plautoN = +on.dataset.optn; save(); plan(); return; }
     if (on) { const n = +on.dataset.optn, base = planDD(); S.plmode = 'n'; S.pln = String(n); const lk = PA ? linked() : [], a = lk.find(x => String(x.id) === String(S.plsel)) || lk[0]; if (a && S.plsrc === 'prop') { const p = propProg(a, TR, tradePnl); if (p.ddLeft != null && p.ddLeft > 0 && base > 0 && p.ddLeft < base - .5) { /* account already down: size from what it has left */ S.plmode = 'usd'; S.plrisk = String(Math.floor(p.ddLeft / n)); } } save(); paint(); boot(); return; }
+    const pu = e.target.closest('[data-putall],[data-putid]');
+    if (pu && PA && PUT) { if (pu.dataset.putall != null) PUT.ids = new Set(pu.dataset.putall === '1' ? PA.map(a => String(a.id)) : []); else if (pu.checked) PUT.ids.add(pu.dataset.putid); else PUT.ids.delete(pu.dataset.putid); putBox(); const d = el.querySelector('.tl-pa2'); if (d) d.open = true; return; }
+    const pg = e.target.closest('.tl-putgo');
+    if (pg && PUT) { const name = PUT.name; for (const k of Object.keys(S.plby)) if (S.plby[k] === name && !PUT.ids.has(k)) delete S.plby[k]; for (const k of PUT.ids) S.plby[k] = name;
+      if (!S.pltpls.some(x => x.plname === name)) { const t = Object.fromEntries(PF.map(k => [k, JSON.parse(JSON.stringify(S[k] ?? ''))])); t.plname = name; if (S.pltpls.length >= 20) S.pltpls.shift(); S.pltpls.push(t); tpls(); }
+      save(); putBox(); const d = el.querySelector('.tl-pa2'); if (d) d.open = false; const m = el.querySelector('.tl-putmsg'); if (m) m.textContent = PUT.ids.size ? `"${name}" is on ${PUT.ids.size} account${PUT.ids.size === 1 ? '' : 's'}. It shows on their cards in the Prop tracker.` : `"${name}" is on no accounts now.`; pg.textContent = 'Saved ✓'; setTimeout(() => { pg.textContent = 'Save to accounts'; }, 1600); return; }
     const dl = e.target.closest('[data-dll]');
     if (dl) { S.pldllon = dl.dataset.dll === '1'; save(); paint(); boot(); if (S.pldllon) el.querySelector('[data-k="pldaily"]')?.focus(); return; }
     const sv = e.target.closest('.tl-plsave');
     if (sv) { const name = String(S.plname || '').trim() || 'My plan'; S.plname = name; const t = Object.fromEntries(PF.map(k => [k, JSON.parse(JSON.stringify(S[k] ?? ''))]));
       /* Save plan (J 6:18pm ET 16 Dec): saves it by name AND puts it on the picked prop accounts. An account has one plan, so it leaves any other saved plan. */
-      const ids = S.placts.map(String);
-      for (const o of S.pltpls) if (o.plname !== name && Array.isArray(o.placts)) o.placts = o.placts.filter(i => !ids.includes(String(i)));
-      for (const k of Object.keys(S.plby)) if (S.plby[k] === name && !ids.includes(k)) delete S.plby[k];
-      for (const k of ids) S.plby[k] = name;
       const i = S.pltpls.findIndex(x => x.plname === name); if (i >= 0) S.pltpls[i] = t; else { if (S.pltpls.length >= 20) S.pltpls.shift(); S.pltpls.push(t); }
       save(); tpls(); sv.textContent = i >= 0 ? 'Updated ✓' : 'Saved ✓'; setTimeout(() => { sv.textContent = 'Save plan'; }, 1600);
-      const m = el.querySelector('.tl-svm'); if (m) m.textContent = ids.length ? `"${name}" is on ${ids.length} prop account${ids.length === 1 ? '' : 's'}. You'll see it on their cards in the Prop tracker.` : `"${name}" saved. Pick prop accounts above and save again to put it on them.`;
+      const m = el.querySelector('.tl-svm'); if (m) m.textContent = `"${name}" saved. Put it on your accounts below.`; PUT = null; putBox();
       return; }
     const tl = e.target.closest('[data-tpl]');
     if (tl) { const t = S.pltpls[+tl.dataset.tpl]; if (!t) return; for (const k of PF) if (k in t) S[k] = JSON.parse(JSON.stringify(t[k])); S.plstops = { ...DEF.plstops, ...(S.plstops || {}) }; S.plsyms = (S.plsyms || []).filter(k => C[k]); save(); paint(); boot(); return; }

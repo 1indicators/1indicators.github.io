@@ -4500,3 +4500,8 @@ html body:not(#_) .tl-plan .tl-stp{counter-increment:tlstp;display:flex;align-it
 html body:not(#_) .tl-plan .tl-stp::before{content:counter(tlstp);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#39ff14,#2ee6c8);color:#04110a;font-size:11px;font-weight:800;flex:0 0 20px}
 html body:not(#_) .tl-plan .tl-plnm{border-top:0!important;padding-top:0!important}
 html body:not(#_) .tl-plan .tl-stp+.tl-f>span:first-child,html body:not(#_) .tl-plan .tl-stp+.tl-paf>span:first-child,html body:not(#_) .tl-plan .tl-stp+.tl-szbx>.tl-f>span:first-child{display:none}
+/* Save plan + Save to accounts: small buttons (J 7:02pm ET 16 Dec "save plan button ... too big") */
+html body:not(#_) .tl-plan .tl-plnm{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+html body:not(#_) .tl-plan .tl-plsave,html body:not(#_) .tl-plan .tl-putgo{height:32px!important;min-height:0!important;font-size:12px!important;padding:0 12px!important;border-radius:8px!important;box-shadow:none!important}
+html body:not(#_) .tl-plan .tl-put{display:flex;flex-direction:column;gap:6px;align-items:flex-start}html body:not(#_) .tl-plan .tl-put .tl-pa{width:100%}
+html body:not(#_) .tl-plan .tl-putmsg{font-size:11px;color:#3ee08f}html body:not(#_) .tl-plan .tl-putmsg:empty{display:none}
