@@ -5196,3 +5196,7 @@ html body:not(#_) .cal-nav{align-items:center;gap:8px}html body:not(#_) .cal-nav
 /* TRADING PLAN % PILLS FIT (J 1:01am ET 17 Dec "whats going on with the green dots"): the % chip was cut to "3…" in a 36px column; the column now fits the chip, never an ellipsis */
 html body:not(#_) .tl-optr{grid-template-columns:62px 1fr 56px 52px}
 html body:not(#_):not(#_) .tl-optr>small{overflow:visible!important;text-overflow:clip!important;width:100%;padding-left:0!important;padding-right:0!important;text-align:center;justify-content:center}
+
+/* BULL SIZE D (J 1:04am ET 17 Dec "do d and move it down slightly"): 75% bigger, 20px lower; buttons under it (dashboard Fill window / Full screen) sit above it */
+html body:not(#_):not(#_) .sn-wrap>.nbull{width:clamp(210px,17.5vw,280px);transform:translateY(calc(-36% + 20px));z-index:0}
+html body:not(#_) :is(.hxfb,.hx-head .btn,.hx-head button){position:relative;z-index:31}html body:not(#_) .hx-head{position:relative;z-index:31}html.lk-g body.tabs-h:not(#_) .hxfb{background:#0a0f0b!important}html.lk-g body.tabs-h:not(#_) .hxfb:hover{background:#0f1c12!important}
