@@ -363,7 +363,7 @@ PGI.forEach(f => f());
   if (window.__siteSoft || !window.fetch || !history.pushState || !window.DOMParser) return; window.__siteSoft = 1;
   const KEEP = el => el.matches('header.top, .tkr, script');
   // the kept header's links are written relative to the first page ("pricing/"): pin them to full addresses so they still work after a swap
-  const pin = () => document.querySelectorAll('header.top a[href], header.top img[src]').forEach(x => { if (x.tagName === 'A') { const h = x.getAttribute('href'); if (h != null && !/^(#|[a-z]+:)/i.test(h)) x.setAttribute('href', x.href); } else x.setAttribute('src', x.src); });
+  const pin = () => { document.querySelectorAll('head link[href]').forEach(l => l.setAttribute('href', l.href)); document.querySelectorAll('header.top a[href], header.top img[src]').forEach(x => { if (x.tagName === 'A') { const h = x.getAttribute('href'); if (h != null && !/^(#|[a-z]+:)/i.test(h)) x.setAttribute('href', x.href); } else x.setAttribute('src', x.src); }); };
   const mark = () => { pin(); [...document.body.children].forEach(x => { if (!KEEP(x)) x.dataset.pgn = '1'; }); };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', mark) : mark();
   const SKIP = /^\/(api|auth|admin|checkout|control|email-designs|pricing-designs|zone-layouts)(\/|$)/;
@@ -386,12 +386,12 @@ PGI.forEach(f => f());
       if (!d.querySelector('header.top .menu') || d.querySelector('meta[http-equiv="refresh"]')) throw 0;
       // the new page's own style sheets / <style> blocks (e.g. cio.css): load the missing ones first, so nothing draws unstyled
       const want = [...d.head.querySelectorAll('link[rel="stylesheet"]')].map(l => new URL(l.getAttribute('href'), url).href);
-      const have = [...document.head.querySelectorAll('link[rel="stylesheet"]')];
-      await Promise.all(want.filter(h => !have.some(l => l.href === h)).map(h => new Promise(res => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.dataset.pgs = '1'; l.onload = l.onerror = res; document.head.append(l); })));
+      const have = [...document.head.querySelectorAll('link[rel="stylesheet"]')]; const hv = have.map(l => l.href);
+      await Promise.all(want.filter(h => !hv.includes(h)).map(h => new Promise(res => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.dataset.pgs = '1'; l.onload = l.onerror = res; document.head.append(l); })));
       const swap = async () => {
         history.pushState({ site: 1 }, '', url);
         document.title = d.title;
-        have.forEach(l => { if (!want.includes(l.href)) l.remove(); }); document.querySelectorAll('head link[data-pgs]').forEach(l => { if (!want.includes(l.href)) l.remove(); });
+        have.forEach((l, i) => { if (!want.includes(hv[i])) l.remove(); }); document.querySelectorAll('head link[data-pgs]').forEach(l => { if (!want.includes(l.href)) l.remove(); });
         document.querySelectorAll('head style[data-pgs]').forEach(x => x.remove()); [...d.head.querySelectorAll('style')].forEach(x => { const y = document.createElement('style'); y.textContent = x.textContent; y.dataset.pgs = '1'; document.head.append(y); });
         const who = ['who-ok', 'mn-h'].filter(c => document.documentElement.classList.contains(c));
         document.documentElement.className = d.documentElement.className; who.forEach(c => document.documentElement.classList.add(c));
