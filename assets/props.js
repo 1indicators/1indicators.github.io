@@ -298,6 +298,11 @@ export function mount(el, opts = {}) {
           const r = await post({ action: 'update', id: x.id, entry: e }); if (!r || !r.ok) return say('That didn\'t save. Try again.'); S.hedit = null; load(); };
         const hd = hw.querySelector('[data-hdel]'); if (hd) hd.onclick = async () => { if (!hd.classList.contains('sure')) { hd.classList.add('sure'); hd.textContent = 'Tap again'; return; } await post({ action: 'delete', id: x.id }); S.hedit = null; load(); }; }
   }
+  // J 10:08pm ET 16 Dec "make the box only extend this far and reconfigure the other toggles to fit": Insights keeps ONE height on every tab
+  // (the All entries height); a taller tab is scaled down to fit, the Report table scrolls inside instead.
+  function fitIns() { const p = root.querySelector('.pt-insp:not([hidden])'); if (!p || p.dataset.ip === 'report' || p.dataset.ip === 'ents') return;
+    const kids = [...p.children]; kids.forEach(c => { c.style.zoom = ''; }); const h = p.clientHeight, need = p.scrollHeight; if (!h || need <= h + 1) return;
+    let z = Math.max(.5, h / need); kids.forEach(c => { c.style.zoom = z; }); for (let i = 0; i < 6 && p.scrollHeight > h + 1 && z > .5; i++) { z = Math.max(.5, z * (h / p.scrollHeight) - .005); kids.forEach(c => { c.style.zoom = z; }); } }
   // J 9:55pm ET 16 Dec "by firm: when you select the firm it should have a bump out of all the ones you bought and make it editable"
   const fpop = n => `<div class="pt-fpop" style="--fc:${fcol(n)}"><div class="pt-fph"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><span>every purchase, fee and payout</span><button type="button" class="jr-x" data-fpx aria-label="Close">✕</button></div>${allEnts(n)}</div>`;
   // J 9:53pm ET 16 Dec "edit the actual purchases in case you made a mistake": every purchase, fee, payout in one list, tap to fix or delete
@@ -690,7 +695,8 @@ export function mount(el, opts = {}) {
     const setFp = n => { S.fpop = n; S.hedit = null; root.querySelector('.pt-fpop')?.remove(); root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.classList.toggle('on', f.dataset.fpk === n)); if (!n) return; const g = root.querySelector('.pt-firms'); if (!g) return; g.insertAdjacentHTML('afterend', fpop(n)); wireFp(); };
     root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.onclick = () => setFp(S.fpop === f.dataset.fpk ? null : f.dataset.fpk)); wireFp();
     { const ep = root.querySelector('.pt-insp[data-ip=ents]'); if (ep) { ep.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); }); wireHe(ep); } }
-    root.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const k = b.dataset.iv; LS('oneind_prop_view', k); root.querySelectorAll('[data-iv]').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.pt-insp').forEach(x => { x.hidden = x.dataset.ip !== k; }); });
+    root.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const k = b.dataset.iv; LS('oneind_prop_view', k); root.querySelectorAll('[data-iv]').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.pt-insp').forEach(x => { x.hidden = x.dataset.ip !== k; }); fitIns(); });
+    fitIns(); if (!root.__fiR) { root.__fiR = 1; let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fitIns, 120); }); }
     // Danger zone / Payouts rows: jump to that account's card (and open its Funded / Payout panel when it's ready)
     root.querySelectorAll('[data-goto]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.goto, w = b.dataset.gw;
       const go = () => { const c = [...root.querySelectorAll('.pt-ac2')].find(x => x.dataset.ak === k); if (!c) return; const sg = c.closest('details'); if (sg && !sg.open) sg.open = true;

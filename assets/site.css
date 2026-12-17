@@ -4951,3 +4951,20 @@ html body:not(#_) .pt-split .pt-her>td{white-space:normal}
 html body:not(#_) .pt-split .pt-allt th:nth-child(1){width:50px}html body:not(#_) .pt-split .pt-allt th:nth-child(3){width:74px}html body:not(#_) .pt-split .pt-allt th:nth-child(4){width:70px}html body:not(#_) .pt-split .pt-allt td .pt-mono{margin-right:2px}
 /* firm badges: text flips white on dark firm colours (navy Apex/MFF, indigo FundedNext, black Lucid), thin ring so black/white stay visible (J 10:06pm ET 16 Dec) */
 html body:not(#_) .pt-mono{color:oklch(from var(--fc,#39ff14) clamp(0, (0.68 - l) * 1000, 1) 0 0)!important;outline:1px solid #ffffff2e;outline-offset:-1px}
+/* NO BORING GREY SUB-LINES, part 2 (J 10:07pm ET 16 Dec "again this text is boring ... scan everything"): every stat tile / meter sub-line site-wide = small gradient pill, same as box subtitles */
+html body:not(#_) :is(.jr-st>span,.pt-hero>span,.tl-st>span,.pt-wv>small,.pt-fh>small,.pt-firm>small.note,.jr-rng>small,.hx-q>small,.mmtxt>small,.tl-optr>small){display:inline-block!important;-webkit-line-clamp:unset!important;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 10.5px/1.2 Inter,system-ui,sans-serif!important;color:#d6f5d6!important;background:linear-gradient(90deg,#39ff1418,#2de2c018);border:1px solid #39ff1433;border-radius:999px;padding:3px 9px!important;margin-top:4px;letter-spacing:0!important;text-transform:none!important;width:auto!important}
+html body:not(#_) :is(.jr-st>span,.pt-hero>span,.tl-st>span,.pt-wv>small,.pt-fh>small,.pt-firm>small.note,.jr-rng>small,.hx-q>small,.mmtxt>small,.tl-optr>small):empty{display:none!important}
+html body:not(#_) .pt-wv>small{margin-top:2px;padding:2px 7px!important;font-size:9.5px!important}
+html body:not(#_) .pt-fh>small{margin-top:0;padding:2px 7px!important}
+html body:not(#_) .pt-fio>span{color:#cfe3cf}html body:not(#_) :is(.pt-wn,.pt-ah span)>small{color:#a9b8a9!important}
+/* Insights = one fixed height on every tab (J 10:08pm ET 16 Dec) */
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-insp{height:430px;overflow:hidden;box-sizing:border-box}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-insp[data-ip=report]:not([hidden]){display:flex;flex-direction:column}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-insp[data-ip=report] :is(details,.pt-rep,.pt-more2in){display:flex;flex-direction:column;min-height:0;flex:1}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-repw{flex:1;min-height:0;overflow:auto!important;scrollbar-width:thin;scrollbar-color:#2a3a2c transparent}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-repw thead th{position:sticky;top:0;background:#0a0f0b;z-index:1}
+html body:not(#_) .pt-split .pt-allt th:nth-child(1){width:58px}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important;gap:10px!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm{min-width:0}
+html body:not(#_) :is(.pt-kpi>span,.pt-tl .jr-st>span){display:inline-block!important;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 10.5px/1.2 Inter,system-ui,sans-serif!important;color:#d6f5d6!important;background:linear-gradient(90deg,#39ff1418,#2de2c018);border:1px solid #39ff1433;border-radius:999px;padding:3px 9px!important;margin-top:4px;text-transform:none!important}
+html body:not(#_) :is(.pt-kpi>span,.jr-st>span,.pt-hero>span,.tl-st>span,.pt-firm>small.note){align-self:flex-start;justify-self:start;width:fit-content!important}
