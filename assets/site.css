@@ -5109,3 +5109,5 @@ html body:not(#_) .pt .pt-ac2>details.pt-hist{position:relative}
 html body:not(#_) .pt .pt-ac2>details.pt-hist>table{position:absolute;left:-6px;top:calc(100% + 4px);z-index:60;width:300px;max-height:320px;overflow-y:auto;display:block;background:linear-gradient(180deg,#0f1811f2,#080c09f7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #39ff1488;border-radius:12px;padding:6px 8px;box-shadow:0 18px 40px #000e,0 0 28px -10px #39ff14aa;scrollbar-width:thin}
 html body:not(#_) .pt .pt-ac2>details.pt-hist>:not(summary):not(table){display:none!important}
 html body:not(#_) .pt .pt-ac2>details.pt-hist[open]>summary{margin:0!important}
+/* Your account title centred over the cards (J 16 Dec 11:30pm) */
+html.lk-g body:not(#_) .mz-ttl.mz-acct{max-width:980px;margin:0 auto 18px!important;text-align:left}
