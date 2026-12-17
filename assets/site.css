@@ -5082,3 +5082,6 @@ html body:not(#_) .jr .jr-tplp .jr-tm button.on{background:linear-gradient(135de
 html body:not(#_) .jr .jr-tplp .jr-ta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 html body:not(#_) .jr .jr-tplp .jr-ta label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#8a948e}
 html body:not(#_) .jr .jr-tplp .jr-te input:not([type=checkbox]),html body:not(#_) .jr .jr-tplp select{height:30px;border-radius:8px;background:#070a08;border:1px solid #ffffff22;color:var(--text);padding:0 8px;font:inherit;font-size:12px;width:100%}
+/* TIMELINE: 20 accounts show, more scroll (J 16 Dec 11:24pm) */
+html body:not(#_) .pt .pt-tlw.pt-tlsc{overflow-y:auto!important;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#2a3a2c transparent}
+html body:not(#_) .pt .pt-tlw.pt-tlsc>svg{display:block;width:100%;height:auto}
