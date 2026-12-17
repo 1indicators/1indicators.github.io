@@ -1,4 +1,4 @@
-@font-face{font-family:Anton;src:url(inter800.woff2) format("woff2");font-weight:100 900;font-display:swap} /* "Anton" now draws Inter ExtraBold (site look G, 16 Dec); anton.woff2 kept for the old look */
+@font-face{font-family:Anton;src:url(inter800.woff2) format("woff2");font-weight:100 900;font-display:block} /* "Anton" now draws Inter ExtraBold (site look G, 16 Dec); anton.woff2 kept for the old look */
 :root{--g:#39ff14;--gold:#ffd60a;--bg:#050706;--card:#0d110e;--line:#1e2a1f;--text:#eef3ee;--muted:#93a093}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -3271,7 +3271,7 @@ body.tabs-h .btn.ghost.sm,body.tabs-h :is(.hxz,.hxtpl)>button,body.tabs-h .wgbtn
 
 /* ===== SITE LOOK (J 12:43am ET 16 Dec picked G Outline on top of A Clean + gradient words). <html class="lk-a lk-g"> on every page. ===== */
 /* Anton is swapped for Inter ExtraBold everywhere it is still used (tier names, prices, countdowns, Member Zone titles) so the whole site has one type family. */
-@font-face{font-family:InterV;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:InterV;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:block}
 @font-face{font-family:SGrot;src:url(sgrotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:JBM;src:url(jbmono.woff2) format("woff2");font-weight:500;font-display:swap}
 
