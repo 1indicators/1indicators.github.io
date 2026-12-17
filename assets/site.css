@@ -4867,3 +4867,20 @@ html body:not(#_) .lvgc .lvchat iframe{position:static!important;inset:auto!impo
 html body:not(#_) .lvgc>.lvchat{min-height:0!important;overflow:hidden}
 
 html body.hxfull:not(#_) .sn-wrap,html body.hxfull:not(#_) .nbull{display:none!important} /* no bull over the dashboard in Full screen / Fill window (J 9:35pm ET 16 Dec) */
+/* New account: the prop firm picker is the standout piece again (J 9:40pm ET 16 Dec "the prop choice is not emphasized") */
+html body:not(#_) .pt-ndd .pt-fsel{height:46px!important;border:2px solid var(--fc,#39ff14)!important;border-radius:12px!important;background:linear-gradient(90deg,color-mix(in srgb,var(--fc,#39ff14) 26%,#060907),#060907 75%)!important;box-shadow:0 0 22px -4px var(--fc,#39ff14),0 0 0 4px color-mix(in srgb,var(--fc,#39ff14) 12%,transparent)!important}
+html body:not(#_) .pt-ndd .pt-fsel select{height:42px!important;font:800 17px/1 Inter,system-ui,sans-serif!important;letter-spacing:.01em}
+html body:not(#_) .pt-ndd .pt-fsel .pt-mono{width:30px!important;height:30px!important;font-size:11px!important;flex:0 0 30px}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2{align-items:center!important}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2>.pt-m:first-child>span:first-child{color:#39ff14!important;font-size:10.5px!important;font-weight:800!important}
+/* New account panel compacted (J 9:41pm ET 16 Dec): no section headers, drawdown type joins the rules row, tighter gaps */
+html body:not(#_) .pt-ndd .pt-sxh{display:none!important}
+html body:not(#_) .pt-ndd .pt-sx{padding:7px 0!important;gap:6px!important}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type{padding-top:2px!important}
+html body:not(#_) .pt-ndd .pt-rules{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr)!important}
+html body:not(#_) .pt-ndd .pt-rules>*{grid-column:auto!important}
+html body:not(#_) .pt-ndd .pt-m>span:first-child{min-height:13px!important}
+html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 2px!important}
+html body:not(#_) .pt-ndd .pt-more{padding:6px 0 0!important}
+html body:not(#_) .pt-ndd .jr-btns{padding-top:7px;margin-top:6px!important}
+html body:not(#_) .pt-ndd .pt-buy{align-items:end!important}html body:not(#_) .pt-ndd .pt-buy>.pt-m>span:first-child{min-height:20px!important;align-items:center}
