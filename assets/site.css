@@ -5008,3 +5008,9 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-stx svg.pt-ch{max-height:280px}
 /* J 10:58pm ET 16 Dec: an eval ready to pass turns from white to GREEN; a funded account ready for payout turns LIME GREEN (border, glow, side bar) */
 html body:not(#_) .pt .pt-ac2.ready.st-eval{--fc:#39ff14!important;--sc:#39ff14!important;border-color:#39ff14!important}
 html body:not(#_) .pt .pt-ac2.ready:not(.st-eval):not(.dead){--fc:#32cd32!important;--sc:#32cd32!important;border-color:#32cd32!important}
+/* CARD BORDERS ONE STYLE (J 16 Dec 11pm): every card = same 1px border, no extra ring; only colour shows status */
+html body:not(#_) .pt .pt-ac2{border:1px solid color-mix(in srgb,var(--fc) 45%,#1b261c)!important;border-left-width:1px!important}
+html body:not(#_) .pt .pt-ac2.ready{border-color:var(--sc)!important;box-shadow:0 0 18px -8px var(--sc)!important}
+html body:not(#_) .pt .pt-ac2.hit{border-color:#ff4d5e!important}
+html body:not(#_) .pt .pt-ac2.dead{border-color:color-mix(in srgb,#ff4d5e 45%,#1b261c)!important}
+html body:not(#_) .pt .pt-ac2:hover{box-shadow:0 10px 26px -12px color-mix(in srgb,var(--fc) 70%,transparent)!important}
