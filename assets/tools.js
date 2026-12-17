@@ -3,7 +3,7 @@
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';
 import { accounts as propAccts, progress as propProg } from '/assets/propcore.js?v=4';
-import { pnl as tradePnl } from '/assets/journal.js?v=105';
+import { pnl as tradePnl } from '/assets/journal.js?v=106';
 
 // ticker: [$ per point, tick size, name]
 const C = { ES: [50, .25, 'S&P 500'], MES: [5, .25, 'Micro S&P 500'], NQ: [20, .25, 'Nasdaq 100'], MNQ: [2, .25, 'Micro Nasdaq'], YM: [5, 1, 'Dow'], MYM: [.5, 1, 'Micro Dow'],

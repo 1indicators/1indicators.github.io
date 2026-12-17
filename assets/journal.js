@@ -60,7 +60,7 @@ function sample() {
 }
 
 export function mount(el) {
-  const S = { view: (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')), wk: null, eqp: (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp')), q: '', sort: { k: 'at', d: -1 }, trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '', pop: '' };
+  const S = { view: (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view')), wk: null, eqp: (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp2')), q: '', sort: { k: 'at', d: -1 }, trades: [], sample: false, y: new Date().getFullYear(), m: new Date().getMonth(), hide: (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(), day: '', sel: null, edit: null, err: '', pop: '' };
   el.innerHTML = '<div class="jr jx"><p class="note">Loading your journal…</p></div>';
   const root = el.firstChild;
   if (window.__jrLogged) removeEventListener('jr-logged', window.__jrLogged);
@@ -139,7 +139,7 @@ export function mount(el) {
   function eqRange(ts) {
     const p = S.eqp || 'm';
     if (p === 'all') return { a: all(), lb: 'all time' };
-    if (p === 'm') return { a: ts, lb: 'this month' };
+    if (p === 'm') return { a: ts, lb: new Date(S.y, S.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) }; /* same month as the Daily P&L calendar (J 7:44pm ET 16 Dec) */
     const ref = S.day || (ts[0] ? tday(ts[0].at) : '');
     if (!ref) return { a: [], lb: p === 'w' ? 'this week' : 'this day' };
     if (p === 'd') return { a: ts.filter(t => tday(t.at) === ref), lb: new Date(ref + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) };
@@ -689,7 +689,7 @@ export function mount(el) {
   function wire(sel) {
     root.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { S.m += +b.dataset.mo; if (S.m < 0) { S.m = 11; S.y--; } if (S.m > 11) { S.m = 0; S.y++; } S.day = ''; draw(); });
     const saveHide = () => { LS('oneind_jr_hide', JSON.stringify(S.hide)); S.fOpen = true; draw(); };
-    root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { S.eqp = b.dataset.eqp; LS('oneind_jr_eqp', S.eqp); draw(); });
+    root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { S.eqp = b.dataset.eqp; LS('oneind_jr_eqp2', S.eqp); draw(); });
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelectorAll('[data-clearday]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); S.day = ''; draw(); }));
     root.querySelectorAll('[data-calx]').forEach(c => c.onchange = () => { let o = {}; try { o = JSON.parse(LS('oneind_jr_calx2') || '{"wr":true,"wl":true}') || {}; } catch { o = {}; } o[c.dataset.calx] = c.checked; LS('oneind_jr_calx2', JSON.stringify(o)); draw(); setTimeout(() => { const d = root.querySelector('.jr-cxd'); if (d) d.open = true; }, 0); });
@@ -932,5 +932,5 @@ export function mount(el) {
   window.__jrTour = () => { if (!S.trades) return; if (window.__tourDemo && !S.sample) { S._real = S.trades; S.sample = 'tour'; S.trades = sample(); draw(); }
     else if (!window.__tourDemo && S.sample === 'tour') { S.trades = S._real || []; S._real = null; S.sample = false; draw(); } };
   addEventListener('tourdemo', window.__jrTour);
-  AP.pull().then(() => { fInit(); S.view = (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view'));S.eqp = (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp')); S.hide = (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(); load(); });
+  AP.pull().then(() => { fInit(); S.view = (v => VIEWS.some(x => x[0] === v) ? v : 'journal')(LS('oneind_jr_view'));S.eqp = (v => ['all', 'm', 'w', 'd'].includes(v) ? v : 'm')(LS('oneind_jr_eqp2')); S.hide = (() => { try { const h = JSON.parse(LS('oneind_jr_hide') || '{}'); return { tick: h.tick || [], setup: h.setup || [], side: h.side || [], plan: h.plan || [] }; } catch { return { tick: [], setup: [], side: [], plan: [] }; } })(); load(); });
 }
