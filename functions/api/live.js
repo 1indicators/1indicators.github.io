@@ -5,6 +5,9 @@
 import { currentUser, json, db, sameOrigin } from '../_lib.js';
 import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
+import { staffOf } from '../_staff.js';
+// Head admin and employees (Team tab) both get the livestream options (J 5:56pm ET 17 Dec)
+const canLive = async (env, user) => isAdmin(env, user) || !!(await staffOf(env, user));
 
 const CHANNEL = 'UCze_rstBAOWHfRe3qK07dgw'; // YouTube #1indicators
 export const videoId = v => { const s = String(v || '').trim(); const m = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/|\/video\/|\/v\/)([\w-]{11})(?![\w-])/.exec(s); return m ? m[1] : /^[\w-]{11}$/.test(s) ? s : null; };
@@ -73,7 +76,7 @@ export async function onRequestGet(context) {
   const user = await currentUser(context);
   if (!user) return json({ error: 'signin' }, 401);
   const a = await accessFor(env, user);
-  const adm = isAdmin(env, user);
+  const adm = await canLive(env, user);
   if (a.tier < 2 && !adm) return json({ error: 'tier', tier: a.tier }, 403);
   const d = await db(env), get = k => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
   const set = await get('live_video'), mode = (await get('live_mode')) === 'pin' ? 'pin' : 'backup', ids = readList(await get('live_list')), pr0 = await get('live_primary'), primary = pr0 && /^[\w-]{11}$/.test(pr0) ? pr0 : null;
@@ -88,7 +91,7 @@ export async function onRequestPost(context) {
   const { env, request } = context;
   if (!sameOrigin(request, env)) return json({ error: 'origin' }, 403);
   const user = await currentUser(context);
-  if (!isAdmin(env, user)) return json({ error: 'admin' }, 403);
+  if (!user || !(await canLive(env, user))) return json({ error: 'admin' }, 403);
   const body = await request.json().catch(() => ({}));
   const d = await db(env);
   if (body.mode === 'pin' || body.mode === 'backup') await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_mode', body.mode).run();
