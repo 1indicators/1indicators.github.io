@@ -753,7 +753,7 @@
             row.forEach(o => { LY.it[o].h -= d; }); below.forEach(w => { LY.it[w].y -= d; LY.it[w].h += d; }); } }
         else a.h = t; }
       lyApply(); }
-    addEventListener('resize', () => { if (fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
+    addEventListener('resize', () => { if (!el.isConnected || fitting || !document.body.classList.contains('hxfull') || hx.classList.contains('edit')) return; clearTimeout(fullT); fullT = setTimeout(fitFullAll, 150); });
     const fullSet = on => { const was = document.body.classList.contains('hxfull'); document.body.classList.toggle('hxfull', on);
       if (on && !was) { const ab = mid.querySelector('[data-b=alerts]'); fullPrev = { rh: LY.rh, z: +hx.dataset.z || 1, it: JSON.parse(JSON.stringify(LY.it)), aw: ab && ab.offsetParent ? ab.getBoundingClientRect().width : 0 }; if (PORT() && !usingT && autoZ) { fullPrev.rh = RH0; fullPrev.it = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; fullPrev.it[k] = { x, y, w, h }; } } setTimeout(fitFullAll, 60); setTimeout(fitFullAll, 500); }
       if (!on && was && fullPrev) { clearTimeout(fullT); { const gb = mid.querySelector('[data-b=gauge]'); if (gb) gb.style.removeProperty('--gk'); } zset(fullPrev.z, false); LY.rh = fullPrev.rh; LY.it = fullPrev.it; lyApply(); fullPrev = null; } el.querySelectorAll('.hxfb').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '✕ Exit' : b.classList.contains('hxfb2') ? '▣ Fill window' : '⛶ Full screen'; }); }; // after exiting, Fill window kept being relabelled Full screen (J 9:37pm ET 16 Dec)
@@ -765,12 +765,12 @@
         n.innerHTML = '<b>This browser blocked full screen</b>, so the Dashboard filled the window instead. Press <kbd>F11</kbd> for the whole monitor, or open the site in Chrome.'; clearTimeout(n._t); n._t = setTimeout(() => n.remove(), 9000); n.onclick = () => n.remove(); };
       if (on) { fullSet(true); if (win !== true && !document.fullscreenElement) { if (de.requestFullscreen) de.requestFullscreen().catch(noFs); else noFs(); } }
       else { fullSet(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
-    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('hxfull')) fullSet(false); });
+    document.addEventListener('fullscreenchange', () => { if (!el.isConnected) return; /* a listener left by a page from an earlier tab switch does nothing (J 12:45am ET 17 Dec: Esc left two Exit buttons) */ if (!document.fullscreenElement && document.body.classList.contains('hxfull')) fullSet(false); });
     el.querySelector('.hxfb1:not(.hxfb2)').onclick = () => fullTog(); el.querySelector('.hxfb2').onclick = () => fullTog(true);
-    addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('hxfull') && !document.fullscreenElement && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !hx.classList.contains('edit')) fullSet(false); }); // Full screen sits top left of the dashboard (J 2:18am ET 15 Dec)
+    addEventListener('keydown', e => { if (el.isConnected && e.key === 'Escape' && document.body.classList.contains('hxfull') && !document.fullscreenElement && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !hx.classList.contains('edit')) fullSet(false); }); // Full screen sits top left of the dashboard (J 2:18am ET 15 Dec)
     { const x = document.createElement('button'); x.type = 'button'; x.className = 'hxfx'; x.textContent = '✕ Exit full screen'; x.onclick = () => fullTog(); el.append(x);
       /* J 12:27am ET 17 Dec: the Exit button sits top middle and only shows when the mouse is up there */
-      document.addEventListener('mousemove', e => { if (!document.body.classList.contains('hxfull')) return; const near = e.clientY < 90 && Math.abs(e.clientX - innerWidth / 2) < 260; x.classList.toggle('show', near); }, { passive: true }); }
+      document.addEventListener('mousemove', e => { if (!x.isConnected || !document.body.classList.contains('hxfull')) return; const near = e.clientY < 90 && Math.abs(e.clientX - innerWidth / 2) < 260; x.classList.toggle('show', near); }, { passive: true }); }
     el.querySelector('.hxz').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z, v = +hx.dataset.z || 1;
       if (k === 'full') { fullTog(); return; }
       if (k === 'edit') { const on = hx.classList.toggle('edit'); b.classList.toggle('on', on); b.textContent = on ? '✓ Done' : '✥ Edit layout'; return; }
