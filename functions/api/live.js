@@ -6,6 +6,7 @@ import { currentUser, json, db, sameOrigin } from '../_lib.js';
 import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 import { staffOf } from '../_staff.js';
+import { ytLive, ytInfo } from '../_yt.js';
 // Head admin and employees (Team tab) both get the livestream options (J 5:56pm ET 17 Dec)
 const canLive = async (env, user) => isAdmin(env, user) || !!(await staffOf(env, user));
 
@@ -18,7 +19,10 @@ export async function channelLive(env) {
   const c = typeof caches !== 'undefined' ? caches.default : null;
   if (c) { const hit = await c.match(key); if (hit) return hit.json(); }
   let out = { live: false, video: null, upcoming: false };
-  try {
+  // connected channel (official API, finds Unlisted too); the /live page scrape is the fallback
+  let api = null; try { api = await ytLive(env); } catch { /* fall back */ }
+  if (api) out = api;
+  else try {
     const html = await (await fetch(`https://www.youtube.com/channel/${ch}/live`, { headers: { 'Accept-Language': 'en-US', 'User-Agent': 'Mozilla/5.0' } })).text();
     out = parseLive(html);
   } catch { /* stays offline */ }
@@ -85,7 +89,7 @@ export async function onRequestGet(context) {
   const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL;
   const [own, setStatus, primaryStatus, ...sts] = await Promise.all([channelLive(env), set ? videoStatus(set) : null, primary ? videoStatus(primary) : null, ...ids.map(id => (id ? videoStatus(id) : null))]);
   const list = ids.map((id, i) => ({ id, status: sts[i] }));
-  const extra = adm ? { set, mode, setStatus, list, primary, primaryStatus, ownLive: !!own.live } : {};
+  const extra = adm ? { set, mode, setStatus, list, primary, primaryStatus, ownLive: !!own.live, yt: { ...(await ytInfo(env).catch(() => ({ connected: false }))), error: (await get('yt_error')) || '', head: isAdmin(env, user) } } : {};
   return json({ ...pick({ set, mode, own, setStatus, list, primary, primaryStatus }), admin: adm, channel: ch, ...extra });
 }
 

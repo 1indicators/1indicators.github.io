@@ -5331,3 +5331,6 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .lvadmin.lv2{box-sizing:border-box;max-width:100%;min-width:0}
 .lv2-now{white-space:nowrap}.lv2-now .lvst{width:auto;flex:none;display:inline-block;min-width:0}
 .lv2 .lv2-now .lvst{flex-basis:auto!important;min-width:0!important}
+.lv2-yt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px dashed #ffd40055;background:#ffd4000a;font-size:12.5px;color:#e8e0b8}
+.lv2-yt.on{border:1px solid #39ff1440;background:#39ff140a;color:#c9f5bd}
+.lv2-yt>span{flex:1;min-width:200px}.lv2-yt em{font-style:normal;color:#39ff14;font-weight:700}.lv2-yt em.bad{color:#ff6b6b}
