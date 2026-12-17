@@ -4671,3 +4671,6 @@ html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2{grid-template-columns:1fr}
 html body:not(#_) .pt-ndd .pt-fsel{height:48px!important;border:1px solid var(--fc,#39ff14)!important;border-radius:12px!important;background:linear-gradient(90deg,color-mix(in srgb,var(--fc,#39ff14) 18%,#060907),#060907 70%)!important;box-shadow:0 0 18px -6px var(--fc,#39ff14),inset 0 0 0 1px #ffffff08;display:flex;align-items:center;gap:10px;padding:0 10px!important}
 html body:not(#_) .pt-ndd .pt-fsel .pt-mono{width:30px!important;height:30px!important;font-size:11px!important;flex:0 0 30px}
 html body:not(#_) .pt-ndd .pt-fsel select{height:46px!important;flex:1;font:800 16px/1 Inter,system-ui,sans-serif!important;color:#fff!important;background:transparent!important;border:0!important;padding:0 6px!important}
+/* floating menus (nav.js pins them position:fixed): never clipped, cards holding one don't lift (a transform would re-anchor them) */
+html body:not(#_) .flt{overflow:auto;scrollbar-width:thin}
+html body:not(#_) :is(.pt-ac2,.jr-card,.pt-blk):has(> .flt, .pt-emenu[open], .flt){transform:none!important;filter:none!important;backdrop-filter:none!important;contain:none!important}

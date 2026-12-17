@@ -302,3 +302,39 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const go = () => { run(); new MutationObserver(() => { clearTimeout(go.t); go.t = setTimeout(run, 400); }).observe(document.body, { childList: true, subtree: true }); };
   document.body ? go() : addEventListener('DOMContentLoaded', go);
 })();
+// FLOATING MENUS (J 8:55pm ET 16 Dec "EVERY toggle should be able to overlay on top of anything, not be cut off by boxes"):
+// an open drop-down (a <details> whose panel is position:absolute) or a card pop-over (.pt-apan, .pt-bpan) is pinned with
+// position:fixed to where it would sit, so no scrolling box or overflow:hidden parent can clip it. Re-placed on scroll / resize.
+(function () {
+  if (window.__floatMenus) return; window.__floatMenus = 1;
+  const POP = '.pt-ac2>.pt-apan, .pt-bulk2>.pt-bpan', SKIP = '.jr-fd, .sn-dd, .jr-cxd, .pt-more, .pt-more2, .jr-sec, .jr-man, .pt-rep, .jr-pad, [data-nofloat]';
+  const live = new Set();
+  const panelOf = d => [...d.children].find(c => c.tagName !== 'SUMMARY');
+  const unfix = p => { p.classList.remove('flt'); ['position', 'top', 'left', 'right', 'bottom', 'width', 'maxHeight', 'zIndex'].forEach(k => p.style[k] = ''); live.delete(p); };
+  const place = p => {
+    if (!p.isConnected) return unfix(p);
+    const a = p.__anc; if (!a || !a.isConnected) return unfix(p);
+    const r = a.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, w = p.offsetWidth, h = p.offsetHeight;
+    let top = p.__card ? r.top + 32 : r.bottom + 4, left = p.__card ? r.left - 1 : (p.__right ? r.right - w : r.left);
+    if (p.__card) p.style.width = Math.max(r.width + 2, 230) + 'px';
+    if (left + w > vw - 8) left = vw - 8 - w; if (left < 8) left = 8;
+    if (top + h > vh - 8 && r.top - h - 4 > 8 && !p.__card) top = r.top - h - 4;
+    if (top + h > vh - 8) top = Math.max(8, vh - 8 - h);
+    p.style.top = Math.round(top) + 'px'; p.style.left = Math.round(left) + 'px'; p.style.right = 'auto'; p.style.bottom = 'auto';
+    p.style.maxHeight = Math.max(160, vh - Math.max(8, top) - 8) + 'px';
+  };
+  const fix = (p, anc, card) => {
+    if (live.has(p)) return place(p);
+    const cs = getComputedStyle(p); p.__right = cs.right !== 'auto' && cs.left === 'auto' || parseFloat(cs.right) <= 0 && cs.left === 'auto';
+    p.__anc = anc; p.__card = card; p.classList.add('flt'); p.style.position = 'fixed'; p.style.zIndex = '9000'; live.add(p); place(p);
+  };
+  document.addEventListener('toggle', e => {
+    const d = e.target; if (!(d instanceof HTMLDetailsElement) || d.matches(SKIP)) return; const p = panelOf(d); if (!p) return;
+    if (!d.open) { if (live.has(p)) unfix(p); return; }
+    if (getComputedStyle(p).position !== 'absolute') return;
+    fix(p, d.querySelector(':scope>summary') || d, false);
+  }, true);
+  const scan = () => document.querySelectorAll(POP).forEach(p => fix(p, p.parentElement, true));
+  new MutationObserver(() => { scan(); live.forEach(p => { if (!p.isConnected) live.delete(p); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  const re = () => live.forEach(place); addEventListener('scroll', re, true); addEventListener('resize', re);
+})();
