@@ -4783,3 +4783,6 @@ html body:not(#_) .jr.pt .pt-top1 .pt-hero{background-image:none!important;backg
 html body:not(#_) .jr.pt .pt-top1 .pt-hero.down{background-image:linear-gradient(90deg,rgba(255,77,94,.14),transparent)!important}
 html body:not(#_) .jr.pt .pt-top1 .pt-hero.up{background-image:linear-gradient(90deg,rgba(57,255,20,.12),transparent)!important}
 html body:not(#_) .jr.pt .pt-wh>.note{margin:0!important;line-height:1}
+/* fix-an-entry row: chip-sized buttons, compact inputs */
+html body:not(#_) .jr.pt .pt-herw button{padding:5px 11px!important;font-size:11.5px!important;min-height:0!important;height:auto!important;flex:none!important;width:auto!important}
+html body:not(#_) .jr.pt .pt-herw input{height:30px!important;font-size:13px!important}
