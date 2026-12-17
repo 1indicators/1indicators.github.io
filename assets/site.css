@@ -5118,3 +5118,18 @@ html body:not(#_):not(#_) :is(.jr-st>span,.pt-kpi>span,.pt-hero>span,.tl-st>span
 html body:not(#_):not(#_) :is(.pt-wv>small,.pt-fh>small){font-size:10.5px!important;margin-top:2px!important;gap:5px}
 html body:not(#_):not(#_) :is(.pt-wv>small,.pt-fh>small)::before{width:5px;height:5px}
 html body:not(#_):not(#_) .hx-q>small{justify-content:center}
+/* BY FIRM In / Out look different (J 11:38pm ET 16 Dec): In = money spent (red tint), Out = payouts (green tint) */
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>span{display:flex!important;flex-direction:row;align-items:baseline;justify-content:space-between;gap:4px;border-radius:9px;padding:5px 7px;min-width:0;overflow:hidden}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>span em{font:700 9px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>span b{font:700 12.5px/1.15 Inter,system-ui,sans-serif;white-space:nowrap}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>.pt-fin{background:linear-gradient(135deg,#ff4d5e14,#ff4d5e05);border:1px solid #ff4d5e40}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>.pt-fin em{color:#ff8a95}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>.pt-fin b{color:#ff6b78}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>.pt-fout{background:linear-gradient(135deg,#39ff1416,#2de0a606);border:1px solid #39ff1444}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>.pt-fout em{color:#7dffa0}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>.pt-fout b{color:#39ff14}
+/* BY FIRM period filter row (J 11:38-11:39pm ET 16 Dec): Month | Year | All | Custom + year / month / dates */
+html body:not(#_) .pt .pt-byf>h3>.pt-bff{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 auto 0 14px;font-weight:400;text-transform:none;letter-spacing:0}
+html body:not(#_) .pt .pt-byf>h3>.pt-bff :is(select,input){height:28px;background:#0b100c;border:1px solid #ffffff22;border-radius:8px;color:#e6ece8;font:600 12px Inter,system-ui,sans-serif;padding:0 8px;color-scheme:dark}
+html body:not(#_) .pt .pt-byf>h3>.pt-bff>span{color:#8fa094;font-size:12px}
+html body:not(#_) 

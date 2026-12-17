@@ -96,15 +96,26 @@ export function mount(el, opts = {}) {
       ${a.length ? `<svg viewBox="0 0 ${W} ${H}" class="pt-ch">${grid.join('')}${mons}<path d="${step(p => p.o)}" fill="none" stroke="#ff4d5e" stroke-width="2.2"/><path d="${step(p => p.i)}" fill="none" stroke="#39ff14" stroke-width="2.5"/><path d="${step(p => p.i - p.o)}" fill="none" stroke="#eef3ee" stroke-width="1.6" stroke-dasharray="6 4"/>${cx}${hits}</svg>` : '<p class="note">Add a purchase or payout to start the race.</p>'}</div>` };
   }
   // LOOK A: one card per firm
-  function firmCards(ys, accs) {
+  // By firm period filter (J 11:38-11:39pm ET 16 Dec "filters for month year and all" + "pick what year and custom date"); saved oneind_prop_bf
+  const BF = () => { let v = {}; try { v = JSON.parse(LS('oneind_prop_bf') || '{}') || {}; } catch (e) { } const d = new Date(); return { m: ['month', 'year', 'all', 'custom'].includes(v.m) ? v.m : 'year', y: v.y || S.y || d.getFullYear(), mo: v.mo || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, a: v.a || '', b: v.b || '' }; };
+  const bfIn = (e, f) => { const t = new Date(e.at); if (f.m === 'all') return true; if (f.m === 'year') return t.getFullYear() === +f.y; if (f.m === 'month') return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}` === f.mo; const a = f.a ? new Date(f.a + 'T00:00').getTime() : -Infinity, b = f.b ? new Date(f.b + 'T23:59:59').getTime() : Infinity; return e.at >= a && e.at <= b; };
+  function bfBar(f) {
+    const yl = [...new Set([NOWY(), ...S.entries.map(e => new Date(e.at).getFullYear())])].sort((a, b) => b - a);
+    const ex = f.m === 'year' ? `<select data-bfy aria-label="Year">${yl.map(y => `<option${+f.y === y ? ' selected' : ''}>${y}</option>`).join('')}</select>`
+      : f.m === 'month' ? `<input type="month" data-bfmo value="${esc(f.mo)}" aria-label="Month">`
+      : f.m === 'custom' ? `<input type="date" data-bfa value="${esc(f.a)}" aria-label="From"><span>to</span><input type="date" data-bfb value="${esc(f.b)}" aria-label="To">` : '';
+    return `<div class="pt-bff"><div class="hmseg sm pt-seg3">${[['month', 'Month'], ['year', 'Year'], ['all', 'All'], ['custom', 'Custom']].map(([k, l]) => `<button type="button" data-bfm="${k}" class="${f.m === k ? 'on' : ''}">${l}</button>`).join('')}</div>${ex}</div>`;
+  }
+  function firmCards(ys0, accs) {
+    const BFv = BF(), ys = S.entries.filter(e => bfIn(e, BFv));
     const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || { i: 0, o: 0, n: 0 }; if (isIn(e)) f.i += e.amt; else f.o += e.amt; });
     Object.keys(fm).forEach(f => { fm[f].live = accs.filter(a => a.firm === f && a.st !== 'blown').length; });
     const L = Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o));
     if (S.feIn) return firmEd(); /* J 11:22pm ET 16 Dec: Edit firms opens the firm list right in the By firm box, not the New account panel */
-    if (!L.length) return '<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><p class="note">Nothing this year yet.</p></div>';
-    return `<div class="jr-card pt-byf${S.fpop && fm[S.fpop] ? ' pt-fopen' : ''}"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
+    if (!L.length) return `<div class="jr-card pt-byf"><h3>By firm${bfBar(BFv)}<button type="button" class="jr-x" data-fe>Edit firms</button></h3><p class="note">Nothing in this period yet.</p></div>`;
+    return `<div class="jr-card pt-byf${S.fpop && fm[S.fpop] ? ' pt-fopen' : ''}"><h3>By firm${bfBar(BFv)}<button type="button" class="jr-x" data-fe>Edit firms</button></h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
       return `<div class="pt-firm${S.fpop === n ? ' on' : ''}" data-fpk="${esc(n)}" title="Tap to see and fix every entry for ${esc(n)}" style="--fc:${fcol(n)}"><div class="pt-fh"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><small title="open accounts">${f.live} open</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
-        <div class="pt-fio"><span>In ${money(f.o)}</span><span>Out <b>${money(f.i)}</b></span></div><div class="pt-fb"><i style="width:${sh.toFixed(1)}%"></i></div>
+        <div class="pt-fio"><span class="pt-fin" title="${money(f.o)} spent on this firm"><em>In</em><b>${f.o >= 1e4 ? '$' + (f.o / 1e3).toFixed(1) + 'K' : money(f.o)}</b></span><span class="pt-fout" title="${money(f.i)} paid out to you"><em>Out</em><b>${f.i >= 1e4 ? '$' + (f.i / 1e3).toFixed(1) + 'K' : money(f.i)}</b></span></div><div class="pt-fb"><i style="width:${sh.toFixed(1)}%"></i></div>
         <small class="note">${f.i ? (f.o ? 'Paid back ' + (f.i / f.o).toFixed(1) + 'x' : 'All profit') : 'Still chasing the first payout'}</small></div>`; }).join('')}</div>${S.fpop && fm[S.fpop] ? fpop(S.fpop) : ''}</div>`;
   }
   // FIRM EDITOR: add, rename, recolour, reorder, remove. Renaming also renames that firm on your past entries.
@@ -696,7 +707,13 @@ export function mount(el, opts = {}) {
       fp.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); }); };
     // open / close in place: no redraw, no jolt
     const setFp = n => { S.fpop = n; S.hedit = null; root.querySelector('.pt-fpop')?.remove(); root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.classList.toggle('on', f.dataset.fpk === n)); root.querySelector('.pt-byf')?.classList.toggle('pt-fopen', !!n); if (n) { const g = root.querySelector('.pt-firms'); if (g) { g.insertAdjacentHTML('afterend', fpop(n)); wireFp(); } } fitIns(); };
-    root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.onclick = () => setFp(S.fpop === f.dataset.fpk ? null : f.dataset.fpk)); wireFp();
+    const wireBf = () => { root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.onclick = () => setFp(S.fpop === f.dataset.fpk ? null : f.dataset.fpk)); wireFp();
+      const pn = root.querySelector('.pt-insp[data-ip=firms]'); if (!pn) return;
+      const setBf = ch => { const v = Object.assign(BF(), ch); LS('oneind_prop_bf', JSON.stringify(v)); if (S.fpop) S.fpop = null; pn.innerHTML = firmCards(null, accounts(S.entries)); wireFe(); wireBf(); fitIns(); };
+      pn.querySelectorAll('[data-bfm]').forEach(b => b.onclick = () => setBf({ m: b.dataset.bfm }));
+      const q = (k, f) => { const x = pn.querySelector(k); if (x) x.onchange = () => setBf(f(x.value)); };
+      q('[data-bfy]', v => ({ y: +v })); q('[data-bfmo]', v => ({ mo: v })); q('[data-bfa]', v => ({ a: v })); q('[data-bfb]', v => ({ b: v })); };
+    wireBf();
     { const ep = root.querySelector('.pt-insp[data-ip=ents]'); if (ep) { ep.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || (S.sample && S.sample !== 'demo')) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); }); wireHe(ep); } }
     root.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const k = b.dataset.iv; LS('oneind_prop_view', k); root.querySelectorAll('[data-iv]').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.pt-insp').forEach(x => { x.hidden = x.dataset.ip !== k; }); fitIns(); });
     fitIns(); if (!root.__fiR) { root.__fiR = 1; let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fitIns, 120); }); }
