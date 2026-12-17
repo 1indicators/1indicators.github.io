@@ -48,8 +48,12 @@ export async function onRequestGet(context) {
   for (const r of rows.results || []) users[r.stripe_customer] = r;
 
   // Subscriptions (Stripe)
-  const SUBS = needStripe ? await every(env, 'subscriptions?status=all&limit=100&expand[]=data.customer') : NONE, subs = SUBS.data;
+  const SUBS = needStripe ? await every(env, 'subscriptions?status=all&limit=100&expand[]=data.customer') : NONE;
   const custId = c => typeof c === 'string' ? c : c?.id;
+  // J 5:14pm ET 17 Dec "dont add that refund in the stats": a Stripe customer with metadata hide_stats = 1 (test buys) is left out of every number
+  const HIDE = new Set(SUBS.data.filter(s => s.customer && typeof s.customer === 'object' && (s.customer.metadata || {}).hide_stats === '1').map(s => custId(s.customer)));
+  const subs = SUBS.data.filter(s => !HIDE.has(custId(s.customer)));
+  for (const r of rows.results || []) if (HIDE.has(r.stripe_customer)) { accounts.paid--; delete users[r.stripe_customer]; }
   const members = { tier1: 0, tier2: 0, pastDue: 0, cancelling: 0, mrr: 0 };
   for (const s of subs) {
     if (!['active', 'trialing', 'past_due'].includes(s.status)) continue;
@@ -72,7 +76,7 @@ export async function onRequestGet(context) {
   const cancelled30 = subs.filter(s => s.status === 'canceled' && (s.ended_at || s.canceled_at || 0) > now - 30 * DAY).length;
 
   // Paid invoices = money in (Stripe)
-  const INV = needStripe ? await every(env, 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code') : NONE, inv = INV.data;
+  const INV = needStripe ? await every(env, 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code') : NONE, inv = INV.data.filter(i => !HIDE.has(custId(i.customer)));
   const startOfMonth = Math.floor(new Date(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1).getTime() / 1000);
   const revenue = { last30: 0, thisMonth: 0, allTime: 0, months: [] };
   const monthKey = t => new Date(t * 1000).toISOString().slice(0, 7);
@@ -114,7 +118,7 @@ export async function onRequestGet(context) {
   }
 
   // every sign-up (for the sign-ups chart and the funnel): when, bought, Discord linked
-  const signups = ((await d.prepare('SELECT created, stripe_customer IS NOT NULL AS paid, discord_id IS NOT NULL AS disc FROM users ORDER BY created').bind().all()).results || []).map(x => [x.created, x.paid ? 1 : 0, x.disc ? 1 : 0]);
+  const signups = ((await d.prepare('SELECT created, stripe_customer, stripe_customer IS NOT NULL AS paid, discord_id IS NOT NULL AS disc FROM users ORDER BY created').bind().all()).results || []).filter(x => !HIDE.has(x.stripe_customer)).map(x => [x.created, x.paid ? 1 : 0, x.disc ? 1 : 0]);
   const comps = ((await d.prepare('SELECT id, email, first_name, last_name, comp_tier, comp_note, discord_username FROM users WHERE comp_tier > 0 ORDER BY email').bind().all()).results) || [];
   let referrals = [], withdrawals = [];
   try { referrals = await adminList(env); withdrawals = await withdrawRequests(env); } catch { /* shown empty */ }
