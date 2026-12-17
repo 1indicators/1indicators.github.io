@@ -356,11 +356,32 @@ export function mount(el, opts = {}) {
       ${S.all ? '<div class="jr-card"><h3>Quarterly estimates</h3><p class="note">Pick a year at the top to see that year\'s quarters.</p></div>' : ''}<div class="jr-card"${S.all ? ' hidden' : ''}><h3>Quarterly estimates</h3><table class="pt-q">${qs.map(q => `<tr><td>Q${q.q + 1} · ${due[q.q]}</td><td class="note">${money(q.net, true)} net</td><td class="r ${pd.includes(q.q) ? 'pos' : q.tax ? 'gd' : 'note'}">${money(q.tax)}</td><td><label class="pt-pd"><input type="checkbox" data-qp="${q.q}"${pd.includes(q.q) ? ' checked' : ''}${q.tax ? '' : ' disabled'}> paid</label></td></tr>`).join('')}</table><p class="note">Each quarter's net × your rate. Tick when you've paid it.</p></div></div>` };
   }
 
+  // DANGER ZONE (J 9:09pm ET 16 Dec): open accounts closest to their drawdown limit first
+  const nm = a => esc(a.name.replace(a.firm + ' ', '')), row = (a, mid, right, tone, extra = '') => `<button type="button" class="pt-wr t-${tone}" data-goto="${esc(a.key)}"${extra}><i class="pt-mono" style="--fc:${fcol(a.firm)}">${esc(mono(a.firm))}</i><span class="pt-wn"><b>${nm(a)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''} · ${(STG.find(g => g[0] === a.stage) || [])[1] || ''}</small></span>${mid}${right}</button>`;
+  const meter = (v, tone) => `<span class="pt-wm t-${tone}"><i style="width:${(Math.max(0, Math.min(1, v)) * 100).toFixed(1)}%"></i></span>`;
+  function watchBox(accs) {
+    const open = accs.filter(a => a.stage !== 'blown'), W = open.filter(a => a.dd > 0).map(a => { const p = progress(a, S.trades, pnl), r = p.ddHit ? 0 : Math.max(0, p.ddLeft) / a.dd; return { a, p, r }; }).sort((x, y) => x.r - y.r);
+    const risk = W.filter(x => x.r < .3).length, none = open.length - W.length, top = W.slice(0, 5);
+    const body = top.map(({ a, p, r }) => { const t = r < .3 ? 'r' : r < .6 ? 'y' : 'g'; return row(a, meter(r, t), `<span class="pt-wv"><b class="${t === 'r' ? 'neg' : t === 'y' ? 'gd' : 'pos'}">${p.ddHit ? 'Hit' : money(Math.round(Math.max(0, p.ddLeft)))}</b><small>${Math.round(r * 100)}% left</small></span>`, t); }).join('');
+    return `<div class="jr-card pt-wb"><div class="pt-wh"><h3>⚠️ Danger zone</h3>${W.length ? `<em class="pt-pill ${risk ? 'r' : 'g'}">${risk ? risk + ' at risk' : 'All safe'}</em>` : ''}<span class="sp"></span><small class="note">room before the limit</small></div>
+      <div class="pt-wl">${body || `<p class="note pt-we">${open.length ? 'Set a drawdown on your accounts to see how close each one is.' : 'No open accounts yet.'}</p>`}</div>
+      ${W.length > 5 || none ? `<p class="note pt-wf">${W.length > 5 ? `+${W.length - 5} more with more room` : ''}${W.length > 5 && none ? ' · ' : ''}${none ? `${none} with no drawdown set` : ''}</p>` : ''}</div>`;
+  }
+  // PAYOUTS & TARGETS: evals toward funded, funded accounts toward the next payout. Ready ones first, with the button.
+  function payBox(accs) {
+    const G = accs.filter(a => a.stage !== 'blown').map(a => { const p = progress(a, S.trades, pnl), ev = a.stage === 'eval', g = ev ? a.target : a.ptgt; return { a, p, ev, g, r: g ? Math.max(0, p.pnl) / g : -1 }; }).filter(x => x.g > 0)
+      .sort((x, y) => (y.p.ready - x.p.ready) || (y.r - x.r)), rd = G.filter(x => x.p.ready).length, top = G.slice(0, 5), none = accs.filter(a => a.stage !== 'blown').length - G.length;
+    const body = top.map(({ a, p, ev, g, r }) => row(a, meter(r, p.ready ? 'g' : 'c'), p.ready ? `<span class="pt-wv"><span class="btn sm glow pt-wgo">${ev ? '✓ Funded' : '💰 Payout'}</span></span>` : `<span class="pt-wv"><b>${money(Math.max(0, Math.round(g - p.pnl)))}</b><small>to ${ev ? 'funded' : 'payout'}</small></span>`, p.ready ? 'g' : 'c', p.ready ? ` data-gw="${ev ? 'fund' : 'pay'}"` : '')).join('');
+    return `<div class="jr-card pt-wb pt-pb"><div class="pt-wh"><h3>🎯 Payouts &amp; targets</h3>${G.length ? `<em class="pt-pill ${rd ? 'g' : 'n'}">${rd ? rd + ' ready' : 'none ready yet'}</em>` : ''}<span class="sp"></span><small class="note">from your tagged journal trades</small></div>
+      <div class="pt-wl">${body || `<p class="note pt-we">Set a profit target or payout target on your accounts to track them here.</p>`}</div>
+      ${G.length > 5 || none ? `<p class="note pt-wf">${G.length > 5 ? `+${G.length - 5} more` : ''}${G.length > 5 && none ? ' · ' : ''}${none ? `${none} with no target set` : ''}</p>` : ''}</div>`;
+  }
+
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 5], ['stats', 7], ['entries', 12]]; // modern pass (J 9:01pm ET 16 Dec): the up/down hero sits beside a 3 x 2 tile grid // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
-  const LAYN = { hero: 'Up / down', stats: 'Tiles', entries: 'Accounts' };
-  const LY = LAY.make({ key: 'oneind_prop_layout2', fit: ['entries'], def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
+  const DEF = [['stats', 12], ['watch', 6], ['pay', 6], ['entries', 12]]; // J 9:09pm ET 16 Dec "redo it so it fits the themes of the other, organizational and efficient": journal-style stat row, Danger zone + Payouts & targets, accounts, one Insights box // modern pass (J 9:01pm ET 16 Dec): the up/down hero sits beside a 3 x 2 tile grid // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
+  const LAYN = { stats: 'Top numbers', watch: 'Danger zone', pay: 'Payouts & targets', entries: 'Accounts' };
+  const LY = LAY.make({ key: 'oneind_prop_layout4', fit: ['entries'], def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
 
   // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
   function draw() {
@@ -388,19 +409,22 @@ export function mount(el, opts = {}) {
     root.innerHTML = `<div class="jr-hd"><div class="jr-hr jr-hr1"><h2>Prop firm tracker</h2><span class="sp"></span></div><div class="jr-hr jr-hr2"><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span><span class="jr-logrow pt-logrow"><span class="jr-logb"><button type="button" class="btn sm${S.pop || S.fe || S.edit ? ' on' : ''}" data-new>+ New account</button></span>${S.pop || S.fe || S.edit ? `<div class="jr-dd pt-ndd"><button type="button" class="jr-x pt-ddx" data-ddx aria-label="Close">✕</button><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div></div>` : ''}</span></div></div>${LY.help(S.lay)}
       ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
-        hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
-        stats: `<div class="jr-card jr-stw"><h3>Stats <b class="pos">${money(inn)}</b> <small>paid out</small></h3><div class="jr-stats">${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos', '💵', 'g')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg', '🧾', 'r')}
+        heroH: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} paid · ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x` : ''}</span></div>`,
+        watch: watchBox(accs), pay: payBox(accs),
+        stats: () => `<div class="jr-card jr-stw pt-top1"><h3>Stats <b class="pos">${money(inn)}</b> <small>paid out</small></h3><div class="jr-stats">${B.heroH}${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos', '💵', 'g')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg', '🧾', 'r')}
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet', '', '🏆', 'c')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts', '', '⚖️')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd', '🏛️')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg', '💰', net - tax >= 0 ? 'g' : 'r')}</div></div>`,
         entries: `<div class="pt-ebox pt-ebox1"><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` }; // New account is a bump-out panel from the header button now (J 8:45pm ET 16 Dec)
+        B.stats = B.stats(); delete B.heroH;
         const OP = (LS('oneind_prop_secs') || '').split(',');
         const sec = (k, n, sm, body) => `<details class="pt-more2" data-sec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
         // each lower box is its own collapsible section, closed by default (J 12:20am ET 15 Dec)
-        return LY.html(B, S.lay) + `<div class="pt-ft2">${sec('firms', 'By firm', 'each firm, in and out', firmCards(ys, accs))}${sec('timeline', 'Account timeline', 'every account, start to end', timeline(accs))}</div>`
-          + sec('statsx', 'Statistics', 'rates · break-even race · by month', statsBox(ys, accs, rc, inn, out))
-          + sec('taxes', 'Summary &amp; taxes', 'year sheet · set aside · quarterly', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`); })()}
-      ${report(accs)}
+        const IV = [['firms', 'By firm'], ['timeline', 'Timeline'], ['statsx', 'Statistics'], ['taxes', 'Summary & taxes'], ['report', 'Report']], iv = IV.some(x => x[0] === LS('oneind_prop_view')) ? LS('oneind_prop_view') : 'firms';
+        const pane = (k, body) => `<div class="pt-insp" data-ip="${k}"${k === iv ? '' : ' hidden'}>${body}</div>`;
+        // the four old fold-down sections + the report = ONE box with a toggle, swapped in place (no redraw, no jolt)
+        return LY.html(B, S.lay) + `<div class="jr-card pt-ins"><div class="pt-insh"><h3>Insights</h3><div class="hmseg sm pt-insv">${IV.map(([k, l]) => `<button type="button" data-iv="${k}" class="${k === iv ? 'on' : ''}">${l}</button>`).join('')}</div></div>`
+          + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + `</div>`; })()}
       <div class="jr-foot">${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}</div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -639,6 +663,12 @@ export function mount(el, opts = {}) {
       document.addEventListener('click', e => { if (!(S.pop || S.fe || S.edit) || !e.target.isConnected) return; if (e.target.closest('.pt-ndd, [data-new], .ab-p, .ab-b')) return; shut(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.pop || S.fe || S.edit)) shut(); }); }
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
+    root.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const k = b.dataset.iv; LS('oneind_prop_view', k); root.querySelectorAll('[data-iv]').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.pt-insp').forEach(x => { x.hidden = x.dataset.ip !== k; }); });
+    // Danger zone / Payouts rows: jump to that account's card (and open its Funded / Payout panel when it's ready)
+    root.querySelectorAll('[data-goto]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.goto, w = b.dataset.gw;
+      const go = () => { const c = [...root.querySelectorAll('.pt-ac2')].find(x => x.dataset.ak === k); if (!c) return; const sg = c.closest('details'); if (sg && !sg.open) sg.open = true;
+        c.scrollIntoView({ block: 'center', behavior: 'instant' }); c.classList.remove('pt-flash'); void c.offsetWidth; c.classList.add('pt-flash'); };
+      if (w && !S.sample) { S.act = { k, w }; S.bulk = null; const f = folded(), a = accounts(S.entries).find(x => x.key === k); if (a && f.includes(a.stage)) LS('oneind_prop_fold', JSON.stringify(f.filter(x => x !== a.stage))); draw(); setTimeout(go, 200); } else go(); });
     const evenFT = () => { const c = [...root.querySelectorAll('.pt-ft2 .pt-more2in>*')]; c.forEach(x => x.style.minHeight = ''); if (c.length === 2 && c.every(x => x.offsetHeight) && c[0].getBoundingClientRect().top === c[1].getBoundingClientRect().top) { const h = Math.max(...c.map(x => x.offsetHeight)); c.forEach(x => x.style.minHeight = h + 'px'); } }; evenFT(); requestAnimationFrame(evenFT);
     root.querySelectorAll('[data-sec]').forEach(d => { d.ontoggle = () => { const pr = { firms: 'timeline', timeline: 'firms' }[d.dataset.sec], o = pr && root.querySelector(`[data-sec="${pr}"]`); if (o && o.open !== d.open) o.open = d.open; /* By firm + timeline open and close as a pair (J 12:23am ET 15 Dec) */ evenFT(); LS('oneind_prop_secs', [...root.querySelectorAll('[data-sec][open]')].map(x => x.dataset.sec).join(',')); }; });
     { const rp = root.querySelector('[data-rep]'), A = accounts(S.entries); if (rp) { rp.ontoggle = () => { S.repOpen = rp.open; };
@@ -674,7 +704,7 @@ export function mount(el, opts = {}) {
     const R = repRows(accs), T = R.reduce((t, r) => ({ spent: t.spent + r.spent, paid: t.paid + r.paid, rc: t.rc + r.rc.length }), { spent: 0, paid: 0, rc: 0 }), p = repP();
     const ys = [...new Set(S.entries.map(e => new Date(e.at).getFullYear()))].sort((a, b) => b - a), fs = [...new Set(accs.map(a => a.firm))].sort();
     const dt = ms => ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }) : '–';
-    return `<details class="pt-rep jr-card" data-rep${S.repOpen ? ' open' : ''}><summary><b>All accounts report</b><span>${R.length} account${R.length === 1 ? '' : 's'} · ${esc(String(repLbl()))} · net ${money(T.paid - T.spent, true)} · ${T.rc} receipt${T.rc === 1 ? '' : 's'}</span><i class="pt-car">▾</i></summary>
+    return `<details class="pt-rep jr-card" data-rep open><summary><b>All accounts report</b><span>${R.length} account${R.length === 1 ? '' : 's'} · ${esc(String(repLbl()))} · net ${money(T.paid - T.spent, true)} · ${T.rc} receipt${T.rc === 1 ? '' : 's'}</span><i class="pt-car">▾</i></summary>
       <div class="pt-reph"><span class="pt-seg3"><button type="button" data-rep-p="all" class="${p === 'all' ? 'on' : ''}">All years</button>${ys.map(y => `<button type="button" data-rep-p="${y}" class="${+p === y ? 'on' : ''}">${y}</button>`).join('')}</span><select class="pt-repf" data-rep-f aria-label="Firm"><option value="">All firms</option>${fs.map(f => `<option${f === S.rf ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select><span class="sp"></span>
         <button type="button" class="btn ghost sm" data-rep-csv>Export report (CSV)</button><button type="button" class="btn ghost sm" data-rep-print>Print / save PDF</button></div>
       <div class="pt-repw"><table class="pt-rept"><thead><tr><th>Firm</th><th>Account</th><th>Size</th><th>Type</th><th>Status</th><th>Bought</th><th>Ended</th><th class="r">Spent</th><th class="r">Paid out</th><th class="r">Net</th><th>Receipts</th></tr></thead><tbody>
