@@ -4600,3 +4600,11 @@ html body:not(#_) .jr-ovp .jh-n{margin-top:6px}
 html body:not(#_) .jr-ovp .jr-card{padding-top:12px;padding-bottom:12px}
 html body:not(#_) .jr-ovp{gap:10px!important}html body:not(#_) .jr-ovp .jh-ys{margin-bottom:8px}html body:not(#_) .jr-ovp .jh-bg{gap:8px}
 html body:not(#_) .jr-ovp .jh-n{margin:4px 0 0}html body:not(#_) .jr-ovp .jh-b h3{margin-bottom:8px}
+
+/* Overall never scrolls: inner column fills the box; JS zooms it down when it is taller (J 8:42pm ET 16 Dec) */
+html body:not(#_) .jr-rcw[data-v=ov]>.jr-ovp{display:block!important;overflow:hidden!important}
+html body:not(#_) .jr-ovi{display:flex;flex-direction:column;gap:10px;min-height:100%}
+html body:not(#_) .jr-ovi.zm{min-height:0}
+html body:not(#_) .jr-ovi>*{margin:0!important;flex:0 0 auto}
+html body:not(#_) .jr-ovi>:last-child{flex:1 0 auto;display:flex;flex-direction:column}
+html body:not(#_) .jh-yr{grid-template-columns:repeat(6,minmax(0,1fr));align-content:center}
