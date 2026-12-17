@@ -273,21 +273,30 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       if (c && T === 1 / 0) { if (Date.now() - c.t > 60000) get(u, o, url).catch(() => {}); return c.p.then(r => r.clone()); } /* account data: show the copy at once, refresh it quietly */
       return get(u, o, url).then(r => r.clone()); }; }
   // the new page stays invisible (tabs still showing) until it has drawn, so you never see a half-empty page
-  function hold() { const b = document.body; b.classList.add('mz-swap'); let q = 0, done = false; const end = () => { if (done) return; done = true; mo.disconnect(); clearTimeout(q); clearTimeout(cap); b.classList.remove('mz-swap'); };
-    const mo = new MutationObserver(() => { clearTimeout(q); q = setTimeout(end, 70); }); document.querySelectorAll('body>section.sec').forEach(x => mo.observe(x, { childList: true, subtree: true })); const cap = setTimeout(end, 700); }
+  // returns a promise that settles once the new page has drawn (no DOM changes for 50ms, or 600ms at most)
+  function hold(vt) { const b = document.body; b.classList.add('mz-swap'); let q = 0, done = false, res; const pr = new Promise(r => res = r); const end = () => { if (done) return; done = true; mo.disconnect(); clearTimeout(q); clearTimeout(cap); b.classList.remove('mz-swap'); if (b.__mzMin) { b.__mzMin.style.minHeight = ''; b.__mzMin = null; } dispatchEvent(new Event('mtab')); if (!vt) { b.classList.add('mz-in'); setTimeout(() => b.classList.remove('mz-in'), 260); } res(); };
+    const mo = new MutationObserver(() => { clearTimeout(q); q = setTimeout(end, 50); }); document.querySelectorAll('body>section.sec').forEach(x => mo.observe(x, { childList: true, subtree: true })); q = setTimeout(end, 120); const cap = setTimeout(end, 600); return pr; }
   async function soft(url) {
     if (++n > 12) throw 0; /* a full load now and then keeps things fresh */
     const d = new DOMParser().parseFromString(await page(url), 'text/html'), nb = d.body;
-    const oldS = [...document.querySelectorAll('body > section.sec')], newS = [...nb.querySelectorAll(':scope > section.sec')];
-    if (!oldS.length || !newS.length || !nb.querySelector('nav.subnav')) throw 0;
-    (window.__mzIv || []).forEach(id => clearInterval(id)); window.__mzIv = [];
-    document.querySelectorAll('.jr-ppop,.jr-eqtip,.tour-ov,.tour-tip').forEach(x => x.remove());
-    const keep = document.querySelector('.sn-wrap'); /* the tab bar itself (with the bull) is kept and moved into the new page, never redrawn */
-    const at = oldS[0]; newS.forEach(x => { const y = document.importNode(x, true), ns = y.querySelector('nav.subnav'); if (ns && keep) ns.replaceWith(keep); at.before(y); }); oldS.forEach(x => x.remove());
-    document.body.dataset.page = nb.dataset.page || ''; document.body.classList.remove('hxfull', 'hxwin'); document.title = d.title;
-    if (location.href !== url) history.pushState({ mz: 1 }, '', url); scrollTo(0, 0);
-    go(); hold();
-    [...nb.querySelectorAll(':scope > script[src]')].filter(x => !x.defer && /holiday-bull|members\.js/.test(x.src)).forEach(x => { const e = document.createElement('script'); e.src = x.getAttribute('src'); document.body.append(e); });
+    if (!document.querySelectorAll('body > section.sec').length || !nb.querySelectorAll(':scope > section.sec').length || !nb.querySelector('nav.subnav')) throw 0;
+    // SEAMLESS (J 12:36am ET 17 Dec "when i click a tab its not seamless"): with View Transitions the old page stays on screen, frozen,
+    // until the new one has fully drawn, then the two cross-fade. No blank moment, no half-drawn page, no jumps.
+    const vt = !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const swap = () => {
+      const oldS = [...document.querySelectorAll('body > section.sec')], newS = [...nb.querySelectorAll(':scope > section.sec')];
+      (window.__mzIv || []).forEach(id => clearInterval(id)); window.__mzIv = [];
+      document.querySelectorAll('.jr-ppop,.jr-eqtip,.tour-ov,.tour-tip').forEach(x => x.remove());
+      const keep = document.querySelector('.sn-wrap'); /* the tab bar itself (with the bull) is kept and moved into the new page, never redrawn */
+      const oh = oldS.reduce((t, x) => t + x.offsetHeight, 0), at = oldS[0]; newS.forEach(x => { const y = document.importNode(x, true), ns = y.querySelector('nav.subnav'); if (ns && keep) ns.replaceWith(keep); at.before(y); }); oldS.forEach(x => x.remove());
+      document.body.dataset.page = nb.dataset.page || ''; document.body.classList.remove('hxfull', 'hxwin'); document.title = d.title;
+      if (location.href !== url) history.pushState({ mz: 1 }, '', url); scrollTo(0, 0);
+      { const f = document.querySelector('body > section.sec:last-of-type'); if (f) { f.style.minHeight = Math.max(0, oh - [...document.querySelectorAll('body > section.sec')].slice(0, -1).reduce((t, x) => t + x.offsetHeight, 0)) + 'px'; document.body.__mzMin = f; } } /* page keeps its height while the new one draws: no footer jump */
+      go(); const p = hold(vt);
+      [...nb.querySelectorAll(':scope > script[src]')].filter(x => !x.defer && /holiday-bull|members\.js/.test(x.src)).forEach(x => { const e = document.createElement('script'); e.src = x.getAttribute('src'); document.body.append(e); });
+      return p;
+    };
+    if (vt) { const t = document.startViewTransition(swap); t.finished.catch(() => {}); t.ready.catch(() => {}); await t.updateCallbackDone; } else await swap();
   }
   if (!window.__mzPop) { window.__mzPop = 1; addEventListener('popstate', () => location.reload()); }
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();

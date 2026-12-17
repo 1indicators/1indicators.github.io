@@ -5178,3 +5178,8 @@ html body:not(#_) .lvgc.nochat .lvchat{min-height:0}
 /* FILL WINDOW / FULL SCREEN exit button: top middle, only while the mouse is near it (J 12:27am ET 17 Dec) */
 html body:not(#_).hxfull .hxfx{top:12px!important;bottom:auto!important;right:auto!important;left:50%!important;transform:translate(-50%,-8px);opacity:0!important;pointer-events:none;transition:opacity .18s,transform .18s;z-index:9500}
 html body:not(#_).hxfull .hxfx.show,html body:not(#_).hxfull .hxfx:focus-visible{opacity:1!important;pointer-events:auto;transform:translate(-50%,0)}
+
+/* TAB SWITCH FADE (J 12:36am ET 17 Dec "not seamless"): the new page fades in over the kept tab bar instead of popping */
+@keyframes mzIn{from{opacity:0}}
+body.mz-in>section.sec>*:not(:has(.sn-wrap)):not(.sn-wrap),body.mz-in>section.sec>:has(.sn-wrap)>*:not(.sn-wrap){animation:mzIn .18s ease-out}
+@media(prefers-reduced-motion:reduce){body.mz-in>section.sec>*{animation:none!important}}

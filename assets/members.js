@@ -425,19 +425,20 @@
   // ---- Live: the YouTube Live stream inside the Member Zone (J 4:33pm ET 13 Dec) ----
   // The player sits in one box on the page that never reloads: over its spot on the Live tab, or as a mini player
   // in the corner on the other tabs (J 4:41pm ET 13 Dec). Moving an iframe would restart the stream, so only the box moves.
-  let FL = null;
+  let FL = window.__mzFL && window.__mzFL.isConnected ? window.__mzFL : null; /* one player across tab switches: a page swap never leaves a second one playing in the corner (J 12:37am ET 17 Dec) */
   // one player for the whole Member Zone: docked over the Livestream slot or the Dashboard stream box, else the corner (J 2:19pm ET 14 Dec)
   const floatPlayer = (v, slot, page = 'live') => {
     if (!FL) {
       FL = document.createElement('div'); FL.className = 'lvfloat'; FL.hidden = true;
       FL.innerHTML = '<div class="lvfbar"><span class="lvdot"><i></i>LIVE</span><button type="button" data-back title="Back to Live">⤢</button><button type="button" data-x title="Close">✕</button></div><div class="lvframe"></div>';
-      document.body.append(FL);
+      document.body.append(FL); window.__mzFL = FL;
       FL.querySelector('[data-x]').onclick = () => { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; };
       FL.querySelector('[data-back]').onclick = () => document.querySelector('.subnav a[href="/members/live/"]')?.click();
       const place = () => {
         const sl = (FL._slots || {})[document.body.dataset.page], on = !!(sl && sl.isConnected && sl.offsetParent);
         const miniOk = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
         if (!FL.dataset.v) { FL.hidden = true; return; }
+        if (document.body.classList.contains('mz-swap')) return; /* mid tab switch: stay put, never bump out to the corner and back */
         if (on) { const r = sl.getBoundingClientRect(); FL.className = 'lvfloat docked'; Object.assign(FL.style, { top: r.top + scrollY + 'px', left: r.left + scrollX + 'px', width: r.width + 'px', height: r.height + 'px' }); FL.hidden = false; }
         else if (miniOk) { FL.className = 'lvfloat mini'; Object.assign(FL.style, { top: '', left: '', width: '', height: '' }); FL.hidden = false; }
         else { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
@@ -1072,11 +1073,12 @@
   window.__mShow = show; import('/assets/tour.js?v=9').catch(() => {});
   document.querySelector('.subnav')?.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.closest('.sn-tg') || !document.contains(out)) return; /* nav.js swaps the page (one switch, not two); a listener left by an older page does nothing (J 12:36am ET 17 Dec "not seamless") */
     const path = new URL(a.href).pathname;
     if (path === location.pathname) { e.preventDefault(); return; }
     if (show(path, true)) e.preventDefault();
   });
-  addEventListener('popstate', () => { if (!show(location.pathname, false)) location.reload(); });
+  if (!window.__mzPopM) { window.__mzPopM = 1; addEventListener('popstate', () => { if (!document.querySelector('.sn-tg') && !show(location.pathname, false)) location.reload(); }); }
   // The big bull never sits on top of anything (J 4:40pm ET 13 Dec): the tabs wrap short of it and the page content starts below it.
   const keepClear = () => {
     const bull = document.querySelector('.pagehead>.dbull'), nav = document.querySelector('.subnav'), mout = document.getElementById('mout');
