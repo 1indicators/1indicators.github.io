@@ -10,7 +10,7 @@ const site = env => env.SITE_URL || 'https://1indicators.com';
 // Look: MAIL_STYLE env or STYLE below picks one of the layouts (J 4:27pm ET 17 Dec "let me pick different layouts"). A = dark card.
 const STYLE = 'A';
 const FOOT = (S, c) => `#1 Indicators · <a href="${S}" style="color:${c}">${S.replace(/^https?:\/\//, '')}</a><br>Educational content only. Not financial advice. Futures trading involves substantial risk of loss.`;
-const LAYOUTS = {
+export const LAYOUTS = {
   // B = big bull banner on top, headline over it
   B: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:24px 10px"><tr><td align="center">
@@ -21,6 +21,11 @@ ${lines.map(l => `<tr><td style="padding:10px 28px 0;font-size:15px;line-height:
 ${button ? `<tr><td align="center" style="padding:26px 28px 8px"><a href="${button[1]}" style="display:inline-block;background:#39ff14;background-image:linear-gradient(135deg,#39ff14,#2de0a6);color:#03140a;text-decoration:none;font-weight:900;font-size:16px;padding:14px 30px;border-radius:999px;box-shadow:0 8px 24px -8px #39ff14">${esc(button[0])}</a></td></tr>` : ''}
 ${after ? `<tr><td align="center" style="padding:12px 28px 0;font-size:13px;line-height:1.6;color:#8f9a8f">${after}</td></tr>` : ''}
 <tr><td align="center" style="padding:26px 28px 26px;font-size:11px;line-height:1.6;color:#5f6a5f">${FOOT(S, '#5f6a5f')}</td></tr></table></td></tr></table></body></html>`,
+  // B2-B5 = more bull-banner versions (J 4:33pm ET 17 Dec "i like b but give me different layouts and themes")
+  B2: (S, o) => bullMail(S, o, { look: 'split', img: 'assets/bulls/head.jpg', a: '#ffc53d', b: '#ff8a1f', bg: '#0b0904', line: '#3a2c0a', ink: '#1a1000', name: 'Gold split' }),
+  B3: (S, o) => bullMail(S, o, { look: 'poster', img: 'assets/bulls/charge.jpg', a: '#5fd8ff', b: '#7c6bff', bg: '#05070d', line: '#16223a', ink: '#020814', name: 'Ice poster' }),
+  B4: (S, o) => bullMail(S, o, { look: 'steps', img: 'assets/bulls/circuit.jpg', a: '#39ff14', b: '#2de0a6', bg: '#0a0d0b', line: '#1d2a21', ink: '#03140a', name: 'Step cards' }),
+  B5: (S, o) => bullMail(S, o, { look: 'frame', img: 'assets/bulls/stand.jpg', a: '#e8ecef', b: '#39ff14', bg: '#0c0c0e', line: '#2a2a30', ink: '#050505', name: 'Silver frame' }),
   // C = trading terminal: black, green rule lines, monospace labels
   C: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#d8e2d8">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:24px 10px"><tr><td align="center">
@@ -44,6 +49,44 @@ ${after ? `<tr><td style="padding:14px 28px 0;font-size:13px;line-height:1.6;col
 <tr><td style="padding:22px 28px 24px"></td></tr></table>
 <table role="presentation" width="100%" style="max-width:560px"><tr><td style="padding:16px 6px;font-size:11px;line-height:1.6;color:#7d887d">${FOOT(S, '#7d887d')}</td></tr></table></td></tr></table></body></html>`,
 };
+// Bull-banner family: one builder, four looks (split / poster / steps / frame) and colour themes.
+function bullMail(S, { kicker, title, lines, button, after }, t) {
+  const img = `${S}/${t.img}`, grad = `linear-gradient(135deg,${t.a},${t.b})`, txt = 'font-size:15px;line-height:1.65;color:#cfd6cf';
+  const btn = button ? `<a href="${button[1]}" style="display:inline-block;background:${t.a};background-image:${grad};color:${t.ink};text-decoration:none;font-weight:900;font-size:16px;padding:14px 30px;border-radius:${t.look === 'frame' ? '8px' : '999px'}">${esc(button[0])}</a>` : '';
+  const kick = `<div style="font-size:12px;letter-spacing:.18em;color:${t.a};font-weight:800">${esc(kicker)}</div>`;
+  const head = (sz, al) => `<div style="font-size:${sz}px;line-height:1.12;font-weight:900;color:#fff;text-align:${al}">${esc(title)}</div>`;
+  let top = '', body = '';
+  if (t.look === 'split') {
+    top = `<tr><td style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="46%" style="background:#000 url('${img}') center/cover no-repeat;height:230px" background="${img}">&nbsp;</td>
+<td width="54%" valign="middle" style="padding:22px 24px;border-left:3px solid ${t.a}">${kick}${head(28, 'left')}<div style="height:3px;width:56px;margin-top:14px;background:${t.a};background-image:${grad};border-radius:3px"></div></td></tr></table></td></tr>`;
+    body = lines.map(l => `<tr><td style="padding:12px 28px 0;${txt}">${l}</td></tr>`).join('');
+  } else if (t.look === 'poster') {
+    top = `<tr><td align="center" style="background:#000 url('${img}') center/cover no-repeat;height:300px;padding:0" background="${img}"><table role="presentation" width="100%" style="height:300px"><tr><td align="center" valign="bottom" style="padding:0 24px 26px;background:linear-gradient(180deg,rgba(0,0,0,0) 25%,${t.bg})">${kick}${head(36, 'center')}</td></tr></table></td></tr>`;
+    body = lines.map(l => `<tr><td align="center" style="padding:12px 40px 0;${txt};text-align:center">${l}</td></tr>`).join('');
+  } else if (t.look === 'steps') {
+    top = `<tr><td style="background:#000 url('${img}') center 35%/cover no-repeat;height:170px" background="${img}">&nbsp;</td></tr>
+<tr><td style="padding:22px 28px 0">${kick}${head(30, 'left')}</td></tr>`;
+    body = lines.map(l => {
+      if (!/<br/.test(l)) return `<tr><td style="padding:12px 28px 0;${txt}">${l}</td></tr>`;
+      return `<tr><td style="padding:14px 28px 0">` + l.split(/<br\s*\/?>/).map(x => {
+        const m = x.match(/^\s*(\d+)\.\s*([\s\S]*)$/);
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;background:#0f1511;border:1px solid ${t.line};border-radius:12px"><tr>${m ? `<td width="44" align="center" valign="top" style="padding:12px 0 12px 12px"><div style="width:30px;height:30px;line-height:30px;border-radius:50%;background:${t.a};background-image:${grad};color:${t.ink};font-weight:900;font-size:14px;text-align:center">${m[1]}</div></td>` : ''}<td style="padding:12px 14px;${txt}">${m ? m[2] : x}</td></tr></table>`;
+      }).join('') + `</td></tr>`;
+    }).join('');
+  } else {
+    top = `<tr><td align="center" style="padding:30px 28px 6px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:4px;border-radius:50%;background:${t.b};background-image:linear-gradient(135deg,${t.a},${t.b})"><img src="${img}" width="150" height="150" alt="" style="display:block;width:150px;height:150px;object-fit:cover;border-radius:50%;border:4px solid ${t.bg}"></td></tr></table></td></tr>
+<tr><td align="center" style="padding:14px 28px 0">${kick}${head(32, 'center')}</td></tr>`;
+    body = lines.map(l => `<tr><td style="padding:12px 34px 0;${txt}">${l}</td></tr>`).join('');
+  }
+  return `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:24px 10px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${t.bg};border-radius:18px;overflow:hidden;border:1px solid ${t.line}${t.look === 'frame' ? `;border-top:3px solid ${t.b}` : ''}">
+${top}${body}
+${btn ? `<tr><td align="${t.look === 'split' || t.look === 'steps' ? 'left' : 'center'}" style="padding:26px 28px 8px">${btn}</td></tr>` : ''}
+${after ? `<tr><td style="padding:14px 28px 0;font-size:13px;line-height:1.6;color:#8f9a8f">${after}</td></tr>` : ''}
+<tr><td align="center" style="padding:26px 28px 26px;font-size:11px;line-height:1.6;color:#5f6a5f;border-top:1px solid ${t.line}">${FOOT(S, '#5f6a5f')}</td></tr></table></td></tr></table></body></html>`;
+}
 function layout(env, o) {
   const { kicker, title, lines, button, after } = o, S = site(env), L = LAYOUTS[env.MAIL_STYLE || STYLE];
   const html = L ? L(S, o) : `<!doctype html><html><body style="margin:0;background:#050805;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
