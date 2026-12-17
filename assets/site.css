@@ -5132,4 +5132,13 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>.pt-fout b{color:#39f
 html body:not(#_) .pt .pt-byf>h3>.pt-bff{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 auto 0 14px;font-weight:400;text-transform:none;letter-spacing:0}
 html body:not(#_) .pt .pt-byf>h3>.pt-bff :is(select,input){height:28px;background:#0b100c;border:1px solid #ffffff22;border-radius:8px;color:#e6ece8;font:600 12px Inter,system-ui,sans-serif;padding:0 8px;color-scheme:dark}
 html body:not(#_) .pt .pt-byf>h3>.pt-bff>span{color:#8fa094;font-size:12px}
-html body:not(#_) 
+/* BY FIRM CARDS = DESIGN I (J 11:44pm ET 16 Dec "redo the cards like i"): firm-colour glow from the top, centred, glowing net number, LED segment bar */
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fh{background:none!important;border-bottom:0!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm{background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--fc) 26%,transparent),transparent 70%),#070a08!important;text-align:center;align-items:center}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fh{justify-content:center}html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fh b{flex:0 1 auto!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fn{font-size:30px!important;text-shadow:0 0 18px currentColor}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fio,html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fb{width:100%}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fb{height:10px!important;border-radius:10px!important;background:repeating-linear-gradient(90deg,#ff4d5e44 0 6px,transparent 6px 8px)!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fb i{background:repeating-linear-gradient(90deg,#39ff14 0 6px,transparent 6px 8px)!important;box-shadow:none!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>small.note{align-self:center!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fio>span{text-align:left}
