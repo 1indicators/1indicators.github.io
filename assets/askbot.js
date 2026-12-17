@@ -47,7 +47,9 @@
 .ab-pv{padding:8px 14px 0;position:relative}.ab-pv img{max-height:90px;max-width:100%;border-radius:10px;border:1px solid #39ff1466;display:block}.ab-pv button{position:absolute;top:2px;left:8px;width:22px;height:22px;border-radius:50%;border:0;background:#ff3b3b;color:#fff;cursor:pointer;font-size:12px}
 .ab-m .u img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}.ab-m .u img.ab-th{width:100%;max-height:260px;object-fit:contain;background:#000;border:1px solid #0006;cursor:zoom-in}
 .ab-zoom{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.85);display:grid;place-items:center;cursor:zoom-out}.ab-zoom img{max-width:94vw;max-height:92vh;border-radius:10px;border:1px solid #39ff1455}
-.ab-c button.go{background:#39ff14;color:#041004;border-color:#39ff14;font-weight:800}.ab-lg .ab-h small::after{content:" · logging a trade";color:#39ff14}
+.ab-c button.go{background:#39ff14;color:#041004;border-color:#39ff14;font-weight:800}.ab-st{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.ab-st i{font:600 11px/1 Inter,system-ui,sans-serif;font-style:normal;padding:4px 8px;border-radius:999px;border:1px solid #2a352a;color:#cfd6cf;background:#0b120b;white-space:nowrap}
+.ab-st .ab-on{display:inline-flex;align-items:center;gap:5px;color:#39ff14;border-color:#39ff1444}.ab-st .ab-on::before{content:"";width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 6px #39ff14;animation:abd 1.6s infinite}
+.ab-st .ab-lgp{color:#041004;background:linear-gradient(90deg,#39ff14,#2de2c0);border-color:transparent;font-weight:800}.ab-st .ab-tg{background:linear-gradient(90deg,#39ff1422,#2de2c022)}
 .ab-fine{padding:0 14px 8px;color:#6d746d;font-size:10.5px}
 .ab-p{max-height:calc(100vh - 40px)}.ab-p.ab-rs{user-select:none}
 .ab-grip{position:absolute;top:0;left:40px;right:40px;height:12px;cursor:ns-resize;z-index:2;touch-action:none;display:grid;place-items:center}.ab-grip i{width:42px;height:4px;border-radius:9px;background:#39ff1455;margin-top:3px}.ab-grip:hover i,.ab-rs .ab-grip i{background:#39ff14}
@@ -159,7 +161,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   let anl = null;
   const draw = () => {
     const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['📝 Log a trade', '📎 Review my trade', 'How do I set up #1STRAT?', 'What does ALL-ACCESS add?'] } : T[mode];
-    p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><small>${t.sub}</small></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
+    p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><span class="ab-st"><i class="ab-on">Online</i>${lg ? '<i class="ab-lgp">📝 Logging</i>' : mode === 'member' ? '<i class="ab-tg">#1STRAT coach</i>' : ''}</span></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
     const m = p.querySelector('.ab-m');
     m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? (x.th ? `<img src="${x.th}" alt="Trade screenshot" class="ab-th">` : '🖼️ <i>trade screenshot</i><br>') : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
     p.querySelector('.ab-at').hidden = mode !== 'member';
