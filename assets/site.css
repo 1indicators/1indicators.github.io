@@ -5299,3 +5299,7 @@ body.mzg-on :is(nav.subnav,.sn-wrap,.nbull){filter:blur(5px);opacity:.5;pointer-
 body.mzg-on .sn-wrap nav.subnav{filter:none;opacity:1}
 
 /* J 4:59pm ET 17 Dec: the top menu and its drop-downs always sit above page content (header 850; only full-screen pop-ups, toasts and the tour go higher) */
+
+/* J 5:11pm ET 17 Dec "center these all access bubbles text": locked side cards, ALL-ACCESS pill = snug pill, text centred */
+html body:not(#_) .wl-side .wl-tags{align-items:center;align-content:center;align-self:center}
+html body:not(#_) .wl-side .wl-tags i{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 10px;line-height:1}
