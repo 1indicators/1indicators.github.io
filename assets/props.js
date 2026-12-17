@@ -100,7 +100,7 @@ export function mount(el, opts = {}) {
     Object.keys(fm).forEach(f => { fm[f].live = accs.filter(a => a.firm === f && a.st !== 'blown').length; });
     const L = Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o));
     if (!L.length) return '<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><p class="note">Nothing this year yet.</p></div>';
-    return `<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
+    return `<div class="jr-card pt-byf${S.fpop && fm[S.fpop] ? ' pt-fopen' : ''}"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
       return `<div class="pt-firm${S.fpop === n ? ' on' : ''}" data-fpk="${esc(n)}" title="Tap to see and fix every entry for ${esc(n)}" style="--fc:${fcol(n)}"><div class="pt-fh"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><small title="open accounts">${f.live} open</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
         <div class="pt-fio"><span>In ${money(f.o)}</span><span>Out <b>${money(f.i)}</b></span></div><div class="pt-fb"><i style="width:${sh.toFixed(1)}%"></i></div>
         <small class="note">${f.i ? (f.o ? 'Paid back ' + (f.i / f.o).toFixed(1) + 'x' : 'All profit') : 'Still chasing the first payout'}</small></div>`; }).join('')}</div>${S.fpop && fm[S.fpop] ? fpop(S.fpop) : ''}</div>`;
@@ -300,16 +300,15 @@ export function mount(el, opts = {}) {
   }
   // J 10:08pm ET 16 Dec "make the box only extend this far and reconfigure the other toggles to fit": Insights keeps ONE height on every tab
   // (the All entries height); a taller tab is scaled down to fit, the Report table scrolls inside instead.
-  function fitIns() { const p = root.querySelector('.pt-insp:not([hidden])'); if (!p || p.dataset.ip === 'report' || p.dataset.ip === 'ents') return;
-    const kids = [...p.children]; kids.forEach(c => { c.style.zoom = ''; }); const h = p.clientHeight, need = p.scrollHeight; if (!h || need <= h + 1) return;
+  function fitIns() { const p = root.querySelector('.pt-insp:not([hidden])'); if (!p) return; const kids = [...p.children]; kids.forEach(c => { c.style.zoom = ''; }); if (p.dataset.ip === 'report' || p.dataset.ip === 'ents' || p.querySelector('.pt-fpop')) return; const h = p.clientHeight, need = p.scrollHeight; if (!h || need <= h + 1) return;
     let z = Math.max(.5, h / need); kids.forEach(c => { c.style.zoom = z; }); for (let i = 0; i < 6 && p.scrollHeight > h + 1 && z > .5; i++) { z = Math.max(.5, z * (h / p.scrollHeight) - .005); kids.forEach(c => { c.style.zoom = z; }); } }
   // J 9:55pm ET 16 Dec "by firm: when you select the firm it should have a bump out of all the ones you bought and make it editable"
-  const fpop = n => `<div class="pt-fpop" style="--fc:${fcol(n)}"><div class="pt-fph"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><span>every purchase, fee and payout</span><button type="button" class="jr-x" data-fpx aria-label="Close">✕</button></div>${allEnts(n)}</div>`;
+  const fpop = n => `<div class="pt-fpop" style="--fc:${fcol(n)}"><div class="pt-fph"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><span>purchases and payouts</span><button type="button" class="jr-x pt-fpb" data-fpx>← All firms</button></div>${entsSplit(n)}</div>`; // J 10:43pm ET 16 Dec "if you click the firm it brings up the purchases and payouts for that firm just in that box": the firm view REPLACES the firm cards inside the Insights box
   // J 9:53pm ET 16 Dec "edit the actual purchases in case you made a mistake": every purchase, fee, payout in one list, tap to fix or delete
   // J 9:58pm ET 16 Dec "in all entries half it with payouts and prop purchases with two separate scrollers"
-  function entsSplit() {
-    const pay = e => e.kind === 'payout' || e.kind === 'adj', sum = f => S.entries.filter(e => f(e) && (S.all || (e.at >= yr()[0] && e.at <= yr()[1]))).reduce((t, e) => t + (e.kind === 'adj' ? 0 : +e.amt || 0), 0);
-    return `<div class="pt-split"><section><h4>🧾 Prop purchases & fees<b class="neg">−${money(sum(isCost))}</b></h4><div class="pt-scr">${allEnts(null, e => !pay(e))}</div></section><section><h4>💰 Payouts<b class="pos">+${money(sum(isIn))}</b></h4><div class="pt-scr">${allEnts(null, pay)}</div></section></div>`;
+  function entsSplit(firm) {
+    const pay = e => e.kind === 'payout' || e.kind === 'adj', sum = f => S.entries.filter(e => f(e) && (!firm || e.firm === firm) && (S.all || (e.at >= yr()[0] && e.at <= yr()[1]))).reduce((t, e) => t + (e.kind === 'adj' ? 0 : +e.amt || 0), 0);
+    return `<div class="pt-split"><section><h4>🧾 Prop purchases & fees<b class="neg">−${money(sum(isCost))}</b></h4><div class="pt-scr">${allEnts(firm || null, e => !pay(e))}</div></section><section><h4>💰 Payouts<b class="pos">+${money(sum(isIn))}</b></h4><div class="pt-scr">${allEnts(firm || null, pay)}</div></section></div>`;
   }
   function allEnts(firm, only) {
     const [t0, t1] = yr(), E = S.entries.filter(e => (!firm || e.firm === firm) && (!only || only(e)) && (S.all || (e.at >= t0 && e.at <= t1))).slice().sort((x, y) => y.at - x.at);
@@ -403,9 +402,9 @@ export function mount(el, opts = {}) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['stats', 12, 0, 0], ['entries', 8, 0, 1], ['ins', 8, 0, 1], ['rail', 4, 8, 1]]; // J 9:49pm ET 16 Dec "put all the prop firm tracker in the same box and reconfigure it": ONE box like the journal, accounts left, Insights under them, Danger zone over Payouts as a right rail // J 9:09pm ET 16 Dec "redo it so it fits the themes of the other, organizational and efficient": journal-style stat row, Danger zone + Payouts & targets, accounts, one Insights box // modern pass (J 9:01pm ET 16 Dec): the up/down hero sits beside a 3 x 2 tile grid // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
+  const DEF = [['stats', 12, 0, 0], ['rail', 12, 0, 1], ['entries', 12, 0, 2], ['ins', 12, 0, 3]]; // J 10:43pm ET 16 Dec picked layout B: stats, Danger zone | Payouts side by side, accounts full width, Insights full width // J 9:49pm ET 16 Dec "put all the prop firm tracker in the same box and reconfigure it": ONE box like the journal, accounts left, Insights under them, Danger zone over Payouts as a right rail // J 9:09pm ET 16 Dec "redo it so it fits the themes of the other, organizational and efficient": journal-style stat row, Danger zone + Payouts & targets, accounts, one Insights box // modern pass (J 9:01pm ET 16 Dec): the up/down hero sits beside a 3 x 2 tile grid // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
   const LAYN = { stats: 'Top numbers', rail: 'Danger zone + Payouts', entries: 'Accounts', ins: 'Insights' };
-  const LY = LAY.make({ key: 'oneind_prop_layout6', fit: ['entries', 'ins'], def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
+  const LY = LAY.make({ key: 'oneind_prop_layout7', fit: ['entries', 'ins'], def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
 
   // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
   function draw() {
@@ -692,7 +691,7 @@ export function mount(el, opts = {}) {
       fp.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); }); wireHe(fp);
       fp.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); }); };
     // open / close in place: no redraw, no jolt
-    const setFp = n => { S.fpop = n; S.hedit = null; root.querySelector('.pt-fpop')?.remove(); root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.classList.toggle('on', f.dataset.fpk === n)); if (!n) return; const g = root.querySelector('.pt-firms'); if (!g) return; g.insertAdjacentHTML('afterend', fpop(n)); wireFp(); };
+    const setFp = n => { S.fpop = n; S.hedit = null; root.querySelector('.pt-fpop')?.remove(); root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.classList.toggle('on', f.dataset.fpk === n)); root.querySelector('.pt-byf')?.classList.toggle('pt-fopen', !!n); if (n) { const g = root.querySelector('.pt-firms'); if (g) { g.insertAdjacentHTML('afterend', fpop(n)); wireFp(); } } fitIns(); };
     root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.onclick = () => setFp(S.fpop === f.dataset.fpk ? null : f.dataset.fpk)); wireFp();
     { const ep = root.querySelector('.pt-insp[data-ip=ents]'); if (ep) { ep.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); }); wireHe(ep); } }
     root.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const k = b.dataset.iv; LS('oneind_prop_view', k); root.querySelectorAll('[data-iv]').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.pt-insp').forEach(x => { x.hidden = x.dataset.ip !== k; }); fitIns(); });

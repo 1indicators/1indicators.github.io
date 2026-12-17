@@ -4975,3 +4975,15 @@ html body:not(#_) .bh-cb>img:not(.bh-sol){position:relative;z-index:1}
 html body:not(#_) .bh-cb .bh-fx{z-index:2}
 /* J 10:36pm ET 16 Dec: the header's Member Zone drop-down went BEHIND the tab bar / tab drop-down pill (.sn-wrap z30 > header z10). Header now sits above every page layer. */
 html body:not(#_) header.top{z-index:50}
+/* J 10:43pm ET 16 Dec: Prop tracker layout B. Wide rail = Danger zone | Payouts side by side. Firm view replaces the By firm cards inside the Insights box. */
+@media(min-width:901px){html body:not(#_) .pt-blk[data-k=rail] .pt-rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html body:not(#_) .pt-blk[data-k=rail] .pt-rail>.jr-card+.jr-card{border-top:0!important;border-left:1px solid #1a241b!important}}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-byf.pt-fopen>.pt-firms{display:none!important}
+html body:not(#_) .pt-byf.pt-fopen>h3{display:none!important}
+html body:not(#_) .pt-fpop{margin-top:0;border:0;background:none;padding:0;animation:none}
+html body:not(#_) .pt-fpop .pt-fph{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+html body:not(#_) .pt-fpop .pt-fph b{font-size:16px}
+html body:not(#_) .pt-fpop .pt-fph span{font-size:11.5px;color:#7d877d}
+html body:not(#_) .pt-fpop .pt-fpb{margin-left:auto}
+html body:not(#_) .pt-fpop .pt-split .pt-scr{max-height:300px}
+html body:not(#_) .pt-fpop .pt-split>section{border-color:color-mix(in srgb,var(--fc) 40%,#1a241b)}
