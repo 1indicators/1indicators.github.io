@@ -4968,3 +4968,8 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms{display:grid!important;grid-
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm{min-width:0}
 html body:not(#_) :is(.pt-kpi>span,.pt-tl .jr-st>span){display:inline-block!important;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 10.5px/1.2 Inter,system-ui,sans-serif!important;color:#d6f5d6!important;background:linear-gradient(90deg,#39ff1418,#2de2c018);border:1px solid #39ff1433;border-radius:999px;padding:3px 9px!important;margin-top:4px;text-transform:none!important}
 html body:not(#_) :is(.pt-kpi>span,.jr-st>span,.pt-hero>span,.tl-st>span,.pt-firm>small.note){align-self:flex-start;justify-self:start;width:fit-content!important}
+/* HOME HERO grey candles running BEHIND the bull (J 10:28pm ET 16 Dec, option 1). Solid bull shape (.bh-sol) sits between them and the bull art so nothing shows inside the bull. */
+html body:not(#_) .bh-cb .bh-cnd{position:absolute;left:50%;top:-11.2%;width:205.7%;aspect-ratio:1440/560;transform:translateX(-50%);background:url(bulls/hero-candles.svg?v=1) center/100% 100% no-repeat;pointer-events:none;z-index:0}
+html body:not(#_) .bh-cb .bh-sol{position:absolute;left:0;top:0;width:100%;height:auto;z-index:0}
+html body:not(#_) .bh-cb>img:not(.bh-sol){position:relative;z-index:1}
+html body:not(#_) .bh-cb .bh-fx{z-index:2}
