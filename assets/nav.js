@@ -116,6 +116,8 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
             text: `Access to the Member Zone and your Discord role stops on ${d}. Keep your plan to stay in.`, act: ['Keep my plan', '/api/portal'] });
         }
       }
+      const u = me && me.user; // confirm-your-email reminder (J 4:26pm ET 17 Dec), only once email sending is on
+      if (u && u.emailOk === false && u.mailOn) out.push({ id: 'confirm-email', lvl: 'amber', title: 'Confirm your email', text: `Tap the link we sent to ${u.email} so your receipts and waitlist news reach you.`, act: ['Send it again', '/account/#confirm'] });
       if (plan && plan.status === 'past_due') out.push({ id: 'pastdue-' + plan.renews, lvl: 'red', title: 'Your payment didn\'t go through', text: 'Update your card to keep your access.', act: ['Update card', '/api/portal'] });
       return out;
     };

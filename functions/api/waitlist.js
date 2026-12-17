@@ -5,6 +5,7 @@
 import { currentUser, json, sameOrigin, stripe } from '../_lib.js';
 import { wlTable, wlOn, wlMine, cleanTv } from '../_waitlist.js';
 import { accessFor } from '../_access.js';
+import { mailWaitlist } from '../_mail.js';
 
 const str = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
 
@@ -21,6 +22,7 @@ export async function onRequestGet(context) {
       if (cs.client_reference_id === user.id && cs.status === 'complete' && pm) {
         await (await wlTable(context.env)).prepare("UPDATE waitlist SET pm = ?, status = 'wait', created = ? WHERE uid = ?").bind(pm, Math.floor(Date.now() / 1000), user.id).run();
         m = await wlMine(context.env, user.id);
+        await mailWaitlist(context.env, user, m && m.tier);
       }
     } catch { /* they can try again */ }
   }

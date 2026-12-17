@@ -1,6 +1,7 @@
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
 import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser, db, customerSubs } from '../_lib.js';
 import { tvQueue } from '../_tv.js';
+import { mailPurchase } from '../_mail.js';
 import { onInvoicePaid, reverseForInvoice, setCodeActive } from '../_referrals.js';
 
 const KEEP = ['active', 'trialing', 'past_due']; // past_due keeps access while Stripe retries the card
@@ -40,6 +41,7 @@ async function handle({ request, env }) {
       `Name: ${(obj.customer_details || {}).name || '?'}\nDiscord: ${discordId ? `<@${discordId}>` : '(not linked yet)'}\nEmail: ${(user && user.email) || (obj.customer_details || {}).email || '?'}\n` +
       `TradingView: **${(tv && tv.value) || '(not given)'}**\n` +
       (promoCode ? `Member code: **${promoCode.code}**\n` : '') + 'Paid on 1indicators.com (Stripe)');
+    await mailPurchase(env, user, (obj.customer_details || {}).email, tier); // welcome email (does nothing until email is set up)
   }
 
   if (['customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'].includes(event.type)) {

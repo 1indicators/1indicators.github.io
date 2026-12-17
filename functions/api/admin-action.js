@@ -3,6 +3,7 @@ import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sam
 import { isAdmin } from './admin.js';
 import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample, changeCode, deleteCode } from '../_referrals.js';
 import { tvQueue, tvTable, cleanTv } from '../_tv.js';
+import { mailAccepted } from '../_mail.js';
 import { getUserByEmail, normEmail, db, notifyPurchases, sendEmail, TERMS_VERSION } from '../_lib.js';
 import { wlTable, discordDM } from '../_waitlist.js';
 import { staffOf, staffTable, SECTIONS } from '../_staff.js';
@@ -96,7 +97,7 @@ export async function onRequestPost(context) {
         const msg = `🎉 You're in! Your spot on the #1INDICATORS waitlist was accepted and your ${plan} membership has started. Log in at ${env.SITE_URL}/members/ to get going.`;
         const dm = await discordDM(env, u.discord_id, msg);
         let mailed = false;
-        try { await sendEmail(env, u.email, "You're in: #1INDICATORS", `<p>${msg.replace(env.SITE_URL + '/members/', `<a href="${env.SITE_URL}/members/">${env.SITE_URL}/members/</a>`)}</p>`, msg); mailed = true; } catch { /* email not set up */ }
+        mailed = await mailAccepted(env, u, tier); // branded email (false until email is set up)
         if (dm || mailed) await d.prepare('UPDATE waitlist SET mailed = ? WHERE uid = ?').bind(now, uid).run();
         return json({ ok: true, message: `Accepted. ${u.first_name || u.email} was charged and is now ${plan}.` + (dm ? ' Discord DM sent.' : u.discord_id ? ' Discord DM did not go through (their DMs may be closed).' : ' No Discord linked, so no DM.') + (mailed ? ' Email sent.' : '') });
       }

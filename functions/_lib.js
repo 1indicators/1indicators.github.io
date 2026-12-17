@@ -94,6 +94,11 @@ export async function db(env) {
     // Website chat: a username for members without Discord, and a mute switch the admin controls (J 4:34pm ET 13 Dec).
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN web_name TEXT').run(); } catch { /* already there */ }
     try { await env.DB.prepare('ALTER TABLE users ADD COLUMN chat_muted INTEGER NOT NULL DEFAULT 0').run(); } catch { /* already there */ }
+    // Email confirmed (J 4:26pm ET 17 Dec). Accounts made before this, and Discord/Google/login-link accounts, count as confirmed (1);
+    // email + password sign-ups start at 0 and get a reminder until they click the link.
+    try { await env.DB.prepare('ALTER TABLE users ADD COLUMN email_ok INTEGER NOT NULL DEFAULT 1').run(); } catch { /* already there */ }
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS email_checks (
+      token_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS logins (
       token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, next TEXT, exp INTEGER NOT NULL, created INTEGER NOT NULL)`).run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS resets (
@@ -151,7 +156,7 @@ export async function sendEmail(env, to, subject, html, text, replyTo) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM || '#1 Indicators <noreply@1indicators.com>', to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({ from: env.MAIL_FROM || '#1 Indicators <info@1indicators.com>', to: [to], subject, html, text, reply_to: replyTo || env.MAIL_REPLY_TO || 'info@1indicators.com' }),
   });
   if (!r.ok) throw new Error('Resend ' + r.status + ': ' + (await r.text()).slice(0, 200));
 }
@@ -165,6 +170,7 @@ export async function findOrCreateUser(env, email, firstName, lastName) {
         .bind(id, email, '!', '', Math.floor(Date.now() / 1000), firstName || null, lastName || null).run();
     } catch { /* made at the same moment by another request */ }
     user = await getUserByEmail(env, email);
+    if (user && user.id === id) { user.isNew = true; try { const { mailWelcome } = await import('./_mail.js'); await mailWelcome(env, user); } catch { /* email is extra */ } }
   } else if (!user.first_name && firstName) {
     await updateUser(env, user.id, lastName && !user.last_name ? { first_name: firstName, last_name: lastName } : { first_name: firstName });
     user = await getUserByEmail(env, email);

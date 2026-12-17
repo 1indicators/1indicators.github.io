@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=628">
+<link rel="stylesheet" href="../assets/site.css?v=629">
 </head>
 <body>
 <div class="tkr" data-ph></div>
@@ -54,8 +54,10 @@
     discord: 'Discord sign-in didn\'t finish. Try again.',
     discordemail: 'Your Discord has no verified email. Verify it in Discord, or log in with your email here and link Discord after.',
     discordother: 'That email already has an account linked to a different Discord. Log in with your email instead.',
+    badconfirm: 'That confirm link has expired or was already used. Send yourself a new one below.',
   };
   if (q.get('welcome')) say('🎉 Payment received. Last step: link your Discord below to get your role.');
+  if (q.get('confirmed')) say('✅ Email confirmed. Thanks!');
   if (q.get('linked')) say('✅ Discord linked. Your role is on its way.');
   if (q.get('reset')) say('✅ Password changed. You\'re logged in.');
   if (q.get('linksent')) say('📧 Check your email (and spam) for your login link. It works once, for 15 minutes.');
@@ -209,7 +211,13 @@
   // members never see this summary (J 2:33am ET 15 Dec "this page should be nonexistent"): their account page is the Member Zone one.
   // Right after buying: no Discord yet → that account page (it has Link Discord), else the Member Zone welcome (the tutorial asks there).
   if (me.access && me.access.tier && !nameForm) { location.replace(q.get('welcome') && d ? '/members/welcome/' : '/members/account/'); return; }
-  out.innerHTML = who + nameForm + body + earn + disc;
+  // Confirm-your-email reminder (J 4:26pm ET 17 Dec): soft, never blocks anything
+  const conf = u.emailOk === false && u.mailOn ? `<div class="cfm"><b>📧 Confirm your email</b><span>We sent a link to <b>${esc(u.email)}</b>. It's where your receipts, waitlist news and password resets go.</span><button type="button" class="btn sm" id="cfmsend">Send the link again</button><small id="cfmmsg"></small></div>` : '';
+  out.innerHTML = who + conf + nameForm + body + earn + disc;
+  const cb = document.getElementById('cfmsend');
+  if (cb) cb.onclick = async () => { const m = document.getElementById('cfmmsg'); cb.disabled = true; m.textContent = 'Sending…';
+    try { const r = await (await fetch('/api/confirm-email', { method: 'POST', credentials: 'same-origin' })).json(); m.textContent = r.ok ? (r.already ? 'Already confirmed ✓' : '📧 Sent. Check your inbox (and spam).') : (r.error || 'Try again.'); }
+    catch { m.textContent = 'Network error. Try again.'; } setTimeout(() => { cb.disabled = false; }, 60000); };
 })();
 </script>
 
@@ -223,6 +231,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=119" defer></script>
+<script src="/assets/nav.js?v=120" defer></script>
 </body>
 </html>
