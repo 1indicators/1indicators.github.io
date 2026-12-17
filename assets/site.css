@@ -4865,3 +4865,5 @@ html body:not(#_) .lvgc .lvchat iframe{flex:1;width:100%;min-height:0;border:0;d
 @media(max-width:960px){html body:not(#_) .lvgrid.lvgc{grid-template-columns:1fr}html body:not(#_) .lvgc>.lvchat{border-left:0;border-top:1px solid #1a241b;height:460px}}
 html body:not(#_) .lvgc .lvchat iframe{position:static!important;inset:auto!important;height:auto!important}
 html body:not(#_) .lvgc>.lvchat{min-height:0!important;overflow:hidden}
+
+html body.hxfull:not(#_) .sn-wrap,html body.hxfull:not(#_) .nbull{display:none!important} /* no bull over the dashboard in Full screen / Fill window (J 9:35pm ET 16 Dec) */

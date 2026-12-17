@@ -566,7 +566,7 @@
     // Default 1 = J's own saved template "YEP" (5:04pm ET 14 Dec): stream over game plan left, Momentum strip top right, chat middle,
     // Live alerts | news on the right with the heatmap under them. Opens at 70% (as saved). Defaults 2 and 3 were removed (J).
     // J 9:27pm ET 16 Dec: Live alerts = the smallest box (3 of 24 wide), news takes the space
-    const DEF = { stream: [0, 0, 9, 18], plan: [0, 18, 9, 19], gauge: [9, 0, 15, 6], chat: [9, 6, 7, 31], alerts: [16, 6, 3, 21], news: [19, 6, 5, 21], heat: [16, 27, 8, 10] }; // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
+    const DEF = { stream: [0, 0, 9, 18], plan: [0, 18, 9, 19], gauge: [9, 0, 15, 6], chat: [17, 6, 7, 31], alerts: [9, 6, 3, 21], news: [12, 6, 5, 21], heat: [9, 27, 8, 10] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
     // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
