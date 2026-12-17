@@ -29,6 +29,10 @@
     const why = was.signedIn ? (was.user && was.user.discord ? 'Already paid through Whop or the Discord Server Shop? Open a ticket in Discord and we\'ll sort it out.' : 'Already a member in our Discord? <a href="/auth/discord?next=/members/">Continue with Discord</a> and your tier comes with you.') : 'Already a member? <a href="/account/?mode=signin&next=/members/">Log in</a>';
     out.insertAdjacentHTML('beforebegin', `<div class="mzg-cw"><div class="mzg-card"><div class="mzg-ic"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg></div><small>MEMBERS ONLY</small><h2>The Member Zone is locked.</h2><p class="note">Your dashboard, the daily digest, the journal, the prop tracker and the live room all live in here.</p><div class="ctas"><a class="btn" href="/waitlist/">Join waitlist →</a><a class="btn ghost" href="/pricing/">See the tiers</a></div><p class="note mzg-in">${why}</p></div></div>`);
     out.setAttribute('inert', '');
+    // J 4:47pm ET 17 Dec "just be blurred out in the background and you cant change tabs or anything": tabs blurred and dead too
+    document.body.classList.add('mzg-on');
+    const deaden = () => document.querySelectorAll('nav.subnav, .sn-wrap, .nbull').forEach(x => x.setAttribute('inert', ''));
+    deaden(); setTimeout(deaden, 300); setTimeout(deaden, 1500);
   }
   const u = me.user, A = me.access || { tier: 0 }, p = me.plan;
   const names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };

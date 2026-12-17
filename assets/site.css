@@ -5293,3 +5293,7 @@ html:not(.who-ok) .menu :is(a.login,a.btn.sm,a[data-mem]){visibility:hidden;anim
 .mzg-card h2{margin:8px 0 10px;font-size:34px;line-height:1.1}.mzg-card>.note{margin:0 auto 18px;max-width:460px}
 .mzg-card .ctas{justify-content:center;display:flex;gap:10px;flex-wrap:wrap}.mzg-card .mzg-in{margin:16px 0 0;font-size:13px}.mzg-card .mzg-in a{color:#39ff14}
 @media(max-width:600px){.mzg-card h2{font-size:26px}.mzg-cw{top:12vh}}
+
+/* Locked Member Zone: the tab bar and bull are blurred and dead too (J 4:47pm ET 17 Dec) */
+body.mzg-on :is(nav.subnav,.sn-wrap,.nbull){filter:blur(5px);opacity:.5;pointer-events:none;user-select:none}
+body.mzg-on .sn-wrap nav.subnav{filter:none;opacity:1}
