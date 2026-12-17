@@ -80,7 +80,27 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
 .ab-scan{animation:abscan 2.6s ease-in-out infinite alternate}
 .ab-quiet .ab-scan{animation:none}
 @media(prefers-reduced-motion:reduce){.ab-scan{animation:none}}
-@media print{.ab-b,.ab-p{display:none!important}}`;
+@media print{.ab-b,.ab-p{display:none!important}}
+/* THEME PASS (J 8:19pm ET 16 Dec "make it look modern with the theme"): site look = thin outline dark cards, green→teal gradient for anything active, answers as the site's small toggle capsules */
+.ab-p{background:#060807f2;border:1px solid #39ff1440;box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 0 1px #000;backdrop-filter:blur(10px)}
+.ab-p .ab-h{background:transparent;border-bottom:1px solid #1a241b}
+.ab-p .ab-m .a{background:#0b110c;border:1px solid #1d2a1e;color:#e6ece6}
+.ab-p .ab-m .u{background:linear-gradient(135deg,#39ff14,#2de0a6);color:#041004;font-weight:600;box-shadow:0 4px 18px #39ff1426}
+.ab-p .ab-f textarea{background:#030504;border:1px solid #1f2b20;border-radius:999px;padding:11px 16px}.ab-p .ab-f textarea:focus{border-color:#39ff1499;box-shadow:0 0 0 3px #39ff1418}
+.ab-p .ab-f button{background:linear-gradient(135deg,#39ff14,#2de0a6);border-radius:999px;font-weight:800;color:#041004;box-shadow:0 0 14px #39ff1440}
+.ab-p .ab-at{border-radius:999px;border-color:#1f2b20}
+.ab-p .ab-c button{background:transparent;border:1px solid #2a352a;color:#cfd6cf;font-weight:600}.ab-p .ab-c button:hover{border-color:#39ff1499;color:#fff}
+.ab-p .ab-c button.go{background:linear-gradient(135deg,#39ff14,#2de0a6);border-color:transparent;color:#041004;font-weight:800;box-shadow:0 0 14px #39ff1440}
+.ab-p .ab-c .ab-qs{background:#060807e6;border:1px solid #39ff1433;border-radius:16px;padding:12px;gap:10px}
+.ab-p .ab-qs .ab-q>span,.ab-p .ab-qs .ab-qn label span{color:#8fa68f;font-weight:700;letter-spacing:.1em}
+.ab-p .ab-qs .ab-q>div{display:inline-flex;flex-wrap:wrap;gap:0;padding:3px;border:1px solid #39ff1440;border-radius:999px;background:#060a07;box-shadow:inset 0 0 10px #000a;max-width:100%}
+.ab-p .ab-c .ab-qs .ab-q>div>button{border:0;background:none;border-radius:999px;padding:5px 11px;font:700 11px/1.1 Inter,system-ui,sans-serif;color:#b8c4b8;box-shadow:none}
+.ab-p .ab-c .ab-qs .ab-q>div>button:hover{color:#fff}
+.ab-p .ab-c .ab-qs .ab-q>div>button.on{background:linear-gradient(135deg,#39ff14,#2de0a6);color:#041004;box-shadow:0 0 10px #39ff1455}
+.ab-p .ab-qs .ab-q>div>.ab-qx{margin-left:4px;height:24px;border-radius:999px}
+html body .ab-p .ab-qs .ab-qn input,html body .ab-p .ab-ptr input{background:#030504;border:1px solid #1f2b20;border-radius:10px}html body .ab-p .ab-qs input:focus{border-color:#39ff1499;box-shadow:0 0 0 3px #39ff1418;outline:none}
+.ab-p .ab-c .ab-qs [data-qsend]{border-radius:999px}
+.ab-p .ab-c .ab-pa1 button{border-style:dashed}`;
   document.head.append(css);
   const b = document.createElement('button'); b.className = 'ab-b'; b.type = 'button'; b.setAttribute('aria-label', 'Chat with Robo Bull'); setTimeout(syncTier, 1500);
   b.innerHTML = av(mode, 'abv1');
@@ -188,7 +208,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     p.querySelector('.ab-at').hidden = mode !== 'member';
     const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
     p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? paRow() + '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.qs && lg.qs.length ? qForm(lg.qs) : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
-    p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type the trade or answer…' : 'Type your question…';
+    p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type or answer…' : 'Type your question…';
     m.scrollTop = m.scrollHeight; if (p.querySelector('[data-qn]')) qCount();
   };
   const ask = async q => {
