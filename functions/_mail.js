@@ -7,9 +7,46 @@ const PLAN = t => (t === 1 ? 'Tier 1 INDICATORS' : 'Tier 2 ALL-ACCESS');
 const site = env => env.SITE_URL || 'https://1indicators.com';
 
 // One branded layout: dark card, green accent, one button. Plain-text copy goes along for mail apps that block HTML.
-function layout(env, { kicker, title, lines, button, after }) {
-  const S = site(env);
-  const html = `<!doctype html><html><body style="margin:0;background:#050805;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
+// Look: MAIL_STYLE env or STYLE below picks one of the layouts (J 4:27pm ET 17 Dec "let me pick different layouts"). A = dark card.
+const STYLE = 'A';
+const FOOT = (S, c) => `#1 Indicators · <a href="${S}" style="color:${c}">${S.replace(/^https?:\/\//, '')}</a><br>Educational content only. Not financial advice. Futures trading involves substantial risk of loss.`;
+const LAYOUTS = {
+  // B = big bull banner on top, headline over it
+  B: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:24px 10px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#070b07;border-radius:18px;overflow:hidden;border:1px solid #173017">
+<tr><td style="background:#000 url('${S}/assets/pricing-bull-circuit.jpg') center/cover no-repeat;height:210px;padding:0" background="${S}/assets/pricing-bull-circuit.jpg"><table role="presentation" width="100%" style="height:210px"><tr><td valign="bottom" style="padding:0 28px 18px;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(7,11,7,.95))">
+<div style="font-size:12px;letter-spacing:.16em;color:#39ff14;font-weight:800">${esc(kicker)}</div><div style="font-size:30px;line-height:1.15;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(57,255,20,.35)">${esc(title)}</div></td></tr></table></td></tr>
+${lines.map(l => `<tr><td style="padding:10px 28px 0;font-size:15px;line-height:1.65;color:#cfd6cf">${l}</td></tr>`).join('')}
+${button ? `<tr><td align="center" style="padding:26px 28px 8px"><a href="${button[1]}" style="display:inline-block;background:#39ff14;background-image:linear-gradient(135deg,#39ff14,#2de0a6);color:#03140a;text-decoration:none;font-weight:900;font-size:16px;padding:14px 30px;border-radius:999px;box-shadow:0 8px 24px -8px #39ff14">${esc(button[0])}</a></td></tr>` : ''}
+${after ? `<tr><td align="center" style="padding:12px 28px 0;font-size:13px;line-height:1.6;color:#8f9a8f">${after}</td></tr>` : ''}
+<tr><td align="center" style="padding:26px 28px 26px;font-size:11px;line-height:1.6;color:#5f6a5f">${FOOT(S, '#5f6a5f')}</td></tr></table></td></tr></table></body></html>`,
+  // C = trading terminal: black, green rule lines, monospace labels
+  C: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#d8e2d8">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:24px 10px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#000;border-top:3px solid #39ff14">
+<tr><td style="padding:18px 4px 10px;font-family:Consolas,Menlo,monospace;font-size:12px;color:#39ff14;letter-spacing:.1em"><table role="presentation" width="100%"><tr><td><img src="${S}/assets/emblem-green.png" width="28" height="28" alt="" style="vertical-align:middle;border-radius:50%"> &nbsp;#1INDICATORS</td><td align="right" style="color:#5f6a5f">● ${esc(kicker)}</td></tr></table></td></tr>
+<tr><td style="padding:14px 4px 6px;font-size:28px;line-height:1.2;font-weight:900;color:#fff;border-top:1px solid #163016">${esc(title)}</td></tr>
+${lines.map(l => `<tr><td style="padding:8px 4px 0 14px;font-size:15px;line-height:1.6;color:#cfd6cf;border-left:2px solid #1f3d1f">${l}</td></tr>`).join('')}
+${button ? `<tr><td style="padding:24px 4px 6px"><a href="${button[1]}" style="display:inline-block;border:1px solid #39ff14;color:#39ff14;text-decoration:none;font-family:Consolas,Menlo,monospace;font-weight:700;font-size:14px;padding:12px 20px;border-radius:6px;letter-spacing:.06em">▶ ${esc(button[0]).toUpperCase()}</a></td></tr>` : ''}
+${after ? `<tr><td style="padding:12px 4px 0;font-size:13px;line-height:1.6;color:#7d887d">${after}</td></tr>` : ''}
+<tr><td style="padding:26px 4px 20px;font-family:Consolas,Menlo,monospace;font-size:11px;line-height:1.6;color:#4f5a4f;border-bottom:3px solid #39ff14">${FOOT(S, '#4f5a4f')}</td></tr></table></td></tr></table></body></html>`,
+  // D = clean light: white card, easy to read in any inbox, green button
+  D: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#f2f5f2;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#1b241b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f5f2;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 6px 14px"><img src="${S}/assets/emblem-green.png" width="40" height="40" alt="#1 Indicators" style="vertical-align:middle;border-radius:50%;background:#000"> <b style="font-size:15px;vertical-align:middle;color:#0b120b">&nbsp;#1INDICATORS</b></td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;border:1px solid #dfe6df">
+<tr><td style="padding:26px 28px 0;font-size:12px;letter-spacing:.14em;color:#17a30a;font-weight:800">${esc(kicker)}</td></tr>
+<tr><td style="padding:6px 28px 4px;font-size:26px;line-height:1.2;font-weight:800;color:#0b120b">${esc(title)}</td></tr>
+${lines.map(l => `<tr><td style="padding:8px 28px 0;font-size:15px;line-height:1.6;color:#364236">${l.replace(/color:#fff/g, 'color:#0b120b')}</td></tr>`).join('')}
+${button ? `<tr><td style="padding:22px 28px 6px"><a href="${button[1]}" style="display:inline-block;background:#0b120b;color:#39ff14;text-decoration:none;font-weight:800;font-size:15px;padding:12px 22px;border-radius:999px">${esc(button[0])}</a></td></tr>` : ''}
+${after ? `<tr><td style="padding:14px 28px 0;font-size:13px;line-height:1.6;color:#6d786d">${after}</td></tr>` : ''}
+<tr><td style="padding:22px 28px 24px"></td></tr></table>
+<table role="presentation" width="100%" style="max-width:560px"><tr><td style="padding:16px 6px;font-size:11px;line-height:1.6;color:#7d887d">${FOOT(S, '#7d887d')}</td></tr></table></td></tr></table></body></html>`,
+};
+function layout(env, o) {
+  const { kicker, title, lines, button, after } = o, S = site(env), L = LAYOUTS[env.MAIL_STYLE || STYLE];
+  const html = L ? L(S, o) : `<!doctype html><html><body style="margin:0;background:#050805;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050805;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0b120b;border:1px solid #1f2b1f;border-radius:16px">
 <tr><td style="padding:26px 28px 6px"><img src="${S}/assets/emblem-green.png" width="54" height="54" alt="#1 Indicators" style="display:block;border-radius:50%"></td></tr>
