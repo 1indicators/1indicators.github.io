@@ -68,9 +68,8 @@ export async function mount(el) {
             <div class="tl-stp">Put the plan on your accounts</div>
             <div class="tl-put"><details class="tl-pa tl-pa2"><summary><span class="tl-puts">Loading your accounts…</span><b>▾</b></summary><div class="tl-putm"></div></details><button type="button" class="btn sm tl-putgo">Save to accounts</button><small class="tl-putmsg" aria-live="polite"></small></div>
           </div>
-          <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div><div class="tl-tkp"${TKO ? '' : ' hidden'}><div class="tl-tkph"><b>Your tickers</b><button type="button" class="tl-tkx" data-tkx aria-label="Close">✕</button></div>
-            <div class="tl-f"><span>Tap to add or remove</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
-            <details class="tl-addt"><summary>+ Add a ticker</summary>
+          <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-rrow"><div class="tl-rail" data-o="rail"></div><div class="tl-ratio" data-o="ratio"></div></div><div class="tl-tkp"${TKO ? '' : ' hidden'}><div class="tl-tkph"><b>Add your own ticker</b><button type="button" class="tl-tkx" data-tkx aria-label="Close">✕</button></div>
+            <details class="tl-addt" open><summary>+ Add a ticker</summary>
               <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
               <button type="button" class="btn sm tl-atgo">Add ticker</button><p class="tl-atm" aria-live="polite"></p></details>
           </div></div>
@@ -145,9 +144,12 @@ export async function mount(el) {
   const STOPD = { ES: 15, MES: 15, NQ: 30, MNQ: 30, YM: 60, MYM: 60, RTY: 8, M2K: 8, GC: 8, MGC: 8, CL: .3, MCL: .3 };
   const usOf = k => { const v = num(S.plstops[k]); return v > 0 ? v : STOPD[k] || NaN; };
   const fitOf = (k, b) => { const [pv] = C[k], us = usOf(k); return us > 0 ? Math.floor(b / (us * pv) + 1e-9) : NaN; };
+  function rail() { const r = O('rail'); if (!r) return;
+    r.innerHTML = `<span class="tl-raill">Tickers</span>${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}<button type="button" class="tl-railadd" data-tkadd aria-expanded="${TKO}" title="Add your own ticker">+</button>`; }
   function ratio(b) {
+    rail();
     const w = O('ratio'); if (!w) return;
-    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = b > 0 ? `<div class="tl-addtk"><b>Add tickers</b><p>Tap the tickers you trade to see your max stop for each.</p><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" title="${esc(C[k][2])}">${k}</button>`).join('')}</div><button type="button" class="tl-tkb2" data-tkadd>+ Add your own ticker</button></div>` : ''; } /* box goes away once a ticker is picked (J 7:09pm ET 16 Dec) */
+    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = b > 0 ? `<div class="tl-addtk"><b>Select a ticker</b><p>Pick the tickers you trade from the list on the left to see your max stop for each.</p></div>` : ''; } /* box goes away once a ticker is picked (J 7:09pm ET 16 Dec) */
     const ks = S.plsyms, fit = Object.fromEntries(ks.map(k => [k, fitOf(k, b)]));
     const qs = [...new Set([...QS, ...ks.map(k => fit[k]).filter(q => q >= 1 && q <= 200)])].sort((a, c) => a - c)
       .filter(q => ks.some(k => { const st = stopFor(k, q, b), us = usOf(k) || st; return st >= C[k][1] && st <= us * 6; }) || ks.some(k => fit[k] === q));
@@ -158,7 +160,7 @@ export async function mount(el) {
     const tb = `${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}`, key = ks.join(',');
     if (w.dataset.ks === key && w.querySelector('tbody')) { w.querySelector('.tl-rth h4').textContent = `Max stop for ${$(b)} a trade`; w.querySelector('tbody').innerHTML = tb; return; } /* typing a stop keeps the boxes (and focus) in place */
     w.dataset.ks = key;
-    w.innerHTML = `<div class="tl-rth"><div class="tl-rthh"><h4>Max stop for ${$(b)} a trade</h4><button type="button" class="tl-tkb" data-tkadd aria-expanded="${TKO}">+ Ticker</button></div><p>Type your stop above each ticker. Cells = widest stop for that many contracts. <i class="tl-fitk">Boxed</i> = most contracts that fit your stop, <i class="g">green</i> = close to it, <i class="r">red</i> = very tight.</p></div>
+    w.innerHTML = `<div class="tl-rth"><div class="tl-rthh"><h4>Max stop for ${$(b)} a trade</h4></div><p>Type your stop above each ticker. Cells = widest stop for that many contracts. <i class="tl-fitk">Boxed</i> = most contracts that fit your stop, <i class="g">green</i> = close to it, <i class="r">red</i> = very tight.</p></div>
       <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr class="tl-stin"><th>Your stop</th>${ks.map(k => `<th><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" placeholder="${STOPD[k] || 0}" value="${Number.isFinite(usOf(k)) ? usOf(k) : ''}" aria-label="Your ${k} stop in points"><i>pts</i></span></th>`).join('')}</tr><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
       <tbody>${tb}</tbody></table></div>`;
     if (TKO) requestAnimationFrame(tkPos);

@@ -4531,3 +4531,15 @@ html body:not(#_) .tl-plan .tl-tkp{position:absolute;z-index:20;width:340px;max-
 html body:not(#_) .tl-plan .tl-tkp[hidden]{display:none}
 html body:not(#_) .tl-plan .tl-tkph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}html body:not(#_) .tl-plan .tl-tkph b{font-size:12.5px;color:#eafbe6}
 html body:not(#_) .tl-plan .tl-tkx{background:none;border:0;color:#7d877d;cursor:pointer;font-size:13px}html body:not(#_) .tl-plan .tl-tkx:hover{color:#fff}
+/* tickers down the left of the Max stop table, + at the bottom (J 7:34pm ET 16 Dec) */
+html body:not(#_) .tl-plan .tl-rrow{display:flex;gap:14px;align-items:flex-start;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+html body:not(#_) .tl-plan .tl-rrow>.tl-ratio{flex:1 1 auto;min-width:0;margin:0!important;padding:0!important;border:0!important}
+html body:not(#_) .tl-plan .tl-rail{flex:none;width:66px;display:flex;flex-direction:column;gap:5px}
+html body:not(#_) .tl-plan .tl-raill{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7d877d;margin-bottom:2px;text-align:center}
+html body:not(#_) .tl-plan .tl-rail>button{font:700 11.5px/1 Inter,system-ui,sans-serif;padding:7px 4px;border-radius:8px;border:1px solid #243026;background:#060907;color:#cfd8d0;cursor:pointer;position:relative}
+html body:not(#_) .tl-plan .tl-rail>button:hover{border-color:#3ee08f;color:#fff}
+html body:not(#_) .tl-plan .tl-rail>button.on{background:#39ff14;border-color:#39ff14;color:#04110a}
+html body:not(#_) .tl-plan .tl-rail>button i{font-style:normal;margin-left:3px;opacity:.6}
+html body:not(#_) .tl-plan .tl-rail>.tl-railadd{border-style:dashed;border-color:rgba(62,224,143,.55);color:#3ee08f;font-size:15px;padding:5px 4px}
+html body:not(#_) .tl-plan .tl-rrow>.tl-ratio:has(.tl-addtk){align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:420px}
+html body:not(#_) .tl-plan .tl-tkp .tl-addt>summary{display:none}html body:not(#_) .tl-plan .tl-tkp .tl-addt{border:0;padding:0;margin:0;background:none}
