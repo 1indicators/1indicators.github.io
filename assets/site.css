@@ -4553,3 +4553,12 @@ html body:not(#_) .wgt small{font:600 11px/1 Inter,system-ui,sans-serif;color:#d
 html body:not(#_) .wgt small:empty,html body:not(#_) .jr-sec summary small:empty{display:none}
 html body:not(#_) .wl-tags{display:flex;flex-wrap:wrap;gap:5px}html body:not(#_) .wl-tags i{font:600 11px/1 Inter,system-ui,sans-serif;font-style:normal;color:#d6f5d6;background:linear-gradient(90deg,#39ff1418,#2de2c018);border:1px solid #39ff1433;border-radius:999px;padding:4px 9px;white-space:nowrap}
 html body:not(#_) .rxc-d{color:#dfe8df;font-weight:500}
+
+/* Report card | Overall in ONE box (J 8:33pm ET 16 Dec): toggle in the header, the box keeps the Report card's height, Overall scrolls inside it */
+html body:not(#_) .jr-sec summary .jr-rcv{margin-left:2px}
+html body:not(#_) .jr-rcw{position:relative}
+html body:not(#_) .jr-rcw[data-v=ov]>.jr-rcp{visibility:hidden}
+html body:not(#_) .jr-rcw>.jr-ovp{display:none}
+html body:not(#_) .jr-rcw[data-v=ov]>.jr-ovp{display:block;position:absolute;inset:0;overflow:auto;scrollbar-width:thin}
+html body:not(#_) .jr-sec summary .jr-rcv button{letter-spacing:0;text-transform:none}
+html body:not(#_) .rc-n .jr-ovp .jr-sg2{grid-template-columns:1fr}
