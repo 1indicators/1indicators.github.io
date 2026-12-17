@@ -4877,19 +4877,26 @@ html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2>.pt-m:first-child>span:fir
 html body:not(#_) .pt-ndd .pt-sxh{display:none!important}
 html body:not(#_) .pt-ndd .pt-sx{padding:7px 0!important;gap:6px!important}
 html body:not(#_) .pt-ndd .pt-sx:first-of-type{padding-top:2px!important}
-html body:not(#_) .pt-ndd .pt-rules{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr)!important}
-html body:not(#_) .pt-ndd .pt-rules>*{grid-column:auto!important}
 html body:not(#_) .pt-ndd .pt-m>span:first-child{min-height:13px!important}
 html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 2px!important}
 html body:not(#_) .pt-ndd .pt-more{padding:6px 0 0!important}
 html body:not(#_) .pt-ndd .jr-btns{padding-top:7px;margin-top:6px!important}
 html body:not(#_) .pt-ndd .pt-buy{align-items:end!important}html body:not(#_) .pt-ndd .pt-buy>.pt-m>span:first-child{min-height:20px!important;align-items:center}
-/* New account panel: shorter top to bottom (J 9:42pm ET 16 Dec "compacted vertical") */
-html body:not(#_) .pt-ndd .jr-form{flex-flow:row wrap!important;align-items:center}
-html body:not(#_) .pt-ndd .jr-form>*{flex:0 0 100%;min-width:0}
-html body:not(#_) .pt-ndd .jr-form>.pt-more:not([open]){flex:1 1 auto;border-top:1px solid #172118!important;padding:9px 0 0!important;margin-top:6px}
-html body:not(#_) .pt-ndd .jr-form>.jr-btns{flex:0 0 auto;margin-left:auto;margin-top:6px!important;padding-top:7px}
-html body:not(#_) .pt-ndd .jr-form>.jr-err:empty{display:none}
-html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-m:last-child{flex-direction:row!important;align-items:center;gap:10px!important}
-html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-m:last-child>span:first-child{flex:none;min-height:0!important}
-html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-m:last-child>.pt-sz{flex:1}
+/* MODERN PRIMARY BUTTONS (J 9:44pm ET 16 Dec "looks old and outdated"): flat neon block → green→teal gradient pill, soft depth, no big glow */
+html body:not(#_) .btn:not(.ghost):not(.on):not(.alt){background:linear-gradient(135deg,#39ff14,#2de0a6)!important;color:#03140a!important;border:0!important;border-radius:999px!important;box-shadow:inset 0 1px 0 #ffffff59,inset 0 -1px 0 #0000002e,0 6px 18px -8px #39ff14aa!important;font-weight:800;letter-spacing:.01em;text-shadow:0 1px 0 #ffffff33;transition:transform .14s,filter .14s,box-shadow .14s}
+html body:not(#_) .btn:not(.ghost):not(.on):not(.alt):hover{filter:brightness(1.08) saturate(1.05);transform:translateY(-1px);box-shadow:inset 0 1px 0 #ffffff66,inset 0 -1px 0 #0000002e,0 10px 24px -8px #2de0a6cc!important}
+html body:not(#_) .btn:not(.ghost):not(.on):not(.alt):active{transform:translateY(0);filter:brightness(.96)}
+/* New account panel = NARROW + TALL, everything stacked (J 9:45pm ET 16 Dec "compacted means I want it longer") */
+html body:not(#_) .pt-ndd{width:min(360px,94vw)!important}
+html body:not(#_) .pt-ndd .pt-g2,html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2{grid-template-columns:minmax(0,1fr)!important}
+html body:not(#_) .pt-ndd .pt-sz{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;height:auto!important;border-radius:14px!important}
+html body:not(#_) .pt-ndd .pt-sz>button{height:26px!important}
+html body:not(#_) .pt-ndd .pt-sz>.pt-amt2{grid-column:span 2;height:26px!important}
+html body:not(#_) .pt-ndd .pt-rules{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body:not(#_) .pt-ndd .pt-rules>.pt-m:last-child{grid-column:1/-1!important}
+html body:not(#_) .pt-ndd .pt-rules>.pt-m:last-child>.pt-seg2{width:100%!important}
+html body:not(#_) .pt-ndd .pt-buy{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)!important}
+html body:not(#_) .pt-ndd .pt-buy>.pt-m:first-child{grid-column:1/-1!important}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2>.pt-m:nth-child(2){flex-direction:row!important;align-items:center;justify-content:space-between}
+html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 12px!important;padding-right:34px}
+html body:not(#_) .btn.ghost{border-radius:999px!important;transition:background .14s,border-color .14s,transform .14s}html body:not(#_) .btn.ghost:hover{background:#39ff1414!important;border-color:#39ff1499!important;transform:translateY(-1px)}
