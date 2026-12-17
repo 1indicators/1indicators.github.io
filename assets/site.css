@@ -5014,3 +5014,6 @@ html body:not(#_) .pt .pt-ac2.ready{border-color:var(--sc)!important;box-shadow:
 html body:not(#_) .pt .pt-ac2.hit{border-color:#ff4d5e!important}
 html body:not(#_) .pt .pt-ac2.dead{border-color:color-mix(in srgb,#ff4d5e 45%,#1b261c)!important}
 html body:not(#_) .pt .pt-ac2:hover{box-shadow:0 10px 26px -12px color-mix(in srgb,var(--fc) 70%,transparent)!important}
+/* CARD ACTION BUTTONS HOLLOW UNTIL READY (J 16 Dec 11:03pm): Funded / Payout look like Blown until the card is ready, then the gradient pill */
+html body:not(#_) .pt .pt-abtn :is(.pt-gofund,.pt-gopay):not(.glow){background:#ffffff05!important;color:var(--muted)!important;border:1px solid #ffffff22!important;border-radius:10px!important;box-shadow:none!important;transform:none!important;font-weight:600;opacity:1}
+html body:not(#_) .pt .pt-abtn :is(.pt-gofund,.pt-gopay):not(.glow):not([disabled]):hover{color:var(--text)!important;border-color:#3a4a3c!important}
