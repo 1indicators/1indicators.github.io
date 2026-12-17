@@ -5215,15 +5215,15 @@ html body:not(#_) .hx-bot>.hxfbs{position:static;display:flex;gap:6px;align-item
 .a-top{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:end;margin-bottom:34px}
 .a-sub{color:#b9c6bd;max-width:520px;margin:0}
 .a-lock{border:1px solid #1e2a1f;border-radius:16px;padding:16px 18px;background:linear-gradient(135deg,#0c1a0f,#060807)}
-.a-lock small{display:block;font:800 10.5px Inter;letter-spacing:.14em;color:#39ff14;margin-bottom:6px}
+.a-lock small{display:block;font:800 10.5px InterV,system-ui,sans-serif;letter-spacing:.14em;color:#39ff14;margin-bottom:6px}
 .a-lock p{margin:8px 0 0;font-size:12.5px;color:#93a093}
 .a-cards{display:grid;grid-template-columns:1fr 1.12fr;gap:18px;align-items:stretch}
 .a-k{position:relative;border:1px solid #1e2a1f;border-radius:22px;padding:28px 28px 22px;background:#060807e6;display:flex;flex-direction:column}
 .a-k.a2{border-color:#39ff1466;background:radial-gradient(120% 80% at 100% 0,#39ff1422,transparent 60%),#07100a;box-shadow:0 30px 80px -30px #39ff1440}
-.a-pop{position:absolute;top:-11px;right:24px;font:800 10.5px Inter;letter-spacing:.12em;background:linear-gradient(135deg,#39ff14,#2de0a6);color:#031;padding:5px 11px;border-radius:99px}
-.a-tn{font:800 12px Inter;letter-spacing:.14em;color:#ffd60a}
+.a-pop{position:absolute;top:-11px;right:24px;font:800 10.5px InterV,system-ui,sans-serif;letter-spacing:.12em;background:linear-gradient(135deg,#39ff14,#2de0a6);color:#031;padding:5px 11px;border-radius:99px}
+.a-tn{font:800 12px InterV,system-ui,sans-serif;letter-spacing:.14em;color:#ffd60a}
 .a2 .a-tn{color:#39ff14}
-.a-pr{font:800 54px/1 Inter;margin:14px 0 4px;letter-spacing:-.02em}
+.a-pr{font:800 54px/1 InterV,system-ui,sans-serif;margin:14px 0 4px;letter-spacing:-.02em}
 .a-pr small{font-size:16px;color:#93a093;font-weight:600;margin-left:4px}
 .a-tl{color:#b9c6bd;margin:4px 0 18px}
 .a-b{display:block;text-align:center;padding:13px;border-radius:99px;font-weight:800;background:linear-gradient(135deg,#39ff14,#2de0a6);color:#031;text-decoration:none}
