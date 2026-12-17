@@ -300,9 +300,14 @@ export function mount(el, opts = {}) {
   // J 9:55pm ET 16 Dec "by firm: when you select the firm it should have a bump out of all the ones you bought and make it editable"
   const fpop = n => `<div class="pt-fpop" style="--fc:${fcol(n)}"><div class="pt-fph"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><span>every purchase, fee and payout</span><button type="button" class="jr-x" data-fpx aria-label="Close">✕</button></div>${allEnts(n)}</div>`;
   // J 9:53pm ET 16 Dec "edit the actual purchases in case you made a mistake": every purchase, fee, payout in one list, tap to fix or delete
-  function allEnts(firm) {
-    const [t0, t1] = yr(), E = S.entries.filter(e => (!firm || e.firm === firm) && (S.all || (e.at >= t0 && e.at <= t1))).slice().sort((x, y) => y.at - x.at);
-    if (!E.length) return '<p class="note">No entries for this year yet.</p>';
+  // J 9:58pm ET 16 Dec "in all entries half it with payouts and prop purchases with two separate scrollers"
+  function entsSplit() {
+    const pay = e => e.kind === 'payout' || e.kind === 'adj', sum = f => S.entries.filter(e => f(e) && (S.all || (e.at >= yr()[0] && e.at <= yr()[1]))).reduce((t, e) => t + (e.kind === 'adj' ? 0 : +e.amt || 0), 0);
+    return `<div class="pt-split"><section><h4>🧾 Prop purchases & fees<b class="neg">−${money(sum(isCost))}</b></h4><div class="pt-scr">${allEnts(null, e => !pay(e))}</div></section><section><h4>💰 Payouts<b class="pos">+${money(sum(isIn))}</b></h4><div class="pt-scr">${allEnts(null, pay)}</div></section></div>`;
+  }
+  function allEnts(firm, only) {
+    const [t0, t1] = yr(), E = S.entries.filter(e => (!firm || e.firm === firm) && (!only || only(e)) && (S.all || (e.at >= t0 && e.at <= t1))).slice().sort((x, y) => y.at - x.at);
+    if (!E.length) return `<p class="note">${only ? 'Nothing here for this year yet.' : 'No entries for this year yet.'}</p>`;
     return `<div class="pt-allh">${S.sample ? '' : '<small class="note">Tap a line to fix the amount, date or note, or delete it.</small>'}</div><table class="pt-allt"><thead><tr><th>Date</th><th>Account</th><th>What</th><th class="r">Amount</th></tr></thead><tbody>${E.map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}${S.all ? ' ' + new Date(x.at).getFullYear() : ''}</td><td><i class="pt-mono" style="--fc:${fcol(x.firm)}">${esc(mono(x.firm))}</i> ${esc(x.firm)} · ${esc(x.acct || '')}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind] || x.kind)}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${x.kind === 'adj' ? (x.pl < 0 ? 'neg' : 'pos') : isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${x.kind === 'adj' ? money(x.pl, true) : isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x, 4) : ''}`).join('')}</tbody></table>`;
   }
   // LOOK B: every account from purchase to passed, payouts or blown
@@ -437,7 +442,7 @@ export function mount(el, opts = {}) {
         const pane = (k, body) => `<div class="pt-insp" data-ip="${k}"${k === iv ? '' : ' hidden'}>${body}</div>`;
         // the four old fold-down sections + the report = ONE box with a toggle, swapped in place (no redraw, no jolt)
         B.ins = `<div class="jr-card pt-ins"><div class="pt-insh"><h3>Insights</h3><div class="hmseg sm pt-insv">${IV.map(([k, l]) => `<button type="button" data-iv="${k}" class="${k === iv ? 'on' : ''}">${l}</button>`).join('')}</div></div>`
-          + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + pane('ents', allEnts()) + `</div>`; return LY.html(B, S.lay); })()}
+          + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + pane('ents', entsSplit()) + `</div>`; return LY.html(B, S.lay); })()}
       <div class="jr-foot">${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}</div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
