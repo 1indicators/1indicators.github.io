@@ -185,7 +185,7 @@ function zwire(root) {
         box.querySelectorAll('.ztf button').forEach(b => b.classList.toggle('on', +b.dataset.tf === tf)); try { localStorage.setItem('oneind_tf_' + box.dataset.zc, tf); } catch { /* private mode */ } return; }
       const z = ev.target.dataset.z; if (!z) return; ev.stopPropagation();
       if (z === 'lock') { locked = !locked; box.classList.toggle('locked', locked); const b = ev.target; b.textContent = locked ? '🔒' : '🔓'; b.setAttribute('aria-pressed', locked); b.title = locked ? 'Locked. Click to unlock and move the chart' : 'Unlocked. Click to lock the chart'; return; }
-      if (locked) return;
+      // + / − / ⟲ always work: the lock only stops the mouse wheel and dragging from hijacking the page (J 17 Dec button check)
       if (z === 'reset') { v = home(); yr = null; draw(); } else zoom(z === 'in' ? 0.7 : 1 / 0.7, 0.5); });
     let drag = null, tipFor = null;
     const tip = document.createElement('div'); tip.className = 'lvtip'; tip.hidden = true; box.appendChild(tip);
