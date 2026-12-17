@@ -72,7 +72,7 @@ export async function mount(el) {
             <div class="tl-stp">Put the plan on your accounts</div>
             <div class="tl-put"><details class="tl-pa tl-pa2"><summary><span class="tl-puts">Loading your accounts…</span><b>▾</b></summary><div class="tl-putm"></div></details><button type="button" class="btn sm tl-putgo">Save to accounts</button><small class="tl-putmsg" aria-live="polite"></small></div>
           </div>
-          <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-plrow"><div class="tl-ratio" data-o="ratio"></div><div class="tl-opts" data-o="opts"></div></div></div>
+          <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div></div>
         </div>
       </section>
       <section class="tl-card tl-wide tl-cx${open.has('conv') ? '' : ' tl-cl'}" data-c="conv"><h3><b>02</b> Tick table</h3><p class="tl-sub">What a tick and a point are worth on each ticker, and a quick calculator.</p>
@@ -88,7 +88,6 @@ export async function mount(el) {
   const big = (v, lab, cls) => `<div class="tl-big ${cls || ''}"><b>${v}</b><span>${lab}</span></div>`;
   const kv = (k, v, cls) => `<div class="tl-kv"><span>${k}</span><b class="${cls || ''}">${v}</b></div>`;
   const hint = t => `<p class="tl-hint">${t}</p>`;
-  const empty = t => `<div class="tl-empty"><b>📋</b><p>${t}</p></div>`; /* right side before there are numbers (J 7:07pm ET 16 Dec) */
 
   // ── 01 YOUR PLAN (rebuilt J 4:52pm ET 16 Dec): name + saved templates, size + drawdown, ONE toggle for how each trade is sized
   // (losers to fail it / $ per trade / % per trade), tickers, then a ratio table: every contract count and the stop it gets
@@ -147,7 +146,7 @@ export async function mount(el) {
   const fitOf = (k, b) => { const [pv] = C[k], us = usOf(k); return us > 0 ? Math.floor(b / (us * pv) + 1e-9) : NaN; };
   function ratio(b) {
     const w = O('ratio'); if (!w) return;
-    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = b > 0 ? `<div class="tl-addtk"><b>Add tickers</b><p>Tap the tickers you trade to see your max stop for each.</p><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" title="${esc(C[k][2])}">${k}</button>`).join('')}</div></div>` : ''; } /* box goes away once a ticker is picked (J 7:09pm ET 16 Dec) */
+    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = S.plsyms.length ? '' : hint('Tap the tickers you trade.'); }
     const ks = S.plsyms, fit = Object.fromEntries(ks.map(k => [k, fitOf(k, b)]));
     const qs = [...new Set([...QS, ...ks.map(k => fit[k]).filter(q => q >= 1 && q <= 200)])].sort((a, c) => a - c)
       .filter(q => ks.some(k => { const st = stopFor(k, q, b), us = usOf(k) || st; return st >= C[k][1] && st <= us * 6; }) || ks.some(k => fit[k] === q));
@@ -172,11 +171,11 @@ export async function mount(el) {
     const left = p.ddLeft, lose = left != null ? Math.max(0, Math.floor(left / budget + 1e-9)) : NaN, dRoom = daily > 0 ? Math.max(0, daily + Math.min(0, tp)) : NaN, dLose = Number.isFinite(dRoom) ? Math.floor(dRoom / budget + 1e-9) : NaN, toGo = p.goal ? p.goal - p.pnl : NaN;
     const tone = n => n >= 5 ? 'g' : n >= 3 ? 'a' : 'r', ddt = a.ddt === 'static' ? 'static' : a.ddt === 'intraday' ? 'intraday trailing' : 'EOD trailing';
     const used = a.dd > 0 && left != null ? Math.max(0, a.dd - left) : NaN, pctUsed = Number.isFinite(used) ? Math.min(100, used / a.dd * 100) : 0;
-    const bar = Number.isFinite(used) ? `<div class="tl-ddb"><div class="tl-ddbt"><span>Current drawdown · ${esc(a.firm)} ${esc(a.name)}</span><b class="${pctUsed >= 70 ? 'r' : pctUsed >= 40 ? 'a' : 'g'}">${$(Math.max(0, left))} left</b></div><div class="tl-ddbb"><i style="width:${pctUsed.toFixed(1)}%"></i></div><small>${$(used)} used of ${$(a.dd)} · balance ${$(p.bal)}${p.lim != null ? ` · fails at ${$(p.lim)} (${ddt})` : ''} · today ${tp >= 0 ? '+' : ''}${$(tp)}</small></div>` : '';
+    const bar = Number.isFinite(used) ? `<div class="tl-ddb"><div class="tl-ddbt"><span>Current drawdown · ${esc(a.firm)} ${esc(a.name)}</span><b class="${pctUsed >= 70 ? 'r' : pctUsed >= 40 ? 'a' : 'g'}">${$(Math.max(0, left))} left</b></div><div class="tl-ddbb"><i style="width:${pctUsed.toFixed(1)}%"></i></div><small>${$(used)} used of ${$(a.dd)}${p.lim != null ? ` · fails at ${$(p.lim)}` : ''} · from your journal trades</small></div>` : '';
     return { left: Number.isFinite(used) ? Math.max(0, left) : NaN, bar, sel: `<label class="tl-acs"><span>Account</span><select data-k="plsel">${opt}</select></label>`,
       tiles: p.ddHit ? `<div class="tl-st r tl-stw"><b>Past its drawdown</b><span>by your journal. Mark it blown in the Prop tracker if it is.</span></div>`
-        : `${st(left != null ? $(left) : '·', 'Drawdown left', left != null ? tone(lose) : '')}${st(Number.isFinite(lose) ? lose : '·', 'Losers before it fails', tone(lose))}${Number.isFinite(dLose) ? st(dLose, 'Losers left today', !dLose ? 'r' : '') : ''}`,
-      line: `${Number.isFinite(used) ? '' : `Balance ${$(p.bal)}${p.lim != null ? ` · fails at ${$(p.lim)} (${ddt})` : ''} · today ${tp >= 0 ? '+' : ''}${$(tp)} · `}${Number.isFinite(toGo) ? `${toGo > 0 ? $(toGo) + ' to the ' + (a.stage === 'eval' ? 'profit' : 'payout') + ' target' : 'target reached'} · ` : ''}from ${p.n} journal trade${p.n === 1 ? '' : 's'}, not live` };
+        : `${st(left != null ? $(left) : '·', 'Drawdown left', left != null ? tone(lose) : '')}${st(Number.isFinite(lose) ? lose : '·', 'Losers before it fails', tone(lose))}${st(Number.isFinite(dLose) ? dLose : '·', 'Losers left today', Number.isFinite(dLose) && !dLose ? 'r' : '')}`,
+      line: `Balance ${$(p.bal)}${p.lim != null ? ` · fails at ${$(p.lim)} (${ddt})` : ''} · today ${tp >= 0 ? '+' : ''}${$(tp)}${Number.isFinite(toGo) ? ` · ${toGo > 0 ? $(toGo) + ' to the ' + (a.stage === 'eval' ? 'profit' : 'payout') + ' target' : 'target reached'}` : ''} · from ${p.n} journal trade${p.n === 1 ? '' : 's'}, not live` };
   }
   // OPTIONS (J 6:47pm ET 16 Dec): every 'losers to fail it' choice and the $ per trade it gives, as bars. Tap one to use it.
   const LOSE = [3, 4, 5, 6, 8, 10, 12, 15, 20, 25];
@@ -192,24 +191,23 @@ export async function mount(el) {
     const DT = { static: 'static', eod: 'EOD trailing', intraday: 'intraday trailing' }, dts = [...new Set(lk.filter(a => +a.dd > 0).map(a => DT[a.ddt] || 'static'))].join(' / ');
     const dsrc = el.querySelector('.tl-ddsrc'); if (dsrc) dsrc.innerHTML = prop && ds.length ? `Drawdown ${$(dd)} ${dts}${new Set(ds).size > 1 ? ' (the smallest)' : ''} · ${dls.length ? `DLL ${$(daily)}${new Set(dls).size > 1 ? ' (the smallest)' : ''}` : 'DLL not set (<a href="/members/props/">Prop tracker</a>)'}` : '';
     { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = ''; }
-    if (O('opts')) O('opts').innerHTML = '';
-    if (prop && PA === null) { ratio(NaN); return O('plan').innerHTML = empty('Loading your prop accounts…'); }
-    if (prop && !lk.length) { ratio(NaN); return O('plan').innerHTML = empty(PA && PA.length ? 'Pick the prop accounts this plan is for. Their drawdown fills in on its own.' : 'Add your accounts in the <a href="/members/props/">Prop tracker</a> first, or switch to Enter my numbers.'); }
-    if (prop && !ds.length) { ratio(NaN); return O('plan').innerHTML = empty('Your picked accounts have no drawdown saved. Add it in the Prop tracker.'); }
-    if (!(dd > 0)) { ratio(NaN); return O('plan').innerHTML = empty('Type the account\'s drawdown (or the most you\'re willing to lose on a live account) to start.'); }
+    if (prop && PA === null) { ratio(NaN); return O('plan').innerHTML = hint('Loading your prop accounts…'); }
+    if (prop && !lk.length) { ratio(NaN); return O('plan').innerHTML = hint(PA && PA.length ? 'Pick the prop accounts this plan is for. Their drawdown fills in on its own.' : 'Add your accounts in the <a href="/members/props/">Prop tracker</a> first, or switch to Enter my numbers.'); }
+    if (prop && !ds.length) { ratio(NaN); return O('plan').innerHTML = hint('Your picked accounts have no drawdown saved. Add it in the Prop tracker.'); }
+    if (!(dd > 0)) { ratio(NaN); return O('plan').innerHTML = hint('Type the account\'s drawdown (or the most you\'re willing to lose on a live account) to start.'); }
     const budget = budgetOf();
-    if (!(budget > 0)) { ratio(NaN); return O('plan').innerHTML = empty(S.plmode === 'n' ? 'Type how many losing trades in a row it takes to fail the account.' : S.plmode === 'pct' ? 'Type the % of the drawdown you risk on each trade.' : 'Type how much you want to risk on each trade.'); }
+    if (!(budget > 0)) { ratio(NaN); return O('plan').innerHTML = hint(S.plmode === 'n' ? 'Type how many losing trades in a row it takes to fail the account.' : S.plmode === 'pct' ? 'Type the % of the drawdown you risk on each trade.' : 'Type how much you want to risk on each trade.'); }
     const isAuto = S.plmode === 'auto', losers = isAuto ? (+S.plautoN || 10) : Math.floor(dd / budget + 1e-9), perDay = daily > 0 ? Math.floor(daily / budget + 1e-9) : NaN;
     { const z = el.querySelector('.tl-szr'); if (z) z.innerHTML = `<b>${$(budget)}</b><span>risk on every trade · ${losers} loser${losers === 1 ? '' : 's'} in a row fails it${isAuto && S.plsrc === 'prop' ? ` · from ${$(autoBase())} left` : ''}</span>`; }
     const rows = S.plsyms.map(k => { const q = fitOf(k, budget), [pv] = C[k]; if (!(q >= 1)) return { k, bad: !(usOf(k) > 0) ? 'nostop' : 'big', one: stopFor(k, 1, budget) };
       const st = stopFor(k, q, budget), mini = Object.keys(PAIR).find(m => PAIR[m] === k); return { k, q, st, risk: st * pv * q, mini: mini && q >= 10 && !S.plcus[k] ? `${Math.floor(q / 10)} ${mini}${q % 10 ? ` + ${q % 10} ${k}` : ''}` : '' }; });
     ratio(budget);
     const an = acctNow(lk, budget, daily);
-    O('plan').innerHTML = `<div class="tl-ph"><b class="tl-plt">${esc(S.plname || 'My plan')}</b><span class="tl-rpill">${$(budget)} a trade</span>${an ? an.sel : ''}<span class="sp"></span><button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button></div>
-      <div class="tl-strip${an ? ' two' : ''}"><div class="tl-sg">${!prop ? st($(dd), `${({ static: 'Static', eod: 'EOD trailing', intraday: 'Intraday trailing' })[S.pltype] || 'Static'} drawdown`, '') : ''}${st(losers, 'Losers to the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${Number.isFinite(perDay) ? st(perDay, 'Losers to the DLL', '') : ''}</div>${an ? `<div class="tl-sg tl-sga">${an.tiles}</div>` : ''}</div>
-      ${an ? `<p class="tl-acl">${an.line}${acc > 1 ? ` · ${$(budget * acc)} risked across ${acc} accounts` : ''}</p>` : acc > 1 ? `<p class="tl-acl">${$(budget * acc)} risked across ${acc} accounts on each trade</p>` : ''}
-      ${an && an.bar ? an.bar : ''}`;
-    if (O('opts')) O('opts').innerHTML = opts(an && Number.isFinite(an.left) ? an.left : dd, budget, an && Number.isFinite(an.left) ? `$ a trade from the ${$(an.left)} left` : `$ a trade from a ${$(dd)} drawdown`);
+    O('plan').innerHTML = `<div class="tl-ph"><b class="tl-plt">${esc(S.plname || 'My plan')}</b>${an ? an.sel : ''}<span class="sp"></span><button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button></div>
+      <div class="tl-strip${an ? ' two' : ''}"><div class="tl-sg">${st($(budget), 'Risk a trade', 'g')}${st(losers, 'Losers to the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${st(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'Losers to the DLL' : 'No DLL added', '')}</div>${an ? `<div class="tl-sg tl-sga">${an.tiles}</div>` : ''}</div>
+      ${an ? `<p class="tl-acl">${an.line}${acc > 1 ? ` · ${$(budget * acc)} risked across ${acc} accounts` : ''}</p>` : acc > 1 ? `<p class="tl-acl">${$(budget * acc)} risked across ${acc} accounts on each trade</p>` : ''}${!prop ? `<p class="tl-acl">${$(dd)} ${({ static: 'static', eod: 'EOD trailing', intraday: 'intraday trailing' })[S.pltype] || 'static'} drawdown</p>` : ''}
+      ${an && an.bar ? an.bar : ''}${opts(an && Number.isFinite(an.left) ? an.left : dd, budget, an && Number.isFinite(an.left) ? `$ a trade from the ${$(an.left)} this account has left` : `$ a trade from a ${$(dd)} drawdown`)}
+`;
     return { budget, rows, losers, perDay, acc };
   }
   function addTicker() {
@@ -320,7 +318,7 @@ export async function mount(el) {
     const td = e.target.closest('[data-tpld]');
     if (td) { S.pltpls.splice(+td.dataset.tpld, 1); save(); tpls(); return; }
     const ps = e.target.closest('[data-ps]');
-    if (ps) { const k = ps.dataset.ps, on = !S.plsyms.includes(k); S.plsyms = on ? Object.keys(C).filter(x => x === k || S.plsyms.includes(x)) : S.plsyms.filter(x => x !== k); el.querySelectorAll(`[data-ps="${k}"]`).forEach(x => x.classList.toggle('on', on)); save(); planStops(); all(); return; }
+    if (ps) { const k = ps.dataset.ps, on = !S.plsyms.includes(k); S.plsyms = on ? Object.keys(C).filter(x => x === k || S.plsyms.includes(x)) : S.plsyms.filter(x => x !== k); ps.classList.toggle('on', on); save(); planStops(); all(); return; }
     const cp = e.target.closest('.tl-plcopy');
     if (cp) return copyPlan(cp);
     const b = e.target.closest('[data-seg] button'); if (!b) return;
