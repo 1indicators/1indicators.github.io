@@ -23,7 +23,6 @@ export async function onRequestGet(context) {
     username: user.web_name || null,
     admin: isAdmin(context.env, user),
     staff: !isAdmin(context.env, user) && !!(await staffOf(context.env, user)),
-    emailOk: user.email_ok !== 0, mailOn: !!context.env.RESEND_API_KEY,
     discord: user.discord_id ? { id: user.discord_id, name: user.discord_name, username: user.discord_username, avatar: user.discord_avatar } : null,
   };
   let plan = null, sub = null;

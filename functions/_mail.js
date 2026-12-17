@@ -1,6 +1,6 @@
 // Automatic emails (J 4:25pm ET 17 Dec "make automatic emails when you join"). Sent through Resend (sendEmail);
 // every one quietly does nothing until RESEND_API_KEY is set in Cloudflare, so nothing breaks without it.
-import { sendEmail, db, sha256hex, b64url } from './_lib.js';
+import { sendEmail } from './_lib.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PLAN = t => (t === 1 ? 'Tier 1 INDICATORS' : 'Tier 2 ALL-ACCESS');
@@ -157,36 +157,5 @@ export function mailAccepted(env, user, tier) {
     lines: [hi(user), `Your waitlist spot just cleared. ${W}${PLAN(tier)}</b> is live on your account. Three moves and you're set:`, STEPS(linked)],
     button: ['Enter the Member Zone →', S + '/members/'],
     after: AFTER,
-  }));
-}
-
-// Email check (J 4:26pm ET 17 Dec "yes do the reminder"): a link that marks the address confirmed. Valid 7 days.
-export async function confirmLink(env, user) {
-  if (env.__cap) return site(env) + '/auth/confirm?t=preview';
-  const raw = b64url(crypto.getRandomValues(new Uint8Array(24))), now = Math.floor(Date.now() / 1000);
-  const d = await db(env);
-  await d.prepare('DELETE FROM email_checks WHERE uid = ? OR exp < ?').bind(user.id, now).run();
-  await d.prepare('INSERT INTO email_checks (token_hash, uid, exp, created) VALUES (?, ?, ?, ?)').bind(await sha256hex(raw), user.id, now + 7 * 86400, now).run();
-  return site(env) + '/auth/confirm?t=' + raw;
-}
-// 1b. Email + password sign-up: welcome with the confirm button
-export async function mailWelcomeConfirm(env, user) {
-  if (!env.RESEND_API_KEY) return false;
-  const link = await confirmLink(env, user);
-  return send(env, user.email, 'Welcome to #1INDICATORS: confirm your email', layout(env, {
-    kicker: 'WELCOME TO #1INDICATORS', title: 'One tap and you\'re set.', accent: 'Confirm your email.',
-    lines: [hi(user), 'Your account is live. Tap below so we know this address is yours: it is where your receipts, waitlist news and password resets land.', DISCORD_LINE],
-    button: ['Confirm my email →', link],
-    after: "The link works for 7 days. Didn't make this account? Ignore this email and nothing happens.",
-  }));
-}
-// Resend the confirm link (account page / bell button)
-export async function mailConfirmAgain(env, user) {
-  if (!env.RESEND_API_KEY) return false;
-  const link = await confirmLink(env, user);
-  return send(env, user.email, 'Confirm your #1INDICATORS email', layout(env, {
-    kicker: 'ONE QUICK STEP', title: 'Confirm your email.', accent: 'Takes one tap.',
-    lines: [hi(user), 'Here is your fresh link. Tap below so we know this address is yours: it is where your receipts, waitlist news and password resets land.'],
-    button: ['Confirm my email →', link], after: 'The link works for 7 days.',
   }));
 }
