@@ -632,6 +632,7 @@ export function mount(el) {
   }
   function wireViews() {
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { const tg = b.closest('.jr-tg'), i = VIEWS.findIndex(v => v[0] === b.dataset.view); if (tg && !b.classList.contains('on') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tg.style.setProperty('--i', i); tg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); setTimeout(() => setView(b.dataset.view), 230); } else setView(b.dataset.view); }); // toggle slides first (J 1:24pm ET 16 Dec)
+    root.querySelectorAll('[data-jsec=report]>summary').forEach(sm => sm.onclick = e => { e.preventDefault(); });
     root.querySelectorAll('[data-jsec]').forEach(d => d.ontoggle = () => LS('oneind_jr_secs2', [...root.querySelectorAll('[data-jsec][open]')].map(x => x.dataset.jsec).join(',')));
     root.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { S.wk += +b.dataset.wk * 7 * DAY; S.wk = wkStart(S.wk + DAY / 2); draw(); });
     root.querySelectorAll('[data-wkat]').forEach(b => b.onclick = () => { S.wk = +b.dataset.wkat; draw(); });
@@ -649,9 +650,10 @@ export function mount(el) {
   // Report card + Game HUD as two collapsible sections under the journal (J 1:02am ET 15 Dec "make it two collapsable sections but fit everything into the section")
   function moreSecs() {
     const OP = (LS('oneind_jr_secs2') ?? (innerWidth >= 900 ? 'report' : '')).split(','), R = report(), H = hud();
-    const sec = (k, n, sm, body) => `<details class="pt-more2 jr-sec" data-jsec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
+    const sec = (k, n, sm, body) => `<details class="pt-more2 jr-sec" data-jsec="${k}"${OP.includes(k) || k === 'report' ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
     // Report card + Overall share ONE box with a toggle; the box keeps the Report card's size and Overall scrolls inside it (J 8:33pm ET 16 Dec)
     const v = LS('oneind_jr_rcv') === 'ov' ? 'ov' : 'rc', tg = `<div class="hmseg sm jr-rcv">${[['rc', 'Report card'], ['ov', 'Overall']].map(([k, n]) => `<button type="button" data-rcv="${k}"${k === v ? ' class="on"' : ''}>${n}</button>`).join('')}</div>`;
+    // Report card never folds (J 9:17pm ET 16 Dec "take away the collapsible for report card")
     return { rc: sec('report', tg, '', `<div class="jr-rcw" data-v="${v}"><div class="jr-rcp"><div class="jr-card jr-rw">${R.top}</div><div class="jr-sg3">${R.B.grade}${R.B.subs}${R.B.set}</div><div class="jr-sg3">${R.B.keep}${R.B.fix}${R.B.goal}</div></div><div class="jr-ovp"><div class="jr-ovi"><div class="jr-sg2">${H.B.main}${H.B.badges}</div>${H.B.heat}</div></div></div>`) };
   }
 

@@ -4786,3 +4786,20 @@ html body:not(#_) .jr.pt .pt-wh>.note{margin:0!important;line-height:1}
 /* fix-an-entry row: chip-sized buttons, compact inputs */
 html body:not(#_) .jr.pt .pt-herw button{padding:5px 11px!important;font-size:11.5px!important;min-height:0!important;height:auto!important;flex:none!important;width:auto!important}
 html body:not(#_) .jr.pt .pt-herw input{height:30px!important;font-size:13px!important}
+/* JOURNAL = ONE WHOLE BOX (J 9:17pm ET 16 Dec "lets do it"): every box under the header sits in one frame with thin dividers. Journal only (the Prop tracker is .jr.pt). */
+html body:not(#_) .jr:not(.pt) .pt-lay{border:1px solid #1f2e21!important;border-radius:20px!important;background:linear-gradient(180deg,#0b110c,#060907)!important;box-shadow:0 1px 0 #ffffff08 inset,0 30px 60px -40px #000!important;padding:0!important;overflow:hidden;gap:0!important;column-gap:0!important;row-gap:0!important}
+html body:not(#_) .jr:not(.pt) .pt-lay .jr-card,html body:not(#_) .jr:not(.pt) .pt-lay .jr-stw>.jr-stats{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+html body:not(#_) .jr:not(.pt) .pt-lay>.pt-blk{border-bottom:1px solid #1a241b;border-right:1px solid #1a241b;padding:6px}
+html body:not(#_) .jr:not(.pt) .pt-lay>.pt-blk .jr-card{padding:14px 16px!important}
+html body:not(#_) .jr:not(.pt) .pt-lay details.jr-sec{border:0!important;background:none!important;box-shadow:none!important}
+/* Report card: no fold (no caret, no COLLAPSE word, summary is just the toggle row) */
+html body:not(#_) .jr [data-jsec=report]>summary{cursor:default}
+html body:not(#_) .jr [data-jsec=report]>summary>i,html body:not(#_) .jr [data-jsec=report]>summary>span,html body:not(#_) .jr [data-jsec=report]>summary>small{display:none!important}
+html body:not(#_) .jr [data-jsec=report]>summary::after,html body:not(#_) .jr [data-jsec=report]>summary::before{content:none!important;display:none!important}
+html body:not(#_) .jr [data-jsec=report]>summary{border:0!important;background:none!important;box-shadow:none!important;padding:4px 0 8px!important;margin:0!important}
+html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:6px!important}
+html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs>*{min-width:0;padding-left:7px!important;padding-right:7px!important}
+html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs b{font-size:clamp(12px,1.05vw,17px)!important;white-space:nowrap}
+html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+@media(max-width:1100px){html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs small{white-space:normal!important;overflow:visible;text-overflow:clip;font-size:9.5px!important;line-height:1.15}
