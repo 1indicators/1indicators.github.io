@@ -17,7 +17,10 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)(\/[a-z0-9\-\/#]+\/?)(?=[\s.,)]|$)/gi, '$1<a href="$2">$2</a>').replace(/\n- /g, '\n• ').replace(/\n/g, '<br>');
   let hist = []; try { hist = JSON.parse(sessionStorage.getItem(LS) || '[]'); } catch { hist = []; }
-  const save = () => { try { sessionStorage.setItem(LS, JSON.stringify(hist.slice(-30))); } catch { /* */ } };
+  const save = () => { const h = hist.slice(-30), keep = new Set(h.filter(x => x.th).slice(-6)); /* only the last 6 previews are kept */
+    try { sessionStorage.setItem(LS, JSON.stringify(h.map(x => x.th && !keep.has(x) ? { ...x, th: undefined } : x))); } catch { try { sessionStorage.setItem(LS, JSON.stringify(h.map(x => ({ ...x, th: undefined })))); } catch { /* */ } } };
+  // small copy of a sent screenshot, shown in the member's own chat bubble (J 8:00pm ET 16 Dec)
+  const thumb = src => new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 520 / im.width), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .72)); }; im.onerror = () => res(null); im.src = src; });
   const css = document.createElement('style');
   css.textContent = `
 .ab-b{position:fixed;right:18px;bottom:18px;z-index:60;width:64px;height:64px;border-radius:50%;border:0;padding:0;cursor:pointer;background:#071007;box-shadow:0 0 0 2px #39ff14,0 0 22px rgba(57,255,20,.55),0 10px 24px rgba(0,0,0,.6);display:grid;place-items:center;transition:transform .15s}
@@ -42,7 +45,8 @@
 .ab-f button{background:#39ff14;color:#000;border:0;border-radius:12px;font:800 14px inherit;padding:0 16px;cursor:pointer}.ab-f button:disabled{opacity:.5}
 .ab-at{display:grid;place-items:center;width:42px;border:1px solid #2a352a;border-radius:12px;cursor:pointer;font-size:18px}.ab-at:hover{border-color:#39ff14}
 .ab-pv{padding:8px 14px 0;position:relative}.ab-pv img{max-height:90px;max-width:100%;border-radius:10px;border:1px solid #39ff1466;display:block}.ab-pv button{position:absolute;top:2px;left:8px;width:22px;height:22px;border-radius:50%;border:0;background:#ff3b3b;color:#fff;cursor:pointer;font-size:12px}
-.ab-m .u img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}
+.ab-m .u img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}.ab-m .u img.ab-th{width:100%;max-height:260px;object-fit:contain;background:#000;border:1px solid #0006;cursor:zoom-in}
+.ab-zoom{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.85);display:grid;place-items:center;cursor:zoom-out}.ab-zoom img{max-width:94vw;max-height:92vh;border-radius:10px;border:1px solid #39ff1455}
 .ab-c button.go{background:#39ff14;color:#041004;border-color:#39ff14;font-weight:800}.ab-lg .ab-h small::after{content:" · logging a trade";color:#39ff14}
 .ab-fine{padding:0 14px 8px;color:#6d746d;font-size:10.5px}
 .ab-p{max-height:calc(100vh - 40px)}.ab-p.ab-rs{user-select:none}
@@ -151,7 +155,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['📝 Log a trade', '📎 Review my trade', 'How do I set up #1STRAT?', 'What does ALL-ACCESS add?'] } : T[mode];
     p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><small>${t.sub}</small></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
     const m = p.querySelector('.ab-m');
-    m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? '🖼️ <i>trade screenshot</i><br>' : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
+    m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? (x.th ? `<img src="${x.th}" alt="Trade screenshot" class="ab-th">` : '🖼️ <i>trade screenshot</i><br>') : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
     p.querySelector('.ab-at').hidden = mode !== 'member';
     const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
     p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.qs && lg.qs.length ? qForm(lg.qs) : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
@@ -163,7 +167,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     if (!lg && mode === 'member' && LOGRE.test(q) && !NOTLOG.test(q)) { lg = { draft: null }; { const pa = hist.length && hist[hist.length - 1]; lgPic = sendPic || (pa && pa.rev ? lastPic : null); } saveLg(); }
     const logging = !!lg && mode === 'member'; if (sendPic) { lastPic = sendPic; if (logging) lgPic = sendPic; } const pv = p && p.querySelector('.ab-pv'); if (pv) { pv.hidden = true; pv.innerHTML = ''; }
     const prior = hist.slice(-10);
-    hist.push({ r: 'u', t: q || (logging ? 'Log this trade.' : 'Review this trade.'), pic: !!sendPic }); busy = true; save(); draw();
+    hist.push({ r: 'u', t: q || (logging ? 'Log this trade.' : 'Review this trade.'), pic: !!sendPic, th: sendPic ? await thumb(sendPic) : undefined }); busy = true; save(); draw();
     let r; try { r = await (await fetch('/api/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, history: prior.map(x => ({ r: x.r, t: x.t })), pic: sendPic || undefined, ...(logging ? { log: true, draft: lg.draft, last: (() => { try { return localStorage.getItem('oneind_jr_sym') || ''; } catch { return ''; } })(), today: (d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10))(new Date()) } : {}) }) })).json(); } catch { r = { error: 'net' }; }
     let extra = '';
     if (logging && r && r.log) {
@@ -202,6 +206,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     const ta = p.querySelector('textarea'); ta.focus();
     p.addEventListener('click', e => {
       if (e.target.closest('.ab-x')) { p.remove(); p = null; return; }
+      { const th = e.target.closest('img.ab-th'); if (th) { const z = document.createElement('div'); z.className = 'ab-zoom'; z.innerHTML = `<img src="${th.src}" alt="">`; z.onclick = () => z.remove(); document.body.append(z); return; } }
       if (e.target.closest('.ab-n')) { hist = []; lg = null; lgPic = null; saveLg(); save(); draw(); return; }
       if (e.target.closest('[data-logx]')) { lg = null; lgPic = null; saveLg(); hist.push({ r: 'a', t: 'Okay, stopped. Nothing was logged.' }); save(); draw(); return; }
       if (e.target.closest('[data-logit]')) { lg = { draft: null }; lgPic = lastPic; saveLg(); ask('Log that trade to my journal.'); return; }
