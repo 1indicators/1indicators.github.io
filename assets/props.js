@@ -11,7 +11,7 @@ import { pnl } from '/assets/journal.js?v=113';
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
 // each firm's main colour, read off its own website 14 Dec 2026 (J 8:39pm ET). No logos: their marks are theirs.
-const FCOL = { Apex: '#1a2a6c', Topstep: '#f4f6f4', Tradeify: '#a6ff1a', Lucid: '#050505', 'Take Profit Trader': '#1fbf4f', MyFundedFutures: '#1e40af', // J 10:06pm ET 16 Dec: Apex navy, Tradeify lime, MFF navy blue, FundedNext indigo, TPT green, Topstep white, Lucid black
+const FCOL = { Apex: '#1a2a6c', Topstep: '#f4f6f4', Tradeify: '#32cd32', Lucid: '#050505', 'Take Profit Trader': '#1fbf4f', MyFundedFutures: '#1e40af', // J 10:06pm ET 16 Dec: Apex navy, Tradeify lime, MFF navy blue, FundedNext indigo, TPT green, Topstep white, Lucid black // J 10:50pm ET 16 Dec: Tradeify = true lime green #32cd32 (the old #a6ff1a read as a weird yellow-green)
    'Alpha Futures': '#00e096', Bulenox: '#5b6cf0', 'FundedNext Futures': '#4b3fd6', Earn2Trade: '#f67504' };
 const MONO = { Apex: 'AP', Topstep: 'TS', Tradeify: 'TF', Lucid: 'LU', 'Take Profit Trader': 'TPT', MyFundedFutures: 'MFF', 'Alpha Futures': 'AF', Bulenox: 'BX', 'FundedNext Futures': 'FN', Earn2Trade: 'E2T' };
 const mono = f => MONO[f] || String(f).replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?';
