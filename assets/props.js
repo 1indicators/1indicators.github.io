@@ -113,10 +113,10 @@ export function mount(el, opts = {}) {
       <div class="jr-btns"><button type="button" class="jr-x" data-freset>Back to the standard list</button></div><p class="jr-err" hidden></p></div>`;
   }
   function wireFe() {
-    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); S.fe = true; draw(); });
+    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); S.fe = true; setPanel(true); });
     const box = root.querySelector('.pt-fe'); if (!box) return;
     const L = myFirms(), save = () => { LS('oneind_prop_firms', JSON.stringify(L)); draw(); }, er = box.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
-    box.querySelector('[data-fe-close]').onclick = () => { S.fe = false; draw(); };
+    box.querySelector('[data-fe-close]').onclick = ev => { ev.stopPropagation(); S.fe = false; setPanel(true); };
     box.querySelector('[data-freset]').onclick = () => { LS('oneind_prop_firms', null); draw(); };
     box.querySelectorAll('.pt-fer[data-i]').forEach(r => { const i = +r.dataset.i;
       r.querySelector('[data-fc]').onchange = e => { L[i].c = e.target.value; save(); };
@@ -513,6 +513,15 @@ export function mount(el, opts = {}) {
       <p class="jr-err" hidden></p>
       <div class="jr-btns"><span class="pt-prev pt-pline">${pline(d)}</span><button class="btn sm" type="submit">${ed ? 'Save changes' : n > 1 ? `Add ${n} accounts` : 'Add account'}</button>${ed ? '<button type="button" class="btn ghost" data-cancel>Cancel</button>' + (e.rcpt ? '<small class="pt-keep2">🧾 Has a receipt, so it stays on your records</small>' : '<button type="button" class="btn ghost jr-del" data-del>Delete</button>') : ''}</div></form>`;
   }
+  // the New account panel opens and closes in place, no page redraw, so nothing jumps or flickers (J 8:52pm ET 16 Dec)
+  function setPanel(open) {
+    S.pop = !!open; const lr = root.querySelector('.pt-logrow'); if (!lr) return draw();
+    lr.querySelector('.pt-ndd')?.remove(); lr.querySelector('[data-new]')?.classList.toggle('on', S.pop);
+    if (!S.pop) return;
+    lr.insertAdjacentHTML('beforeend', `<div class="jr-dd pt-ndd"><button type="button" class="jr-x pt-ddx" data-ddx aria-label="Close">✕</button><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div></div>`);
+    lr.querySelector('[data-ddx]').onclick = ev => { ev.stopPropagation(); S.fe = false; S.edit = null; S.nd = null; setPanel(false); };
+    if (S.fe) wireFe(); else wireAcct();
+  }
   function wireAcct() {
     const f = root.querySelector('.pt-nf'); if (!f) return; const d = ndraft();
     const grab = () => { ['target', 'dd', 'ptgt', 'dll', 'amt', 'cnt', 'name', 'at', 'note'].forEach(n => { if (f.elements[n]) d[n] = f.elements[n].value; }); if (f.elements.size && f.elements.size.value) d.size = +f.elements.size.value; if (f.elements.ofirm) d.firm = f.elements.ofirm.value.trim() || d.firm; };
@@ -520,7 +529,7 @@ export function mount(el, opts = {}) {
     f.querySelectorAll('[data-ntpl]').forEach(b => b.onclick = () => { const i = +b.dataset.ntpl, a = S.ntpl = S.ntpl || []; const k = a.indexOf(i); if (k < 0) a.push(i); else a.splice(k, 1); b.classList.toggle('on', k < 0); });
     const pre = () => { if (!S.edit) preset(d); };
     f.elements.firmsel.onchange = () => { grab(); const v = f.elements.firmsel.value; if (v === '_other') { d.other = true; redo(); root.querySelector('.pt-nf [name=ofirm]')?.focus(); return; } d.firm = v; d.other = false; pre(); redo(); };
-    f.querySelector('[data-fe]').onclick = ev => { ev.preventDefault(); S.fe = true; draw(); };
+    f.querySelector('[data-fe]').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); S.fe = true; setPanel(true); };
     f.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { grab(); d.size = +b.dataset.size; pre(); redo(); });
     f.elements.size.onchange = () => { grab(); pre(); redo(); };
     f.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { grab(); d.start = b.dataset.start; redo(); });
@@ -536,7 +545,7 @@ export function mount(el, opts = {}) {
       catch (x) { d.rc = undefined; rname.innerHTML = `<small class="neg">${x.message === 'big' ? 'That file is too big. Keep PDFs under 650 KB, or upload a picture.' : 'That file didn\'t work. Try a picture or a PDF.'}</small>`; } };
     f.querySelector('[data-rview]')?.addEventListener('click', () => openRc(S.edit.id));
     f.querySelector('[data-rdel]')?.addEventListener('click', () => { d.rc = null; rname.innerHTML = '<small class="note">Receipt will be removed when you save.</small>'; });
-    f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; S.nd = null; S.pop = false; draw(); });
+    f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; S.nd = null; setPanel(false); });
     const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: S.edit.id }); S.edit = null; S.nd = null; load(); };
     f.onsubmit = async ev => { ev.preventDefault(); grab(); const er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
       const firm = (f.elements.ofirm ? f.elements.ofirm.value.trim() : d.firm), at = new Date(d.at + 'T12:00').getTime(), amt = +d.amt, ed = S.edit && !S.edit.sample ? S.edit : null, fu = d.start === 'funded';
@@ -621,9 +630,9 @@ export function mount(el, opts = {}) {
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
     root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
-    root.querySelectorAll('[data-new]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const was = S.pop || S.fe || S.edit; S.edit = null; S.fe = false; S.nd = null; S.pop = !was; draw(); });
-    root.querySelectorAll('[data-ddx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); S.pop = false; S.fe = false; S.edit = null; S.nd = null; draw(); });
-    if (!S.ddDoc) { S.ddDoc = 1; const shut = () => { S.pop = false; S.fe = false; S.edit = null; S.nd = null; draw(); }; // outside click / Esc closes the New account panel
+    root.querySelectorAll('[data-new]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const was = S.pop || S.fe || S.edit; S.edit = null; S.fe = false; S.nd = null; setPanel(!was); });
+    root.querySelectorAll('[data-ddx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); setPanel(false); });
+    if (!S.ddDoc) { S.ddDoc = 1; const shut = () => { S.fe = false; S.edit = null; S.nd = null; setPanel(false); }; // outside click / Esc closes the New account panel
       document.addEventListener('click', e => { if (!(S.pop || S.fe || S.edit) || !e.target.isConnected) return; if (e.target.closest('.pt-ndd, [data-new], .ab-p, .ab-b')) return; shut(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.pop || S.fe || S.edit)) shut(); }); }
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
