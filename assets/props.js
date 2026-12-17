@@ -164,7 +164,7 @@ export function mount(el, opts = {}) {
     return `${body}<div class="jr-btns">${btns}${cancel}</div>`;
   }
   // one history line, changed in place
-  const hrow = x => `<tr class="pt-her"><td colspan="3"><div class="pt-herw" data-hid="${x.id}">${x.kind === 'adj' ? `<span class="pt-amt2 sm"><span>±$</span><input name="pl" type="number" step="0.01" value="${x.pl}"></span>` : KIND[x.kind][1] === 'st' ? '' : `<span class="pt-amt2 sm"><span>$</span><input name="amt" type="number" step="0.01" min="0" value="${x.amt}"></span>`}<input name="at" type="date" value="${ymdL(x.at)}"><input name="note" maxlength="300" placeholder="note" value="${esc(x.note || '')}">
+  const hrow = (x, cs = 3) => `<tr class="pt-her"><td colspan="${cs}"><div class="pt-herw" data-hid="${x.id}">${x.kind === 'adj' ? `<span class="pt-amt2 sm"><span>±$</span><input name="pl" type="number" step="0.01" value="${x.pl}"></span>` : KIND[x.kind][1] === 'st' ? '' : `<span class="pt-amt2 sm"><span>$</span><input name="amt" type="number" step="0.01" min="0" value="${x.amt}"></span>`}<input name="at" type="date" value="${ymdL(x.at)}"><input name="note" maxlength="300" placeholder="note" value="${esc(x.note || '')}">
     <div class="jr-btns"><button type="button" class="btn sm" data-hsave>Save</button><button type="button" class="jr-x" data-hcancel>Cancel</button>${x.rcpt ? '<small class="pt-keep2">🧾 kept: has a receipt</small>' : '<button type="button" class="jr-x pt-nores" data-hdel>Delete</button>'}</div></div></td></tr>`;
   async function runAct(w, A, v) { // v(name) reads the panel
     const at = new Date((v('at') || ymdL(Date.now())) + 'T12:00').getTime(), E = [], U = [], D = [], num = n => +v(n) || 0;
@@ -286,12 +286,22 @@ export function mount(el, opts = {}) {
       const pn = c.querySelector('.pt-apan'); if (pn) wirePan(pn, [a], () => { S.act = null; });
       // history line: change it right there
       c.querySelectorAll('.pt-hist tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); });
-      const hw = c.querySelector('.pt-herw'); if (hw) { const x = S.entries.find(e => String(e.id) === hw.dataset.hid), v = n => (hw.querySelector(`[name=${n}]`) || {}).value;
+      wireHe(c); });
+  }
+  // tap-to-fix editor (card history + Insights > All entries)
+  function wireHe(c) {
+    const hw = c.querySelector('.pt-herw'), say = m => { let n = hw && hw.querySelector('.jr-err'); if (!n && hw) { n = document.createElement('p'); n.className = 'jr-err'; hw.append(n); } if (n) n.textContent = m; }; if (hw) { const x = S.entries.find(e => String(e.id) === hw.dataset.hid), v = n => (hw.querySelector(`[name=${n}]`) || {}).value;
         hw.querySelector('[data-hcancel]').onclick = () => { S.hedit = null; draw(); };
         hw.querySelector('[data-hsave]').onclick = async () => { const st = KIND[x.kind][1] === 'st', amt = st ? 0 : +v('amt'); if (!st && !(amt > 0)) return say('Add the amount.');
           const e = { ...x, amt, at: ymdL(x.at) === v('at') ? x.at : new Date(v('at') + 'T12:00').getTime(), note: v('note') }; if (x.kind === 'adj') { if (!+v('pl')) return say('Type the adjustment, or delete the line.'); e.pl = +v('pl'); } delete e.id; delete e.rcpt; delete e.sample;
           const r = await post({ action: 'update', id: x.id, entry: e }); if (!r || !r.ok) return say('That didn\'t save. Try again.'); S.hedit = null; load(); };
-        const hd = hw.querySelector('[data-hdel]'); if (hd) hd.onclick = async () => { if (!hd.classList.contains('sure')) { hd.classList.add('sure'); hd.textContent = 'Tap again'; return; } await post({ action: 'delete', id: x.id }); S.hedit = null; load(); }; } });
+        const hd = hw.querySelector('[data-hdel]'); if (hd) hd.onclick = async () => { if (!hd.classList.contains('sure')) { hd.classList.add('sure'); hd.textContent = 'Tap again'; return; } await post({ action: 'delete', id: x.id }); S.hedit = null; load(); }; }
+  }
+  // J 9:53pm ET 16 Dec "edit the actual purchases in case you made a mistake": every purchase, fee, payout in one list, tap to fix or delete
+  function allEnts() {
+    const [t0, t1] = yr(), E = S.entries.filter(e => S.all || (e.at >= t0 && e.at <= t1)).slice().sort((x, y) => y.at - x.at);
+    if (!E.length) return '<p class="note">No entries for this year yet.</p>';
+    return `<div class="pt-allh">${S.sample ? '' : '<small class="note">Tap a line to fix the amount, date or note, or delete it.</small>'}</div><table class="pt-allt"><thead><tr><th>Date</th><th>Account</th><th>What</th><th class="r">Amount</th></tr></thead><tbody>${E.map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}${S.all ? ' ' + new Date(x.at).getFullYear() : ''}</td><td><i class="pt-mono" style="--fc:${fcol(x.firm)}">${esc(mono(x.firm))}</i> ${esc(x.firm)} · ${esc(x.acct || '')}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind] || x.kind)}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${x.kind === 'adj' ? (x.pl < 0 ? 'neg' : 'pos') : isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${x.kind === 'adj' ? money(x.pl, true) : isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x, 4) : ''}`).join('')}</tbody></table>`;
   }
   // LOOK B: every account from purchase to passed, payouts or blown
   function timeline(accs) {
@@ -421,11 +431,11 @@ export function mount(el, opts = {}) {
         const OP = (LS('oneind_prop_secs') || '').split(',');
         const sec = (k, n, sm, body) => `<details class="pt-more2" data-sec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
         // each lower box is its own collapsible section, closed by default (J 12:20am ET 15 Dec)
-        const IV = [['firms', 'By firm'], ['timeline', 'Timeline'], ['statsx', 'Statistics'], ['taxes', 'Summary & taxes'], ['report', 'Report']], iv = IV.some(x => x[0] === LS('oneind_prop_view')) ? LS('oneind_prop_view') : 'firms';
+        const IV = [['firms', 'By firm'], ['timeline', 'Timeline'], ['statsx', 'Statistics'], ['taxes', 'Summary & taxes'], ['report', 'Report'], ['ents', '✎ All entries']], iv = IV.some(x => x[0] === LS('oneind_prop_view')) ? LS('oneind_prop_view') : 'firms';
         const pane = (k, body) => `<div class="pt-insp" data-ip="${k}"${k === iv ? '' : ' hidden'}>${body}</div>`;
         // the four old fold-down sections + the report = ONE box with a toggle, swapped in place (no redraw, no jolt)
         B.ins = `<div class="jr-card pt-ins"><div class="pt-insh"><h3>Insights</h3><div class="hmseg sm pt-insv">${IV.map(([k, l]) => `<button type="button" data-iv="${k}" class="${k === iv ? 'on' : ''}">${l}</button>`).join('')}</div></div>`
-          + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + `</div>`; return LY.html(B, S.lay); })()}
+          + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + pane('ents', allEnts()) + `</div>`; return LY.html(B, S.lay); })()}
       <div class="jr-foot">${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}</div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
@@ -665,6 +675,7 @@ export function mount(el, opts = {}) {
       document.addEventListener('click', e => { if (!(S.pop || S.fe || S.edit) || !e.target.isConnected) return; if (e.target.closest('.pt-ndd, [data-new], .ab-p, .ab-b')) return; shut(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.pop || S.fe || S.edit)) shut(); }); }
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
+    { const ep = root.querySelector('.pt-insp[data-ip=ents]'); if (ep) { ep.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); }); wireHe(ep); } }
     root.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const k = b.dataset.iv; LS('oneind_prop_view', k); root.querySelectorAll('[data-iv]').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.pt-insp').forEach(x => { x.hidden = x.dataset.ip !== k; }); });
     // Danger zone / Payouts rows: jump to that account's card (and open its Funded / Payout panel when it's ready)
     root.querySelectorAll('[data-goto]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.goto, w = b.dataset.gw;

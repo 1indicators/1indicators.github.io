@@ -4909,3 +4909,12 @@ html body:not(#_) .pt .pt-lay details.jr-sec{border:0!important;background:none!
 html body:not(#_) .pt .pt-lay .jr-card.pt-ins{margin:0!important}
 html body:not(#_) .pt .pt-lay .pt-top1{border:0!important;background:none!important;box-shadow:none!important}
 html body:not(#_) .pt .pt-rail{display:flex;flex-direction:column;height:100%}html body:not(#_) .pt .pt-rail>.jr-card+.jr-card{border-top:1px solid #1a241b!important}
+/* Insights > All entries (J 9:53pm ET 16 Dec) */
+html body:not(#_) .pt-allh{display:flex;justify-content:flex-end;margin:4px 0 6px}
+html body:not(#_) .pt-allt{width:100%;border-collapse:collapse;font-size:13px}
+html body:not(#_) .pt-allt th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7d877d;text-align:left;padding:6px 10px;border-bottom:1px solid #1a241b}
+html body:not(#_) .pt-allt td{padding:7px 10px;border-bottom:1px solid #111a12}
+html body:not(#_) .pt-allt :is(th,td).r{text-align:right;font-variant-numeric:tabular-nums}
+html body:not(#_) .pt-allt tr[data-id]{cursor:pointer;transition:background .12s}
+html body:not(#_) .pt-allt tr[data-id]:hover,html body:not(#_) .pt-allt tr.on{background:#39ff1410}
+html body:not(#_) .pt-allt .pt-mono{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:8px;font-style:normal;font-weight:800;background:var(--fc);color:#041004;vertical-align:middle;margin-right:4px}
