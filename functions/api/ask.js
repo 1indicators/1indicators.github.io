@@ -87,7 +87,7 @@ export async function onRequestPost(context) {
   msgs.push({ role: 'user', content: pic ? [{ type: 'image', source: { type: 'base64', media_type: pic[1], data: pic[2] } }, { type: 'text', text: q }] : q });
 
   // Robo Bull logging a trade to the journal by chat (members): its own turn, the page keeps the draft
-  if (member && b.log) return logTurn(env, { msgs, b, hasPic: !!pic });
+  if (member && b.log) return logTurn(env, { msgs, b, hasPic: !!pic, tier });
 
   let r, out;
   try {

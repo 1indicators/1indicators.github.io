@@ -4,6 +4,30 @@
 // comes next. Nothing is written here: when the member agrees, the page saves the draft through /api/journal, like the form did.
 import { json } from './_lib.js';
 import { PROMPT as READ } from './api/journal-read.js';
+import { daily } from './_feeds.js';
+
+// The day's input lines (the levels members paste into #1STRAT), from the digest data. Tier 2 only, cached 5 min.
+const ROLE = { APLUS: 'A+', LONG: 'Long', CAUTION: 'Caution long', RECLAIM: 'Reclaim', SHORT: 'Short' };
+async function inputLines(env) {
+  const key = new Request('https://cache.local/asklog-lines-v1');
+  try { const hit = await caches.default.match(key); if (hit) return hit.json(); } catch { /* no cache */ }
+  let out = null;
+  try {
+    const d = await daily(env, true), w = d && d.web;
+    if (w && Array.isArray(w.levels)) out = { date: (d.digest && d.digest.date) || null,
+      lines: w.levels.map(l => ({ p: Number(l.price), n: String(l.tag || ROLE[l.role] || l.role || '').slice(0, 30) })).filter(l => isFinite(l.p) && l.n) };
+  } catch (e) { console.log('asklog lines', e.message); }
+  try { await caches.default.put(key, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=300' } })); } catch { /* fine */ }
+  return out;
+}
+const dayDiff = (a, b) => Math.abs((Date.parse(a) - Date.parse(b)) / 864e5);
+// the input line a trade was taken at: ES/MES entry within 2 points, trade on (or the day after) the plan's date
+function lineFor(t, L, today) {
+  if (!t || !L || !L.lines.length || t.entry == null || !/^M?ES/.test(t.sym || '')) return null;
+  if (L.date && dayDiff(t.date || today, L.date) > 1) return null;
+  let best = null; for (const l of L.lines) { const d = Math.abs(l.p - t.entry); if (d <= 2 && (!best || d < best.d)) best = { ...l, d }; }
+  return best;
+}
 
 const SYS = `You are Robo Bull, the #1 Indicators members coach. Right now you are logging ONE finished trade into this member's trade journal by chat. You keep a DRAFT of the trade. Every turn: read the member's newest message (and the picture, when there is one), update the draft, and reply.
 
@@ -81,10 +105,13 @@ export function fallbackQs(t) {
 }
 
 // msgs = the chat so far with the newest message (and its picture) last, built by /api/ask.
-export async function logTurn(env, { msgs, b, hasPic }) {
+export async function logTurn(env, { msgs, b, hasPic, tier }) {
   const draft = cleanDraft(b.draft), last = typeof b.last === 'string' && /^[A-Z0-9]{1,6}$/.test(b.last) ? b.last : '';
   const today = /^\d{4}-\d{2}-\d{2}$/.test(b.today || '') ? b.today : new Date().toISOString().slice(0, 10);
-  const dyn = `TODAY is ${today} (the member's local date).${last ? ` The member's usual ticker is ${last}.` : ''}\nDRAFT SO FAR: ${draft ? JSON.stringify(draft) : 'empty (nothing yet)'}`;
+  const L = tier === 2 ? await inputLines(env) : null;
+  let dyn = `TODAY is ${today} (the member's local date).${last ? ` The member's usual ticker is ${last}.` : ''}\nDRAFT SO FAR: ${draft ? JSON.stringify(draft) : 'empty (nothing yet)'}`;
+  if (L && L.lines.length) dyn += `\nTHE INPUT LINES (the ES levels members load into #1STRAT, plan for ${L.date || 'the latest session'}): ${L.lines.map(l => l.p + ' ' + l.n).join('; ')}.
+SETUP FROM THE INPUT LINES (J's rule): on an ES or MES trade from that session, the setup is the input line the entry was taken at. When the entry is within 2 points of a line, set trade.setup to that line's name, say it in your reply ("Short line 7197"), and do NOT ask setup. A setup label printed on the chart still wins. Never list these lines to the member.`;
   let r, out;
   try {
     r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -103,6 +130,7 @@ export async function logTurn(env, { msgs, b, hasPic }) {
   if (out.stop_reason === 'refusal') return json({ a: "I couldn't read that one. Try another screenshot, or type the trade: ticker, long or short, entry, exit and contracts.", mode: 'member', log: { action: 'ask', trade: draft } });
   let res; try { res = JSON.parse((out.content || []).filter(x => x.type === 'text').map(x => x.text).join('')); } catch { return json({ error: 'ai' }, 502); }
   const trade = cleanDraft(res.trade) || draft;
+  if (trade && !trade.setup) { const m = lineFor(trade, L, today); if (m) trade.setup = m.n; } // the model missed it: take the input line at the entry
   let action = ['ask', 'confirm', 'save', 'cancel'].includes(res.action) ? res.action : 'ask';
   if ((action === 'save' || action === 'confirm') && !draftReady(trade)) action = 'ask'; // never save a half-filled trade, whatever the model says
   const KEYS = ['contract', 'side', 'qty', 'partials', 'entry', 'exit', 'stop', 'first', 'setup', 'plan', 'pick'];
