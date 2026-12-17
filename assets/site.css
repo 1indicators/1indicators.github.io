@@ -4918,3 +4918,13 @@ html body:not(#_) .pt-allt :is(th,td).r{text-align:right;font-variant-numeric:ta
 html body:not(#_) .pt-allt tr[data-id]{cursor:pointer;transition:background .12s}
 html body:not(#_) .pt-allt tr[data-id]:hover,html body:not(#_) .pt-allt tr.on{background:#39ff1410}
 html body:not(#_) .pt-allt .pt-mono{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:8px;font-style:normal;font-weight:800;background:var(--fc);color:#041004;vertical-align:middle;margin-right:4px}
+/* By firm: tap a firm → bump out of every entry for it, editable (J 9:55pm ET 16 Dec) */
+html body:not(#_) .pt-firm[data-fpk]{cursor:pointer;transition:transform .14s,box-shadow .14s}
+html body:not(#_) .pt-firm[data-fpk]:hover{transform:translateY(-1px);box-shadow:0 8px 22px -12px var(--fc)}
+html body:not(#_) .pt-firm.on{box-shadow:0 0 0 1px var(--fc),0 10px 26px -12px var(--fc)!important}
+html body:not(#_) .pt-fpop{margin-top:10px;border:1px solid color-mix(in srgb,var(--fc) 55%,#1a241b);border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 8%,#0a0f0b),#070a08);padding:10px 12px;animation:ptfp .18s ease-out}
+@keyframes ptfp{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+html body:not(#_) .pt-fph{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+html body:not(#_) .pt-fph .pt-mono{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font-size:8.5px;font-style:normal;font-weight:800;background:var(--fc);color:#041004}
+html body:not(#_) .pt-fph b{font-size:14px}html body:not(#_) .pt-fph span{font-size:11.5px;color:#7d877d;flex:1}
+html body:not(#_) .pt-fpop .pt-allh{margin-top:-24px;margin-right:34px}

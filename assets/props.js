@@ -100,9 +100,9 @@ export function mount(el, opts = {}) {
     const L = Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o));
     if (!L.length) return '<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><p class="note">Nothing this year yet.</p></div>';
     return `<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
-      return `<div class="pt-firm" style="--fc:${fcol(n)}"><div class="pt-fh"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><small title="open accounts">${f.live} open</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
+      return `<div class="pt-firm${S.fpop === n ? ' on' : ''}" data-fpk="${esc(n)}" title="Tap to see and fix every entry for ${esc(n)}" style="--fc:${fcol(n)}"><div class="pt-fh"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><small title="open accounts">${f.live} open</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
         <div class="pt-fio"><span>In ${money(f.o)}</span><span>Out <b>${money(f.i)}</b></span></div><div class="pt-fb"><i style="width:${sh.toFixed(1)}%"></i></div>
-        <small class="note">${f.i ? (f.o ? 'Paid back ' + (f.i / f.o).toFixed(1) + 'x' : 'All profit') : 'Still chasing the first payout'}</small></div>`; }).join('')}</div></div>`;
+        <small class="note">${f.i ? (f.o ? 'Paid back ' + (f.i / f.o).toFixed(1) + 'x' : 'All profit') : 'Still chasing the first payout'}</small></div>`; }).join('')}</div>${S.fpop && fm[S.fpop] ? fpop(S.fpop) : ''}</div>`;
   }
   // FIRM EDITOR: add, rename, recolour, reorder, remove. Renaming also renames that firm on your past entries.
   function firmEd() {
@@ -297,9 +297,11 @@ export function mount(el, opts = {}) {
           const r = await post({ action: 'update', id: x.id, entry: e }); if (!r || !r.ok) return say('That didn\'t save. Try again.'); S.hedit = null; load(); };
         const hd = hw.querySelector('[data-hdel]'); if (hd) hd.onclick = async () => { if (!hd.classList.contains('sure')) { hd.classList.add('sure'); hd.textContent = 'Tap again'; return; } await post({ action: 'delete', id: x.id }); S.hedit = null; load(); }; }
   }
+  // J 9:55pm ET 16 Dec "by firm: when you select the firm it should have a bump out of all the ones you bought and make it editable"
+  const fpop = n => `<div class="pt-fpop" style="--fc:${fcol(n)}"><div class="pt-fph"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><span>every purchase, fee and payout</span><button type="button" class="jr-x" data-fpx aria-label="Close">✕</button></div>${allEnts(n)}</div>`;
   // J 9:53pm ET 16 Dec "edit the actual purchases in case you made a mistake": every purchase, fee, payout in one list, tap to fix or delete
-  function allEnts() {
-    const [t0, t1] = yr(), E = S.entries.filter(e => S.all || (e.at >= t0 && e.at <= t1)).slice().sort((x, y) => y.at - x.at);
+  function allEnts(firm) {
+    const [t0, t1] = yr(), E = S.entries.filter(e => (!firm || e.firm === firm) && (S.all || (e.at >= t0 && e.at <= t1))).slice().sort((x, y) => y.at - x.at);
     if (!E.length) return '<p class="note">No entries for this year yet.</p>';
     return `<div class="pt-allh">${S.sample ? '' : '<small class="note">Tap a line to fix the amount, date or note, or delete it.</small>'}</div><table class="pt-allt"><thead><tr><th>Date</th><th>Account</th><th>What</th><th class="r">Amount</th></tr></thead><tbody>${E.map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}${S.all ? ' ' + new Date(x.at).getFullYear() : ''}</td><td><i class="pt-mono" style="--fc:${fcol(x.firm)}">${esc(mono(x.firm))}</i> ${esc(x.firm)} · ${esc(x.acct || '')}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind] || x.kind)}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${x.kind === 'adj' ? (x.pl < 0 ? 'neg' : 'pos') : isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${x.kind === 'adj' ? money(x.pl, true) : isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x, 4) : ''}`).join('')}</tbody></table>`;
   }
@@ -675,6 +677,12 @@ export function mount(el, opts = {}) {
       document.addEventListener('click', e => { if (!(S.pop || S.fe || S.edit) || !e.target.isConnected) return; if (e.target.closest('.pt-ndd, [data-new], .ab-p, .ab-b')) return; shut(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.pop || S.fe || S.edit)) shut(); }); }
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
+    const wireFp = () => { const fp = root.querySelector('.pt-fpop'); if (!fp) return; fp.querySelector('[data-fpx]').onclick = () => setFp(null);
+      fp.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); }); wireHe(fp);
+      fp.querySelectorAll('[data-rc]').forEach(x => x.onclick = ev => { ev.stopPropagation(); openRc(x.dataset.rc); }); };
+    // open / close in place: no redraw, no jolt
+    const setFp = n => { S.fpop = n; S.hedit = null; root.querySelector('.pt-fpop')?.remove(); root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.classList.toggle('on', f.dataset.fpk === n)); if (!n) return; const g = root.querySelector('.pt-firms'); if (!g) return; g.insertAdjacentHTML('afterend', fpop(n)); wireFp(); };
+    root.querySelectorAll('.pt-firm[data-fpk]').forEach(f => f.onclick = () => setFp(S.fpop === f.dataset.fpk ? null : f.dataset.fpk)); wireFp();
     { const ep = root.querySelector('.pt-insp[data-ip=ents]'); if (ep) { ep.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || S.sample) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); }); wireHe(ep); } }
     root.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const k = b.dataset.iv; LS('oneind_prop_view', k); root.querySelectorAll('[data-iv]').forEach(x => x.classList.toggle('on', x === b)); root.querySelectorAll('.pt-insp').forEach(x => { x.hidden = x.dataset.ip !== k; }); });
     // Danger zone / Payouts rows: jump to that account's card (and open its Funded / Payout panel when it's ready)
