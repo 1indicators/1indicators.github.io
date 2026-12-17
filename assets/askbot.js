@@ -63,6 +63,7 @@ html body .ab-qn input{width:100%;height:28px;min-height:0;background:#050705;co
 .ab-c .ab-qs [data-qplus]{min-width:28px;font-weight:800}.ab-c .ab-qs [data-qplus].on{background:#39ff14;border-color:#39ff14;color:#041004}
 html body .ab-qs .ab-qx,html body .ab-ptr input{width:76px;height:26px;min-height:0;background:#050705;color:#fff;border:1px solid #39ff1466;border-radius:8px;padding:2px 7px;font-size:12.5px;box-sizing:border-box}
 .ab-q{flex-wrap:wrap}.ab-pt{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:4px 0 2px 90px}.ab-ptr{display:flex;align-items:center;gap:5px}.ab-ptr b{color:#8a968a;font-size:12px}html body .ab-ptr input:last-child{width:96px}.ab-c .ab-pt [data-ptadd]{align-self:flex-start;padding:4px 9px;font-size:11.5px}
+.ab-pa{margin-bottom:2px}.ab-pa .ab-q>span{flex-basis:100%}.ab-paa{display:flex;align-items:center;gap:6px;color:#9fb09f;font-size:11.5px;cursor:pointer}.ab-paa input{accent-color:#39ff14}
 .ab-c button.ab-o{border-color:#39ff1466;color:#eaffea;background:#0f1f0f}.ab-c button.ab-o:hover{background:#39ff14;color:#041004}.ab-c button.ab-sx{color:#8a968a;border-color:#2a352a}
 body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 @media(max-width:600px){.ab-b{width:54px;height:54px;right:12px;bottom:12px}.ab-b svg{width:44px;height:44px}.ab-p{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 150px)}}
@@ -126,7 +127,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     let at = Date.now(); if (d.date) { const x = new Date(d.date + 'T' + (d.time || new Date().toTimeString().slice(0, 5))); if (!isNaN(x)) at = x.getTime(); }
     let fee = 0; try { fee = +localStorage.getItem('oneind_jr_fee') || 0; } catch { /* */ }
     const trade = { sym: d.sym, at, side: d.side, entry: d.entry, exit: d.exit, qty: d.qty, exits: Array.isArray(d.exits) && d.exits.length > 1 ? d.exits : undefined, stop: d.stop == null ? undefined : d.stop, fees: fee * d.qty, setup: d.setup || '', plan: d.plan === 'yes' ? true : d.plan === 'no' ? false : null, notes: d.notes || '', ai: 'Logged with Robo Bull' };
-    try { const au = JSON.parse(localStorage.getItem('oneind_jr_autopa') || '{}'); const ids = Object.keys(au || {}).filter(id => +id > 0); if (ids.length) { trade.pa = ids.map(Number); trade.pm = Object.fromEntries(ids.filter(id => +au[id] !== 1).map(id => [id, +au[id]])); } } catch { /* no auto props */ } /* the journal's 👥 Auto accounts go on Robo Bull trades too (J 6:47pm ET 16 Dec) */
+    try { const au = lg && lg.pa ? lg.pa : JSON.parse(localStorage.getItem('oneind_jr_autopa') || '{}'); const ids = Object.keys(au || {}).filter(id => +id > 0); if (ids.length) { trade.pa = ids.map(Number); trade.pm = Object.fromEntries(ids.filter(id => +au[id] !== 1).map(id => [id, +au[id]])); } } catch { /* no auto props */ } /* the journal's 👥 Auto accounts go on Robo Bull trades too (J 6:47pm ET 16 Dec) */
     const picFit = lgPic ? await fit(lgPic) : null;
     let r; try { r = await (await fetch('/api/journal', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add', trade, pic: picFit || undefined }) })).json(); } catch { r = null; }
     if (!r || !r.ok) return { err: r && r.error === 'full' ? 'your journal is full (3,000 trades)' : r && r.error === 'members' ? 'the journal is for members' : r && r.error === 'trade' ? 'one of the numbers did not pass the journal\'s checks' : 'the journal did not answer' };
@@ -159,6 +160,14 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       const v = x && x.value.trim() ? x.value.trim() : on ? on.dataset.qv : inp ? inp.value.trim() : ''; if (v) parts.push(q.l + ': ' + v); });
     if (!parts.length) return; lg.qs = []; ask(parts.join('\n')); };
   let anl = null;
+  // PROP ACCOUNTS on the trade (J 8:06pm ET 16 Dec "it needs to ask me if I need to add any prop accts"): shown with the Log it step,
+  // ticked from the journal's 👥 Auto accounts; "Always" saves the pick as the Auto list (same setting as Trade Journal > Trades box > 👥 Auto).
+  let PA = null; const autoGet = () => { try { const v = JSON.parse(localStorage.getItem('oneind_jr_autopa') || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+  const loadPA = async () => { if (PA) return; PA = []; try { const [P, r] = await Promise.all([import('/assets/propcore.js?v=4'), fetch('/api/props', { credentials: 'same-origin' }).then(x => x.json())]);
+    PA = r && r.entries ? P.accounts(r.entries).filter(a => a.id != null && !a.end) : []; } catch { PA = []; } if (p && lg && lg.confirm) draw(); };
+  const paRow = () => { if (!PA) { loadPA(); return ''; } if (!PA.length) return '';
+    if (!lg.pa) { const au = autoGet(); lg.pa = Object.fromEntries(PA.filter(a => au[a.id]).map(a => [a.id, +au[a.id] || 1])); saveLg(); }
+    return `<div class="ab-qs ab-pa"><div class="ab-q"><span>Prop accounts on this trade?</span><div>${PA.map(a => `<button type="button" data-pa="${a.id}" class="${lg.pa[a.id] ? 'on' : ''}">${esc(String(a.name).toLowerCase().includes(String(a.firm).toLowerCase()) ? a.name : a.firm + ' ' + a.name)}</button>`).join('')}<button type="button" data-pa="none" class="${Object.keys(lg.pa).length ? '' : 'on'}">None</button></div></div><label class="ab-paa"><input type="checkbox" data-paauto> Always add these to new trades</label></div>`; };
   const draw = () => {
     const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['📝 Log a trade', '📎 Review my trade', 'How do I set up #1STRAT?', 'What does ALL-ACCESS add?'] } : T[mode];
     p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><span class="ab-st"><i class="ab-on">Online</i>${lg ? '<i class="ab-lgp">📝 Logging</i>' : mode === 'member' ? '<i class="ab-tg">#1STRAT coach</i>' : ''}</span></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
@@ -166,7 +175,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? (x.th ? `<img src="${x.th}" alt="Trade screenshot" class="ab-th">` : '🖼️ <i>trade screenshot</i><br>') : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
     p.querySelector('.ab-at').hidden = mode !== 'member';
     const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
-    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.qs && lg.qs.length ? qForm(lg.qs) : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
+    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? paRow() + '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.qs && lg.qs.length ? qForm(lg.qs) : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
     p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type the trade or answer…' : 'Type your question…';
     m.scrollTop = m.scrollHeight;
   };
@@ -226,11 +235,14 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       if (e.target.closest('[data-qplus]')) { const bt = e.target.closest('[data-qplus]'), row = bt.closest('.ab-q'), qx = row.querySelector('.ab-qx'); row.querySelectorAll('[data-qv]').forEach(x => x.classList.remove('on')); bt.classList.add('on'); qx.hidden = false; qx.focus(); return; }
       if (e.target.closest('[data-ptadd]')) { const bt = e.target.closest('[data-ptadd]'); if (bt.parentNode.querySelectorAll('.ab-ptr').length < 8) bt.insertAdjacentHTML('beforebegin', ptRow()); return; }
       if (e.target.closest('[data-qsend]')) { qSend(); return; }
+      { const b = e.target.closest('[data-pa]'); if (b && lg) { const id = b.dataset.pa; if (id === 'none') lg.pa = {}; else if (lg.pa[id]) delete lg.pa[id]; else lg.pa[id] = 1; saveLg(); draw(); return; } }
       if (e.target.closest('[data-anl]')) { const a = anl; anl = null; pic = a.pic || null; ask('Analyze this trade I just logged: ' + a.line.replace(/\*\*/g, '')); return; }
       if (e.target.closest('[data-annot]')) { anl = null; draw(); return; }
       const c = e.target.closest('.ab-c button'); if (c) { if (c.textContent.startsWith('📝')) startLog(); else if (c.textContent.startsWith('📎')) p.querySelector('.ab-at input').click(); else ask(c.textContent); }
     });
     p.querySelector('.ab-at input').addEventListener('change', e => { setPic(e.target.files[0]); e.target.value = ''; });
+    p.addEventListener('change', e => { if (!e.target.matches('[data-paauto]') || !e.target.checked || !lg) return; const v = JSON.stringify(lg.pa || {});
+      import('/assets/acct-prefs.js?v=2').then(A => A.set('oneind_jr_autopa', v)).catch(() => { try { localStorage.setItem('oneind_jr_autopa', v); } catch { } }); });
     p.querySelector('.ab-pv').addEventListener('click', e => { if (e.target.closest('button')) { pic = null; const v = p.querySelector('.ab-pv'); v.hidden = true; v.innerHTML = ''; } });
     ta.addEventListener('paste', e => { const f = [...(e.clipboardData || {}).items || []].find(i => i.type && i.type.startsWith('image/')); if (f && mode === 'member') { e.preventDefault(); e.stopPropagation(); setPic(f.getAsFile()); } });
     p.addEventListener('dragover', e => { if (mode === 'member') e.preventDefault(); });
