@@ -81,6 +81,17 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
 .ab-quiet .ab-scan{animation:none}
 @media(prefers-reduced-motion:reduce){.ab-scan{animation:none}}
 @media print{.ab-b,.ab-p{display:none!important}}
+/* compact form (J 8:20pm ET 16 Dec "it's so big"): label beside its toggle on one line, small boxes, chip-size Send */
+.ab-m .ab-qs{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border:1px solid #39ff1433;border-radius:14px;background:#060807e6;align-self:stretch}
+.ab-p .ab-m .ab-qs .ab-q{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ab-p .ab-m .ab-qs .ab-q>span{flex:0 0 66px;margin:0}
+.ab-p .ab-m .ab-qs .ab-q>div{display:inline-flex;flex-wrap:wrap;gap:0;padding:2px;border:1px solid #39ff1440;border-radius:999px;background:#060a07;max-width:calc(100% - 74px)}
+.ab-p .ab-m .ab-qs .ab-q>div>button{border:0;background:none;border-radius:999px;padding:4px 9px;font:700 11px/1.1 Inter,system-ui,sans-serif;color:#b8c4b8;cursor:pointer}.ab-p .ab-m .ab-qs .ab-q>div>button:hover{color:#fff}
+.ab-p .ab-m .ab-qs .ab-q>div>button.on{background:linear-gradient(135deg,#39ff14,#2de0a6);color:#041004;box-shadow:0 0 8px #39ff1455}
+.ab-p .ab-m .ab-qs .ab-qn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ab-p .ab-m .ab-qs .ab-qn label{display:flex;flex-direction:row;align-items:center;gap:5px;min-width:0}.ab-p .ab-m .ab-qs .ab-qn label span{margin:0;flex:none}
+html body .ab-p .ab-m .ab-qs .ab-qn input{height:26px;padding:2px 6px;font-size:12px;border-radius:8px;min-width:0}
+.ab-p .ab-m .ab-qs .ab-pt{padding:2px 0 0 74px}
+.ab-p .ab-m .ab-qs [data-qsend]{align-self:flex-end;width:auto;padding:6px 14px;font:800 12px/1 Inter,system-ui,sans-serif;border:0;border-radius:999px;background:linear-gradient(135deg,#39ff14,#2de0a6);color:#041004;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.ab-p .ab-m .ab-qs .ab-q>span,.ab-p .ab-m .ab-qs .ab-qn label span{color:#8fa68f;font:700 9.5px/1 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
 /* THEME PASS (J 8:19pm ET 16 Dec "make it look modern with the theme"): site look = thin outline dark cards, green→teal gradient for anything active, answers as the site's small toggle capsules */
 .ab-p{background:#060807f2;border:1px solid #39ff1440;box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 0 1px #000;backdrop-filter:blur(10px)}
 .ab-p .ab-h{background:transparent;border-bottom:1px solid #1a241b}
@@ -204,10 +215,10 @@ html body .ab-p .ab-qs .ab-qn input,html body .ab-p .ab-ptr input{background:#03
     const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['📝 Log a trade', '📎 Review my trade', 'How do I set up #1STRAT?', 'What does ALL-ACCESS add?'] } : T[mode];
     p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><span class="ab-st"><i class="ab-on">Online</i>${lg ? '<i class="ab-lgp">📝 Logging</i>' : mode === 'member' ? '<i class="ab-tg">#1STRAT coach</i>' : ''}</span></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
     const m = p.querySelector('.ab-m');
-    m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? (x.th ? `<img src="${x.th}" alt="Trade screenshot" class="ab-th">` : '🖼️ <i>trade screenshot</i><br>') : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
+    m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? (x.th ? `<img src="${x.th}" alt="Trade screenshot" class="ab-th">` : '🖼️ <i>trade screenshot</i><br>') : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '') + (!busy && lg && !lg.confirm && hist.length && hist[hist.length - 1].r === 'a' && lg.qs && lg.qs.length ? qForm(lg.qs) : ''); /* the form sits in the chat and scrolls with it (J 8:20pm "it's so big") */
     p.querySelector('.ab-at').hidden = mode !== 'member';
     const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
-    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? paRow() + '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.qs && lg.qs.length ? qForm(lg.qs) : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
+    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? paRow() + '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + '' + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
     p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type or answer…' : 'Type your question…';
     m.scrollTop = m.scrollHeight; if (p.querySelector('[data-qn]')) qCount();
   };
