@@ -5153,3 +5153,7 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>span{positio
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.l{left:0;color:#ff6b78aa}html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.m{left:50%;transform:translateX(-50%);color:#cfd8d2}html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.r{right:0;color:#7dffa0aa}
 /* no pop-in replay on Your accounts lists when the board or page re-renders (J 11:50pm ET 16 Dec flicker) */
 html body:not(#_) .pt.nofx details.pt-sg[open]>.pt-cl,html body:not(#_) .pt .pt-board.nopop details.pt-sg[open]>.pt-cl{animation:none}
+/* unlocking the trades adds the hint line without growing the Trades box (J flicker sweep 17 Dec) */
+html body:not(#_) .jr .jr-list>.jr-dhint{margin:0 0 4px!important;height:17px;line-height:17px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0!important}
+/* Trading Plan size box keeps one height in every mode (Auto was 3px shorter) */
+html body:not(#_) .tl-szbx{min-height:151px;box-sizing:border-box}

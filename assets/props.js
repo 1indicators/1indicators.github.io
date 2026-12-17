@@ -6,7 +6,7 @@ import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=11';
 import * as MF from '/assets/mfold.js?v=2';
 import { accounts, progress } from '/assets/propcore.js?v=4';
-import { pnl } from '/assets/journal.js?v=114';
+import { pnl } from '/assets/journal.js?v=115';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -430,7 +430,9 @@ export function mount(el, opts = {}) {
   function draw() {
     const sy = window.scrollY, bx = root.querySelector('.pt-eright>.jr-card'), bs = bx ? bx.scrollTop : 0, h0 = root.offsetHeight;
     if (h0) root.style.minHeight = h0 + 'px';
-    draw0(); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', true, ':scope > .pt-bh']]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    const __im = new Map(); root.querySelectorAll('img[src]').forEach(i => { if (i.complete && i.naturalWidth) { const a = __im.get(i.src) || []; a.push(i); __im.set(i.src, a); } }); /* keep already-loaded pictures across a redraw so they never blink (J 11:58pm ET 16 Dec "flickering") */
+    draw0();
+    root.querySelectorAll('img[src]').forEach(n => { const a = __im.get(n.src), o = a && a.shift(); if (!o) return; [...o.attributes].forEach(x => o.removeAttribute(x.name)); [...n.attributes].forEach(x => o.setAttribute(x.name, x.value)); n.replaceWith(o); }); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', true, ':scope > .pt-bh']]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }

@@ -686,7 +686,9 @@ export function mount(el) {
     const sy = window.scrollY, h0 = root.offsetHeight; if (h0) root.style.minHeight = h0 + 'px';
     // keep the sizes the fit helpers worked out last time, so a redraw (tapping a trade) never jumps the page up and down (J 7:40pm ET 16 Dec)
     const q = k => root.querySelector(k), tw0 = q('.jr-list .jr-tw'), rc0 = q('.pt-blk[data-k=rc]'), K = KEEP = { eq: q('.jr-eq')?.style.height || '', twMin: tw0?.style.minHeight || '', twMax: tw0?.style.maxHeight || '', cap: !!tw0?.classList.contains('cap'), st: tw0 ? tw0.scrollTop : 0, sg: rc0?.querySelector('.jr-sg3')?.style.minHeight || '', rcn: !!rc0?.classList.contains('rc-n'), lay: q('.pt-lay')?.getAttribute('style') || '', blk: Object.fromEntries([...root.querySelectorAll('.pt-blk[data-k]')].map(b => [b.dataset.k, b.getAttribute('style') || ''])) };
-    draw0(); MF.apply(root, JMF); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    const __im = new Map(); root.querySelectorAll('img[src]').forEach(i => { if (i.complete && i.naturalWidth) { const a = __im.get(i.src) || []; a.push(i); __im.set(i.src, a); } }); /* keep already-loaded pictures across a redraw so they never blink (J 11:58pm ET 16 Dec "flickering") */
+    draw0();
+    root.querySelectorAll('img[src]').forEach(n => { const a = __im.get(n.src), o = a && a.shift(); if (!o) return; [...o.attributes].forEach(x => o.removeAttribute(x.name)); [...n.attributes].forEach(x => o.setAttribute(x.name, x.value)); n.replaceWith(o); }); MF.apply(root, JMF); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 1) window.scrollTo({ top: sy, behavior: 'instant' }); }; /* instant: the page's smooth scrolling made it slide back */
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
