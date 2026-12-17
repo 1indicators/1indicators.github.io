@@ -8,7 +8,7 @@ const site = env => env.SITE_URL || 'https://1indicators.com';
 
 // One branded layout: dark card, green accent, one button. Plain-text copy goes along for mail apps that block HTML.
 // Look: MAIL_STYLE env or STYLE below picks one of the layouts (J 4:27pm ET 17 Dec "let me pick different layouts"). A = dark card.
-const STYLE = 'A';
+const STYLE = 'B'; // J 4:41pm ET 17 Dec "i like version B"
 const ttl = (title, accent, c) => esc(title) + (accent ? `<br><span style="color:${c}">${esc(accent)}</span>` : '');
 const FOOT = (S, c) => `#1 Indicators · <a href="${S}" style="color:${c}">${S.replace(/^https?:\/\//, '')}</a><br>Educational content only. Not financial advice. Futures trading involves substantial risk of loss.`;
 export const LAYOUTS = {
