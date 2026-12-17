@@ -5111,3 +5111,10 @@ html body:not(#_) .pt .pt-ac2>details.pt-hist>:not(summary):not(table){display:n
 html body:not(#_) .pt .pt-ac2>details.pt-hist[open]>summary{margin:0!important}
 /* Your account title centred over the cards (J 16 Dec 11:30pm) */
 html.lk-g body:not(#_) .mz-ttl.mz-acct{max-width:980px;margin:0 auto 18px!important;text-align:left}
+/* DESCRIPTION LINES = DOT CAPTION (J 11:35pm ET 16 Dec picked P1): every stat tile / meter sub-line = glowing green dot + light text, no pill, no bar, wraps (never "...") */
+html body:not(#_):not(#_) :is(.jr-st>span,.pt-kpi>span,.pt-hero>span,.tl-st>span,.pt-wv>small,.pt-fh>small,.pt-firm>small.note,.jr-rng>small,.hx-q>small,.mmtxt>small){background:none!important;border:0!important;border-radius:0!important;padding:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;margin-top:6px!important;font:500 11.5px/1.35 Inter,system-ui,sans-serif!important;color:#b9c6bd!important;display:flex!important;align-items:center;gap:6px;letter-spacing:0!important;text-transform:none!important}
+html body:not(#_):not(#_) :is(.jr-st>span,.pt-kpi>span,.pt-hero>span,.tl-st>span,.pt-wv>small,.pt-fh>small,.pt-firm>small.note,.jr-rng>small,.hx-q>small,.mmtxt>small)::before{content:'';width:6px;height:6px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;flex:none}
+html body:not(#_):not(#_) :is(.jr-st>span,.pt-kpi>span,.pt-hero>span,.tl-st>span,.pt-wv>small,.pt-fh>small,.pt-firm>small.note,.jr-rng>small,.hx-q>small,.mmtxt>small):empty{display:none!important}
+html body:not(#_):not(#_) :is(.pt-wv>small,.pt-fh>small){font-size:10.5px!important;margin-top:2px!important;gap:5px}
+html body:not(#_):not(#_) :is(.pt-wv>small,.pt-fh>small)::before{width:5px;height:5px}
+html body:not(#_):not(#_) .hx-q>small{justify-content:center}
