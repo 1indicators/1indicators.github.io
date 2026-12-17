@@ -49,6 +49,11 @@
 .ab-grip{position:absolute;top:0;left:40px;right:40px;height:12px;cursor:ns-resize;z-index:2;touch-action:none;display:grid;place-items:center}.ab-grip i{width:42px;height:4px;border-radius:9px;background:#39ff1455;margin-top:3px}.ab-grip:hover i,.ab-rs .ab-grip i{background:#39ff14}
 .ab-cnr{position:absolute;top:0;left:0;width:22px;height:22px;cursor:nwse-resize;z-index:3;touch-action:none}.ab-cnr::before{content:"";position:absolute;top:6px;left:6px;width:8px;height:8px;border-top:2px solid #39ff1466;border-left:2px solid #39ff1466;border-top-left-radius:4px}.ab-cnr:hover::before{border-color:#39ff14}
 .ab-p{position:fixed}.ab-h{padding-top:16px}
+.ab-c{max-height:55%;overflow:auto}.ab-qs{flex-basis:100%;display:flex;flex-direction:column;gap:5px;padding:7px 8px;border:1px solid #39ff1433;border-radius:12px;background:#0a120a}
+.ab-q{display:flex;align-items:center;gap:6px}.ab-q>span{flex:0 0 84px;color:#8a968a;font-size:11.5px;line-height:1.2}.ab-q>div{display:flex;flex-wrap:wrap;gap:4px}
+.ab-c .ab-qs button{padding:5px 9px;font-size:12px}.ab-c .ab-q button.on{background:#39ff14;color:#041004;border-color:#39ff14}
+.ab-qn{flex-wrap:wrap;gap:6px}.ab-qn label{display:flex;flex-direction:column;gap:2px;flex:1 1 70px;min-width:70px}.ab-qn label span{color:#8a968a;font-size:11px}
+html body .ab-qn input{width:100%;height:28px;min-height:0;background:#050705;color:#fff;border:1px solid #2a352a;border-radius:8px;padding:3px 7px;font-size:12.5px;box-sizing:border-box}.ab-qn input:focus{outline:none;border-color:#39ff14}.ab-qs [data-qsend]{align-self:flex-end}
 .ab-c button.ab-o{border-color:#39ff1466;color:#eaffea;background:#0f1f0f}.ab-c button.ab-o:hover{background:#39ff14;color:#041004}.ab-c button.ab-sx{color:#8a968a;border-color:#2a352a}
 body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 @media(max-width:600px){.ab-b{width:54px;height:54px;right:12px;bottom:12px}.ab-b svg{width:44px;height:44px}.ab-p{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 150px)}}
@@ -134,6 +139,14 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   window.__askLog = startLog;
   const shrink = f => new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => res(null); im.src = r.result; }; r.readAsDataURL(f); });
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
+  // everything Robo Bull still needs, as one small form: tap answers and boxes, one Send (J 7:53pm ET 16 Dec "a response of all the things it missed")
+  const qForm = qs => { const isN = q => !(q.o && q.o.length), num = qs.map((q, i) => [q, i]).filter(([q]) => isN(q)), tap = qs.map((q, i) => [q, i]).filter(([q]) => !isN(q));
+    return `<div class="ab-qs">${tap.map(([q, i]) => `<div class="ab-q" data-qi="${i}"><span>${esc(q.l)}</span><div>${q.o.map(o => `<button type="button" data-qv="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('')}${num.length ? `<div class="ab-q ab-qn">${num.map(([q, i]) => `<label data-qi="${i}"><span>${esc(q.l)}</span><input type="number" step="any" inputmode="decimal" placeholder="${q.k === 'qty' ? '#' : 'price'}" value="${q.v == null ? '' : q.v}"></label>`).join('')}</div>` : ''}<button type="button" class="go" data-qsend>Send answers</button></div>`; };
+  const qSend = () => { const qs = (lg && lg.qs) || [], parts = [];
+    p.querySelectorAll('.ab-qs [data-qi]').forEach(row => { const q = qs[+row.dataset.qi]; if (!q) return; const on = row.querySelector('[data-qv].on'), inp = row.querySelector('input');
+      const v = on ? on.dataset.qv : inp ? inp.value.trim() : ''; if (v) parts.push(q.l + ': ' + v); });
+    if (!parts.length) return; lg.qs = []; ask(parts.join('\n')); };
+  let anl = null;
   const draw = () => {
     const tr = syncTier(), t = mode === 'member' && tr === 1 ? { ...T.member, chips: ['📝 Log a trade', '📎 Review my trade', 'How do I set up #1STRAT?', 'What does ALL-ACCESS add?'] } : T[mode];
     p.querySelector('.ab-h').innerHTML = `${av(mode, 'abv2')}<div><b>${t.name}</b><small>${t.sub}</small></div>${hist.length ? '<button class="ab-n" type="button" title="Start over">New chat</button>' : ''}<button class="ab-x" type="button" aria-label="Close">✕</button>`;
@@ -141,7 +154,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? '🖼️ <i>trade screenshot</i><br>' : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
     p.querySelector('.ab-at').hidden = mode !== 'member';
     const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
-    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.opts && lg.opts.length ? lg.opts.map(o => `<button type="button" class="ab-o" data-say="${esc(o)}">${esc(o)}</button>`).join('') : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
+    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.qs && lg.qs.length ? qForm(lg.qs) : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
     p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type the trade or answer…' : 'Type your question…';
     m.scrollTop = m.scrollHeight;
   };
@@ -156,15 +169,16 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     if (logging && r && r.log) {
       if (r.log.action === 'save' && r.log.trade) { const sv = await saveTrade(r.log.trade);
         if (sv.err) { lg.draft = r.log.trade; lg.confirm = true; r.a = "I couldn't save it: " + sv.err + '. Say "log it" to try again.'; }
-        else { lg = null; lgPic = null; r.a = '✅ **Logged to your journal.** ' + sv.line + '\nSee it in /members/journal/. Tap the trade there to change anything or tag prop accounts. Send another one any time.'; } }
+        else { anl = { pic: lgPic, line: sv.line }; lg = null; lgPic = null; r.a = '✅ **Logged.** ' + sv.line + '\nWant me to analyze it for you?'; r.an = 1; } }
       else if (r.log.action === 'cancel') { lg = null; lgPic = null; }
-      else { lg.draft = r.log.trade; lg.confirm = r.log.action === 'confirm'; lg.opts = Array.isArray(r.log.opts) ? r.log.opts.slice(0, 6) : []; }
+      else { lg.draft = r.log.trade; lg.confirm = r.log.action === 'confirm'; lg.qs = Array.isArray(r.log.qs) ? r.log.qs.slice(0, 9) : []; }
       saveLg();
     }
     busy = false;
     if (r && r.mode && r.mode !== mode) { mode = r.mode; sessionStorage.setItem('oneind_ask_mode', mode); b.innerHTML = av(mode, 'abv1'); }
     hist.push({ r: 'a', t: r && r.a ? r.a : r && r.error === 'limit' ? "You've asked a lot this hour. Give me a little break and try again soon, or open a ticket in the Discord." : r && r.error === 'piclimit' ? "That's the most trade reviews for today. Send more tomorrow!" : r && r.error === 'big' ? 'That picture is too big. Try a smaller screenshot.' : r && r.error === 'off' ? "I'm not switched on yet. Check back soon!" : "Something went wrong on my end. Try again in a moment." });
     if (!logging && sendPic && r && r.a) hist[hist.length - 1].rev = 1; // a trade review: offer to log it
+    if (r && r.an) hist[hist.length - 1].an = 1; // just logged: offer the review (J 7:53pm ET 16 Dec "after you officially log it then it'll ask if you want him to analyze it")
     save(); draw();
   };
   // drag the bar on top (taller) or the top-left corner (taller and wider) to give the chat more room (J 7:48pm ET 16 Dec); saved per browser
@@ -192,6 +206,11 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       if (e.target.closest('[data-logx]')) { lg = null; lgPic = null; saveLg(); hist.push({ r: 'a', t: 'Okay, stopped. Nothing was logged.' }); save(); draw(); return; }
       if (e.target.closest('[data-logit]')) { lg = { draft: null }; lgPic = lastPic; saveLg(); ask('Log that trade to my journal.'); return; }
       { const sy = e.target.closest('[data-say]'); if (sy) { ask(sy.dataset.say); return; } }
+      { const qv = e.target.closest('[data-qv]'); if (qv) { const row = qv.closest('.ab-q'); row.querySelectorAll('[data-qv]').forEach(x => x.classList.toggle('on', x === qv));
+        if (p.querySelectorAll('.ab-qs [data-qi]').length === 1) qSend(); return; } }
+      if (e.target.closest('[data-qsend]')) { qSend(); return; }
+      if (e.target.closest('[data-anl]')) { const a = anl; anl = null; pic = a.pic || null; ask('Analyze this trade I just logged: ' + a.line.replace(/\*\*/g, '')); return; }
+      if (e.target.closest('[data-annot]')) { anl = null; draw(); return; }
       const c = e.target.closest('.ab-c button'); if (c) { if (c.textContent.startsWith('📝')) startLog(); else if (c.textContent.startsWith('📎')) p.querySelector('.ab-at input').click(); else ask(c.textContent); }
     });
     p.querySelector('.ab-at input').addEventListener('change', e => { setPic(e.target.files[0]); e.target.value = ''; });
