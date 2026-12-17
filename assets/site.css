@@ -4632,3 +4632,37 @@ html body:not(#_) .pt-tx1>.pt-side>.jr-card:last-child{flex:1}
 html body:not(#_) .pt-tx1 .pt-shb .btn{height:30px;padding:0 12px!important;font-size:12px!important}
 
 html body:not(#_) .pt-repf{height:30px;margin-left:8px;padding:0 28px 0 12px;border:1px solid #39ff1455;border-radius:999px;background:#060a07;color:#e6ece6;font:600 12px Inter,system-ui,sans-serif}
+
+/* New account panel, organized (J 8:53pm ET 16 Dec "make it look better, modern and organized"): 3 numbered sections, even grids, one input height */
+html body:not(#_) .pt-ndd{padding:0;width:min(540px,94vw);background:linear-gradient(180deg,#0b110c,#070a08)}
+html body:not(#_) .pt-ndd .pt-ddx{position:absolute!important;top:12px!important;right:12px!important;left:auto!important;margin:0!important;width:26px;height:26px;padding:0!important;display:grid;place-items:center;border-radius:999px}
+html body:not(#_) .pt-ndd .jr-form{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px!important}
+html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 2px;padding-right:36px;font-size:14px}
+html body:not(#_) .pt-ndd .pt-sx{border:1px solid #1c281d;border-radius:12px;background:#060907;padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px}
+html body:not(#_) .pt-ndd .pt-sxh{display:flex;align-items:center;gap:7px;font:800 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfe9c9}
+html body:not(#_) .pt-ndd .pt-sxh i{font-style:normal;width:17px;height:17px;border-radius:999px;display:grid;place-items:center;background:linear-gradient(135deg,#39ff14,#2de0a6);color:#041004;font-size:10px;letter-spacing:0}
+html body:not(#_) .pt-ndd .pt-g{display:grid;gap:10px;margin:0!important}
+html body:not(#_) .pt-ndd .pt-g2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+html body:not(#_) .pt-ndd .pt-rules{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body:not(#_) .pt-ndd .pt-rules>.pt-m:last-child{grid-column:1/-1}
+html body:not(#_) .pt-ndd .pt-buy{grid-template-columns:minmax(0,1fr) 112px minmax(0,1.25fr);align-items:end}
+html body:not(#_) .pt-ndd .pt-m{display:flex;flex-direction:column;gap:5px;min-width:0;margin:0}
+html body:not(#_) .pt-ndd .pt-m>span:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:20px;font:700 9.5px/1 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7d877d;white-space:nowrap}
+html body:not(#_) .pt-ndd .pt-m>span:first-child .pt-pmode{text-transform:none;letter-spacing:0}
+html body:not(#_) .pt-ndd .pt-pmode button{padding:3px 8px!important;font-size:10.5px!important}
+html body:not(#_) .pt-ndd :is(input[type=number],input[type=date],input:not([type]),select){height:34px!important;box-sizing:border-box}
+html body:not(#_) .pt-ndd .pt-amt2,html body:not(#_) .pt-ndd .pt-step,html body:not(#_) .pt-ndd .pt-fsel{height:34px!important;box-sizing:border-box;width:100%}
+html body:not(#_) .pt-ndd .pt-amt2 input{height:32px!important}
+html body:not(#_) .pt-ndd .pt-step{display:grid;grid-template-columns:30px 1fr 30px}
+html body:not(#_) .pt-ndd .pt-step input{height:32px!important;text-align:center;min-width:0}
+html body:not(#_) .pt-ndd :is(.pt-seg2,.pt-sz){width:100%!important;display:flex;height:34px;box-sizing:border-box}
+html body:not(#_) .pt-ndd :is(.pt-seg2,.pt-sz)>button{flex:1}
+html body:not(#_) .pt-ndd .pt-sz>.pt-amt2{flex:1.4;height:28px!important;width:auto}
+html body:not(#_) .pt-ndd .pt-more{margin:0;border-top:0;padding:0 2px}
+html body:not(#_) .pt-ndd .jr-btns{display:flex;align-items:center;gap:10px;margin:2px 0 0}
+html body:not(#_) .pt-ndd .jr-btns .pt-pline{flex:1;min-width:0;font-size:12px}
+html body:not(#_) .pt-ndd .jr-btns .btn[type=submit]{width:auto;height:34px;padding:0 18px!important}
+html body:not(#_) .pt-ndd .pt-lastb{align-self:flex-start}
+html body:not(#_) .pt-ndd .pt-g3>:nth-child(3){grid-column:auto}
+html body:not(#_) .pt-ndd .pt-rules>.pt-m:nth-child(4){grid-column:1/-1}
+html body:not(#_) .pt-ndd .pt-buy .pt-m>span:first-child .pt-pmode button{padding:3px 6px!important}

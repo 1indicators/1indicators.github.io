@@ -489,6 +489,7 @@ export function mount(el, opts = {}) {
     const today = ymdL(Date.now()), yday = ymdL(Date.now() - 864e5), last = !ed && lastAmt(d.firm, 'buy');
     const money2 = (nm, l, v, ph, extra = '') => `<label class="pt-m"><span>${l}</span><span class="pt-amt2 sm"><span>$</span><input name="${nm}" type="number" step="0.01" min="0" inputmode="decimal" value="${v}" placeholder="${ph}"></span>${extra}</label>`;
     return `<form class="jr-card jr-form pt-af pt-nf pt-nf2" autocomplete="off"><h3>${ed ? 'Edit account' : 'New account'}<span class="pt-sum" hidden><span></span></span></h3>
+      <div class="pt-sx"><div class="pt-sxh"><i>1</i>Account</div>
       <div class="pt-g pt-g2">
         <div class="pt-m"><span>Firm <button type="button" class="pt-fel" data-fe>edit list</button></span>
           <div class="pt-fsel" style="--fc:${d.other || !inList ? '#93a093' : fcol(d.firm)}"><i class="pt-mono">${esc(d.other || !inList ? '+' : mono(d.firm))}</i><select name="firmsel" aria-label="Firm">${fs.map(f => `<option value="${esc(f)}"${f === d.firm && !d.other ? ' selected' : ''}>${esc(f)}${(c => c ? ` · ${c} open` : '')(accounts(S.entries).filter(a => a.firm === f && a.stage !== 'blown' && !S.sample).length)}</option>`).join('')}<option value="_other"${d.other || !inList ? ' selected' : ''}>+ Other firm…</option></select></div></div>
@@ -496,15 +497,17 @@ export function mount(el, opts = {}) {
       </div>
       ${d.other || !inList ? `<label class="pt-m"><span>Firm name</span><input name="ofirm" maxlength="40" value="${inList ? '' : esc(d.firm)}" placeholder="e.g. Elite Trader Funding"></label>` : ''}
       <div class="pt-m"><span>Account size</span><div class="pt-sz">${SIZES.map(z => `<button type="button" data-size="${z}" class="${+d.size === z ? 'on' : ''}">${kfmt(z)}</button>`).join('')}<span class="pt-amt2 sm"><span>$</span><input name="size" type="number" step="1000" min="0" value="${SIZES.includes(+d.size) ? '' : d.size}" placeholder="other"></span></div></div>
-      <div class="pt-g pt-g3">
+      </div><div class="pt-sx"><div class="pt-sxh"><i>2</i>Rules</div>
+      <div class="pt-g pt-g3 pt-rules">
         ${fu ? money2('ptgt', 'Payout target', d.ptgt, 'e.g. 2000') : money2('target', 'Profit target', d.target, 'e.g. 3000')}${money2('dd', 'Drawdown', d.dd, 'e.g. 2500')}${money2('dll', 'Daily loss limit (DLL)', d.dll, 'none')}
         <div class="pt-m"><span>Drawdown type</span><div class="pt-seg2 three">${Object.entries({ static: 'Static', eod: 'EOD', intraday: 'Intraday' }).map(([k, l]) => `<button type="button" data-ddt="${k}" class="${d.ddt === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       </div>
-      <div class="pt-g pt-g3">
+      </div><div class="pt-sx"><div class="pt-sxh"><i>3</i>Purchase</div>
+      <div class="pt-g pt-g3 pt-buy">
         ${money2('amt', ed ? 'Price paid' : `Price <span class="pt-pmode"><button type="button" data-pmode="each" class="${d.pm === 'total' ? '' : 'on'}">each</button><button type="button" data-pmode="total" class="${d.pm === 'total' ? 'on' : ''}">total</button></span>`, d.amt, '0.00', d.pm !== 'total' && last && +d.amt !== last ? `<button type="button" class="pt-lastb" data-last="${last}">Last time ${money(last)}</button>` : '')}
         ${ed ? `<label class="pt-m"><span>Account name</span><input name="name" maxlength="40" value="${esc(d.name)}"></label>` : `<label class="pt-m"><span>How many</span><span class="pt-step"><button type="button" data-cnt="-1">−</button><input name="cnt" type="number" min="1" max="50" value="${n}"><button type="button" data-cnt="1">+</button></span></label>`}
         <div class="pt-m"><span>Date <span class="pt-pmode"><button type="button" data-day="${today}" class="${d.at === today ? 'on' : ''}">today</button><button type="button" data-day="${yday}" class="${d.at === yday ? 'on' : ''}">yesterday</button></span></span><input name="at" type="date" value="${d.at}"></div>
-      </div>
+      </div></div>
       <details class="pt-more"${d.note || e.rcpt || d.rc || (!ed && d.name) ? ' open' : ''}><summary>${ed ? 'Note & receipt' : 'Name, note & receipt'}</summary>
         <div class="pt-g pt-g2">${ed ? '' : `<label class="pt-m"><span>Name <small class="note">optional</small></span><input name="name" maxlength="40" value="${esc(d.name)}" placeholder="${d.size ? kfmt(+d.size) : 'e.g. 50K'}"></label>`}
         <label class="pt-m"><span>Note</span><input name="note" maxlength="300" placeholder="optional" value="${esc(d.note)}"></label></div>
