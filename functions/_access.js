@@ -15,9 +15,24 @@ const SHOP = ['1570899541170061502', '1570901721549381825'];
 // { tier, via } where via is 'discord' (Server Shop) or 'whop': tells the site where that member manages billing.
 export async function discordAccess(env, discordId) {
   if (!discordId || !env.DISCORD_BOT_TOKEN) return { tier: 0, via: null };
-  const r = await fetch(`https://discord.com/api/v10/guilds/${env.GUILD_ID}/members/${discordId}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
-  if (!r.ok) return { tier: 0, via: null };
-  const roles = (await r.json()).roles || [];
+  // Remember each member's roles (J 5:50pm ET 17 Dec: Tier 2 from Discord "sometimes doesn't show"): Discord rate-limits the bot
+  // when many pages ask at once, and a refused answer used to read as "no membership". Fresh for 60s; if Discord refuses, the
+  // last answer we got (up to a day old) is used instead.
+  const ck = new Request('https://roles.cache.1indicators.com/' + discordId), cache = typeof caches !== 'undefined' ? caches.default : null;
+  let old = null;
+  try { const c = cache && await cache.match(ck); if (c) old = await c.json(); } catch { /* no cache */ }
+  let roles = null;
+  if (old && Date.now() - old.t < 6e4) roles = old.roles;
+  else {
+    const ask = () => fetch(`https://discord.com/api/v10/guilds/${env.GUILD_ID}/members/${discordId}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } });
+    let r = await ask();
+    if (r.status === 429) { const w = Math.min(2, Number(r.headers.get('retry-after')) || 1); await new Promise(f => setTimeout(f, w * 1000)); r = await ask(); }
+    if (r.ok) roles = (await r.json()).roles || [];
+    else if (r.status === 404) roles = []; // not in the server
+    else if (old) roles = old.roles; // Discord busy: keep the last answer
+    else return { tier: 0, via: null };
+    if (r.ok || r.status === 404) try { cache && await cache.put(ck, new Response(JSON.stringify({ t: Date.now(), roles }), { headers: { 'Cache-Control': 'max-age=86400', 'Content-Type': 'application/json' } })); } catch { /* fine */ }
+  }
   const t2 = [...list(env.DISCORD_TIER2_ROLES, T2), env.TIER2_ROLE_ID], t1 = [...list(env.DISCORD_TIER1_ROLES, T1), env.TIER1_ROLE_ID];
   if (!roles.some(x => t2.includes(x)) && roles.some(x => list(env.DISCORD_MOD_ROLES, MOD).includes(x))) return { tier: 2, via: 'staff' };
   const tier = roles.some(x => t2.includes(x)) ? 2 : roles.some(x => t1.includes(x)) ? 1 : 0;
