@@ -444,3 +444,20 @@ body.t1v .aa-lock{display:none!important}
 .cio-split.cio-stack{grid-template-columns:1fr!important;gap:22px}
 .cio-split.cio-stack .cio-tx{order:-1}.cio-split.cio-stack .cio-shot{order:2}
 @media(min-width:901px){.cio-stack .cio-tx{display:grid;grid-template-columns:1.2fr 1fr;column-gap:40px;align-items:start}.cio-stack .cio-tx>*{grid-column:1;justify-self:start}.cio-stack .cio-tx>ul{grid-column:2;grid-row:1/5;align-self:center;margin:0}}
+
+/* What you get on phones (J 2:42pm ET 17 Dec "stuff cut off for calendar and trading plan"): the two preview cards fit the screen, nothing scrolls sideways */
+.cio-duo>*{min-width:0}
+@media(max-width:700px){
+.cio-duo .cio-card .cio-shot{aspect-ratio:auto}
+.cio-duo .mk{padding:12px 12px 40px;gap:10px}
+.mk-stats{gap:6px}.mk-stats>div{padding:8px;min-width:0}.mk-stats b{font-size:20px}.mk-stats small{font-size:9px;letter-spacing:.04em}
+.mk-tb{font-size:12.5px;table-layout:fixed}.mk-tb th,.mk-tb td{padding:7px 8px}.mk-tb th{font-size:9px;letter-spacing:.06em}
+.mk-week{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;overflow:visible}
+.mk-day{padding:6px 4px;border-radius:9px}
+.mk-day>p{flex-direction:column;align-items:flex-start;gap:2px;margin-bottom:5px}
+.mk-day>p b{font-size:8.5px;letter-spacing:.06em}.mk-day>p span{font-size:15px}
+.mk-day li{font-size:9px;padding:3px 3px 3px 4px;border-left-width:2px;word-break:normal;overflow-wrap:normal;letter-spacing:-.01em}
+.mk-day>em{font-size:11px}
+.mk-key{flex-wrap:wrap;gap:4px 10px;font-size:10px}
+.mk-t{flex-wrap:wrap;gap:4px}
+}
