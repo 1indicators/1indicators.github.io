@@ -4505,3 +4505,19 @@ html body:not(#_) .tl-plan .tl-plnm{grid-template-columns:minmax(0,1fr) auto;ali
 html body:not(#_) .tl-plan .tl-plsave,html body:not(#_) .tl-plan .tl-putgo{height:32px!important;min-height:0!important;font-size:12px!important;padding:0 12px!important;border-radius:8px!important;box-shadow:none!important}
 html body:not(#_) .tl-plan .tl-put{display:flex;flex-direction:column;gap:6px;align-items:flex-start}html body:not(#_) .tl-plan .tl-put .tl-pa{width:100%}
 html body:not(#_) .tl-plan .tl-putgo,html body:not(#_) .tl-plan .tl-putmsg{align-self:flex-end}html body:not(#_) .tl-plan .tl-putmsg{font-size:11px;color:#3ee08f}html body:not(#_) .tl-plan .tl-putmsg:empty{display:none}
+
+/* TRADING PLAN LAYOUT PASS (J 7:07pm ET 16 Dec): empty card, header risk pill, tiles only with numbers, options beside the max stop table */
+html body:not(#_) .tl-plan .tl-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:260px;border:1px dashed #1d2a1f;border-radius:12px;background:#060907;text-align:center;padding:24px}
+html body:not(#_) .tl-plan .tl-empty b{font-size:26px;opacity:.7}html body:not(#_) .tl-plan .tl-empty p{margin:0;max-width:320px;font-size:12.5px;color:#9aa59a}
+html body:not(#_) .tl-plan .tl-empty a{color:#3ee08f}
+html body:not(#_) .tl-plan .tl-rpill{font-size:12px;font-weight:700;color:#3ee08f;border:1px solid rgba(62,224,143,.4);border-radius:999px;padding:3px 10px;background:rgba(62,224,143,.07)}
+html body:not(#_) .tl-plan .tl-strip,html body:not(#_) .tl-plan .tl-strip.two{display:flex;gap:10px}
+html body:not(#_) .tl-plan .tl-sg{display:flex;gap:8px;flex:1 1 0;min-width:0}html body:not(#_) .tl-plan .tl-sga{flex-grow:2}
+html body:not(#_) .tl-plan .tl-sg>.tl-st{flex:1 1 0}
+@media(max-width:1250px){html body:not(#_) .tl-plan .tl-strip.two{flex-direction:column}}
+html body:not(#_) .tl-plan .tl-plrow{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-start;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+html body:not(#_) .tl-plan .tl-plrow:has(> .tl-ratio:empty):has(> .tl-opts:empty){display:none}
+html body:not(#_) .tl-plan .tl-plout .tl-plrow .tl-ratio{margin:0;padding:0;border:0;flex:0 1 auto;width:min-content;min-width:min(100%,300px);max-width:100%}
+html body:not(#_) .tl-plan .tl-opts{flex:1 1 300px;min-width:280px}html body:not(#_) .tl-plan .tl-opts:empty{display:none}
+html body:not(#_) .tl-plan .tl-opts .tl-opt{grid-template-columns:1fr;margin:0}
+html body:not(#_) .tl-plan .tl-opts .tl-optt{margin-bottom:6px}
