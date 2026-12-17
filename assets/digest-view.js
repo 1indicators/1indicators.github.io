@@ -312,7 +312,7 @@ export function digestSections(w) {
   <section class="dcard pg"><div class="pgh"><div><b>Tomorrow</b><small>${esc(w.planDay || '')}</small></div></div>
     <div class="box"><div class="dh"><b>ES outlook for tomorrow</b><small>what we are looking for</small></div><div class="ol4">${outlook}</div></div>
     <div class="p2">
-      <div class="box"><div class="dh"><b>${esc((w.planDay || '').split(' ')[0])}'s game plan</b><small>1-hour candles, levels ahead of price</small></div>
+      <div class="box"><div class="dh"><b>${esc((w.planDay || '').split(' ')[0])}'s game plan</b><small>1H candles</small></div>
         ${w.h1 ? candles(w.h1.bars, planLv, { ahead: 12, sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels' }) : ''}
         <div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div></div>
       <div class="p2r">
@@ -417,23 +417,23 @@ export function digestWidgets(w, o = {}) {
   const out = [
     { id: 'markets', title: 'Markets at the close', sub: w.head || '',
       html: `<div class="rail wrail">${tiles}</div>` },
-    { id: 'news', title: 'News of the day', sub: 'why it moved',
+    { id: 'news', title: 'News of the day', sub: '',
       html: `<div class="nws">${(w.news || []).map(n => `<div class="nwi"><b>${linked(n.title, w.newsLinks)}</b> ${toned(linked(n.body, w.newsLinks))}</div>`).join('')}</div>`
         + ((w.sources || []).length ? `<details class="nsrc"><summary>Sources</summary>${w.sources.filter(x => /^https:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${esc(x.title)}</a>`).join('')}</details>` : '') },
-    { id: 'gauges', title: 'Fear & Greed · VIX', sub: 'sentiment at the close',
+    { id: 'gauges', title: 'Fear & Greed · VIX', sub: '',
       html: `<div class="p1g wg2"><div class="gbox">${gauge(fg.value, fg.label, fg.asof)}</div>
         <div class="gbox">${vixGauge(vix.value)}<div class="gv">${num(vix.value)}</div><div class="gl ${vix.change < 0 ? 'up' : 'dn'}">${vix.change > 0 ? '+' : ''}${num(vix.change)}</div>
         <small class="note">VIX ${vix.value >= 20 ? 'above 20: wider ranges.' : 'under 20: calmer ranges.'}</small></div></div>` },
     { id: 'schedule', title: "Tomorrow's schedule", sub: w.scheduleDay || '',
       html: schedTimeline(w.schedule || [], w.scheduleDay) },
   ];
-  if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15-minute candles · volume profile + heat map', key: (() => { const poc = (prev.vp || []).reduce((a, b) => b[1] > a[1] ? b : a, [0, 0])[0]; return `${heatKey()} most traded ${poc}–${poc + 1}`; })(),
+  if (prev.m15) out.push({ id: 'prevday', title: `${prev.day} against its levels`, sub: '15m · volume profile · heat map', key: (() => { const poc = (prev.vp || []).reduce((a, b) => b[1] > a[1] ? b : a, [0, 0])[0]; return `${heatKey()} most traded ${poc}–${poc + 1}`; })(),
     html: zchart('prevday', prev.m15, prevLv, { h: 640, vp: prev.vp, label: 'Session candles with volume profile and the plan levels' }) });
   // One box: the outlook and the plan side by side across the page (J 12:01am ET 13 Dec)
-  out.push({ id: 'outlook', title: `ES outlook & the plan for ${pday}`, sub: 'what we are looking for, and how to trade it',
+  out.push({ id: 'outlook', title: `ES outlook & the plan for ${pday}`, sub: '',
     html: `<div class="opl"><div class="ol4">${(w.outlook || []).map(o => `<div class="olp"><small>${esc(o.k)}</small><p>${lvcol(rich(o.text), w.levels)}</p></div>`).join('')}</div>
       <div class="ol4 olplan">${(w.plan || []).map(p => `<div class="olp"><small>${esc(p.k)}</small><p>${lvcol(rich(p.text), w.levels)}</p></div>`).join('')}${w.targets ? `<div class="olp"><small>Targets</small><p>${w.targets.map(t => `<b>${lvcol(esc(t), w.levels)}</b>`).join(' → ')}</p></div>` : ''}</div></div>` });
-  if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1-hour candles, levels ahead of price',
+  if (w.h1) out.push({ id: 'gameplan', title: `${pday}'s game plan`, sub: '1H candles',
     html: (pp => zchart('gameplan', w.h1.bars, planLv, { homeSessions: 2, fitPad: .35, ahead: pp.length ? 30 : 12, paths: pp, past: pastLevels(w), sessions: w.h1.sessions, aplus: w.aplus, h: 560, label: 'Game plan levels and possible paths' })
       + `<div class="lgd">${Object.values(ROLE).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#e8eaf0"></i>Close</span></div>`
       + (pp.length ? `<div class="lgd lgp"><b>Possible paths</b>${pp.map(x => `<span><i style="--c:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('')}<small>Scenarios from the plan, not predictions.</small></div>` : ''))(o.noPaths ? [] : planPaths(w)) });

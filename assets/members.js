@@ -309,12 +309,12 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=29'), import('/assets/dash-layout.js?v=30')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=30'), import('/assets/dash-layout.js?v=30')]);
         const ws = m.digestWidgets(r.web);
         // no Live alerts card on Market Digest (J 6:10pm ET 15 Dec); the Dashboard has them
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
         const big = matchMedia('(min-width:701px)').matches;
-        if (big) ws.push({ id: 'audio', title: '🎧 Market Maker', sub: 'the daily audio rundown', html: `<div class="mmbox mms-${Math.min(5, Math.max(1, +q.get('mm') || 2))}" id="mmslot"></div>` });
+        if (big) ws.push({ id: 'audio', title: '🎧 Market Maker', sub: '', html: `<div class="mmbox mms-${Math.min(5, Math.max(1, +q.get('mm') || 2))}" id="mmslot"></div>` });
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws, g => m.wire(g));
         const slot = document.getElementById('mmslot'), mmEl = document.querySelector('.dbtns .mm');
@@ -813,7 +813,7 @@
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
       $('hxgpt').textContent = ((w.planDay || '').split(' ')[0] || 'The') + (w.planDay ? "'s game plan" : ' game plan');
       const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0];
-      try { const m = await import('/assets/digest-view.js?v=29'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
+      try { const m = await import('/assets/digest-view.js?v=30'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
         box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
@@ -980,23 +980,23 @@
   }
   if (PAGE === 'journal') { // trade journal (J 7:54pm ET 14 Dec)
     out.innerHTML = '<div id="jrout"></div>';
-    import('/assets/journal.js?v=106').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/journal.js?v=107').then(J => J.mount(out.querySelector('#jrout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The journal didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
-    import('/assets/tools.js?v=52').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/tools.js?v=53').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
-    import('/assets/calendar.js?v=34').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/calendar.js?v=35').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'recaps') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="recapsout"><p class="note">Loading…</p></div>';
-    import('/assets/recaps.js?v=2').then(M => M.mount(out.querySelector('#recapsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The recaps didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/recaps.js?v=3').then(M => M.mount(out.querySelector('#recapsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The recaps didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'props') { // prop firm tracker (J 8:14pm ET 14 Dec)
     out.innerHTML = '<div id="ptout"></div>';
-    import('/assets/props.js?v=127').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/props.js?v=128').then(P => { P.mount(out.querySelector('#ptout'), { locked: LK('props') }); if (LK('props')) lockIt(out.querySelector('#ptout'), 'The Prop tracker', 'Track every prop firm account with ALL-ACCESS: evals, funded and live, payouts vs spent, your break-even day and a tax sheet. The numbers here are made up.'); }).catch(e => { console.error(e); out.innerHTML = '<p class="note">The prop tracker didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'resources') {
     out.innerHTML = resources();
@@ -1005,7 +1005,7 @@
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin, full: A.tier >= 2 || u.admin });
       // Recaps live inside Resources now (J 8:17pm ET 15 Dec), under everything else
-      import('/assets/recaps.js?v=2').then(M => M.mount(out.querySelector('#recapsout'))).then(() => { if (location.hash === '#recaps') out.querySelector('#recapsout')?.scrollIntoView(); }).catch(e => console.error(e));
+      import('/assets/recaps.js?v=3').then(M => M.mount(out.querySelector('#recapsout'))).then(() => { if (location.hash === '#recaps') out.querySelector('#recapsout')?.scrollIntoView(); }).catch(e => console.error(e));
       out.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => {
         out.querySelectorAll('[data-qt]').forEach(x => x.classList.toggle('on', x === b));
         R.mount(out.querySelector('#rxout'), { tier: qsTier, qsTier: +b.dataset.qt, skin });

@@ -642,8 +642,8 @@ export function mount(el) {
   function moreSecs() {
     const OP = (LS('oneind_jr_secs2') ?? (innerWidth >= 900 ? 'report' : '')).split(','), R = report(), H = hud();
     const sec = (k, n, sm, body) => `<details class="pt-more2 jr-sec" data-jsec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
-    return { rc: sec('report', 'Report card', 'your week graded, what to keep and what to fix', `<div class="jr-card jr-rw">${R.top}</div><div class="jr-sg3">${R.B.grade}${R.B.subs}${R.B.set}</div><div class="jr-sg3">${R.B.keep}${R.B.fix}${R.B.goal}</div>`)
-      , ov: sec('hud', 'Overall', 'all-time discipline, streaks, badges and your year', `<div class="jr-sg2">${H.B.main}${H.B.badges}</div>${H.B.heat}`) }; // Report card + Overall are boxes you can move (J 2:56pm ET 16 Dec)
+    return { rc: sec('report', 'Report card', '', `<div class="jr-card jr-rw">${R.top}</div><div class="jr-sg3">${R.B.grade}${R.B.subs}${R.B.set}</div><div class="jr-sg3">${R.B.keep}${R.B.fix}${R.B.goal}</div>`)
+      , ov: sec('hud', 'Overall', '', `<div class="jr-sg2">${H.B.main}${H.B.badges}</div>${H.B.heat}`) }; // Report card + Overall are boxes you can move (J 2:56pm ET 16 Dec)
   }
 
   // EDIT LAYOUT (J 8:55pm ET 14 Dec "i also need a card fo the journal"): same move + resize as the prop tracker, one layout per view,

@@ -23,7 +23,7 @@ export async function mount(el) {
     const n = k => S.vids.filter(v => k === 'all' || v.kind === k).length, pv = S.play && S.vids.find(v => v.id === S.play);
     const keep = el.querySelector('.rc-q'), had = keep && document.activeElement === keep, pos = had ? keep.selectionStart : 0;
     el.innerHTML = `<div class="rc">
-      <div class="rc-head"><h2>Recaps</h2><p>Every trade recap and Short, newest first. New uploads show up here on their own.</p>
+      <div class="rc-head"><h2>Recaps</h2>
         ${S.admin ? '<button type="button" class="btn sm" data-add>+ Add a video</button>' : ''}</div>
       <div class="rc-bar"><span class="hmseg rc-tabs">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${t} <small>${n(k)}</small></button>`).join('')}</span>
         <input class="rc-q" type="search" placeholder="Search the titles" value="${esc(S.q)}" aria-label="Search the titles"></div>

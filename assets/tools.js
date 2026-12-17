@@ -3,7 +3,7 @@
 // are saved on their account (acct-prefs, key oneind_jr_tools) so they are there next time.
 import * as P from '/assets/acct-prefs.js?v=2';
 import { accounts as propAccts, progress as propProg } from '/assets/propcore.js?v=4';
-import { pnl as tradePnl } from '/assets/journal.js?v=106';
+import { pnl as tradePnl } from '/assets/journal.js?v=107';
 
 // ticker: [$ per point, tick size, name]
 const C = { ES: [50, .25, 'S&P 500'], MES: [5, .25, 'Micro S&P 500'], NQ: [20, .25, 'Nasdaq 100'], MNQ: [2, .25, 'Micro Nasdaq'], YM: [5, 1, 'Dow'], MYM: [.5, 1, 'Micro Dow'],
@@ -46,7 +46,7 @@ export async function mount(el) {
   const paBox = lab => `<div class="tl-f tl-paf"><span>${lab}</span><details class="tl-pa"><summary><span class="tl-pas">${PA === null ? 'Loading your accounts…' : 'None picked (tap to pick)'}</span><b>▾</b></summary><div class="tl-pam"></div></details><small class="tl-ddsrc"></small></div>`;
   let TKO = false; /* ticker panel open (step 3 removed, J 7:31pm ET 16 Dec) */
   const paint = () => { el.innerHTML = `<div class="tl">
-    <div class="tl-head"><h2>Trading Plan</h2><p>Build your plan for a prop or live account. Your numbers save on your account.</p></div>
+    <div class="tl-head"><h2>Trading Plan</h2></div>
     <div class="tl-grid">
       <section class="tl-card tl-wide tl-plan src-${S.plsrc}" data-c="plan"><h3><b>01</b> Your trading plan</h3>
         <div class="tl-pl">
