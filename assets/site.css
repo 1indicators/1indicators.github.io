@@ -5186,3 +5186,6 @@ body.mz-in>section.sec>*:not(:has(.sn-wrap)):not(.sn-wrap),body.mz-in>section.se
 
 /* DIGEST MARKETS COLUMN FILLS (J 12:40am ET 17 Dec): the markets card ends level with the day chart; its tiles share the height and the sparklines grow */
 @media(min-width:1001px){html body:not(#_) .wgrid:not(.measure) .wg[data-id=markets]>.wgb{flex:1;display:flex;flex-direction:column;min-height:0}html body:not(#_) .wgrid:not(.measure) .wg[data-id=markets] .wrail{flex:1;grid-auto-rows:1fr;align-content:stretch}html body:not(#_) .wgrid:not(.measure) .wg[data-id=markets] .rt{display:flex;flex-direction:column}html body:not(#_) .wgrid:not(.measure) .wg[data-id=markets] .rts{flex:1;min-height:28px;display:flex}html body:not(#_) .wgrid:not(.measure) .wg[data-id=markets] .rts>svg{height:auto;flex:1;min-height:28px}}
+
+/* CHAT NAME COLOURS (J 12:45am ET 17 Dec): everyone green, J blue, MikeFizz magenta */
+html body:not(#_) .cx-who>b{color:#39ff14}html body:not(#_) .cx-who>b.nm-j{color:#3b9dff}html body:not(#_) .cx-who>b.nm-m{color:#ff2bd6}

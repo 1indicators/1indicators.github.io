@@ -65,9 +65,9 @@ export async function mount(root, opts = {}) {
     </section></div>`;
   const $ = s => root.querySelector(s), box = $('.cx-msgs'), form = $('.cx-form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]');
   // text size button (J 12:27am ET 17 Dec): Aa cycles S / M / L / XL, saved per browser
-  { const FS = [['S', .88], ['M', 1], ['L', 1.15], ['XL', 1.3]], fb = $('.cx-fs'); let fi = Math.max(0, FS.findIndex(x => x[0] === (ls.get('oneind_chat_fs') || 'M')));
+  { const FS = [['S', .88], ['M', 1], ['L', 1.15], ['XL', 1.3]], fb = $('.cx-fs'); let fi = Math.max(0, FS.findIndex(x => x[0] === (ls.get('oneind_chat_fs2') || 'S')));
     const setFs = () => { root.style.setProperty('--cxz', FS[fi][1]); if (fb) { fb.querySelector('sup').textContent = FS[fi][0]; fb.title = 'Text size: ' + FS[fi][0] + ' (tap to change)'; } };
-    setFs(); if (fb) fb.onclick = () => { fi = (fi + 1) % FS.length; ls.set('oneind_chat_fs', FS[fi][0]); setFs(); }; }
+    setFs(); if (fb) fb.onclick = () => { fi = (fi + 1) % FS.length; ls.set('oneind_chat_fs2', FS[fi][0]); setFs(); }; }
   let file = null, replyTo = null, msgs = [], timer = null, listTimer = null, busy = false;
   // member level chip beside the send button, for every member (J 1:40pm ET 14 Dec); site XP fills its bar
   const xpChip = form.querySelector('.cx-xp');
@@ -105,11 +105,13 @@ export async function mount(root, opts = {}) {
       : f.type === 'video' ? `<video class="cx-vid" src="${esc(f.url)}" controls preload="metadata"></video>` : `<a class="cx-file" href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name)}</a>`).join('');
     const embeds = m.embeds.map(e => `<a class="cx-emb" href="${esc(e.url || link)}" target="_blank" rel="noopener" style="--ec:${esc(e.color || '#39ff14')}">${e.site ? `<small>${esc(e.site)}</small>` : ''}${e.title ? `<b>${esc(e.title)}</b>` : ''}${e.text ? `<span>${fmt(e.text)}</span>` : ''}${e.img ? `<span class="cx-thumb${e.video ? ' play' : ''}"><img src="${esc(e.img)}" alt="" loading="lazy"></span>` : ''}</a>`).join('');
     const reacts = m.reactions.length ? `<div class="cx-reacts">${m.reactions.map(r => `<a href="${link}" target="_blank" rel="noopener" title="React in Discord">${r.id ? `<img src="https://cdn.discordapp.com/emojis/${r.id}.${r.anim ? 'gif' : 'webp'}?size=32" alt=":${esc(r.name)}:">` : esc(r.e)} ${r.n}</a>`).join('')}</div>` : '';
+    /* name colours (J 12:45am ET 17 Dec): everyone green, J blue, MikeFizz magenta. Only real Discord accounts get the admin colours (site posts never do) */
+    const nmc = m.author.app || m.author.bot ? '' : /jpeezy/i.test(m.author.name) ? ' class="nm-j"' : /mike\s*fizz/i.test(m.author.name) ? ' class="nm-m"' : '';
     const tag = m.author.app ? '<span class="cx-tag app">APP</span>' : m.author.bot ? '<span class="cx-tag">BOT</span>' : '';
     return `<article class="cx-msg${join ? ' join' : ''}" data-id="${m.id}">
       ${join ? `<time class="cx-side-time">${new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>` : `<img class="cx-av" src="${esc(m.author.avatar)}" alt="" loading="lazy">`}
       <div class="cx-body">${m.ref ? `<div class="cx-ref"${m.ref.id ? ` data-to="${esc(m.ref.id)}"` : ''}>↪ <b>${esc(m.ref.name)}</b> ${esc(m.ref.text)}</div>` : ''}
-      ${join ? '' : `<div class="cx-who"><b>${esc(m.author.name)}</b>${tag}<time>${when(m.at)}</time></div>`}
+      ${join ? '' : `<div class="cx-who"><b${nmc}>${esc(m.author.name)}</b>${tag}<time>${when(m.at)}</time></div>`}
       ${m.text ? `<div class="cx-text">${fmt(m.text)}${m.edited ? ' <small class="cx-ed">(edited)</small>' : ''}</div>` : ''}${m.stickers.length ? `<div class="cx-text note">[sticker: ${esc(m.stickers.join(', '))}]</div>` : ''}
       ${files}${embeds}${reacts}</div>
       <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}${m.mine ? '<button type="button" class="cx-edit" title="Edit your post">✏️ Edit</button><button type="button" class="cx-del" title="Delete your post">🗑 Delete</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
