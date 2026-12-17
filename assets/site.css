@@ -4949,3 +4949,5 @@ html body:not(#_) .pt-split .pt-allt tr[data-id]>td.r{text-overflow:clip}
 html body:not(#_) .pt-split .pt-allt .pt-mono{width:18px;height:18px;font-size:7.5px}
 html body:not(#_) .pt-split .pt-her>td{white-space:normal}
 html body:not(#_) .pt-split .pt-allt th:nth-child(1){width:50px}html body:not(#_) .pt-split .pt-allt th:nth-child(3){width:74px}html body:not(#_) .pt-split .pt-allt th:nth-child(4){width:70px}html body:not(#_) .pt-split .pt-allt td .pt-mono{margin-right:2px}
+/* firm badges: text flips white on dark firm colours (navy Apex/MFF, indigo FundedNext, black Lucid), thin ring so black/white stay visible (J 10:06pm ET 16 Dec) */
+html body:not(#_) .pt-mono{color:oklch(from var(--fc,#39ff14) clamp(0, (0.68 - l) * 1000, 1) 0 0)!important;outline:1px solid #ffffff2e;outline-offset:-1px}
