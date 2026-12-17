@@ -4620,3 +4620,15 @@ html body:not(#_) .pt-logrow .jr-logb .btn.on{background:#39ff1422!important;col
 html body:not(#_) .pt-ndd .pt-pmode,html body:not(#_) .pt-ndd .pt-seg3{flex-wrap:nowrap;white-space:nowrap}
 html body:not(#_) .pt-ndd :is(.pt-seg3,.pt-pmode,.pt-seg2){width:max-content!important;max-width:none!important;overflow:visible!important}
 html body:not(#_) .pt-ndd label,html body:not(#_) .pt-ndd .pt-m{min-width:0;overflow:visible}
+
+/* Summary & taxes = ONE box (J 8:46pm ET 16 Dec "make this one box"): year sheet left, taxes + quarterly right, one border, a divider between */
+html body:not(#_) .pt-tx1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:0;border:1px solid #39ff1440;border-radius:14px;background:linear-gradient(180deg,#0a0f0b,#070a08);overflow:hidden}
+html body:not(#_) .pt-tx1>.pt-sheet{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;margin:0!important}
+html body:not(#_) .pt-tx1>.pt-side{display:flex;flex-direction:column;gap:0;border-left:1px solid #1d2a1e;margin:0!important;min-width:0}
+html body:not(#_) .pt-tx1>.pt-side>.jr-card{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;margin:0!important;padding:16px 18px!important}
+html body:not(#_) .pt-tx1>.pt-side>.jr-card+.jr-card{border-top:1px solid #1d2a1e!important}
+html body:not(#_) .pt-tx1>.pt-side>.jr-card:last-child{flex:1}
+@media (max-width:900px){html body:not(#_) .pt-tx1{grid-template-columns:1fr}html body:not(#_) .pt-tx1>.pt-side{border-left:0;border-top:1px solid #1d2a1e}}
+html body:not(#_) .pt-tx1 .pt-shb .btn{height:30px;padding:0 12px!important;font-size:12px!important}
+
+html body:not(#_) .pt-repf{height:30px;margin-left:8px;padding:0 28px 0 12px;border:1px solid #39ff1455;border-radius:999px;background:#060a07;color:#e6ece6;font:600 12px Inter,system-ui,sans-serif}

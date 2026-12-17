@@ -399,7 +399,7 @@ export function mount(el, opts = {}) {
         // each lower box is its own collapsible section, closed by default (J 12:20am ET 15 Dec)
         return LY.html(B, S.lay) + `<div class="pt-ft2">${sec('firms', 'By firm', 'each firm, in and out', firmCards(ys, accs))}${sec('timeline', 'Account timeline', 'every account, start to end', timeline(accs))}</div>`
           + sec('statsx', 'Statistics', 'rates · break-even race · by month', statsBox(ys, accs, rc, inn, out))
-          + sec('taxes', 'Summary &amp; taxes', 'year sheet · set aside · quarterly', `<div class="pt-tx2">${sh.sheet}${sh.side}</div>`); })()}
+          + sec('taxes', 'Summary &amp; taxes', 'year sheet · set aside · quarterly', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`); })()}
       ${report(accs)}
       <div class="jr-foot">${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}</div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
@@ -630,7 +630,8 @@ export function mount(el, opts = {}) {
     const evenFT = () => { const c = [...root.querySelectorAll('.pt-ft2 .pt-more2in>*')]; c.forEach(x => x.style.minHeight = ''); if (c.length === 2 && c.every(x => x.offsetHeight) && c[0].getBoundingClientRect().top === c[1].getBoundingClientRect().top) { const h = Math.max(...c.map(x => x.offsetHeight)); c.forEach(x => x.style.minHeight = h + 'px'); } }; evenFT(); requestAnimationFrame(evenFT);
     root.querySelectorAll('[data-sec]').forEach(d => { d.ontoggle = () => { const pr = { firms: 'timeline', timeline: 'firms' }[d.dataset.sec], o = pr && root.querySelector(`[data-sec="${pr}"]`); if (o && o.open !== d.open) o.open = d.open; /* By firm + timeline open and close as a pair (J 12:23am ET 15 Dec) */ evenFT(); LS('oneind_prop_secs', [...root.querySelectorAll('[data-sec][open]')].map(x => x.dataset.sec).join(',')); }; });
     { const rp = root.querySelector('[data-rep]'), A = accounts(S.entries); if (rp) { rp.ontoggle = () => { S.repOpen = rp.open; };
-      rp.querySelectorAll('[data-rep-p]').forEach(b => b.onclick = () => { S.rep = b.dataset.repP; S.repOpen = true; draw(); });
+      rp.querySelectorAll('[data-rep-p]').forEach(b => b.onclick = () => { S.rp = b.dataset.repP === 'all' ? 'all' : +b.dataset.repP; S.repOpen = true; draw(); });
+      const rf = rp.querySelector('[data-rep-f]'); if (rf) rf.onchange = () => { S.rf = rf.value; S.repOpen = true; draw(); };
       rp.querySelector('[data-rep-csv]').onclick = () => repCsv(A);
       rp.querySelector('[data-rep-print]').onclick = () => { document.body.classList.add('pt-print2'); const done = () => { document.body.classList.remove('pt-print2'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); }; } }
     root.querySelectorAll('[data-trash]').forEach(b => b.addEventListener('click', () => TR.open((b.closest('.jr-card') || root).querySelector('.tr-box'), '/api/props', x => `${esc(fd(x.at))} · ${esc(x.firm)}${x.acct ? ' ' + esc(x.acct) : ''} · ${KIND[x.kind] ? KIND[x.kind][0] : ''}${x.amt ? ' ' + money(x.amt) : ''}`, load)));
@@ -649,17 +650,20 @@ export function mount(el, opts = {}) {
     const url = URL.createObjectURL(new Blob([a], { type: r.rcpt.slice(5, r.rcpt.indexOf(';')) })); if (w) w.location = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 60000); }
   async function post(b) { try { return await (await fetch('/api/props', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json(); } catch { return null; } }
   // ALL ACCOUNTS REPORT (J 11:27pm ET 14 Dec): every account ever, blown ones too, folded at the bottom. Totals, receipts, CSV, print.
-  const repRows = accs => { const all = S.rep === 'all' || S.all, inP = e => all || new Date(e.at).getFullYear() === S.y;
-    return accs.map(a => { const E = a.ents.filter(inP); if (!E.length) return null;
+  // report has its own period (All years or one year) and firm pick (J 8:48pm ET 16 Dec)
+  const repP = () => S.rp != null ? S.rp : S.all ? 'all' : S.y, repLbl = () => { const p = repP(); return (p === 'all' ? 'all years' : p) + (S.rf ? ' · ' + S.rf : ''); };
+  const repRows = accs => { const p = repP(), inP = e => p === 'all' || new Date(e.at).getFullYear() === +p;
+    return accs.map(a => { if (S.rf && a.firm !== S.rf) return null; const E = a.ents.filter(inP); if (!E.length) return null;
       const spent = E.filter(isCost).reduce((t, e) => t + (+e.amt || 0), 0), paid = E.filter(isIn).reduce((t, e) => t + (+e.amt || 0), 0);
       return { a, spent, paid, net: paid - spent, rc: E.filter(e => e.rcpt), n: E.length }; }).filter(Boolean)
       .sort((x, y) => x.a.firm.localeCompare(y.a.firm) || x.a.start - y.a.start); };
   const STL = { eval: 'Eval', funded: 'Funded', live: 'Live', blown: 'Blown' };
   function report(accs) {
-    const R = repRows(accs), T = R.reduce((t, r) => ({ spent: t.spent + r.spent, paid: t.paid + r.paid, rc: t.rc + r.rc.length }), { spent: 0, paid: 0, rc: 0 }), all = S.rep === 'all' || S.all;
+    const R = repRows(accs), T = R.reduce((t, r) => ({ spent: t.spent + r.spent, paid: t.paid + r.paid, rc: t.rc + r.rc.length }), { spent: 0, paid: 0, rc: 0 }), p = repP();
+    const ys = [...new Set(S.entries.map(e => new Date(e.at).getFullYear()))].sort((a, b) => b - a), fs = [...new Set(accs.map(a => a.firm))].sort();
     const dt = ms => ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }) : '–';
-    return `<details class="pt-rep jr-card" data-rep${S.repOpen ? ' open' : ''}><summary><b>All accounts report</b><span>${R.length} account${R.length === 1 ? '' : 's'} · ${all ? 'all time' : S.y} · net ${money(T.paid - T.spent, true)} · ${T.rc} receipt${T.rc === 1 ? '' : 's'}</span><i class="pt-car">▾</i></summary>
-      <div class="pt-reph"><span class="pt-seg3"><button type="button" data-rep-p="year" class="${all ? '' : 'on'}">${S.y}</button><button type="button" data-rep-p="all" class="${all ? 'on' : ''}">All time</button></span><span class="sp"></span>
+    return `<details class="pt-rep jr-card" data-rep${S.repOpen ? ' open' : ''}><summary><b>All accounts report</b><span>${R.length} account${R.length === 1 ? '' : 's'} · ${esc(String(repLbl()))} · net ${money(T.paid - T.spent, true)} · ${T.rc} receipt${T.rc === 1 ? '' : 's'}</span><i class="pt-car">▾</i></summary>
+      <div class="pt-reph"><span class="pt-seg3"><button type="button" data-rep-p="all" class="${p === 'all' ? 'on' : ''}">All years</button>${ys.map(y => `<button type="button" data-rep-p="${y}" class="${+p === y ? 'on' : ''}">${y}</button>`).join('')}</span><select class="pt-repf" data-rep-f aria-label="Firm"><option value="">All firms</option>${fs.map(f => `<option${f === S.rf ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select><span class="sp"></span>
         <button type="button" class="btn ghost sm" data-rep-csv>Export report (CSV)</button><button type="button" class="btn ghost sm" data-rep-print>Print / save PDF</button></div>
       <div class="pt-repw"><table class="pt-rept"><thead><tr><th>Firm</th><th>Account</th><th>Size</th><th>Type</th><th>Status</th><th>Bought</th><th>Ended</th><th class="r">Spent</th><th class="r">Paid out</th><th class="r">Net</th><th>Receipts</th></tr></thead><tbody>
         ${R.map(r => { const a = r.a; return `<tr class="${a.stage === 'blown' ? 'dead' : ''}"><td><i class="pt-mono" style="--fc:${fcol(a.firm)}">${esc(mono(a.firm))}</i> ${esc(a.firm)}</td><td>${esc(a.name)}</td><td>${a.size ? kfmt(a.size) : '–'}</td><td>${a.direct ? 'Straight to funded' : 'Eval'}</td><td><b class="pt-stt" style="--sc:${a.stage === 'blown' ? '#ff4d5e' : (STG.find(g => g[0] === a.stage) || [])[2] || '#93a093'}">${STL[a.stage] || ''}</b></td><td>${dt(a.start)}</td><td>${a.end ? dt(a.end) : '–'}</td><td class="r neg">${r.spent ? money(-r.spent) : '–'}</td><td class="r pos">${r.paid ? money(r.paid) : '–'}</td><td class="r ${r.net >= 0 ? 'pos' : 'neg'}"><b>${money(r.net, true)}</b></td><td class="pt-rrc">${r.rc.length ? r.rc.map(e => `<button type="button" class="pt-ri" data-rc="${e.id}" title="${esc(KSHORT[e.kind] || '')} · ${dt(e.at)} · ${money(e.amt || 0)}">🧾</button>`).join('') : '<small>none</small>'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="note">No accounts in this period.</td></tr>'}
@@ -672,7 +676,7 @@ export function mount(el, opts = {}) {
     const rows = [['Firm', 'Account', 'Size', 'Type', 'Status', 'Bought', 'Ended', 'Spent', 'Paid out', 'Net', 'Receipts on file', 'Entries']]
       .concat(R.map(r => [r.a.firm, r.a.name, r.a.size || '', r.a.direct ? 'Straight to funded' : 'Eval', STL[r.a.stage] || '', d(r.a.start), d(r.a.end), r.spent.toFixed(2), r.paid.toFixed(2), r.net.toFixed(2), r.rc.length, r.n]))
       .concat([['TOTAL', R.length + ' accounts', '', '', '', '', '', T.spent.toFixed(2), T.paid.toFixed(2), (T.paid - T.spent).toFixed(2), T.rc, '']]);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `prop-accounts-report-${S.rep === 'all' || S.all ? 'all-time' : S.y}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `prop-accounts-report-${String(repLbl()).replace(/[^\w]+/g, '-')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function csv() {
     const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
