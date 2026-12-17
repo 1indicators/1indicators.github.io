@@ -180,7 +180,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     if (r.member) { document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); }); document.querySelectorAll('.jbar').forEach(j => j.remove()); }
   } catch { /* stays "Log in" */ }
 })();
-// phones: the Join now bar slides in once the first screen is scrolled away
+// phones: the Join waitlist bar slides in once the first screen is scrolled away
 (() => { const j = document.querySelector('.jbar'); if (!j) return; const f = () => j.classList.toggle('on', scrollY > 520); addEventListener('scroll', f, { passive: true }); f(); })();
 // Price lock countdown (real deadline: Jan 1 2027 (back to Jan 1, J 11:41am ET 17 Dec), New York). [data-lockcd] gets "16d 20h 30m"; [data-lockhide] disappears after the deadline.
 (() => { const END = Date.parse('2027-01-01T00:00:00-05:00'); const cds = document.querySelectorAll('[data-lockcd]'), jb = document.querySelector('[data-jb]'); if (!cds.length && !jb && !document.querySelector('[data-lockhide]')) return;

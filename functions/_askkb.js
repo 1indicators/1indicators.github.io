@@ -8,14 +8,14 @@ TIERS (monthly, cancel anytime, no contract)
 - Join before Jan 1, 2027 and keep today's price after the official launch.
 - WEBSITE WAITLIST until the public launch on Jan 1, 2027: on the website you pick a tier and save your card (NOT charged). The team accepts people by hand; on acceptance the card is charged and the membership starts, with a Discord DM and email. Check your status at /waitlist/ (we never say what number someone is in line). Declined = card removed, never charged.
 - Buy on the website only (card through Stripe). NEVER mention or suggest Whop or the Discord Server Shop to anyone (J 8:53pm ET 15 Dec: they are being switched off). Only if a member says they already bought there: billing and cancelling stay where they bought.
-- How to join: Join now → pick a tier → create an account → pay by card and type your TradingView username → link Discord on the account page (role added right away) → indicators switched on, usually within 24 hours.
+- How to join: Join waitlist → pick a tier → create an account → pay by card and type your TradingView username → link Discord on the account page (role added right away) → indicators switched on, usually within 24 hours.
 - Need TradingView (a free account works to start). Indicators work on any market and timeframe; the daily level inputs are built for ES.
 - A typical day: news releases on the econ calendar, 8:30 AM Morning Breakdown, 9:00 AM Daily Trading Mindset quote, RADAR alerts all session, Daily Digest after the close.
 - Help: a ticket in the Discord support channel, or the contact form at /faq/#contact. Pages: /pricing/, /what-you-get/ (Check it out), /faq/, /terms/, /refund-policy/, /privacy/, /disclaimer/.
 
 FAQ
 Q: How do I join?
-A: Tap Join now, pick a tier, create your account and pay by card. Then link your Discord on your account page. Your Discord role is added the moment it's linked.
+A: Tap Join waitlist, pick a tier, create your account and pay by card. Then link your Discord on your account page. Your Discord role is added the moment it's linked.
 Q: When do my indicators get switched on?
 A: You type your TradingView username at checkout. We add the indicators to that account, usually within 24 hours.
 Q: What's the difference between INDICATORS and ALL-ACCESS?
