@@ -5276,3 +5276,5 @@ html body:not(#_) .hx-head{justify-content:center}html body:not(#_) .hx-head>.hx
 .wl-dm b{color:#fff}
 html body:not(#_) .wl-dm .btn.discord:not(.ghost):not(.on):not(.alt){background:#5865f2!important;color:#fff!important;box-shadow:0 6px 18px -8px #5865f2cc!important;margin-left:auto}
 /* Confirm-your-email reminder on the account page (J 4:26pm ET 17 Dec) */
+.cfm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;padding:12px 14px;border:1px solid #ffb02e55;background:#ffb02e12;border-radius:12px;font-size:14px;line-height:1.5;color:#e9dcc4}
+.cfm>b{color:#ffcf6e;width:100%}.cfm>span{flex:1 1 260px}.cfm small{width:100%;color:#cfd6cf}
