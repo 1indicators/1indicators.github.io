@@ -5151,3 +5151,5 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.fill[style*
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.dot{position:absolute;top:13px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #070a08;background:var(--c);box-shadow:0 0 12px var(--c)}
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>span{position:absolute;top:23px;font:700 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.l{left:0;color:#ff6b78aa}html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.m{left:50%;transform:translateX(-50%);color:#cfd8d2}html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.r{right:0;color:#7dffa0aa}
+/* no pop-in replay on Your accounts lists when the board or page re-renders (J 11:50pm ET 16 Dec flicker) */
+html body:not(#_) .pt.nofx details.pt-sg[open]>.pt-cl,html body:not(#_) .pt .pt-board.nopop details.pt-sg[open]>.pt-cl{animation:none}

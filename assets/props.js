@@ -190,8 +190,10 @@ export function mount(el, opts = {}) {
       else if (w === 'live' || w === 'blown') E.push({ ...base, kind: w === 'live' ? 'golive' : 'blown', amt: 0 });
       else if (w === 'set') { const b = a.buy; if (!b) continue; const e = { kind: 'buy', firm: b.firm, amt: b.amt, at: b.at, acct: A.length === 1 && v('name').trim() ? v('name').trim() : b.acct, note: b.note || '', size: b.size, start: b.start, target: b.target, dd: b.dd, ddt: b.ddt, ptgt: b.ptgt, dll: b.dll };
         ['target', 'dd', 'ptgt', 'dll'].forEach(n => { if (v(n) !== '') e[n] = num(n); }); if (v('ddt')) e.ddt = v('ddt'); U.push({ id: b.id, entry: e });
+        // renaming: carry the new name onto the account's other entries (Funded, payouts, resets...) or they split off into a ghost account
+        if (e.acct !== b.acct) a.ents.forEach(x => { if (x === b || x.kind === 'buy' || x.id == null) return; const y = { kind: x.kind, firm: x.firm, amt: x.amt, at: x.at, acct: e.acct, note: x.note || '' }; if (x.ptgt) y.ptgt = x.ptgt; if (x.pl) y.pl = x.pl; U.push({ id: x.id, entry: y }); });
         // a funded account's payout target lives on its last Funded entry
-        if (v('ptgt') !== '' && a.stage !== 'eval' && !a.direct) E.push({ ...base, kind: 'pass', amt: 0, ptgt: num('ptgt'), note: 'new payout target', at: Date.now() }); }
+        if (v('ptgt') !== '' && num('ptgt') !== a.ptgt && a.stage !== 'eval' && !a.direct) E.push({ ...base, acct: e.acct, kind: 'pass', amt: 0, ptgt: num('ptgt'), note: 'new payout target', at: Date.now() }); } /* only when the target really changed, under the (new) name */
       else if (w === 'del') { if (a.ents.some(x => x.rcpt)) continue; a.ents.forEach(x => D.push(x.id)); } }
     for (let i = 0; i < E.length; i += 120) { const r = await post({ action: 'addmany', entries: E.slice(i, i + 120) }); if (!r || !r.ok) return 'That didn\'t save. Try again.'; }
     for (const u of U) { const r = await post({ action: 'update', id: u.id, entry: u.entry }); if (!r || !r.ok) return 'That didn\'t save. Try again.'; }
@@ -274,35 +276,37 @@ export function mount(el, opts = {}) {
   }
   const cfgAll = () => { try { return JSON.parse(LS('oneind_prop_cfg') || '{}') || {}; } catch { return {}; } };
   const cfgFor = a => cfgAll()[a.firm + '|' + a.size] || {};
+  // UI-only changes in Your accounts (panels, ticks, hide blown, cancel) re-render just the board, not the page (J 11:50pm ET 16 Dec "clicking stuff in your accounts ... flickering")
+  function drawBoard() { const bx = root.querySelector('.pt-board'); if (!bx) return draw(); const sy = window.scrollY, t = document.createElement('div'); t.innerHTML = board(accounts(S.entries)); const nb = t.firstElementChild; if (!nb || t.children.length !== 1) return draw(); nb.classList.add('nopop'); bx.replaceWith(nb); wireBoard(); MF.apply(root, [['pt-accts', '.pt-board', true, ':scope > .pt-bh']]); if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); }
   function wireBoard() {
     const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
     S.sel = S.sel || new Set();
     bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); const fa = bx.querySelector('[data-foldall]'); if (fa) { const ks = [...bx.querySelectorAll('details.pt-sg')].map(x => x.dataset.sg), all = ks.every(k => f.has(k)); fa.dataset.foldall = all ? 0 : 1; fa.textContent = all ? '▸ Open all' : '▾ Fold all'; } });
     bx.querySelector('[data-foldall]')?.addEventListener('click', e => { const fold = e.currentTarget.dataset.foldall === '1', ks = ['eval', 'funded', 'live', 'blown']; LS('oneind_prop_fold', fold ? JSON.stringify(ks) : null); bx.querySelectorAll('details.pt-sg').forEach(d => { d.ontoggle = null; d.open = !fold; }); const fa = e.currentTarget; fa.dataset.foldall = fold ? 0 : 1; fa.textContent = fold ? '▸ Open all' : '▾ Fold all'; setTimeout(() => bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); }), 0); }); /* J 11:22pm ET 16 Dec: Fold all in place, no redraw glitch */
-    bx.querySelector('[data-hideblown]').onchange = e => { LS('oneind_prop_hideblown', e.target.checked ? null : '0'); draw(); };
+    bx.querySelector('[data-hideblown]').onchange = e => { LS('oneind_prop_hideblown', e.target.checked ? null : '0'); drawBoard(); };
     const vis = () => accs.filter(a => !hideBlown() || a.stage !== 'blown');
-    bx.querySelector('[data-selall]')?.addEventListener('change', e => { S.sel = new Set(e.target.checked ? vis().map(a => a.key) : []); S.bulk = null; draw(); });
-    bx.querySelector('[data-selnone]')?.addEventListener('click', () => { S.sel = new Set(); S.bulk = null; draw(); });
-    bx.querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? S.sel.add(c.dataset.sel) : S.sel.delete(c.dataset.sel); S.bulk = null; draw(); });
-    bx.querySelectorAll('[data-bulk]').forEach(b => b.onclick = () => { S.bulk = b.dataset.bulk; S.act = null; draw(); });
+    bx.querySelector('[data-selall]')?.addEventListener('change', e => { S.sel = new Set(e.target.checked ? vis().map(a => a.key) : []); S.bulk = null; drawBoard(); });
+    bx.querySelector('[data-selnone]')?.addEventListener('click', () => { S.sel = new Set(); S.bulk = null; drawBoard(); });
+    bx.querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? S.sel.add(c.dataset.sel) : S.sel.delete(c.dataset.sel); S.bulk = null; drawBoard(); });
+    bx.querySelectorAll('[data-bulk]').forEach(b => b.onclick = () => { S.bulk = b.dataset.bulk; S.act = null; drawBoard(); });
     // close an open Edit menu when clicking elsewhere
     if (!S.menuDoc) { S.menuDoc = 1; document.addEventListener('click', e => { root.querySelectorAll('.pt-emenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
       // a card's edit panel floats over the card: a click anywhere else closes it
-      if (S.act && e.target.isConnected && !e.target.closest('.pt-ac2.open')) { S.act = null; draw(); }
-      else if (S.bulk && e.target.isConnected && !e.target.closest('.pt-bulk2')) { S.bulk = null; draw(); } });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.act || S.bulk)) { S.act = null; S.bulk = null; draw(); } }); }
+      if (S.act && e.target.isConnected && !e.target.closest('.pt-ac2.open')) { S.act = null; drawBoard(); }
+      else if (S.bulk && e.target.isConnected && !e.target.closest('.pt-bulk2')) { S.bulk = null; drawBoard(); } });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.act || S.bulk)) { S.act = null; S.bulk = null; drawBoard(); } }); }
     const wirePan = (pn, A, done) => { const v = n => { const x = pn.querySelector(`[name=${n}]`); return x ? x.value : ''; };
-      pn.querySelector('[data-cancel]').onclick = () => { done(); draw(); };
+      pn.querySelector('[data-cancel]').onclick = () => { done(); drawBoard(); };
       pn.querySelectorAll('[data-save]').forEach(sb => sb.onclick = async () => { const w = sb.dataset.save;
         if (w === 'fund' && +v('ptgt')) A.forEach(a => { if (a.size) { const C = cfgAll(); C[a.firm + '|' + a.size] = { ...(C[a.firm + '|' + a.size] || {}), ptgt: +v('ptgt') }; LS('oneind_prop_cfg', JSON.stringify(C)); } });
         sb.disabled = true; const m = await runAct(w, A, v); if (m) { sb.disabled = false; return say(m); } done(); load(); }); };
     const bp = bx.querySelector('.pt-bpan'); if (bp) wirePan(bp, accs.filter(a => S.sel.has(a.key)), () => { S.bulk = null; S.sel = new Set(); });
     bx.querySelectorAll('.pt-ac2').forEach(c => { const a = accs.find(x => x.key === c.dataset.ak); if (!a) return;
       c.querySelector('[data-ehist]')?.addEventListener('click', ev => { ev.stopPropagation(); const m = c.querySelector('.pt-emenu'); if (m) m.open = false; const h = c.querySelector('.pt-hist'); if (h) { h.open = true; S.hopen = S.hopen || new Set(); S.hopen.add(a.key); h.scrollIntoView({ block: 'nearest', behavior: 'instant' }); } });
-      c.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { if (S.sample && S.sample !== 'demo') return; S.act = S.act && S.act.k === a.key && S.act.w === b.dataset.act ? null : { k: a.key, w: b.dataset.act }; S.bulk = null; draw(); });
+      c.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { if (S.sample && S.sample !== 'demo') return; S.act = S.act && S.act.k === a.key && S.act.w === b.dataset.act ? null : { k: a.key, w: b.dataset.act }; S.bulk = null; drawBoard(); });
       const pn = c.querySelector('.pt-apan'); if (pn) wirePan(pn, [a], () => { S.act = null; });
       // history line: change it right there
-      c.querySelectorAll('.pt-hist tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || (S.sample && S.sample !== 'demo')) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; draw(); });
+      c.querySelectorAll('.pt-hist tr[data-id]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rc]') || (S.sample && S.sample !== 'demo')) return; const id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id; S.hedit = S.hedit === id ? null : id; drawBoard(); });
       wireHe(c); });
   }
   // tap-to-fix editor (card history + Insights > All entries)
@@ -745,7 +749,11 @@ export function mount(el, opts = {}) {
     const url = URL.createObjectURL(new Blob([a], { type: r.rcpt.slice(5, r.rcpt.indexOf(';')) })); if (w) w.location = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 60000); }
   /* sample mode: every save changes the made-up entries in memory only; turning the sample off and on starts fresh */
   function demoPost(b) { const E = S.entries; S._dn = (S._dn || 0) + 1;
-    if (b.action === 'addmany') (b.entries || []).forEach((e, i) => E.push({ ...e, amt: +e.amt || 0, at: +e.at || Date.now(), id: 'd' + S._dn + '_' + i, sample: 1 }));
+    if (b.action === 'addmany') (b.entries || []).forEach((e, i) => { E.push({ ...e, amt: +e.amt || 0, at: +e.at || Date.now(), id: 'd' + S._dn + '_' + i, sample: 1 });
+      // sample progress numbers live on the buy entry: a payout / Funded restarts the payout count, a reset restarts the eval (J 11:51pm ET 16 Dec "payout on the sample didn't go back to locked")
+      const by = E.filter(x => x.kind === 'buy' && x.firm === e.firm && (x.acct || '') === (e.acct || '')).pop(); if (!by) return;
+      if (e.kind === 'payout' || (e.kind === 'pass' && e.note !== 'new payout target')) by.sfp = 0; else if (e.kind === 'reset') by.spnl = 0;
+      else if (e.kind === 'adj') { const fu = E.some(x => x.kind === 'pass' && x.firm === e.firm && (x.acct || '') === (e.acct || '')) || by.start === 'funded'; if (fu) by.sfp = (+by.sfp || 0) + (+e.pl || 0); else by.spnl = (+by.spnl || 0) + (+e.pl || 0); } });
     else if (b.action === 'update') { const i = E.findIndex(x => String(x.id) === String(b.id)); if (i >= 0) E[i] = { ...E[i], ...(b.entry || {}), id: E[i].id, sample: 1 }; }
     else if (b.action === 'delete') { const i = E.findIndex(x => String(x.id) === String(b.id)); if (i >= 0) E.splice(i, 1); }
     else if (b.action === 'renamefirm') E.forEach(x => { if (x.firm === b.from) x.firm = b.to; });
