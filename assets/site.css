@@ -5042,3 +5042,30 @@ html body:not(#_) .jr.pt .pt-bh>.pt-hb input::after{content:'';position:absolute
 html body:not(#_) .jr.pt .pt-bh>.pt-hb input:checked{background:linear-gradient(135deg,#39ff14,#2de0a6);border-color:transparent}
 html body:not(#_) .jr.pt .pt-bh>.pt-hb input:checked::after{transform:translateX(15px);background:#041004}
 @media(max-width:700px){html body:not(#_) .jr.pt .pt-board>.pt-bh{flex-wrap:wrap}html body:not(#_) .jr.pt .pt-bh>.pt-fall{position:static;transform:none;order:1}}
+/* BY MONTH axis at the bottom (J 16 Dec 11:16pm): card fills the row, chart sits on the card bottom */
+html body:not(#_) .pt .pt-stg>.jr-card:has(>svg.pt-bym){display:flex;flex-direction:column}
+html body:not(#_) .pt svg.pt-bym{margin-top:auto;width:100%;height:auto}
+/* ACCOUNT CARD DESIGN B+C+D (J 16 Dec 11:16pm): colour header band (D), progress ring (C), big progress number + half-width buttons (B). Body = .pt-cb grid */
+html body:not(#_) .jr.pt .pt-ac2::before{display:none!important}
+html body:not(#_) .jr.pt .pt-ac2{border-radius:16px!important;padding:0 14px 12px!important;overflow:hidden!important}
+html body:not(#_) .jr.pt .pt-ac2>.pt-ah{margin:0 -14px 2px!important;padding:11px 14px!important;background:linear-gradient(100deg,color-mix(in srgb,var(--fc) 34%,#0a0f0b),color-mix(in srgb,var(--fc) 8%,#0a0f0b) 70%);border-bottom:1px solid color-mix(in srgb,var(--fc) 40%,transparent)}
+html body:not(#_) .jr.pt .pt-ac2>.pt-ah b{font-size:17px!important}
+html body:not(#_) .jr.pt .pt-ac2>.pt-ah small{color:#d6ddd8!important;opacity:.85}
+html body:not(#_) .pt .pt-cb{display:grid;grid-template-columns:minmax(0,1fr);row-gap:6px;column-gap:12px;align-items:center}
+html body:not(#_) .pt .pt-cb:has(>.pt-ring){grid-template-columns:78px minmax(0,1fr)}
+html body:not(#_) .pt .pt-cb>*{grid-column:-2;min-width:0;margin:0!important}
+html body:not(#_) .pt .pt-cb>.pt-ring{grid-column:1;grid-row:1/span 3;width:78px;height:78px;border-radius:50%;background:conic-gradient(var(--sc,var(--fc)) calc(var(--p)*1%),#ffffff10 0);display:grid;place-items:center;box-shadow:0 0 22px -10px var(--fc)}
+html body:not(#_) .pt .pt-cb>.pt-ring b{width:64px;height:64px;border-radius:50%;background:#080c09;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;line-height:1}
+html body:not(#_) .pt .pt-cb>.pt-ring b small{font-size:8.5px;color:#8a948e;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+html body:not(#_) .pt .pt-cb>.pt-pg .pt-pgl{flex-direction:column!important;align-items:flex-start!important;gap:0!important}
+html body:not(#_) .pt .pt-cb>.pt-pg .pt-pgl span{font-size:9.5px!important;text-transform:uppercase;letter-spacing:.12em;color:#8a948e!important}
+html body:not(#_) .pt .pt-cb>.pt-pg .pt-pgl b{font-size:22px;font-weight:800;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+html body:not(#_) .pt .pt-cb>.pt-pg .pt-pgl b small{font-size:11px!important;color:#7d877f!important;font-weight:600}
+html body:not(#_) .pt .pt-cb:has(>.pt-ring)>.pt-pg .pt-pgb{display:none}
+html body:not(#_) .pt .pt-cb>.pt-dd{display:flex!important;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 6px}
+html body:not(#_) .pt .pt-cb>.pt-dd>span{flex:1 1 100%;font-size:9.5px!important;text-transform:uppercase;letter-spacing:.1em;color:#8a948e!important;white-space:nowrap}
+html body:not(#_) .pt .pt-cb>.pt-dd>b{font-size:13px}
+html body:not(#_) .pt .pt-cb>.pt-dd>.pt-pgb{flex:1 1 100%}
+html body:not(#_) .pt .pt-ac2 .pt-pgb{height:5px!important;border-radius:5px!important}
+html body:not(#_) .pt .pt-ac2>.pt-abtn{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+html body:not(#_) .pt .pt-ac2>.pt-abtn>*{justify-content:center;margin:0!important;text-align:center;display:inline-flex;align-items:center}

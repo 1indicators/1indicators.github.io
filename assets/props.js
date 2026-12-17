@@ -195,11 +195,13 @@ export function mount(el, opts = {}) {
       : (a.ptgt ? bar(a.pays.length ? 'Next payout' : 'Payout target', p.pnl, a.ptgt, p.ready ? 'done' : '') : `<p class="note pt-ng">No payout target yet. <button type="button" class="jr-x" data-act="set">Set it</button></p>`);
     const btns = a.stage === 'blown' ? `<span class="pt-blt">💥 Blown ${fd(a.end)}</span>` : ev ? `<button type="button" class="btn sm pt-gofund${p.ready ? ' glow' : ''}" data-act="fund"${!p.ready && a.target && lk ? ' disabled title="Reach the profit target first"' : ''}>${p.ready ? '✓ ' : ''}Funded</button>`
       : `<button type="button" class="btn sm pt-gopay${p.ready ? ' glow' : ''}" data-act="pay"${!p.ready && a.ptgt && lk ? ' disabled title="Reach the payout target first"' : ''}>${!p.ready && a.ptgt ? '🔒 ' : '💰 '}Payout</button>`;
+    const gt = ev ? a.target : a.ptgt, gpc = gt ? Math.max(0, Math.min(100, Math.round(p.pnl / gt * 100))) : 0; /* J 11:16pm ET 16 Dec card design B+C+D: progress ring */
+    const ring = gt && a.stage !== 'blown' ? `<div class="pt-ring" style="--p:${gpc}"><b>${gpc}%<small>${ev ? 'to pass' : 'to payout'}</small></b></div>` : '';
     const pan = act ? `<div class="pt-apan" data-w="${act}">${panel(act, [a], p)}</div>` : '';
     return `<div class="pt-ac2 st-${esc(a.stage)}${a.stage === 'blown' ? ' dead' : ''}${p.ready && a.stage !== 'blown' ? ' ready' : ''}${p.ddHit ? ' hit' : ''}${act ? ' open' : ''}" data-ak="${esc(a.key)}" style="--fc:${a.stage === 'blown' ? '#ff4d5e' : (STG.find(g => g[0] === a.stage) || [])[2] || fcol(a.firm)}">
       <div class="pt-ah">${lk ? `<input type="checkbox" class="pt-selc" data-sel="${esc(a.key)}"${S.sel && S.sel.has(a.key) ? ' checked' : ''} aria-label="Select ${esc(a.name)}">` : ''}<i class="pt-mono" style="--fc:${fcol(a.firm)}">${esc(mono(a.firm))}</i><span><b>${esc(a.name)}</b><small>${esc(a.firm)}${a.size ? ' · ' + kfmt(a.size) : ''}${a.direct ? ' · straight to funded' : ''} · ${p.n} trade${p.n === 1 ? '' : 's'}</small></span>
       ${lk ? emenu(a) : ''}</div>
-      ${planOf(a) ? `<a class="pt-plan" href="/members/tools/" title="Open the Trading Plan">📋 Plan: <b>${esc(planOf(a))}</b></a>` : ''}${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}
+      ${planOf(a) ? `<a class="pt-plan" href="/members/tools/" title="Open the Trading Plan">📋 Plan: <b>${esc(planOf(a))}</b></a>` : ''}<div class="pt-cb">${ring}${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}</div>
       ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>✎ Entries · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${x.kind === 'adj' ? (x.pl < 0 ? 'neg' : 'pos') : isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${x.kind === 'adj' ? money(x.pl, true) : isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x) : ''}`).join('')}</table>${S.sample ? '' : '<small class="note">Tap a line to fix the amount, date or note, or delete it.</small>'}</details>` : ''}
       <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}</div>`;
   }
@@ -354,12 +356,12 @@ export function mount(el, opts = {}) {
   }
   function bars(ys) {
     const by = MON.map(() => ({ i: 0, o: 0 })); ys.forEach(e => { if (isSt(e)) return; const k = new Date(e.at).getMonth(); if (isIn(e)) by[k].i += e.amt; else by[k].o += e.amt; });
-    const mx = Math.max(1, ...by.map(b => Math.max(b.i, b.o))), W = 600, H = 170, bw = 16, gx = W / 12, sy = v => v / mx * (H - 34);
+    const mx = Math.max(1, ...by.map(b => Math.max(b.i, b.o))), W = 600, H = 300, bw = 18, gx = W / 12, sy = v => v / mx * (H - 34);
     const b = by.map((b, k) => { const x = k * gx + gx / 2; return `<g><rect x="${x - bw - 1}" y="${H - 18 - sy(b.i)}" width="${bw}" height="${Math.max(0, sy(b.i))}" rx="3" fill="#39ff14"></rect>
       <rect x="${x + 1}" y="${H - 18 - sy(b.o)}" width="${bw}" height="${Math.max(0, sy(b.o))}" rx="3" fill="#ff4d5e"></rect>
       <rect x="${x - gx / 2}" y="0" width="${gx}" height="${H}" fill="transparent"><title>${MON[k]}: payouts ${money(b.i)}, costs ${money(b.o)}, net ${money(b.i - b.o, true)}</title></rect>
       <text x="${x}" y="${H - 4}" text-anchor="middle" fill="#93a093" font-size="10">${MON[k]}</text></g>`; }).join('');
-    return `<div class="jr-card"><h3>By month <span class="pt-lg"><i style="background:#39ff14"></i>Payouts <i style="background:#ff4d5e"></i>Costs</span></h3><svg viewBox="0 0 ${W} ${H}" class="pt-ch"><line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="#2a382b"/>${b}</svg></div>`;
+    return `<div class="jr-card"><h3>By month <span class="pt-lg"><i style="background:#39ff14"></i>Payouts <i style="background:#ff4d5e"></i>Costs</span></h3><svg viewBox="0 0 ${W} ${H}" class="pt-ch pt-bym"><line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="#2a382b"/>${b}</svg></div>`;
   }
   // LOOK C: tax year sheet you can print for your accountant + quarterly estimates
   const qKey = () => 'oneind_prop_qpaid_' + S.y, qPaid = () => { try { return JSON.parse(LS(qKey()) || '[]'); } catch { return []; } };
