@@ -12,6 +12,8 @@ const list = (v, d) => (v ? String(v).split(/[,\s]+/).filter(Boolean) : d);
 
 // Server Shop roles are handed out by Discord itself; every other tier role on a non-website member came from Whop.
 const SHOP = ['1570899541170061502', '1570901721549381825'];
+// Roles only Whop hands out (override with env DISCORD_WHOP_ROLES).
+const WHOP = ['1581429307136417974'];
 // A member's Discord role ids, or null when Discord can't say. Remembered (J 5:50pm ET 17 Dec: Tier 2 from Discord "sometimes
 // doesn't show"): Discord rate-limits the bot when many pages ask at once, and a refused answer used to read as "no membership".
 // Fresh for 60s; if Discord refuses, the last answer we got (up to a day old) is used instead.
@@ -43,7 +45,10 @@ export async function discordAccess(env, discordId) {
   if (!roles.some(x => t2.includes(x)) && roles.some(x => list(env.DISCORD_MOD_ROLES, MOD).includes(x))) return { tier: 2, via: 'staff' };
   const tier = roles.some(x => t2.includes(x)) ? 2 : roles.some(x => t1.includes(x)) ? 1 : 0;
   const mine = roles.filter(x => (tier === 2 ? t2 : t1).includes(x));
-  return { tier, via: !tier ? null : mine.some(x => list(env.DISCORD_SHOP_ROLES, SHOP).includes(x)) ? 'discord' : 'whop' };
+  // traced: true only when the role itself proves where they pay (Server Shop roles; the Whop-only Tier 1 role). The main Tier 2
+  // role is also handed out by hand, so the admin list shows those as Free access (J 5:57pm ET 17 Dec: Brandon and Cole didn't pay on Whop).
+  const shop = mine.some(x => list(env.DISCORD_SHOP_ROLES, SHOP).includes(x));
+  return { tier, via: !tier ? null : shop ? 'discord' : 'whop', traced: shop || mine.some(x => list(env.DISCORD_WHOP_ROLES, WHOP).includes(x)) };
 }
 export async function discordTier(env, discordId) { return (await discordAccess(env, discordId)).tier; }
 

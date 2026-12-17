@@ -84,7 +84,7 @@ export async function onRequestGet(context) {
       let tier = Number(u.comp_tier) || 0, billing = tier ? 'free' : null, note = tier ? (u.comp_note || 'Given by admin') : '';
       if (!tier && u.discord_id) {
         const a = await discordAccess(env, u.discord_id).catch(() => ({ tier: 0 }));
-        if (a.tier) { tier = a.tier; billing = a.via === 'discord' ? 'discord' : a.via === 'whop' ? 'whop' : 'free'; note = a.via === 'staff' ? 'Moderator' : ''; }
+        if (a.tier) { tier = a.tier; billing = a.via === 'discord' ? 'discord' : a.via === 'whop' && a.traced ? 'whop' : 'free'; note = a.via === 'staff' ? 'Moderator' : ''; }
       }
       if (!tier) return;
       others.push({ id: 'u:' + u.id, status: 'active', tier, billing, note, external: true, cancelAtPeriodEnd: false, amount: 0, created: u.created,
