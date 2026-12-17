@@ -64,6 +64,14 @@ html body .ab-qn input{width:100%;height:28px;min-height:0;background:#050705;co
 html body .ab-qs .ab-qx,html body .ab-ptr input{width:76px;height:26px;min-height:0;background:#050705;color:#fff;border:1px solid #39ff1466;border-radius:8px;padding:2px 7px;font-size:12.5px;box-sizing:border-box}
 .ab-q{flex-wrap:wrap}.ab-pt{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:4px 0 2px 90px}.ab-ptr{display:flex;align-items:center;gap:5px}.ab-ptr b{color:#8a968a;font-size:12px}html body .ab-ptr input:last-child{width:96px}.ab-c .ab-pt [data-ptadd]{align-self:flex-start;padding:4px 9px;font-size:11.5px}
 .ab-pa{margin-bottom:2px}.ab-pa1{flex-basis:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ab-pa1 small{color:#9fb09f;font-size:11px}.ab-c .ab-pa1 button{border-style:dashed;border-color:#39ff1466;color:#eaffea}.ab-pa .ab-q>span{flex-basis:100%}.ab-paa{display:flex;align-items:center;gap:6px;color:#9fb09f;font-size:11.5px;cursor:pointer}.ab-paa input{accent-color:#39ff14}
+/* missing-items form v2 (J 8:17pm ET 16 Dec "make this better"): label above its buttons, prices in 3 even boxes, full-width Send */
+.ab-c .ab-qs{box-sizing:border-box;width:100%;gap:9px;padding:10px;border-radius:14px;background:linear-gradient(180deg,#0c160c,#080d08)}
+.ab-qs .ab-q{display:block}.ab-qs .ab-q>span{display:block;margin:0 0 4px;color:#7fd67f;font:700 10px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.ab-qs .ab-q>div{display:flex;flex-wrap:wrap;gap:4px}.ab-c .ab-qs .ab-q button{padding:6px 10px;font-size:12px;border-radius:999px;outline:none}.ab-c .ab-qs .ab-q button:focus-visible{box-shadow:0 0 0 2px #39ff1466}
+.ab-c .ab-qs .ab-q button.on{background:#39ff14;color:#041004;border-color:#39ff14;font-weight:800}
+.ab-qs .ab-qn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ab-qs .ab-qn label{min-width:0}.ab-qs .ab-qn label span{display:block;margin-bottom:4px;color:#7fd67f;font:700 10px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+html body .ab-qs .ab-qn input{width:100%;height:32px;font-size:13px;font-variant-numeric:tabular-nums}
+.ab-qs .ab-pt{padding:6px 0 0}.ab-c .ab-qs [data-qsend]{align-self:stretch;width:100%;display:flex;justify-content:center;align-items:center;gap:8px;padding:10px;font-size:13px;border-radius:10px}.ab-qs [data-qsend] b{font-size:11px;opacity:.65}
 .ab-c button.ab-o{border-color:#39ff1466;color:#eaffea;background:#0f1f0f}.ab-c button.ab-o:hover{background:#39ff14;color:#041004}.ab-c button.ab-sx{color:#8a968a;border-color:#2a352a}
 body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 @media(max-width:600px){.ab-b{width:54px;height:54px;right:12px;bottom:12px}.ab-b svg{width:44px;height:44px}.ab-p{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 150px)}}
@@ -151,7 +159,9 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
   // everything Robo Bull still needs, as one small form: tap answers and boxes, one Send (J 7:53pm ET 16 Dec "a response of all the things it missed")
   const qForm = qs => { const isN = q => !(q.o && q.o.length), num = qs.map((q, i) => [q, i]).filter(([q]) => isN(q)), tap = qs.map((q, i) => [q, i]).filter(([q]) => !isN(q));
-    return `<div class="ab-qs">${tap.map(([q, i]) => `<div class="ab-q" data-qi="${i}" data-qk="${q.k}"><span>${esc(q.l)}</span><div>${q.o.map(o => `<button type="button" data-qv="${esc(o)}">${esc(o)}</button>`).join('')}${q.k === 'qty' ? '<button type="button" data-qplus title="Another number">+</button><input type="number" min="1" step="1" inputmode="numeric" class="ab-qx" placeholder="#" hidden>' : ''}</div>${q.k === 'partials' ? `<div class="ab-pt" hidden>${ptRow()}${ptRow()}<button type="button" data-ptadd>+ exit</button></div>` : ''}</div>`).join('')}${num.length ? `<div class="ab-q ab-qn">${num.map(([q, i]) => `<label data-qi="${i}"><span>${esc(q.l)}</span><input type="number" step="any" inputmode="decimal" placeholder="${q.k === 'qty' ? '#' : 'price'}" value="${q.v == null ? '' : q.v}"></label>`).join('')}</div>` : ''}<button type="button" class="go" data-qsend>Send answers</button></div>`; };
+    return `<div class="ab-qs">${tap.map(([q, i]) => `<div class="ab-q" data-qi="${i}" data-qk="${q.k}"><span>${esc(QL[q.k] || q.l)}</span><div>${q.o.map(o => `<button type="button" data-qv="${esc(o)}">${esc(o)}</button>`).join('')}${q.k === 'qty' ? '<button type="button" data-qplus title="Another number">+</button><input type="number" min="1" step="1" inputmode="numeric" class="ab-qx" placeholder="#" hidden>' : ''}</div>${q.k === 'partials' ? `<div class="ab-pt" hidden>${ptRow()}${ptRow()}<button type="button" data-ptadd>+ exit</button></div>` : ''}</div>`).join('')}${num.length ? `<div class="ab-q ab-qn">${num.map(([q, i]) => `<label data-qi="${i}"><span>${esc(QL[q.k] || q.l)}</span><input type="number" step="any" inputmode="decimal" placeholder="${q.k === 'qty' ? '#' : 'price'}" value="${q.v == null ? '' : q.v}"></label>`).join('')}</div>` : ''}<button type="button" class="go" data-qsend>Send answers <b data-qn>0 / ${qs.length}</b></button></div>`; };
+  const QL = { contract: 'Ticker', side: 'Side', qty: 'Contracts', partials: 'Partials', entry: 'Entry', exit: 'Exit', stop: 'Stop', first: 'Hit first', setup: 'Setup', plan: 'Plan', pick: 'Which trade' };
+  const qCount = () => { const n = [...p.querySelectorAll('.ab-qs [data-qi]')].filter(row => row.querySelector('[data-qv].on') || [...row.querySelectorAll('input')].some(x => x.value.trim())).length, el = p.querySelector('[data-qn]'); if (el) el.textContent = n + ' / ' + p.querySelectorAll('.ab-qs [data-qi]').length; };
   const ptRow = () => '<div class="ab-ptr"><input type="number" min="0" step="any" placeholder="contracts"><b>@</b><input type="number" step="any" placeholder="exit price"></div>';
   const qSend = () => { const qs = (lg && lg.qs) || [], parts = [];
     p.querySelectorAll('.ab-qs [data-qi]').forEach(row => { const q = qs[+row.dataset.qi]; if (!q) return; const on = row.querySelector('[data-qv].on'), x = row.querySelector('.ab-qx:not([hidden])'), inp = row.querySelector('input:not(.ab-qx):not(.ab-ptr input)');
@@ -179,7 +189,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
     p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? paRow() + '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.qs && lg.qs.length ? qForm(lg.qs) : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.an && anl && mode === 'member' ? '<button type="button" class="go" data-anl>🔍 Yes, analyze it</button><button type="button" data-annot>No thanks</button><button type="button" class="ab-o">📝 Log another trade</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? (mode === 'member' ? '<button type="button" class="ab-o">📝 Log a trade</button>' : '') : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
     p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type the trade or answer…' : 'Type your question…';
-    m.scrollTop = m.scrollHeight;
+    m.scrollTop = m.scrollHeight; if (p.querySelector('[data-qn]')) qCount();
   };
   const ask = async q => {
     q = q.trim(); if ((!q && !pic) || busy) return; const sendPic = pic; pic = null;
@@ -233,7 +243,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       { const qv = e.target.closest('[data-qv]'); if (qv) { const row = qv.closest('.ab-q'); row.querySelectorAll('[data-qv]').forEach(x => x.classList.toggle('on', x === qv));
         const pt = row.querySelector('.ab-pt'); if (pt) pt.hidden = !/took/i.test(qv.dataset.qv);
         const qx = row.querySelector('.ab-qx'); if (qx) { qx.hidden = true; qx.value = ''; row.querySelector('[data-qplus]').classList.remove('on'); }
-        if (p.querySelectorAll('.ab-qs [data-qi]').length === 1 && !pt) qSend(); return; } }
+        qCount(); if (p.querySelectorAll('.ab-qs [data-qi]').length === 1 && !pt) qSend(); return; } }
       if (e.target.closest('[data-qplus]')) { const bt = e.target.closest('[data-qplus]'), row = bt.closest('.ab-q'), qx = row.querySelector('.ab-qx'); row.querySelectorAll('[data-qv]').forEach(x => x.classList.remove('on')); bt.classList.add('on'); qx.hidden = false; qx.focus(); return; }
       if (e.target.closest('[data-ptadd]')) { const bt = e.target.closest('[data-ptadd]'); if (bt.parentNode.querySelectorAll('.ab-ptr').length < 8) bt.insertAdjacentHTML('beforebegin', ptRow()); return; }
       if (e.target.closest('[data-qsend]')) { qSend(); return; }
@@ -244,6 +254,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       const c = e.target.closest('.ab-c button'); if (c) { if (c.textContent.startsWith('📝')) startLog(); else if (c.textContent.startsWith('📎')) p.querySelector('.ab-at input').click(); else ask(c.textContent); }
     });
     p.querySelector('.ab-at input').addEventListener('change', e => { setPic(e.target.files[0]); e.target.value = ''; });
+    p.addEventListener('input', e => { if (e.target.closest('.ab-qs')) qCount(); });
     p.addEventListener('change', e => { if (!e.target.matches('[data-paauto]') || !e.target.checked || !lg) return; const v = JSON.stringify(lg.pa || {});
       import('/assets/acct-prefs.js?v=2').then(A => A.set('oneind_jr_autopa', v)).catch(() => { try { localStorage.setItem('oneind_jr_autopa', v); } catch { } }); });
     p.querySelector('.ab-pv').addEventListener('click', e => { if (e.target.closest('button')) { pic = null; const v = p.querySelector('.ab-pv'); v.hidden = true; v.innerHTML = ''; } });
