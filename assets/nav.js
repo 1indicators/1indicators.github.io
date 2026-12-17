@@ -182,8 +182,8 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
 })();
 // phones: the Join now bar slides in once the first screen is scrolled away
 (() => { const j = document.querySelector('.jbar'); if (!j) return; const f = () => j.classList.toggle('on', scrollY > 520); addEventListener('scroll', f, { passive: true }); f(); })();
-// Price lock countdown (real deadline: Jan 31 2027 (moved from Jan 1, J 8:41pm ET 15 Dec), New York). [data-lockcd] gets "16d 20h 30m"; [data-lockhide] disappears after the deadline.
-(() => { const END = Date.parse('2027-01-31T00:00:00-05:00'); const cds = document.querySelectorAll('[data-lockcd]'), jb = document.querySelector('[data-jb]'); if (!cds.length && !jb && !document.querySelector('[data-lockhide]')) return;
+// Price lock countdown (real deadline: Jan 1 2027 (back to Jan 1, J 11:41am ET 17 Dec), New York). [data-lockcd] gets "16d 20h 30m"; [data-lockhide] disappears after the deadline.
+(() => { const END = Date.parse('2027-01-01T00:00:00-05:00'); const cds = document.querySelectorAll('[data-lockcd]'), jb = document.querySelector('[data-jb]'); if (!cds.length && !jb && !document.querySelector('[data-lockhide]')) return;
   const f = () => { const s = Math.floor((END - Date.now()) / 1000);
     if (s <= 0) { document.querySelectorAll('[data-lockhide]').forEach(e => e.hidden = true); if (jb) jb.textContent = 'From $49.99/mo · Cancel anytime'; return false; }
     const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), txt = d ? d + 'd ' + h + 'h ' + m + 'm' : h + 'h ' + m + 'm';

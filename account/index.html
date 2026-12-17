@@ -116,7 +116,7 @@
         <div class="tabs"><button type="button" data-m="signup" class="${up ? 'on' : ''}">Create account</button><button type="button" data-m="signin" class="${up ? '' : 'on'}">Log in</button></div>
         <h3>${up ? (tier ? 'Create your account to join ' + (tier === '1' ? 'TIER 1 · INDICATORS' : 'TIER 2 · ALL-ACCESS') : 'Create your account') : 'Welcome back'}</h3>
         <p class="note" style="margin-top:6px">${up ? (tier ? 'Step 1 of 2: create your account. Next you save your card.' : 'Fill this out to create your account.') : 'Log in to manage your plan and Discord.'}</p>
-        ${up && tier ? `<p class="su-sum"><b>${tier === '1' ? 'INDICATORS · $49.99/mo' : 'ALL-ACCESS · $89.99/mo'}</b>${Date.now() < Date.parse('2027-01-31T00:00:00-05:00') ? ' · price locked' : ''} · cancel anytime<br><a href="/checkout/?tier=${tier === '1' ? '2' : '1'}">${tier === '1' ? 'Switch to ALL-ACCESS $89.99' : 'Switch to INDICATORS $49.99'}</a></p>` : ''}
+        ${up && tier ? `<p class="su-sum"><b>${tier === '1' ? 'INDICATORS · $49.99/mo' : 'ALL-ACCESS · $89.99/mo'}</b>${Date.now() < Date.parse('2027-01-01T00:00:00-05:00') ? ' · price locked' : ''} · cancel anytime<br><a href="/checkout/?tier=${tier === '1' ? '2' : '1'}">${tier === '1' ? 'Switch to ALL-ACCESS $89.99' : 'Switch to INDICATORS $49.99'}</a></p>` : ''}
         <form class="aform" method="post" action="/auth/${mode}">
           <input type="hidden" name="next" value="${esc(up && !q.get('next') ? '/account/' : next)}">
           ${up ? `<div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(q.get('first'))}"></div>
@@ -223,6 +223,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=116" defer></script>
+<script src="/assets/nav.js?v=117" defer></script>
 </body>
 </html>

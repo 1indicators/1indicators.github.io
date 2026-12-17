@@ -1,4 +1,4 @@
-// Website waitlist (J 8:41pm ET 15 Dec): the public launch is Jan 31 2027. Until J accepts someone by hand, the website
+// Website waitlist (J 8:41pm ET 15 Dec): the public launch is Jan 1 2027 (J 11:41am ET 17 Dec). Until J accepts someone by hand, the website
 // checkout sends them to /waitlist/ instead of paying. D1 table waitlist: one row per site account.
 // J 8:42pm: they save a card when they join (Stripe Checkout in setup mode) and are charged only when J accepts them
 // (the subscription is made then, on the saved card). status 'card' (no card yet) | 'wait' | 'ok' | 'no'. Settings key 'waitlist_on' ("0" = off, anything else / missing = on).
