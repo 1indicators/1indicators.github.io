@@ -4848,3 +4848,6 @@ html body:not(#_) .hx .hx-qb{border:0!important;background:none!important;box-sh
 html body:not(#_) .hx .hx-qb::before,html body:not(#_) .hx .hx-qb::after{display:none!important}
 /* equity stat numbers: JS fitEqs() sizes each one to its tile (no ellipsis) */
 html body:not(#_) .jr .jr-eqs b{text-overflow:clip!important;overflow:hidden;white-space:nowrap}
+/* RULE (J 9:33pm ET 16 Dec): a toggle with only TWO buttons is only as wide as its two buttons, never stretched across the box */
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg,.jr-rcv,.pt-insv,.rp-ch,.hxpm):not(:has(>button:nth-of-type(3))){display:inline-flex!important;width:max-content!important;max-width:100%!important;flex:none!important;align-self:flex-start;justify-self:start}
+html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg,.jr-rcv,.pt-insv,.rp-ch,.hxpm):not(:has(>button:nth-of-type(3)))>button{flex:none!important;width:auto!important}
