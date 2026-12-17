@@ -4521,3 +4521,13 @@ html body:not(#_) .jr .jr-ra .jr-eye:hover{color:#fff!important;border-color:#39
 html body:not(#_) .jr .jr-ra .jr-eye.off{color:#ffc21a!important;border-color:rgba(255,194,26,.5)!important}
 html body:not(#_) .jr tr[data-id].off>td:not(.jr-ra){opacity:.35}
 html body:not(#_) .jr tr[data-id].off>td:not(.jr-ra) .jr-plp{text-decoration:line-through}
+/* step 3 removed: tickers are picked from the Max stop area (J 7:31pm ET 16 Dec) */
+html body:not(#_) .tl-plan .tl-plout{position:relative}
+html body:not(#_) .tl-plan .tl-rthh{display:flex;align-items:center;gap:10px}
+html body:not(#_) .tl-plan .tl-tkb,html body:not(#_) .tl-plan .tl-tkb2{font:600 11.5px/1 Inter,system-ui,sans-serif;padding:5px 9px;border-radius:999px;border:1px dashed rgba(62,224,143,.55);background:rgba(62,224,143,.05);color:#cfe;cursor:pointer}
+html body:not(#_) .tl-plan .tl-tkb:hover,html body:not(#_) .tl-plan .tl-tkb[aria-expanded=true],html body:not(#_) .tl-plan .tl-tkb2:hover{border-style:solid;color:#fff;border-color:#3ee08f}
+html body:not(#_) .tl-plan .tl-tkb2{margin-top:10px;border:0;background:none;color:#7d877d;text-decoration:underline;text-underline-offset:2px}
+html body:not(#_) .tl-plan .tl-tkp{position:absolute;z-index:20;width:340px;max-width:calc(100% - 8px);padding:12px;border:1px solid #2a3a2c;border-radius:12px;background:#070a08;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+html body:not(#_) .tl-plan .tl-tkp[hidden]{display:none}
+html body:not(#_) .tl-plan .tl-tkph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}html body:not(#_) .tl-plan .tl-tkph b{font-size:12.5px;color:#eafbe6}
+html body:not(#_) .tl-plan .tl-tkx{background:none;border:0;color:#7d877d;cursor:pointer;font-size:13px}html body:not(#_) .tl-plan .tl-tkx:hover{color:#fff}

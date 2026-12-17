@@ -44,6 +44,7 @@ export async function mount(el) {
   if (!S.tlc0) { S.tlc0 = 1; S.tlopen = (Array.isArray(S.tlopen) ? S.tlopen : []).filter(k => k !== 'conv'); } /* Tick table folded by default (J 6:41pm ET 16 Dec); tap its title to open */
   const open = new Set(Array.isArray(S.tlopen) ? S.tlopen : []);
   const paBox = lab => `<div class="tl-f tl-paf"><span>${lab}</span><details class="tl-pa"><summary><span class="tl-pas">${PA === null ? 'Loading your accounts…' : 'None picked (tap to pick)'}</span><b>▾</b></summary><div class="tl-pam"></div></details><small class="tl-ddsrc"></small></div>`;
+  let TKO = false; /* ticker panel open (step 3 removed, J 7:31pm ET 16 Dec) */
   const paint = () => { el.innerHTML = `<div class="tl">
     <div class="tl-head"><h2>Trading Plan</h2><p>Build your plan for a prop or live account. Your numbers save on your account.</p></div>
     <div class="tl-grid">
@@ -60,11 +61,6 @@ export async function mount(el) {
             <span class="tl-in" data-plm="usd"><i>$</i><input data-k="plrisk" inputmode="decimal" autocomplete="off" value="${S.plrisk}"></span>
             <span class="tl-in" data-plm="pct"><input data-k="plpct" inputmode="decimal" autocomplete="off" value="${S.plpct ?? ''}" placeholder="10"><i style="padding-right:12px">%</i></span>
             <div class="tl-szr"></div></div>
-            <div class="tl-stp">Pick your tickers</div>
-            <div class="tl-f"><span>Tickers you trade</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
-            <details class="tl-addt"><summary>+ Add a ticker</summary>
-              <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
-              <button type="button" class="btn sm tl-atgo">Add ticker</button><p class="tl-atm" aria-live="polite"></p></details>
             <div class="tl-stp">Name and save your plan</div>
             <div class="tl-plnm"><label class="tl-f"><span>Plan name</span><span class="tl-in"><input data-k="plname" autocomplete="off" value="${String(S.plname || '').replace(/"/g, '&quot;')}" maxlength="40"></span></label><button type="button" class="btn sm tl-plsave">Save plan</button></div>
             <small class="tl-svm" aria-live="polite"></small>
@@ -72,7 +68,12 @@ export async function mount(el) {
             <div class="tl-stp">Put the plan on your accounts</div>
             <div class="tl-put"><details class="tl-pa tl-pa2"><summary><span class="tl-puts">Loading your accounts…</span><b>▾</b></summary><div class="tl-putm"></div></details><button type="button" class="btn sm tl-putgo">Save to accounts</button><small class="tl-putmsg" aria-live="polite"></small></div>
           </div>
-          <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div></div>
+          <div class="tl-out tl-plout"><div data-o="plan"></div><div class="tl-ratio" data-o="ratio"></div><div class="tl-tkp"${TKO ? '' : ' hidden'}><div class="tl-tkph"><b>Your tickers</b><button type="button" class="tl-tkx" data-tkx aria-label="Close">✕</button></div>
+            <div class="tl-f"><span>Tap to add or remove</span><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" class="${S.plsyms.includes(k) ? 'on' : ''}${S.plcus[k] ? ' cus' : ''}" title="${esc(C[k][2])}">${k}${S.plcus[k] ? `<i data-pcx="${k}" title="Remove your ${k}">✕</i>` : ''}</button>`).join('')}</div></div>
+            <details class="tl-addt"><summary>+ Add a ticker</summary>
+              <div class="tl-row3"><label class="tl-f"><span>Ticker</span><span class="tl-in"><input data-at="sym" autocomplete="off" maxlength="8" placeholder="e.g. MBT"></span></label><label class="tl-f"><span>Tick size</span><span class="tl-in"><input data-at="tick" inputmode="decimal" autocomplete="off" placeholder="0.25"></span></label><label class="tl-f"><span>$ per tick</span><span class="tl-in"><i>$</i><input data-at="ptick" inputmode="decimal" autocomplete="off" placeholder="1.25"></span></label></div>
+              <button type="button" class="btn sm tl-atgo">Add ticker</button><p class="tl-atm" aria-live="polite"></p></details>
+          </div></div>
         </div>
       </section>
       <section class="tl-card tl-wide tl-cx${open.has('conv') ? '' : ' tl-cl'}" data-c="conv"><h3><b>02</b> Tick table</h3><p class="tl-sub">What a tick and a point are worth on each ticker, and a quick calculator.</p>
@@ -146,7 +147,7 @@ export async function mount(el) {
   const fitOf = (k, b) => { const [pv] = C[k], us = usOf(k); return us > 0 ? Math.floor(b / (us * pv) + 1e-9) : NaN; };
   function ratio(b) {
     const w = O('ratio'); if (!w) return;
-    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = b > 0 ? `<div class="tl-addtk"><b>Add tickers</b><p>Tap the tickers you trade to see your max stop for each.</p><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" title="${esc(C[k][2])}">${k}</button>`).join('')}</div></div>` : ''; } /* box goes away once a ticker is picked (J 7:09pm ET 16 Dec) */
+    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = b > 0 ? `<div class="tl-addtk"><b>Add tickers</b><p>Tap the tickers you trade to see your max stop for each.</p><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" title="${esc(C[k][2])}">${k}</button>`).join('')}</div><button type="button" class="tl-tkb2" data-tkadd>+ Add your own ticker</button></div>` : ''; } /* box goes away once a ticker is picked (J 7:09pm ET 16 Dec) */
     const ks = S.plsyms, fit = Object.fromEntries(ks.map(k => [k, fitOf(k, b)]));
     const qs = [...new Set([...QS, ...ks.map(k => fit[k]).filter(q => q >= 1 && q <= 200)])].sort((a, c) => a - c)
       .filter(q => ks.some(k => { const st = stopFor(k, q, b), us = usOf(k) || st; return st >= C[k][1] && st <= us * 6; }) || ks.some(k => fit[k] === q));
@@ -157,9 +158,10 @@ export async function mount(el) {
     const tb = `${qs.map(q => `<tr><td class="tl-q">${q}</td>${ks.map(k => cell(k, q)).join('')}</tr>`).join('')}`, key = ks.join(',');
     if (w.dataset.ks === key && w.querySelector('tbody')) { w.querySelector('.tl-rth h4').textContent = `Max stop for ${$(b)} a trade`; w.querySelector('tbody').innerHTML = tb; return; } /* typing a stop keeps the boxes (and focus) in place */
     w.dataset.ks = key;
-    w.innerHTML = `<div class="tl-rth"><h4>Max stop for ${$(b)} a trade</h4><p>Type your stop above each ticker. Cells = widest stop for that many contracts. <i class="tl-fitk">Boxed</i> = most contracts that fit your stop, <i class="g">green</i> = close to it, <i class="r">red</i> = very tight.</p></div>
+    w.innerHTML = `<div class="tl-rth"><div class="tl-rthh"><h4>Max stop for ${$(b)} a trade</h4><button type="button" class="tl-tkb" data-tkadd aria-expanded="${TKO}">+ Ticker</button></div><p>Type your stop above each ticker. Cells = widest stop for that many contracts. <i class="tl-fitk">Boxed</i> = most contracts that fit your stop, <i class="g">green</i> = close to it, <i class="r">red</i> = very tight.</p></div>
       <div class="tl-tblw"><table class="tl-tbl tl-rtbl"><thead><tr class="tl-stin"><th>Your stop</th>${ks.map(k => `<th><span class="tl-in"><input data-us="${k}" inputmode="decimal" autocomplete="off" placeholder="${STOPD[k] || 0}" value="${Number.isFinite(usOf(k)) ? usOf(k) : ''}" aria-label="Your ${k} stop in points"><i>pts</i></span></th>`).join('')}</tr><tr><th>Contracts</th>${ks.map(k => `<th>${k} max stop<small>${C[k][2]} · ${$(C[k][0])} a pt</small></th>`).join('')}</tr></thead>
       <tbody>${tb}</tbody></table></div>`;
+    if (TKO) requestAnimationFrame(tkPos);
   }
   // pick one linked account: its drawdown left from the journal trades tagged with it, and how many plan-sized losers it can still take (J 5:37pm ET 16 Dec)
   const dayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
@@ -210,12 +212,15 @@ export async function mount(el) {
 `;
     return { budget, rows, losers, perDay, acc };
   }
+  // the ticker panel floats under the button that opened it, so the box never moves (J 7:29pm ET 16 Dec)
+  function tkPos() { const p = el.querySelector('.tl-tkp'), w = el.querySelector('.tl-plout'), btn = el.querySelector('[data-tkadd]'); if (!p) return; p.hidden = !TKO; el.querySelectorAll('[data-tkadd]').forEach(x => x.setAttribute('aria-expanded', TKO)); if (!TKO || !btn || !w) return;
+    const r = btn.getBoundingClientRect(), wr = w.getBoundingClientRect(); p.style.top = (r.bottom - wr.top + 6) + 'px'; p.style.left = Math.max(0, Math.min(r.left - wr.left, wr.width - p.offsetWidth)) + 'px'; }
   function addTicker() {
     const v = k => el.querySelector(`[data-at="${k}"]`).value.trim(), sym = v('sym').toUpperCase().replace(/[^A-Z0-9!]/g, ''), tick = num(v('tick')), ptick = num(v('ptick')), m = el.querySelector('.tl-atm');
     if (!sym || !(tick > 0) || !(ptick > 0)) { m.textContent = 'Type the ticker, its tick size and what one tick is worth for one contract.'; m.className = 'tl-atm r'; return; }
     if (Object.keys(S.plcus).length >= 12 && !S.plcus[sym]) { m.textContent = 'You can add up to 12 of your own tickers.'; m.className = 'tl-atm r'; return; }
     S.plcus[sym] = { tick, ptick }; cusC(sym, S.plcus[sym]); if (!S.plsyms.includes(sym)) S.plsyms.push(sym);
-    save(); paint(); boot(); const a = el.querySelector('.tl-addt'); a.open = true; const mm = el.querySelector('.tl-atm'); mm.textContent = `${sym} added: ${$(ptick)} a tick, ${$(ptick / tick)} a point. Type your usual stop for it below.`; mm.className = 'tl-atm';
+    save(); paint(); boot(); tkPos(); const a = el.querySelector('.tl-addt'); a.open = true; const mm = el.querySelector('.tl-atm'); mm.textContent = `${sym} added: ${$(ptick)} a tick, ${$(ptick / tick)} a point. Type your usual stop for it below.`; mm.className = 'tl-atm';
   }
   function copyPlan(cp) {
     const r = plan(); if (!r) return;
@@ -283,6 +288,8 @@ export async function mount(el) {
     const hd = e.target.closest('.tl-cx > h3');
     if (hd) { const c = hd.parentNode, k = c.dataset.c, shut = c.classList.toggle('tl-cl'); shut ? open.delete(k) : open.add(k); S.tlopen = [...open]; save(); return; }
     if (e.target.closest('.tl-atgo')) return addTicker();
+    if (TKO && !e.target.closest('.tl-tkp,[data-tkadd]')) { TKO = false; tkPos(); }
+    if (e.target.closest('[data-tkadd],[data-tkx]')) { TKO = !!e.target.closest('[data-tkadd]') && !TKO; tkPos(); return; }
     const ud = e.target.closest('[data-usedd]');
     if (ud) { S.pldd = ud.dataset.usedd; const i = el.querySelector('[data-k="pldd"]'); if (i) i.value = S.pldd; save(); all(); return; }
     const pa = e.target.closest('[data-paall],[data-pafirm],[data-paid]');
