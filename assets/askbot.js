@@ -160,7 +160,10 @@ html body .ab-p .ab-qs .ab-qn input,html body .ab-p .ab-ptr input{background:#03
   // LOGGING A TRADE BY CHAT (J 5:40am ET 16 Dec): Robo Bull reads the screenshot or the typed trade, asks for what is missing and
   // saves it to the journal. lg = the draft while a log is going on (kept for this tab); lgPic = the picture that goes on the trade.
   const LG = 'oneind_ask_log'; let lg = null, lgPic = null, lastPic = null; try { lg = JSON.parse(sessionStorage.getItem(LG) || 'null'); } catch { lg = null; }
-  const saveLg = () => { try { if (lg) sessionStorage.setItem(LG, JSON.stringify(lg)); else sessionStorage.removeItem(LG); } catch { /* */ } };
+  // the pictures are kept for the tab too, so a refresh in the middle of a log doesn't drop the chart off the trade (J 8:30pm ET 16 Dec)
+  try { lgPic = lg ? sessionStorage.getItem(LG + '_pic') || null : null; lastPic = sessionStorage.getItem(LG + '_last') || null; } catch { /* */ }
+  const keepPic = (k, v) => { try { if (v) sessionStorage.setItem(LG + k, v); else sessionStorage.removeItem(LG + k); } catch { try { sessionStorage.removeItem(LG + k); } catch { /* */ } } };
+  const saveLg = () => { try { if (lg) sessionStorage.setItem(LG, JSON.stringify(lg)); else sessionStorage.removeItem(LG); } catch { /* */ } keepPic('_pic', lg ? lgPic : null); };
   const PVT = { ES: 50, MES: 5, NQ: 20, MNQ: 2, YM: 5, MYM: 0.5, RTY: 50, M2K: 5, GC: 100, MGC: 10, CL: 1000, MCL: 100, SI: 5000, ZB: 1000, BTC: 5, MBT: 0.1 };
   const LOGRE = /\b(log|journal|record)\b[^.?!]{0,40}\b(trade|it|this|that|one)\b/i, NOTLOG = /^\s*(how|what|why|where|when|should|do i|is)\b/i;
   // the journal keeps pictures under ~400 KB: make a copy that fits
@@ -184,7 +187,7 @@ html body .ab-p .ab-qs .ab-qn input,html body .ab-p .ab-ptr input{background:#03
   const startLog = async file => {
     syncTier(); if (!p) open();
     if (mode !== 'member') { hist.push({ r: 'a', t: 'Logging trades is for members. See /pricing/ to join.' }); save(); draw(); return; }
-    if (!lg) { lg = { draft: null }; lgPic = null; saveLg(); }
+    if (!lg) { lg = { draft: null }; const la = hist.length && hist[hist.length - 1], lu = [...hist].reverse().find(x => x.r === 'u'); lgPic = lu && lu.pic && la && (la === lu || la.rev || la.r === 'a') ? lastPic : null; saveLg(); } /* a chart sent just before tapping Log a trade goes on the trade */
     if (file) { await setPic(file); if (pic) return ask(''); }
     if (!hist.length || hist[hist.length - 1].t !== LOGHI) { hist.push({ r: 'a', t: LOGHI }); save(); }
     draw(); const ta = p.querySelector('textarea'); if (ta) ta.focus();
@@ -233,7 +236,7 @@ html body .ab-p .ab-qs .ab-qn input,html body .ab-p .ab-ptr input{background:#03
   const ask = async q => {
     q = q.trim(); if ((!q && !pic) || busy) return; const sendPic = pic; pic = null;
     if (!lg && mode === 'member' && LOGRE.test(q) && !NOTLOG.test(q)) { lg = { draft: null }; { const pa = hist.length && hist[hist.length - 1]; lgPic = sendPic || (pa && pa.rev ? lastPic : null); } saveLg(); }
-    const logging = !!lg && mode === 'member'; if (sendPic) { lastPic = sendPic; if (logging) lgPic = sendPic; } const pv = p && p.querySelector('.ab-pv'); if (pv) { pv.hidden = true; pv.innerHTML = ''; }
+    const logging = !!lg && mode === 'member'; if (sendPic) { lastPic = sendPic; keepPic('_last', sendPic); if (logging) { lgPic = sendPic; saveLg(); } } const pv = p && p.querySelector('.ab-pv'); if (pv) { pv.hidden = true; pv.innerHTML = ''; }
     const prior = hist.slice(-10);
     hist.push({ r: 'u', t: q || (logging ? 'Log this trade.' : 'Review this trade.'), pic: !!sendPic, th: sendPic ? await thumb(sendPic) : undefined }); busy = true; save(); draw();
     let r; try { r = await (await fetch('/api/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, history: prior.map(x => ({ r: x.r, t: x.t })), pic: sendPic || undefined, ...(logging ? { log: true, draft: lg.draft, last: (() => { try { return localStorage.getItem('oneind_jr_sym') || ''; } catch { return ''; } })(), today: (d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10))(new Date()) } : {}) }) })).json(); } catch { r = { error: 'net' }; }
