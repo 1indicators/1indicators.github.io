@@ -80,6 +80,13 @@ async function handle({ request, env }) {
       invoiceId = p && (typeof p.invoice === 'string' ? p.invoice : p.invoice?.id);
     }
     if (invoiceId) await reverseForInvoice(env, invoiceId, obj.amount_refunded / obj.amount);
+    // J 5:20pm ET 17 Dec (refunded test account still had access): a FULL refund ends that membership right away.
+    // Cancelling the subscription fires customer.subscription.deleted, which takes the tier, the Discord role and TradingView access away as usual.
+    if (invoiceId && obj.amount_refunded >= obj.amount) try {
+      const inv = await stripe(env, 'GET', 'invoices/' + invoiceId);
+      const sub = typeof inv.subscription === 'string' ? inv.subscription : inv.subscription?.id || inv.parent?.subscription_details?.subscription;
+      if (sub) { const s = await stripe(env, 'GET', 'subscriptions/' + sub); if (['active', 'trialing', 'past_due', 'unpaid'].includes(s.status)) await stripe(env, 'DELETE', 'subscriptions/' + sub); }
+    } catch (e) { console.error('refund cancel', e.message); }
   }
 
   return json({ received: true });
