@@ -58,7 +58,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     // pages right after sign-in / checkout wait for a fresh answer, unless the last one already says "member" (no Log in flash on Member Zone, J 4:39pm ET 17 Dec)
     const strict = /^\/(account|checkout|waitlist|members\/welcome)/.test(location.pathname);
     if (!document.referrer || new URL(document.referrer).host === location.host) {
-      try { const c = JSON.parse(sessionStorage.getItem('oneind_who') || 'null'); if (c && Date.now() - c.t < 6e4 && (!strict || (c.r && c.r.member))) r = c.r; } catch { /* none */ }
+      try { const c = JSON.parse(sessionStorage.getItem('oneind_who') || 'null'); if (c && Date.now() - c.t < 6e4 && c.r && c.r.signedIn && (!strict || c.r.member)) r = c.r; /* a remembered signed-out answer is never reused: right after logging in it made Home show them logged out (J 5:44pm ET 17 Dec) */ } catch { /* none */ }
     }
     if (r) fresh().catch(() => {}); else r = await fresh();
     // Member Zone is always in the menu; without a membership it shows locked and leads to Pricing (J 2:56pm ET 13 Dec)
