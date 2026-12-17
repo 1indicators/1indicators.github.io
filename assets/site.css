@@ -4521,3 +4521,7 @@ html body:not(#_) .tl-plan .tl-plout .tl-plrow .tl-ratio{margin:0;padding:0;bord
 html body:not(#_) .tl-plan .tl-opts{flex:1 1 300px;min-width:280px}html body:not(#_) .tl-plan .tl-opts:empty{display:none}
 html body:not(#_) .tl-plan .tl-opts .tl-opt{grid-template-columns:1fr;margin:0}
 html body:not(#_) .tl-plan .tl-opts .tl-optt{margin-bottom:6px}
+html body:not(#_) .tl-plan .tl-plout .tl-plrow .tl-ratio:has(.tl-addtk){width:auto;flex:1 1 320px;align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:240px}
+html body:not(#_) .tl-plan .tl-addtk{width:300px;max-width:100%;padding:16px;border:1px dashed rgba(62,224,143,.45);border-radius:12px;background:#060907;text-align:center}
+html body:not(#_) .tl-plan .tl-addtk b{display:block;font-size:14px;color:#eafbe6}html body:not(#_) .tl-plan .tl-addtk p{margin:4px 0 10px;font-size:11.5px;color:#7d877d}
+html body:not(#_) .tl-plan .tl-addtk .tl-plsy{justify-content:center}
