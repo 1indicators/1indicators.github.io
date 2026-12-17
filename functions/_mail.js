@@ -9,14 +9,15 @@ const site = env => env.SITE_URL || 'https://1indicators.com';
 // One branded layout: dark card, green accent, one button. Plain-text copy goes along for mail apps that block HTML.
 // Look: MAIL_STYLE env or STYLE below picks one of the layouts (J 4:27pm ET 17 Dec "let me pick different layouts"). A = dark card.
 const STYLE = 'A';
+const ttl = (title, accent, c) => esc(title) + (accent ? `<br><span style="color:${c}">${esc(accent)}</span>` : '');
 const FOOT = (S, c) => `#1 Indicators · <a href="${S}" style="color:${c}">${S.replace(/^https?:\/\//, '')}</a><br>Educational content only. Not financial advice. Futures trading involves substantial risk of loss.`;
 export const LAYOUTS = {
   // B = big bull banner on top, headline over it
-  B: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
+  B: (S, { kicker, title, accent, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:24px 10px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#070b07;border-radius:18px;overflow:hidden;border:1px solid #173017">
 <tr><td style="background:#000 url('${S}/assets/pricing-bull-circuit.jpg') center/cover no-repeat;height:210px;padding:0" background="${S}/assets/pricing-bull-circuit.jpg"><table role="presentation" width="100%" style="height:210px"><tr><td valign="bottom" style="padding:0 28px 18px;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(7,11,7,.95))">
-<div style="font-size:12px;letter-spacing:.16em;color:#39ff14;font-weight:800">${esc(kicker)}</div><div style="font-size:30px;line-height:1.15;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(57,255,20,.35)">${esc(title)}</div></td></tr></table></td></tr>
+<div style="font-size:12px;letter-spacing:.16em;color:#39ff14;font-weight:800">${esc(kicker)}</div><div style="font-size:30px;line-height:1.15;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(57,255,20,.35)">${ttl(title, accent, '#39ff14')}</div></td></tr></table></td></tr>
 ${lines.map(l => `<tr><td style="padding:10px 28px 0;font-size:15px;line-height:1.65;color:#cfd6cf">${l}</td></tr>`).join('')}
 ${button ? `<tr><td align="center" style="padding:26px 28px 8px"><a href="${button[1]}" style="display:inline-block;background:#39ff14;background-image:linear-gradient(135deg,#39ff14,#2de0a6);color:#03140a;text-decoration:none;font-weight:900;font-size:16px;padding:14px 30px;border-radius:999px;box-shadow:0 8px 24px -8px #39ff14">${esc(button[0])}</a></td></tr>` : ''}
 ${after ? `<tr><td align="center" style="padding:12px 28px 0;font-size:13px;line-height:1.6;color:#8f9a8f">${after}</td></tr>` : ''}
@@ -27,22 +28,22 @@ ${after ? `<tr><td align="center" style="padding:12px 28px 0;font-size:13px;line
   B4: (S, o) => bullMail(S, o, { look: 'steps', img: 'assets/bulls/circuit.jpg', a: '#39ff14', b: '#2de0a6', bg: '#0a0d0b', line: '#1d2a21', ink: '#03140a', name: 'Step cards' }),
   B5: (S, o) => bullMail(S, o, { look: 'frame', img: 'assets/bulls/stand.jpg', a: '#e8ecef', b: '#39ff14', bg: '#0c0c0e', line: '#2a2a30', ink: '#050505', name: 'Silver frame' }),
   // C = trading terminal: black, green rule lines, monospace labels
-  C: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#d8e2d8">
+  C: (S, { kicker, title, accent, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#000;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#d8e2d8">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:24px 10px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#000;border-top:3px solid #39ff14">
 <tr><td style="padding:18px 4px 10px;font-family:Consolas,Menlo,monospace;font-size:12px;color:#39ff14;letter-spacing:.1em"><table role="presentation" width="100%"><tr><td><img src="${S}/assets/emblem-green.png" width="28" height="28" alt="" style="vertical-align:middle;border-radius:50%"> &nbsp;#1INDICATORS</td><td align="right" style="color:#5f6a5f">● ${esc(kicker)}</td></tr></table></td></tr>
-<tr><td style="padding:14px 4px 6px;font-size:28px;line-height:1.2;font-weight:900;color:#fff;border-top:1px solid #163016">${esc(title)}</td></tr>
+<tr><td style="padding:14px 4px 6px;font-size:28px;line-height:1.2;font-weight:900;color:#fff;border-top:1px solid #163016">${ttl(title, accent, '#39ff14')}</td></tr>
 ${lines.map(l => `<tr><td style="padding:8px 4px 0 14px;font-size:15px;line-height:1.6;color:#cfd6cf;border-left:2px solid #1f3d1f">${l}</td></tr>`).join('')}
 ${button ? `<tr><td style="padding:24px 4px 6px"><a href="${button[1]}" style="display:inline-block;border:1px solid #39ff14;color:#39ff14;text-decoration:none;font-family:Consolas,Menlo,monospace;font-weight:700;font-size:14px;padding:12px 20px;border-radius:6px;letter-spacing:.06em">▶ ${esc(button[0]).toUpperCase()}</a></td></tr>` : ''}
 ${after ? `<tr><td style="padding:12px 4px 0;font-size:13px;line-height:1.6;color:#7d887d">${after}</td></tr>` : ''}
 <tr><td style="padding:26px 4px 20px;font-family:Consolas,Menlo,monospace;font-size:11px;line-height:1.6;color:#4f5a4f;border-bottom:3px solid #39ff14">${FOOT(S, '#4f5a4f')}</td></tr></table></td></tr></table></body></html>`,
   // D = clean light: white card, easy to read in any inbox, green button
-  D: (S, { kicker, title, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#f2f5f2;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#1b241b">
+  D: (S, { kicker, title, accent, lines, button, after }) => `<!doctype html><html><body style="margin:0;background:#f2f5f2;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#1b241b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f5f2;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 6px 14px"><img src="${S}/assets/emblem-green.png" width="40" height="40" alt="#1 Indicators" style="vertical-align:middle;border-radius:50%;background:#000"> <b style="font-size:15px;vertical-align:middle;color:#0b120b">&nbsp;#1INDICATORS</b></td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;border:1px solid #dfe6df">
 <tr><td style="padding:26px 28px 0;font-size:12px;letter-spacing:.14em;color:#17a30a;font-weight:800">${esc(kicker)}</td></tr>
-<tr><td style="padding:6px 28px 4px;font-size:26px;line-height:1.2;font-weight:800;color:#0b120b">${esc(title)}</td></tr>
+<tr><td style="padding:6px 28px 4px;font-size:30px;line-height:1.15;font-weight:900;letter-spacing:-.5px;color:#0b120b">${ttl(title, accent, '#17a30a')}</td></tr>
 ${lines.map(l => `<tr><td style="padding:8px 28px 0;font-size:15px;line-height:1.6;color:#364236">${l.replace(/color:#fff/g, 'color:#0b120b')}</td></tr>`).join('')}
 ${button ? `<tr><td style="padding:22px 28px 6px"><a href="${button[1]}" style="display:inline-block;background:#0b120b;color:#39ff14;text-decoration:none;font-weight:800;font-size:15px;padding:12px 22px;border-radius:999px">${esc(button[0])}</a></td></tr>` : ''}
 ${after ? `<tr><td style="padding:14px 28px 0;font-size:13px;line-height:1.6;color:#6d786d">${after}</td></tr>` : ''}
@@ -50,11 +51,11 @@ ${after ? `<tr><td style="padding:14px 28px 0;font-size:13px;line-height:1.6;col
 <table role="presentation" width="100%" style="max-width:560px"><tr><td style="padding:16px 6px;font-size:11px;line-height:1.6;color:#7d887d">${FOOT(S, '#7d887d')}</td></tr></table></td></tr></table></body></html>`,
 };
 // Bull-banner family: one builder, four looks (split / poster / steps / frame) and colour themes.
-function bullMail(S, { kicker, title, lines, button, after }, t) {
+function bullMail(S, { kicker, title, accent, lines, button, after }, t) {
   const img = `${S}/${t.img}`, grad = `linear-gradient(135deg,${t.a},${t.b})`, txt = 'font-size:15px;line-height:1.65;color:#cfd6cf';
   const btn = button ? `<a href="${button[1]}" style="display:inline-block;background:${t.a};background-image:${grad};color:${t.ink};text-decoration:none;font-weight:900;font-size:16px;padding:14px 30px;border-radius:${t.look === 'frame' ? '8px' : '999px'}">${esc(button[0])}</a>` : '';
   const kick = `<div style="font-size:12px;letter-spacing:.18em;color:${t.a};font-weight:800">${esc(kicker)}</div>`;
-  const head = (sz, al) => `<div style="font-size:${sz}px;line-height:1.12;font-weight:900;color:#fff;text-align:${al}">${esc(title)}</div>`;
+  const head = (sz, al) => `<div style="font-size:${sz}px;line-height:1.12;font-weight:900;color:#fff;letter-spacing:-.5px;text-align:${al}">${ttl(title, accent, t.look === 'frame' ? t.b : t.a)}</div>`;
   let top = '', body = '';
   if (t.look === 'split') {
     top = `<tr><td style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -88,75 +89,80 @@ ${after ? `<tr><td style="padding:14px 28px 0;font-size:13px;line-height:1.6;col
 <tr><td align="center" style="padding:26px 28px 26px;font-size:11px;line-height:1.6;color:#5f6a5f;border-top:1px solid ${t.line}">${FOOT(S, '#5f6a5f')}</td></tr></table></td></tr></table></body></html>`;
 }
 function layout(env, o) {
-  const { kicker, title, lines, button, after } = o, S = site(env), L = LAYOUTS[env.MAIL_STYLE || STYLE];
+  const { kicker, title, accent, lines, button, after } = o, S = site(env), L = LAYOUTS[env.MAIL_STYLE || STYLE];
   const html = L ? L(S, o) : `<!doctype html><html><body style="margin:0;background:#050805;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#e6ece6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050805;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0b120b;border:1px solid #1f2b1f;border-radius:16px">
 <tr><td style="padding:26px 28px 6px"><img src="${S}/assets/emblem-green.png" width="54" height="54" alt="#1 Indicators" style="display:block;border-radius:50%"></td></tr>
 <tr><td style="padding:10px 28px 0;font-size:12px;letter-spacing:.14em;color:#39ff14;font-weight:700">${esc(kicker)}</td></tr>
-<tr><td style="padding:6px 28px 4px;font-size:26px;line-height:1.2;font-weight:800;color:#ffffff">${esc(title)}</td></tr>
+<tr><td style="padding:6px 28px 4px;font-size:26px;line-height:1.2;font-weight:800;color:#ffffff">${ttl(title, accent, '#39ff14')}</td></tr>
 ${lines.map(l => `<tr><td style="padding:8px 28px 0;font-size:15px;line-height:1.6;color:#cfd6cf">${l}</td></tr>`).join('')}
 ${button ? `<tr><td style="padding:22px 28px 6px"><a href="${button[1]}" style="display:inline-block;background:#39ff14;background-image:linear-gradient(135deg,#39ff14,#2de0a6);color:#03140a;text-decoration:none;font-weight:800;font-size:15px;padding:12px 22px;border-radius:999px">${esc(button[0])}</a></td></tr>` : ''}
 ${after ? `<tr><td style="padding:14px 28px 0;font-size:13px;line-height:1.6;color:#9aa59a">${after}</td></tr>` : ''}
 <tr><td style="padding:24px 28px 26px;font-size:11px;line-height:1.6;color:#6d786d;border-top:1px solid #1a241a">#1 Indicators · <a href="${S}" style="color:#6d786d">${S.replace(/^https?:\/\//, '')}</a><br>Educational content only. Not financial advice. Futures trading involves substantial risk of loss.</td></tr>
 </table></td></tr></table></body></html>`;
   const strip = s => String(s).replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
-  const text = [title, '', ...lines.map(strip), button ? `\n${button[0]}: ${button[1]}` : '', after ? '\n' + strip(after) : '', '\n#1 Indicators · ' + S].join('\n');
+  const text = [title + (o.accent ? ' ' + o.accent : ''), '', ...lines.map(strip), button ? `\n${button[0]}: ${button[1]}` : '', after ? '\n' + strip(after) : '', '\n#1 Indicators · ' + S].join('\n');
   return { html, text };
 }
 async function send(env, to, subject, parts) {
+  if (env.__cap) { env.__cap.push({ subject, ...parts }); return true; } // preview pages only
   if (!env.RESEND_API_KEY || !to) return false;
   try { await sendEmail(env, to, subject, parts.html, parts.text); return true; } catch (e) { console.error('mail', subject, e.message); return false; }
 }
+const W = '<b style="color:#fff">';
 const hi = u => (u && u.first_name ? `Hey ${esc(u.first_name)},` : 'Hey,');
+
+// Copy rewrite J 4:35pm ET 17 Dec "can you make the text cooler": short, trader voice, accent second line under each title.
+const STEPS = linked => `1. ${linked ? `${W}Discord: done.</b> Your role and private channels are on the way.` : `${W}Link your Discord</b> on your account page. Your role and private channels unlock on the spot.`}<br>2. ${W}Indicators go live</b> on your TradingView within 24 hours.<br>3. ${W}Open the Member Zone</b>, take the quick tour and get your levels ready for the open.`;
+const AFTER = 'Your plan, your call: manage or cancel any time from your account page. Need a hand? Open a ticket in the Discord.';
+const DISCORD_LINE = `${W}Already in our Discord?</b> Link it on your account page and your tier comes with you. Nothing extra to pay.`;
 
 // 1. A new account was made (email sign-up, Discord, Google or login link)
 export function mailWelcome(env, user) {
   const S = site(env);
   return send(env, user.email, 'Welcome to #1INDICATORS', layout(env, {
-    kicker: 'WELCOME', title: 'Your account is ready.',
-    lines: [hi(user), 'Thanks for making a #1 Indicators account. This is where you join, manage your plan and get into the Member Zone.',
-      '<b style="color:#fff">Already a member in our Discord?</b> Link your Discord on your account page and your tier comes with you. Nothing more to pay.'],
-    button: ['Go to my account', S + '/account/'],
-    after: `Didn't make this account? You can ignore this email.`,
+    kicker: 'WELCOME TO #1INDICATORS', title: 'Your account is live.', accent: 'Built by traders, for traders.',
+    lines: [hi(user), 'This is home base: join, run your plan and step into the Member Zone.', DISCORD_LINE],
+    button: ['Go to my account →', S + '/account/'],
+    after: `Didn't make this account? Ignore this email and nothing happens.`,
   }));
 }
 // 2. Card saved, now on the waitlist
 export function mailWaitlist(env, user, tier) {
   const S = site(env);
   return send(env, user.email, "You're on the #1INDICATORS waitlist", layout(env, {
-    kicker: "YOU'RE ON THE LIST", title: "You're on the waitlist.",
-    lines: [hi(user), `Plan: <b style="color:#fff">${PLAN(tier)}</b>. Your card is saved and <b style="color:#fff">has not been charged</b>.`,
-      "We let people in by hand, a few at a time. When you're accepted your card is charged, your membership starts, and we tell you by email and on Discord.",
-      'Add your TradingView username on the waitlist page so your indicators can be switched on the moment you are in.'],
-    button: ['Check my spot', S + '/waitlist/'],
+    kicker: 'SPOT SAVED', title: "You're on the list.", accent: 'Your spot is locked in.',
+    lines: [hi(user), `Plan: ${W}${PLAN(tier)}</b>. Your card is saved and ${W}hasn't been charged a cent</b>.`,
+      "We let traders in by hand, a few at a time. The day you're accepted, your card is charged, your membership starts and you hear from us here and on Discord.",
+      `Drop your ${W}TradingView username</b> on the waitlist page so your indicators switch on the second you're in.`],
+    button: ['Check my spot →', S + '/waitlist/'],
   }));
 }
 // 3. Paid straight away (no waitlist)
 export function mailPurchase(env, user, email, tier) {
   const S = site(env), linked = !!(user && user.discord_id);
   return send(env, (user && user.email) || email, `Welcome to ${PLAN(tier)}`, layout(env, {
-    kicker: 'PAYMENT RECEIVED', title: "You're in. Welcome to the team.",
-    lines: [hi(user), `Your <b style="color:#fff">${PLAN(tier)}</b> membership is active. Here's what happens next:`,
-      `1. ${linked ? 'Your Discord role is on its way.' : '<b style="color:#fff">Link your Discord</b> on your account page so your role and channels unlock.'}<br>2. We switch on your TradingView indicators within 24 hours.<br>3. Open the Member Zone and take the short tour.`],
-    button: [linked ? 'Open the Member Zone' : 'Link my Discord', S + (linked ? '/members/' : '/account/')],
-    after: 'Manage or cancel your plan any time from your account page. Questions? Open a ticket in our Discord.',
+    kicker: 'PAYMENT RECEIVED', title: 'Welcome to the team.', accent: "Let's go to work.",
+    lines: [hi(user), `${W}${PLAN(tier)}</b> is live on your account. Three moves and you're set:`, STEPS(linked)],
+    button: [linked ? 'Enter the Member Zone →' : 'Link my Discord →', S + (linked ? '/members/' : '/account/')],
+    after: AFTER,
   }));
 }
 // 4. Accepted off the waitlist (card charged)
 export function mailAccepted(env, user, tier) {
   const S = site(env), linked = !!user.discord_id;
   return send(env, user.email, "You're in: #1INDICATORS", layout(env, {
-    kicker: 'ACCEPTED', title: "You're in. 🎉",
-    lines: [hi(user), `Your spot on the waitlist was accepted and your <b style="color:#fff">${PLAN(tier)}</b> membership has started.`,
-      `1. ${linked ? 'Your Discord role is on its way.' : '<b style="color:#fff">Link your Discord</b> on your account page so your role and channels unlock.'}<br>2. We switch on your TradingView indicators within 24 hours.<br>3. Open the Member Zone and take the short tour.`],
-    button: ['Open the Member Zone', S + '/members/'],
-    after: 'Manage or cancel your plan any time from your account page. Questions? Open a ticket in our Discord.',
+    kicker: 'ACCESS GRANTED', title: "You're in. 🎉", accent: "Let's go to work.",
+    lines: [hi(user), `Your waitlist spot just cleared. ${W}${PLAN(tier)}</b> is live on your account. Three moves and you're set:`, STEPS(linked)],
+    button: ['Enter the Member Zone →', S + '/members/'],
+    after: AFTER,
   }));
 }
 
 // Email check (J 4:26pm ET 17 Dec "yes do the reminder"): a link that marks the address confirmed. Valid 7 days.
 export async function confirmLink(env, user) {
+  if (env.__cap) return site(env) + '/auth/confirm?t=preview';
   const raw = b64url(crypto.getRandomValues(new Uint8Array(24))), now = Math.floor(Date.now() / 1000);
   const d = await db(env);
   await d.prepare('DELETE FROM email_checks WHERE uid = ? OR exp < ?').bind(user.id, now).run();
@@ -168,11 +174,10 @@ export async function mailWelcomeConfirm(env, user) {
   if (!env.RESEND_API_KEY) return false;
   const link = await confirmLink(env, user);
   return send(env, user.email, 'Welcome to #1INDICATORS: confirm your email', layout(env, {
-    kicker: 'WELCOME', title: 'Confirm your email.',
-    lines: [hi(user), 'Thanks for making a #1 Indicators account. Tap the button so we know this address is yours. It is where your receipts, your waitlist news and password resets go.',
-      '<b style="color:#fff">Already a member in our Discord?</b> Link your Discord on your account page and your tier comes with you. Nothing more to pay.'],
-    button: ['Confirm my email', link],
-    after: "The link works for 7 days. Didn't make this account? You can ignore this email.",
+    kicker: 'WELCOME TO #1INDICATORS', title: 'One tap and you\'re set.', accent: 'Confirm your email.',
+    lines: [hi(user), 'Your account is live. Tap below so we know this address is yours: it is where your receipts, waitlist news and password resets land.', DISCORD_LINE],
+    button: ['Confirm my email →', link],
+    after: "The link works for 7 days. Didn't make this account? Ignore this email and nothing happens.",
   }));
 }
 // Resend the confirm link (account page / bell button)
@@ -180,8 +185,8 @@ export async function mailConfirmAgain(env, user) {
   if (!env.RESEND_API_KEY) return false;
   const link = await confirmLink(env, user);
   return send(env, user.email, 'Confirm your #1INDICATORS email', layout(env, {
-    kicker: 'ONE QUICK STEP', title: 'Confirm your email.',
-    lines: [hi(user), 'Tap the button so we know this address is yours. It is where your receipts, your waitlist news and password resets go.'],
-    button: ['Confirm my email', link], after: 'The link works for 7 days.',
+    kicker: 'ONE QUICK STEP', title: 'Confirm your email.', accent: 'Takes one tap.',
+    lines: [hi(user), 'Here is your fresh link. Tap below so we know this address is yours: it is where your receipts, waitlist news and password resets land.'],
+    button: ['Confirm my email →', link], after: 'The link works for 7 days.',
   }));
 }
