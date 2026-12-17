@@ -4884,3 +4884,12 @@ html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 2px!important}
 html body:not(#_) .pt-ndd .pt-more{padding:6px 0 0!important}
 html body:not(#_) .pt-ndd .jr-btns{padding-top:7px;margin-top:6px!important}
 html body:not(#_) .pt-ndd .pt-buy{align-items:end!important}html body:not(#_) .pt-ndd .pt-buy>.pt-m>span:first-child{min-height:20px!important;align-items:center}
+/* New account panel: shorter top to bottom (J 9:42pm ET 16 Dec "compacted vertical") */
+html body:not(#_) .pt-ndd .jr-form{flex-flow:row wrap!important;align-items:center}
+html body:not(#_) .pt-ndd .jr-form>*{flex:0 0 100%;min-width:0}
+html body:not(#_) .pt-ndd .jr-form>.pt-more:not([open]){flex:1 1 auto;border-top:1px solid #172118!important;padding:9px 0 0!important;margin-top:6px}
+html body:not(#_) .pt-ndd .jr-form>.jr-btns{flex:0 0 auto;margin-left:auto;margin-top:6px!important;padding-top:7px}
+html body:not(#_) .pt-ndd .jr-form>.jr-err:empty{display:none}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-m:last-child{flex-direction:row!important;align-items:center;gap:10px!important}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-m:last-child>span:first-child{flex:none;min-height:0!important}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-m:last-child>.pt-sz{flex:1}
