@@ -4828,3 +4828,21 @@ html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 4px!important}
 html body:not(#_) .pt-ndd :is(.pt-seg2,.pt-sz){padding:2px!important;align-items:stretch}
 html body:not(#_) .pt-ndd :is(.pt-seg2,.pt-sz)>button{padding:3px 6px!important;height:auto!important;min-height:0!important;line-height:1!important}
 html body:not(#_) .pt-ndd .jr-btns .btn[type=submit]{flex:none!important;width:auto!important}
+/* #1DASHBOARD TradingView credit: one line, centred under the quote (J 9:26pm ET 16 Dec) */
+html body:not(#_) .hx .tv-dash{grid-column:1/-1;width:100%;text-align:center;margin:8px 0 2px;font-size:13px;line-height:1.3}
+html body:not(#_) .hx .tv-dash a{color:#7d877d;text-decoration:none}
+html body:not(#_) .hx .tv-dash a:hover{color:#39ff14}
+html body:not(#_) .hx .tv-dash{font-size:calc(13px / var(--z,1))!important}
+/* #1DASHBOARD = ONE BOX (J 9:27pm ET 16 Dec "unbox them and run them together and maximize the space"): one frame, boxes joined by thin lines */
+@media(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23){
+ html body:not(#_) .hx .hx-mid{margin:0!important;border:1px solid #1f2e21;border-radius:20px;background:linear-gradient(180deg,#0b110c,#060907);box-shadow:0 1px 0 #ffffff08 inset,0 30px 60px -40px #000;overflow:hidden}
+ html body:not(#_) .hx .hx-mid>[data-b]{margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:1px 0 0 #1a241b,0 1px 0 #1a241b!important;padding:12px 14px!important}
+ html body:not(#_) .hx .hx-mid>[data-b]>.hmc,html body:not(#_) .hx .hx-mid>.hx-chat>#hxchat>*{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+ html body:not(#_) .hx .hx-mid>.hx-chat{padding:6px 4px!important}
+ html body:not(#_) .hx .hx-mid>.hx-al{padding:12px 10px!important}
+ html body:not(#_) .hx .hx-mid>.hx-al .hmh b{font-size:13px}
+ html body:not(#_) .hx.edit .hx-mid>[data-b]{box-shadow:none!important}
+}
+/* the quote: no box, just a line under the dash */
+html body:not(#_) .hx .hx-qb{border:0!important;background:none!important;box-shadow:none!important;padding:14px 10px 4px!important}
+html body:not(#_) .hx .hx-qb::before,html body:not(#_) .hx .hx-qb::after{display:none!important}

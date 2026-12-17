@@ -296,7 +296,9 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
 (function () {
   const A = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">Charts and market data by TradingView</a>';
   const run = () => {
-    document.querySelectorAll('.tradingview-widget-container').forEach(c => { if (c.closest('.tkr') || !c.querySelector('iframe')) return; const box = c.closest('.hmc,.hx-ga,[class*=card],.pt-blk') || c; if (box.querySelector('.tv-cr')) return; const d = document.createElement('div'); d.className = 'tradingview-widget-copyright tv-cr'; d.innerHTML = A; box.append(d); /* one credit per box */ });
+    document.querySelectorAll('.tradingview-widget-container').forEach(c => { if (c.closest('.tkr') || !c.querySelector('iframe')) return;
+      // #1DASHBOARD: ONE credit, centred under the quote strip at the bottom of the dash (J 9:26pm ET 16 Dec)
+      const hx = c.closest('.hx'); if (hx) { hx.querySelectorAll('.tv-cr:not(.tv-dash)').forEach(x => x.remove()); if (!hx.querySelector('.tv-dash')) { const d = document.createElement('div'); d.className = 'tradingview-widget-copyright tv-cr tv-dash'; d.innerHTML = A; const q = hx.querySelector('.hx-qb'); q ? q.after(d) : hx.append(d); } return; } const box = c.closest('.hmc,.hx-ga,[class*=card],.pt-blk') || c; if (box.querySelector('.tv-cr')) return; const d = document.createElement('div'); d.className = 'tradingview-widget-copyright tv-cr'; d.innerHTML = A; box.append(d); /* one credit per box */ });
     const lg = document.querySelector('footer .legal, .legal'); if (lg && !lg.querySelector('.tv-lg')) lg.insertAdjacentHTML('beforeend', ' <span class="tv-lg">The ticker and market widgets are provided by TradingView: ' + A + '.</span>');
   };
   const go = () => { run(); new MutationObserver(() => { clearTimeout(go.t); go.t = setTimeout(run, 400); }).observe(document.body, { childList: true, subtree: true }); };
