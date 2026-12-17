@@ -55,8 +55,10 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     // The menu is filled from the last answer (5 minutes, this tab) so it does not flicker on every page; a fresh answer is fetched behind it for the next page.
     const fresh = () => fetch('/api/whoami', { credentials: 'same-origin' }).then(x => x.json()).then(j => { try { sessionStorage.setItem('oneind_who', JSON.stringify({ t: Date.now(), r: j })); } catch { /* full */ } return j; });
     let r = null;
-    if (!/^\/(account|checkout|waitlist|members\/welcome)/.test(location.pathname) && (!document.referrer || new URL(document.referrer).host === location.host)) {
-      try { const c = JSON.parse(sessionStorage.getItem('oneind_who') || 'null'); if (c && Date.now() - c.t < 3e5) r = c.r; } catch { /* none */ }
+    // pages right after sign-in / checkout wait for a fresh answer, unless the last one already says "member" (no Log in flash on Member Zone, J 4:39pm ET 17 Dec)
+    const strict = /^\/(account|checkout|waitlist|members\/welcome)/.test(location.pathname);
+    if (!document.referrer || new URL(document.referrer).host === location.host) {
+      try { const c = JSON.parse(sessionStorage.getItem('oneind_who') || 'null'); if (c && Date.now() - c.t < 3e5 && (!strict || (c.r && c.r.member))) r = c.r; } catch { /* none */ }
     }
     if (r) fresh().catch(() => {}); else r = await fresh();
     // Member Zone is always in the menu; without a membership it shows locked and leads to Pricing (J 2:56pm ET 13 Dec)
@@ -73,7 +75,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
         a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Member Zone opens the Welcome page; pick a card to get the tabs
         w.append(a, d); chev(w, d, 'Member Zone pages'); return;
       }
-      a.classList.add('locked'); a.href = '/pricing/'; a.title = 'Members only. Join to unlock.';
+      a.classList.add('locked'); a.href = '/members/'; a.title = 'Members only. Join to unlock.'; // J 4:40pm ET 17 Dec: opens the Member Zone with a big lock over it
       a.insertAdjacentHTML('afterbegin', '<svg class="lk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>');
     });
     if (!r.signedIn) return;
@@ -180,7 +182,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     chev(wrap, drop, 'Your account options', fill);
     wrap.addEventListener('mouseenter', fill); wrap.addEventListener('focusin', fill); wrap.addEventListener('touchstart', fill, { passive: true });
     if (r.member) { document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); }); document.querySelectorAll('.jbar').forEach(j => j.remove()); }
-  } catch { /* stays "Log in" */ }
+  } catch { /* stays "Log in" */ } finally { document.documentElement.classList.add('who-ok'); } // menu is final: show it (no Log in / Join flash, J 4:39pm ET 17 Dec)
 })();
 // phones: the Join waitlist bar slides in once the first screen is scrolled away
 (() => { const j = document.querySelector('.jbar'); if (!j) return; const f = () => j.classList.toggle('on', scrollY > 520); addEventListener('scroll', f, { passive: true }); f(); })();

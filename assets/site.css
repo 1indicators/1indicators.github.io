@@ -5278,3 +5278,18 @@ html body:not(#_) .wl-dm .btn.discord:not(.ghost):not(.on):not(.alt){background:
 /* Confirm-your-email reminder on the account page (J 4:26pm ET 17 Dec) */
 .cfm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;padding:12px 14px;border:1px solid #ffb02e55;background:#ffb02e12;border-radius:12px;font-size:14px;line-height:1.5;color:#e9dcc4}
 .cfm>b{color:#ffcf6e;width:100%}.cfm>span{flex:1 1 260px}.cfm small{width:100%;color:#cfd6cf}
+
+/* NO MENU FLASH (J 4:39pm ET 17 Dec "flashes different text and isnt seemless"): Log in / Join / Member Zone wait until nav.js knows who you are (1.5s fallback) */
+html:not(.who-ok) .menu :is(a.login,a.btn.sm,a[data-mem]){visibility:hidden;animation:whoshow 0s 1.5s forwards}
+@keyframes whoshow{to{visibility:visible}}
+/* Member pages: no "Loading…" line and no footer jumping up while the page loads */
+#mout:has(>p.note:only-child){min-height:100vh}#mout>p.note:only-child{visibility:hidden}
+/* LOCKED MEMBER ZONE for visitors (J 4:40pm ET 17 Dec "regular member zone but a big lock over it"): members.js GUEST */
+.mzguest #mout{filter:blur(7px) saturate(.8);opacity:.55;pointer-events:none;user-select:none;max-height:1200px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.mzg-cw{position:sticky;top:18vh;height:0;z-index:60;display:flex;justify-content:center;pointer-events:none}
+.mzg-card{pointer-events:auto;width:min(620px,92vw);height:max-content;text-align:center;background:linear-gradient(160deg,#0d140b,#020302 70%);border:1px solid #ffd40077;border-radius:24px;padding:34px 30px 28px;box-shadow:0 0 90px #ffd4002e,0 30px 80px #000e}
+.mzg-ic{color:#ffd400;filter:drop-shadow(0 0 18px #ffd400aa);line-height:0}
+.mzg-card small{display:block;margin-top:12px;color:#ffd400;letter-spacing:.18em;font-weight:800;font-size:12px}
+.mzg-card h2{margin:8px 0 10px;font-size:34px;line-height:1.1}.mzg-card>.note{margin:0 auto 18px;max-width:460px}
+.mzg-card .ctas{justify-content:center;display:flex;gap:10px;flex-wrap:wrap}.mzg-card .mzg-in{margin:16px 0 0;font-size:13px}.mzg-card .mzg-in a{color:#39ff14}
+@media(max-width:600px){.mzg-card h2{font-size:26px}.mzg-cw{top:12vh}}

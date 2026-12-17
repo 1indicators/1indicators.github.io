@@ -19,7 +19,17 @@
   };
   let me;
   try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { out.innerHTML = '<p class="note">Couldn\'t load. Refresh to try again.</p>'; return; }
-  if (!me.signedIn) { location.href = '/account/?mode=signin&next=' + encodeURIComponent(location.pathname); return; }
+  // Visitors and signed-in non-members (J 4:40pm ET 17 Dec "for the public when you hit member zone just have the regular member zone but a big lock over it"):
+  // the page draws as a member would see it (their own calls return nothing, so no paid data shows), blurred, with a big lock card over it.
+  const GUEST = !me.signedIn || !(me.access && me.access.tier);
+  if (GUEST) {
+    const was = me;
+    me = { ...was, signedIn: true, guest: true, user: { firstName: 'Trader', lastName: '', email: '', id: 'guest', admin: false, discord: null }, access: { tier: 2, source: 'preview' }, plan: null, level: null };
+    const sec = out.closest('section') || out.parentElement; sec.classList.add('mzguest');
+    const why = was.signedIn ? (was.user && was.user.discord ? 'Already paid through Whop or the Discord Server Shop? Open a ticket in Discord and we\'ll sort it out.' : 'Already a member in our Discord? <a href="/auth/discord?next=/members/">Continue with Discord</a> and your tier comes with you.') : 'Already a member? <a href="/account/?mode=signin&next=/members/">Log in</a>';
+    out.insertAdjacentHTML('beforebegin', `<div class="mzg-cw"><div class="mzg-card"><div class="mzg-ic"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg></div><small>MEMBERS ONLY</small><h2>The Member Zone is locked.</h2><p class="note">Your dashboard, the daily digest, the journal, the prop tracker and the live room all live in here.</p><div class="ctas"><a class="btn" href="/waitlist/">Join waitlist →</a><a class="btn ghost" href="/pricing/">See the tiers</a></div><p class="note mzg-in">${why}</p></div></div>`);
+    out.setAttribute('inert', '');
+  }
   const u = me.user, A = me.access || { tier: 0 }, p = me.plan;
   const names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
   // admins can look at the Tier 1 view with ?t1=1
@@ -428,6 +438,7 @@
   let FL = window.__mzFL && window.__mzFL.isConnected ? window.__mzFL : null; /* one player across tab switches: a page swap never leaves a second one playing in the corner (J 12:37am ET 17 Dec) */
   // one player for the whole Member Zone: docked over the Livestream slot or the Dashboard stream box, else the corner (J 2:19pm ET 14 Dec)
   const floatPlayer = (v, slot, page = 'live') => {
+    if (GUEST) return; // locked Member Zone: no player
     if (!FL) {
       FL = document.createElement('div'); FL.className = 'lvfloat'; FL.hidden = true;
       FL.innerHTML = '<div class="lvfbar"><span class="lvdot"><i></i>LIVE</span><button type="button" data-back title="Back to Live">⤢</button><button type="button" data-x title="Close">✕</button></div><div class="lvframe"></div>';
@@ -1070,7 +1081,7 @@
   };
   show(TABS[location.pathname] ? location.pathname : '/members/', false);
   // website tutorial (J 2:14am ET 15 Dec): asks members to take it the first time in; replay from Resources
-  window.__mShow = show; import('/assets/tour.js?v=9').catch(() => {});
+  window.__mShow = show; if (!GUEST) import('/assets/tour.js?v=9').catch(() => {});
   document.querySelector('.subnav')?.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (a.closest('.sn-tg') || !document.contains(out)) return; /* nav.js swaps the page (one switch, not two); a listener left by an older page does nothing (J 12:36am ET 17 Dec "not seamless") */
