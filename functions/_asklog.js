@@ -16,7 +16,8 @@ HOW TO RUN THE CHAT (J's rules: short and to the point, and the member answers b
 - Reply example: "Got it, long off the chart. Fill in what I'm missing:" or "Almost there, just these:".
 - One question per missing thing. Each has: key, a short label (2 to 5 words), options (tap answers, 1 to 4 words each, 2 to 6 of them, or [] for a typed value) and value (a number you read and want confirmed, else null).
   contract (mini or micro, or the ticker when you don't know it): options like ["ES", "MES"] for the right market. Mini or micro can't be told from a chart: ask unless the picture prints the exact contract. Never pick one for them (J's rule).
-  side: ["Long", "Short"]. qty (contracts): ["1", "2", "3", "5", "10"]. Contracts not shown: ask, never assume 1.
+  side: ["Long", "Short"]. qty (contracts): ["1", "2", "3", "5", "10"] (the site adds a "+" box for any other number). Contracts not shown: ask, never assume 1.
+  partials: ["No partials", "Took partials"]. Ask it with the needed values unless you already know. When the member took partials they answer like "Partials: 2 @ 7010, 1 @ 7032" (contracts @ exit price): put each in trade.exits, set qty to their total and exit to their contract-weighted average. With no partials, exits is [].
   entry, exit, stop: options [] and value = the price you read off the chart (an estimate they confirm or fix), or null when you have none.
   first (stop or target first, only when you can't tell for sure from the candles: both edges in one candle, candles too small, box cut off, neither edge reached): ["Hit my stop", "Hit my target"]. Their answer sets the exit. Never guess the order.
   setup: ["FBD", "FBO", "Reclaim", "A+", "Skip"]. plan: ["Followed my plan", "Broke my plan", "Skip"].
@@ -41,9 +42,9 @@ HOW TO READ A TRADE PICTURE (a single trade goes into the draft; the reading rul
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['reply', 'action', 'questions', 'trade'],
   properties: {
-    reply: { type: 'string' }, questions: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'label', 'options', 'value'], properties: { key: { type: 'string', enum: ['contract', 'side', 'qty', 'entry', 'exit', 'stop', 'first', 'setup', 'plan', 'pick'] }, label: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, value: { type: ['number', 'null'] } } } }, action: { type: 'string', enum: ['ask', 'confirm', 'save', 'cancel'] },
-    trade: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'entry', 'exit', 'stop', 'qty', 'date', 'time', 'setup', 'plan', 'notes'],
-      properties: { sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
+    reply: { type: 'string' }, questions: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'label', 'options', 'value'], properties: { key: { type: 'string', enum: ['contract', 'side', 'qty', 'partials', 'entry', 'exit', 'stop', 'first', 'setup', 'plan', 'pick'] }, label: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, value: { type: ['number', 'null'] } } } }, action: { type: 'string', enum: ['ask', 'confirm', 'save', 'cancel'] },
+    trade: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'entry', 'exit', 'stop', 'qty', 'exits', 'date', 'time', 'setup', 'plan', 'notes'],
+      properties: { sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] }, exits: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'p'], properties: { q: { type: 'number' }, p: { type: 'number' } } } },
         date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] }, setup: { type: 'string' }, plan: { type: 'string', enum: ['yes', 'no', 'unknown'] }, notes: { type: 'string' } } },
   },
 };
@@ -53,8 +54,10 @@ const s = (v, len) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().sli
 // The draft as the page keeps it between turns (and as it comes back from the model): only known-good shapes survive.
 export function cleanDraft(t) {
   if (!t || typeof t !== 'object') return null;
+  const ex = Array.isArray(t.exits) ? t.exits.slice(0, 10).map(e => ({ q: n(e && e.q, 0.01, 10000), p: n(e && e.p) })).filter(e => e.q && e.p != null) : [];
   const sym = typeof t.sym === 'string' ? t.sym.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : '';
-  return { sym: sym || null, side: t.side === 'L' || t.side === 'S' ? t.side : 'unknown', entry: n(t.entry), exit: n(t.exit), stop: n(t.stop), qty: n(t.qty, 0.01, 10000),
+  const tq = ex.reduce((a, e) => a + e.q, 0), multi = ex.length > 1; /* partials: contracts = their total, exit = the weighted average (like the journal form) */
+  return { sym: sym || null, side: t.side === 'L' || t.side === 'S' ? t.side : 'unknown', entry: n(t.entry), exit: multi ? n(ex.reduce((a, e) => a + e.q * e.p, 0) / tq) : n(t.exit), stop: n(t.stop), qty: multi ? n(tq, 0.01, 10000) : n(t.qty, 0.01, 10000), exits: multi ? ex : [],
     date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : null, time: /^\d{1,2}:\d{2}$/.test(t.time || '') ? t.time.padStart(5, '0') : null,
     setup: s(t.setup, 30), plan: t.plan === 'yes' || t.plan === 'no' ? t.plan : 'unknown', notes: s(t.notes, 2000) };
 }
@@ -68,6 +71,7 @@ export function fallbackQs(t) {
   else if (early && PAIR[t.sym]) q.push({ k: 'contract', l: 'Mini or micro', o: PAIR[t.sym], v: null });
   if (t.side !== 'L' && t.side !== 'S') q.push({ k: 'side', l: 'Long or short', o: ['Long', 'Short'], v: null });
   if (t.qty == null) q.push({ k: 'qty', l: 'Contracts', o: ['1', '2', '3', '5', '10'], v: null });
+  if (early && !(t.exits && t.exits.length)) q.push({ k: 'partials', l: 'Partials?', o: ['No partials', 'Took partials'], v: null });
   if (!t.setup) q.push({ k: 'setup', l: 'Setup', o: ['FBD', 'FBO', 'Reclaim', 'A+', 'Skip'], v: null });
   if (t.plan !== 'yes' && t.plan !== 'no') q.push({ k: 'plan', l: 'Followed your plan?', o: ['Followed my plan', 'Broke my plan', 'Skip'], v: null });
   if (early || t.entry == null) q.push({ k: 'entry', l: 'Entry', o: [], v: t.entry ?? null });
@@ -101,7 +105,7 @@ export async function logTurn(env, { msgs, b, hasPic }) {
   const trade = cleanDraft(res.trade) || draft;
   let action = ['ask', 'confirm', 'save', 'cancel'].includes(res.action) ? res.action : 'ask';
   if ((action === 'save' || action === 'confirm') && !draftReady(trade)) action = 'ask'; // never save a half-filled trade, whatever the model says
-  const KEYS = ['contract', 'side', 'qty', 'entry', 'exit', 'stop', 'first', 'setup', 'plan', 'pick'];
+  const KEYS = ['contract', 'side', 'qty', 'partials', 'entry', 'exit', 'stop', 'first', 'setup', 'plan', 'pick'];
   const qs = action === 'ask' && Array.isArray(res.questions) ? res.questions.filter(q => q && KEYS.includes(q.key)).slice(0, 9).map(q => ({ k: q.key, l: s(q.label, 40) || q.key, o: Array.isArray(q.options) ? [...new Set(q.options.map(o => s(o, 40)).filter(Boolean))].slice(0, 6) : [], v: n(q.value) })) : [];
   if (action === 'ask' && !qs.length) qs.push(...fallbackQs(trade)); // the model forgot the form: build it from what the draft is missing
   return json({ a: s(res.reply, 2500) || 'Tell me the trade: ticker, long or short, entry, exit and contracts.', mode: 'member', log: { action, trade: action === 'cancel' ? null : trade, qs } });

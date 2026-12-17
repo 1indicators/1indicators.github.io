@@ -58,6 +58,9 @@
 .ab-c .ab-qs button{padding:5px 9px;font-size:12px}.ab-c .ab-q button.on{background:#39ff14;color:#041004;border-color:#39ff14}
 .ab-qn{flex-wrap:wrap;gap:6px}.ab-qn label{display:flex;flex-direction:column;gap:2px;flex:1 1 70px;min-width:70px}.ab-qn label span{color:#8a968a;font-size:11px}
 html body .ab-qn input{width:100%;height:28px;min-height:0;background:#050705;color:#fff;border:1px solid #2a352a;border-radius:8px;padding:3px 7px;font-size:12.5px;box-sizing:border-box}.ab-qn input:focus{outline:none;border-color:#39ff14}.ab-qs [data-qsend]{align-self:flex-end}
+.ab-c .ab-qs [data-qplus]{min-width:28px;font-weight:800}.ab-c .ab-qs [data-qplus].on{background:#39ff14;border-color:#39ff14;color:#041004}
+html body .ab-qs .ab-qx,html body .ab-ptr input{width:76px;height:26px;min-height:0;background:#050705;color:#fff;border:1px solid #39ff1466;border-radius:8px;padding:2px 7px;font-size:12.5px;box-sizing:border-box}
+.ab-q{flex-wrap:wrap}.ab-pt{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:4px 0 2px 90px}.ab-ptr{display:flex;align-items:center;gap:5px}.ab-ptr b{color:#8a968a;font-size:12px}html body .ab-ptr input:last-child{width:96px}.ab-c .ab-pt [data-ptadd]{align-self:flex-start;padding:4px 9px;font-size:11.5px}
 .ab-c button.ab-o{border-color:#39ff1466;color:#eaffea;background:#0f1f0f}.ab-c button.ab-o:hover{background:#39ff14;color:#041004}.ab-c button.ab-sx{color:#8a968a;border-color:#2a352a}
 body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 @media(max-width:600px){.ab-b{width:54px;height:54px;right:12px;bottom:12px}.ab-b svg{width:44px;height:44px}.ab-p{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 150px)}}
@@ -120,7 +123,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   const saveTrade = async d => {
     let at = Date.now(); if (d.date) { const x = new Date(d.date + 'T' + (d.time || new Date().toTimeString().slice(0, 5))); if (!isNaN(x)) at = x.getTime(); }
     let fee = 0; try { fee = +localStorage.getItem('oneind_jr_fee') || 0; } catch { /* */ }
-    const trade = { sym: d.sym, at, side: d.side, entry: d.entry, exit: d.exit, qty: d.qty, stop: d.stop == null ? undefined : d.stop, fees: fee * d.qty, setup: d.setup || '', plan: d.plan === 'yes' ? true : d.plan === 'no' ? false : null, notes: d.notes || '', ai: 'Logged with Robo Bull' };
+    const trade = { sym: d.sym, at, side: d.side, entry: d.entry, exit: d.exit, qty: d.qty, exits: Array.isArray(d.exits) && d.exits.length > 1 ? d.exits : undefined, stop: d.stop == null ? undefined : d.stop, fees: fee * d.qty, setup: d.setup || '', plan: d.plan === 'yes' ? true : d.plan === 'no' ? false : null, notes: d.notes || '', ai: 'Logged with Robo Bull' };
     try { const au = JSON.parse(localStorage.getItem('oneind_jr_autopa') || '{}'); const ids = Object.keys(au || {}).filter(id => +id > 0); if (ids.length) { trade.pa = ids.map(Number); trade.pm = Object.fromEntries(ids.filter(id => +au[id] !== 1).map(id => [id, +au[id]])); } } catch { /* no auto props */ } /* the journal's 👥 Auto accounts go on Robo Bull trades too (J 6:47pm ET 16 Dec) */
     const picFit = lgPic ? await fit(lgPic) : null;
     let r; try { r = await (await fetch('/api/journal', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add', trade, pic: picFit || undefined }) })).json(); } catch { r = null; }
@@ -145,10 +148,13 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
   const setPic = async f => { if (!f || !/^image\//.test(f.type) || mode !== 'member') return; pic = await shrink(f); const v = p && p.querySelector('.ab-pv'); if (v) { v.hidden = !pic; v.innerHTML = pic ? `<img src="${pic}" alt=""><button type="button" aria-label="Remove">✕</button>` : ''; } };
   // everything Robo Bull still needs, as one small form: tap answers and boxes, one Send (J 7:53pm ET 16 Dec "a response of all the things it missed")
   const qForm = qs => { const isN = q => !(q.o && q.o.length), num = qs.map((q, i) => [q, i]).filter(([q]) => isN(q)), tap = qs.map((q, i) => [q, i]).filter(([q]) => !isN(q));
-    return `<div class="ab-qs">${tap.map(([q, i]) => `<div class="ab-q" data-qi="${i}"><span>${esc(q.l)}</span><div>${q.o.map(o => `<button type="button" data-qv="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('')}${num.length ? `<div class="ab-q ab-qn">${num.map(([q, i]) => `<label data-qi="${i}"><span>${esc(q.l)}</span><input type="number" step="any" inputmode="decimal" placeholder="${q.k === 'qty' ? '#' : 'price'}" value="${q.v == null ? '' : q.v}"></label>`).join('')}</div>` : ''}<button type="button" class="go" data-qsend>Send answers</button></div>`; };
+    return `<div class="ab-qs">${tap.map(([q, i]) => `<div class="ab-q" data-qi="${i}" data-qk="${q.k}"><span>${esc(q.l)}</span><div>${q.o.map(o => `<button type="button" data-qv="${esc(o)}">${esc(o)}</button>`).join('')}${q.k === 'qty' ? '<button type="button" data-qplus title="Another number">+</button><input type="number" min="1" step="1" inputmode="numeric" class="ab-qx" placeholder="#" hidden>' : ''}</div>${q.k === 'partials' ? `<div class="ab-pt" hidden>${ptRow()}${ptRow()}<button type="button" data-ptadd>+ exit</button></div>` : ''}</div>`).join('')}${num.length ? `<div class="ab-q ab-qn">${num.map(([q, i]) => `<label data-qi="${i}"><span>${esc(q.l)}</span><input type="number" step="any" inputmode="decimal" placeholder="${q.k === 'qty' ? '#' : 'price'}" value="${q.v == null ? '' : q.v}"></label>`).join('')}</div>` : ''}<button type="button" class="go" data-qsend>Send answers</button></div>`; };
+  const ptRow = () => '<div class="ab-ptr"><input type="number" min="0" step="any" placeholder="contracts"><b>@</b><input type="number" step="any" placeholder="exit price"></div>';
   const qSend = () => { const qs = (lg && lg.qs) || [], parts = [];
-    p.querySelectorAll('.ab-qs [data-qi]').forEach(row => { const q = qs[+row.dataset.qi]; if (!q) return; const on = row.querySelector('[data-qv].on'), inp = row.querySelector('input');
-      const v = on ? on.dataset.qv : inp ? inp.value.trim() : ''; if (v) parts.push(q.l + ': ' + v); });
+    p.querySelectorAll('.ab-qs [data-qi]').forEach(row => { const q = qs[+row.dataset.qi]; if (!q) return; const on = row.querySelector('[data-qv].on'), x = row.querySelector('.ab-qx:not([hidden])'), inp = row.querySelector('input:not(.ab-qx):not(.ab-ptr input)');
+      if (q.k === 'partials' && on && /took/i.test(on.dataset.qv)) { const ex = [...row.querySelectorAll('.ab-ptr')].map(rw => { const [a, b] = rw.querySelectorAll('input'); return a.value.trim() && b.value.trim() ? a.value.trim() + ' @ ' + b.value.trim() : ''; }).filter(Boolean);
+        parts.push('Partials: ' + (ex.length ? ex.join(', ') : 'yes (I will give the exits)')); return; }
+      const v = x && x.value.trim() ? x.value.trim() : on ? on.dataset.qv : inp ? inp.value.trim() : ''; if (v) parts.push(q.l + ': ' + v); });
     if (!parts.length) return; lg.qs = []; ask(parts.join('\n')); };
   let anl = null;
   const draw = () => {
@@ -212,7 +218,11 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
       if (e.target.closest('[data-logit]')) { lg = { draft: null }; lgPic = lastPic; saveLg(); ask('Log that trade to my journal.'); return; }
       { const sy = e.target.closest('[data-say]'); if (sy) { ask(sy.dataset.say); return; } }
       { const qv = e.target.closest('[data-qv]'); if (qv) { const row = qv.closest('.ab-q'); row.querySelectorAll('[data-qv]').forEach(x => x.classList.toggle('on', x === qv));
-        if (p.querySelectorAll('.ab-qs [data-qi]').length === 1) qSend(); return; } }
+        const pt = row.querySelector('.ab-pt'); if (pt) pt.hidden = !/took/i.test(qv.dataset.qv);
+        const qx = row.querySelector('.ab-qx'); if (qx) { qx.hidden = true; qx.value = ''; row.querySelector('[data-qplus]').classList.remove('on'); }
+        if (p.querySelectorAll('.ab-qs [data-qi]').length === 1 && !pt) qSend(); return; } }
+      if (e.target.closest('[data-qplus]')) { const bt = e.target.closest('[data-qplus]'), row = bt.closest('.ab-q'), qx = row.querySelector('.ab-qx'); row.querySelectorAll('[data-qv]').forEach(x => x.classList.remove('on')); bt.classList.add('on'); qx.hidden = false; qx.focus(); return; }
+      if (e.target.closest('[data-ptadd]')) { const bt = e.target.closest('[data-ptadd]'); if (bt.parentNode.querySelectorAll('.ab-ptr').length < 8) bt.insertAdjacentHTML('beforebegin', ptRow()); return; }
       if (e.target.closest('[data-qsend]')) { qSend(); return; }
       if (e.target.closest('[data-anl]')) { const a = anl; anl = null; pic = a.pic || null; ask('Analyze this trade I just logged: ' + a.line.replace(/\*\*/g, '')); return; }
       if (e.target.closest('[data-annot]')) { anl = null; draw(); return; }
