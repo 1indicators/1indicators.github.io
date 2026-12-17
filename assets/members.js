@@ -993,7 +993,7 @@
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
-    import('/assets/calendar.js?v=41').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/calendar.js?v=42').then(M => M.mount(out.querySelector('#calendarout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The calendar didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'recaps') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="recapsout"><p class="note">Loading…</p></div>';

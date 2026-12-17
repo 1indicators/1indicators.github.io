@@ -91,8 +91,7 @@ export async function mount(el) {
     const sel = by[S.sel] || build(S.sel, S.sel)[S.sel] || [], sd = D(S.sel), tp = dayPl[S.sel];
     el.innerHTML = `<div class="cal">
       <div class="cal-head"><h2>Calendar</h2>
-        <div class="cal-nav"><button type="button" class="btn ghost sm" data-go="-1" aria-label="Month before">‹</button><b>${MONTHS[S.m]} ${S.y}</b><button type="button" class="btn ghost sm" data-go="1" aria-label="Month after">›</button><button type="button" class="btn ghost sm" data-go="0">Today</button></div>
-        ${api.admin ? '<button type="button" class="btn sm cal-add" data-add>+ Add event</button>' : ''}</div>
+        <div class="cal-nav"><button type="button" class="btn ghost sm" data-go="-1" aria-label="Month before">‹</button><b>${MONTHS[S.m]} ${S.y}</b><button type="button" class="btn ghost sm" data-go="1" aria-label="Month after">›</button><button type="button" class="btn ghost sm" data-go="0">Today</button>${api.admin ? '<button type="button" class="btn sm cal-add" data-add>+ Add event</button>' : ''}</div></div>
       <div class="cal-keys">${Object.entries(KIND).filter(([k]) => k !== 'trades' || trades.length).map(([k, [n, c]]) => `<button type="button" data-kind="${k}" class="${S.off.has(k) ? '' : 'on'}" style="--c:${c}"><i></i>${n}</button>`).join('')}<small>All times New York</small></div>
       <div class="cal-body">
         <div class="cal-grid"><div class="cal-dow">${DOW.map(d => `<span>${d}</span>`).join('')}</div>
