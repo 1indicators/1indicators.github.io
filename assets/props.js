@@ -6,7 +6,7 @@ import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=11';
 import * as MF from '/assets/mfold.js?v=2';
 import { accounts, progress } from '/assets/propcore.js?v=4';
-import { pnl } from '/assets/journal.js?v=103';
+import { pnl } from '/assets/journal.js?v=104';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
