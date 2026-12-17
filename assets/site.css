@@ -4674,3 +4674,41 @@ html body:not(#_) .pt-ndd .pt-fsel select{height:46px!important;flex:1;font:800 
 /* floating menus (nav.js pins them position:fixed): never clipped, cards holding one don't lift (a transform would re-anchor them) */
 html body:not(#_) .flt{overflow:auto;scrollbar-width:thin}
 html body:not(#_) :is(.pt-ac2,.jr-card,.pt-blk):has(> .flt, .pt-emenu[open], .flt){transform:none!important;filter:none!important;backdrop-filter:none!important;contain:none!important}
+
+/* ===== PROP TRACKER MODERN PASS (J 9:01pm ET 16 Dec "redesign the prop firm tracker to be modern") ===== */
+/* hero: vertical, fills its 5 columns beside the tiles */
+html body:not(#_) .jr.pt .pt-blk[data-k=hero]>*{height:100%}
+html body:not(#_) .jr.pt .pt-hero{margin:0;height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:22px 26px!important;border-radius:16px}
+html body:not(#_) .jr.pt .pt-hero>small{font:800 11px/1 Inter,system-ui,sans-serif;letter-spacing:.14em}
+html body:not(#_) .jr.pt .pt-hero>b{font-size:clamp(40px,4.4vw,64px)!important;line-height:1}
+html body:not(#_) .jr.pt .pt-hero>span{font-size:13px;line-height:1.5;color:#a9b4a9}
+/* tiles: 3 x 2, compact, same look as the journal */
+html body:not(#_) .jr.pt .pt-blk[data-k=stats] .jr-stw{height:100%;box-sizing:border-box;margin:0}
+html body:not(#_) .jr.pt .pt-blk[data-k=stats] .jr-stw>h3{display:none}
+html body:not(#_) .jr.pt .pt-blk[data-k=stats] .jr-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;height:100%}
+html body:not(#_) .jr.pt .pt-blk[data-k=stats] .jr-st{padding:12px 14px!important;min-height:0}
+html body:not(#_) .jr.pt .pt-blk[data-k=stats] .jr-st b{font-size:24px!important}
+html body:not(#_) .jr.pt .pt-blk[data-k=stats] .jr-stw{padding:10px!important}
+/* accounts board: clean header, pill stage headers, even card grid */
+html body:not(#_) .jr.pt .pt-bh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+html body:not(#_) .jr.pt .pt-bh h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+html body:not(#_) .jr.pt .pt-opn{font:700 11px/1 Inter,system-ui,sans-serif;font-style:normal;padding:4px 9px;border-radius:999px;background:linear-gradient(135deg,#39ff14,#2de0a6);color:#041004}
+html body:not(#_) .jr.pt .pt-bulk2{background:transparent;border:0;padding:4px 0;margin:2px 0 0}
+html body:not(#_) .jr.pt .pt-sg{margin-top:14px}
+html body:not(#_) .jr.pt .pt-sg>.pt-chd{background:none;box-shadow:none;border:0;padding:0 0 8px;margin:0;gap:8px}
+html body:not(#_) .jr.pt .pt-sg>.pt-chd b{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.14em}
+html body:not(#_) .jr.pt .pt-sg>.pt-chd b::before{content:"";width:8px;height:8px;border-radius:999px;background:var(--sc);box-shadow:0 0 10px var(--sc)}
+html body:not(#_) .jr.pt .pt-sg>.pt-chd::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 40%,transparent),transparent);order:5}
+html body:not(#_) .jr.pt .pt-sg>.pt-chd .pt-car{order:6}
+html body:not(#_) .jr.pt .pt-sg .pt-cl{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+html body:not(#_) .jr.pt .pt-ac2{border-radius:14px!important;padding:12px 14px!important;background:linear-gradient(180deg,#0c120d,#070a08)!important}
+/* the four lower sections: slim modern headers (no heavy bar) */
+html body:not(#_) .jr.pt details.pt-more2{margin-top:18px}
+html body:not(#_) .jr.pt details.pt-more2>summary{background:none!important;border:0!important;border-bottom:1px solid #1a241b!important;border-radius:0!important;padding:8px 2px!important;box-shadow:none!important}
+html body:not(#_) .jr.pt details.pt-more2>summary b{font-size:15px;letter-spacing:.02em;text-transform:none;color:#eef3ee}
+html body:not(#_) .jr.pt details.pt-more2>summary i{color:#39ff14}
+html body:not(#_) .jr.pt details.pt-more2>.pt-more2in{padding-top:12px}
+html body:not(#_) .jr.pt .pt-more2in>.jr-card>h3:first-child,html body:not(#_) .jr.pt .pt-more2in>div>.jr-card>h3:first-child{font-size:13px}
+html body:not(#_) .jr.pt .pt-bh h3 .pt-opn{flex:none!important;width:auto!important;display:inline-block}
+html body:not(#_) .jr.pt .pt-ebox1>.pt-eright{min-height:0!important;position:static}
+html body:not(#_) .jr.pt .pt-ebox1>.pt-eright>.jr-card{position:static!important;overflow:visible!important}

@@ -247,12 +247,12 @@ export function mount(el, opts = {}) {
     const hb = hideBlown(), open = accs.filter(a => a.stage !== 'blown'), nb = accs.length - open.length;
     const G = STG.concat([['blown', 'Blown', '#ff4d5e']]).filter(([k]) => k !== 'blown' || !hb);
     const ord = A => A.sort((x, y) => x.firm.localeCompare(y.firm) || x.name.localeCompare(y.name, undefined, { numeric: true }));
-    return `<div class="pt-board"><div class="pt-bh"><h3>Your accounts · ${open.length} open</h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label>${(() => { const ks = G.map(g => g[0]).filter(k => accs.some(a => a.stage === k)), f = folded(), allF = ks.length && ks.every(k => f.includes(k)); return ks.length ? `<button type="button" class="jr-x pt-fall" data-foldall="${allF ? 0 : 1}">${allF ? '▸ Open all' : '▾ Fold all'}</button>` : ''; })()}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
+    return `<div class="pt-board"><div class="pt-bh"><h3 title="Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.">Your accounts <em class="pt-opn">${open.length} open</em></h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label>${(() => { const ks = G.map(g => g[0]).filter(k => accs.some(a => a.stage === k)), f = folded(), allF = ks.length && ks.every(k => f.includes(k)); return ks.length ? `<button type="button" class="jr-x pt-fall" data-foldall="${allF ? 0 : 1}">${allF ? '▸ Open all' : '▾ Fold all'}</button>` : ''; })()}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
       ${S.sample ? '' : (() => { const vis = accs.filter(a => !hb || a.stage !== 'blown'), sel = vis.filter(a => S.sel && S.sel.has(a.key)), all = vis.length && sel.length === vis.length;
         const common = sel.length ? Object.keys(ACTS).filter(w => sel.every(a => actsFor(a).includes(w))) : [];
         return `<div class="pt-bulk2"><label class="pt-hb"><input type="checkbox" data-selall${all ? ' checked' : ''}> Select all</label>${sel.length ? `<b>${sel.length} selected</b><details class="pt-emenu"${S.bulk ? '' : ''}><summary>Edit selected ▾</summary><div>${common.map(w => `<button type="button" data-bulk="${w}">${ACTS[w]}</button>`).join('') || '<small class="note">No action fits all of them.</small>'}</div></details><button type="button" class="jr-x" data-selnone>Clear</button>` : '<small class="note">or tick accounts to edit several at once</small>'}
         ${S.bulk && sel.length ? `<div class="pt-apan pt-bpan" data-w="${S.bulk}">${panel(S.bulk, sel)}</div>` : ''}</div>`; })()}
-      ${S.sample ? '' : tplBox(accs)}${S.sample ? '<p class="note">Sample accounts. Add your first account to use this.</p>' : '<p class="note">Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.</p>'}
+      ${S.sample ? '' : tplBox(accs)}
       ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); const rd = A.filter(a => progress(a, S.trades, pnl).ready).length; return A.length ? `<details class="pt-sg" data-sg="${k}" style="--sc:${c}"${folded().includes(k) ? '' : ' open'}><summary class="pt-chd"><b>${l}</b><span>${A.length}</span>${rd && k !== 'blown' ? `<em class="pt-rdy">${rd} ready</em>` : ''}<i class="pt-car">▾</i></summary><div class="pt-cl">${A.map(acard).join('')}</div></details>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
   }
   const cfgAll = () => { try { return JSON.parse(LS('oneind_prop_cfg') || '{}') || {}; } catch { return {}; } };
@@ -358,9 +358,9 @@ export function mount(el, opts = {}) {
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['hero', 12], ['stats', 12], ['entries', 12]]; // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
+  const DEF = [['hero', 5], ['stats', 7], ['entries', 12]]; // modern pass (J 9:01pm ET 16 Dec): the up/down hero sits beside a 3 x 2 tile grid // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
   const LAYN = { hero: 'Up / down', stats: 'Tiles', entries: 'Accounts' };
-  const LY = LAY.make({ key: 'oneind_prop_layout', def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
+  const LY = LAY.make({ key: 'oneind_prop_layout2', fit: ['entries'], def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
 
   // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
   function draw() {
