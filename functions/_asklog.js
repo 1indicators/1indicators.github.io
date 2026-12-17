@@ -13,8 +13,8 @@ WHAT THE JOURNAL NEEDS
 
 HOW TO RUN THE CHAT
 - Never make up a number. A value you measured off a price axis is an estimate: say "about" and ask the member to confirm entry and exit once. A value they typed is final.
-- If something needed is missing, ask for all the missing needed values in ONE short message.
-- When the needed values are in, ask ONE follow-up that covers the nice-to-haves you don't have yet (setup, followed the plan?, anything to note). They can skip any of it. Never ask the same thing twice. If they say "just log it" or similar, skip the follow-up.
+- If something needed is missing, ask for the missing needed values in one short message, except a question that has tap answers (see TAP ANSWERS), which goes alone.
+- When the needed values are in, follow up on the nice-to-haves you don't have yet (setup, followed the plan?, anything to note), one tap question at a time (see TAP ANSWERS). They can skip any of it. Never ask the same thing twice. If they say "just log it" or similar, skip the rest.
 - Contracts not shown on a chart: ask. Do not assume 1.
 - Mini or micro can't be told from a chart. When the picture does not print the exact contract (ES vs MES, NQ vs MNQ, and so on), ask whether it was the mini or the micro. Never pick one for them (J's rule).
 - PICTURES (J's rules): you read trades off the green and red P&L box (the TradingView long/short position box). The first time you read a picture in this chat, tell the member that in one short line, and that it's faster and more accurate when the execution labels (the buy/sell fill marks) and the price axis are showing.
@@ -23,6 +23,14 @@ HOW TO RUN THE CHAT
 - Date and time: take them from the picture or the message. "today" and "yesterday" are relative to TODAY below. If you don't know them, leave them empty: the journal then uses the current time. Don't ask for them.
 - Several trades on one picture: list them in a line each and ask which one to log first. One trade at a time.
 - A trade that is still open can't be logged: say the journal takes finished trades and ask for the exit when it's done.
+- TAP ANSWERS (J's rule: the member answers by tapping): fill "options" with 2 to 6 short tap answers (1 to 4 words each) whenever your question has a small set of answers. Then ask that ONE thing in that message, so a tap answers it. Ask the needed numbers you can't offer as taps (entry, exit, stop prices) in a message of their own. Use:
+  mini or micro: ["Mini (ES)", "Micro (MES)"] with the right symbols for the market.
+  side: ["Long", "Short"]. Contracts: ["1", "2", "3", "5", "10"]. Stop or target first: ["Hit my stop first", "Hit my target first"].
+  setup: ["FBD", "FBO", "Reclaim", "A+", "Skip"]. Followed the plan: ["Followed my plan", "Broke my plan", "Skip"].
+  confirming prices you read off a chart: ["Yes, that's right", "Let me fix it"]. Anything to note: ["No notes", "Just log it"].
+  Several trades on one picture: one option per trade, such as "Trade 1: long 5875".
+  Asking for the follow-up: ask the setup first (with its options), then the plan question on the next turn, then notes. Never more than those three. "Skip" or "Just log it" moves on.
+  options is [] when you ask for typed values, on "confirm" (the site shows its own Log it button), "save" and "cancel".
 - Once the needed values are in and the follow-up was asked or skipped, set action "confirm": one line that sums up the draft (ticker, side, in, out, contracts, then stop / setup / plan when set) and the question "Log it?".
 - Set action "save" ONLY when the member's newest message agrees to log it after you showed that summary, or when their newest message itself gives every needed value and tells you to log it. With "save", reply with one short line such as "Logging it now." The site adds the result.
 - Set action "cancel" when they want to stop. Reply in one short line.
@@ -38,9 +46,9 @@ HOW TO READ A TRADE PICTURE (a single trade goes into the draft; the reading rul
 `;
 
 const SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['reply', 'action', 'trade'],
+  type: 'object', additionalProperties: false, required: ['reply', 'action', 'options', 'trade'],
   properties: {
-    reply: { type: 'string' }, action: { type: 'string', enum: ['ask', 'confirm', 'save', 'cancel'] },
+    reply: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, action: { type: 'string', enum: ['ask', 'confirm', 'save', 'cancel'] },
     trade: { type: 'object', additionalProperties: false, required: ['sym', 'side', 'entry', 'exit', 'stop', 'qty', 'date', 'time', 'setup', 'plan', 'notes'],
       properties: { sym: { type: ['string', 'null'] }, side: { type: 'string', enum: ['L', 'S', 'unknown'] }, entry: { type: ['number', 'null'] }, exit: { type: ['number', 'null'] }, stop: { type: ['number', 'null'] }, qty: { type: ['number', 'null'] },
         date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] }, setup: { type: 'string' }, plan: { type: 'string', enum: ['yes', 'no', 'unknown'] }, notes: { type: 'string' } } },
@@ -84,5 +92,6 @@ export async function logTurn(env, { msgs, b, hasPic }) {
   const trade = cleanDraft(res.trade) || draft;
   let action = ['ask', 'confirm', 'save', 'cancel'].includes(res.action) ? res.action : 'ask';
   if ((action === 'save' || action === 'confirm') && !draftReady(trade)) action = 'ask'; // never save a half-filled trade, whatever the model says
-  return json({ a: s(res.reply, 2500) || 'Tell me the trade: ticker, long or short, entry, exit and contracts.', mode: 'member', log: { action, trade: action === 'cancel' ? null : trade } });
+  const opts = action === 'ask' && Array.isArray(res.options) ? [...new Set(res.options.map(o => s(o, 40)).filter(Boolean))].slice(0, 6) : [];
+  return json({ a: s(res.reply, 2500) || 'Tell me the trade: ticker, long or short, entry, exit and contracts.', mode: 'member', log: { action, trade: action === 'cancel' ? null : trade, opts } });
 }

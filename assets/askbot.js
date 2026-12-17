@@ -45,6 +45,11 @@
 .ab-m .u img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}
 .ab-c button.go{background:#39ff14;color:#041004;border-color:#39ff14;font-weight:800}.ab-lg .ab-h small::after{content:" · logging a trade";color:#39ff14}
 .ab-fine{padding:0 14px 8px;color:#6d746d;font-size:10.5px}
+.ab-p{max-height:calc(100vh - 40px)}.ab-p.ab-rs{user-select:none}
+.ab-grip{position:absolute;top:0;left:40px;right:40px;height:12px;cursor:ns-resize;z-index:2;touch-action:none;display:grid;place-items:center}.ab-grip i{width:42px;height:4px;border-radius:9px;background:#39ff1455;margin-top:3px}.ab-grip:hover i,.ab-rs .ab-grip i{background:#39ff14}
+.ab-cnr{position:absolute;top:0;left:0;width:22px;height:22px;cursor:nwse-resize;z-index:3;touch-action:none}.ab-cnr::before{content:"";position:absolute;top:6px;left:6px;width:8px;height:8px;border-top:2px solid #39ff1466;border-left:2px solid #39ff1466;border-top-left-radius:4px}.ab-cnr:hover::before{border-color:#39ff14}
+.ab-p{position:fixed}.ab-h{padding-top:16px}
+.ab-c button.ab-o{border-color:#39ff1466;color:#eaffea;background:#0f1f0f}.ab-c button.ab-o:hover{background:#39ff14;color:#041004}.ab-c button.ab-sx{color:#8a968a;border-color:#2a352a}
 body:has(.jbar.on) .ab-b{bottom:84px}body:has(.jbar.on) .ab-p{bottom:160px}
 @media(max-width:600px){.ab-b{width:54px;height:54px;right:12px;bottom:12px}.ab-b svg{width:44px;height:44px}.ab-p{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 150px)}}
 body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:not([hidden])) .ab-p{bottom:352px}@media(max-width:700px){body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:calc(min(240px,60vw) * 9 / 16 + 54px)}body:has(.lvfloat.mini:not([hidden])) .ab-p{bottom:calc(min(240px,60vw) * 9 / 16 + 118px)}}body.hxfull .ab-b,body:has(.tour-inv) .ab-b,body:has(.tour-list) .ab-b{display:none}
@@ -136,7 +141,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     m.innerHTML = `<div class="a">${fmt(t.hi)}</div>` + hist.map(x => `<div class="${x.r}">${x.pic ? '🖼️ <i>trade screenshot</i><br>' : ''}${x.r === 'a' ? fmt(x.t) : esc(x.t)}</div>`).join('') + (busy ? '<div class="a t"><i></i><i></i><i></i></div>' : '');
     p.querySelector('.ab-at').hidden = mode !== 'member';
     const lastA = hist.length && hist[hist.length - 1].r === 'a' ? hist[hist.length - 1] : null;
-    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + '<button type="button" data-logx>✕ Stop logging</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? '' : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
+    p.querySelector('.ab-c').innerHTML = busy ? '' : lg ? (lg.confirm ? '<button type="button" data-say="Yes, log it" class="go">✓ Log it</button>' : '') + (!lg.confirm && lastA && lg.opts && lg.opts.length ? lg.opts.map(o => `<button type="button" class="ab-o" data-say="${esc(o)}">${esc(o)}</button>`).join('') : '') + '<button type="button" data-logx class="ab-sx">✕ Stop logging</button>' : lastA && lastA.rev && mode === 'member' ? '<button type="button" data-logit>📝 Log this trade to my journal</button>' : hist.length ? '' : t.chips.map(c => `<button type="button">${esc(c)}</button>`).join('');
     p.classList.toggle('ab-lg', !!lg); p.querySelector('textarea').placeholder = lg ? 'Type the trade or answer…' : 'Type your question…';
     m.scrollTop = m.scrollHeight;
   };
@@ -153,7 +158,7 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
         if (sv.err) { lg.draft = r.log.trade; lg.confirm = true; r.a = "I couldn't save it: " + sv.err + '. Say "log it" to try again.'; }
         else { lg = null; lgPic = null; r.a = '✅ **Logged to your journal.** ' + sv.line + '\nSee it in /members/journal/. Tap the trade there to change anything or tag prop accounts. Send another one any time.'; } }
       else if (r.log.action === 'cancel') { lg = null; lgPic = null; }
-      else { lg.draft = r.log.trade; lg.confirm = r.log.action === 'confirm'; }
+      else { lg.draft = r.log.trade; lg.confirm = r.log.action === 'confirm'; lg.opts = Array.isArray(r.log.opts) ? r.log.opts.slice(0, 6) : []; }
       saveLg();
     }
     busy = false;
@@ -162,11 +167,24 @@ body:has(.lvfloat.mini:not([hidden])) .ab-b{bottom:276px}body:has(.lvfloat.mini:
     if (!logging && sendPic && r && r.a) hist[hist.length - 1].rev = 1; // a trade review: offer to log it
     save(); draw();
   };
+  // drag the bar on top (taller) or the top-left corner (taller and wider) to give the chat more room (J 7:48pm ET 16 Dec); saved per browser
+  const SZK = 'oneind_ask_sz', sz = () => { try { const v = JSON.parse(localStorage.getItem(SZK) || 'null'); if (!p) return; p.style.height = v && v.h ? Math.min(v.h, innerHeight - 40) + 'px' : ''; p.style.width = v && v.w && innerWidth > 600 ? Math.min(v.w, innerWidth - 24) + 'px' : ''; } catch { } };
+  const grip = () => {
+    [['.ab-grip', 0], ['.ab-cnr', 1]].forEach(([k, wide]) => { const g = p.querySelector(k);
+      g.addEventListener('dblclick', () => { localStorage.removeItem(SZK); sz(); });
+      g.addEventListener('pointerdown', e => { e.preventDefault(); g.setPointerCapture(e.pointerId); const r0 = { bottom: p.getBoundingClientRect().bottom, right: p.getBoundingClientRect().right, height: p.offsetHeight, width: p.offsetWidth }, y0 = e.clientY, x0 = e.clientX; p.classList.add('ab-rs');
+        const mv = ev => { const h = Math.max(320, Math.min(r0.bottom - 12, r0.height + y0 - ev.clientY)); p.style.height = h + 'px';
+          if (wide && innerWidth > 600) p.style.width = Math.max(320, Math.min(r0.right - 12, r0.width + x0 - ev.clientX)) + 'px';
+          const m = p.querySelector('.ab-m'); m.scrollTop = m.scrollHeight; };
+        const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); p.classList.remove('ab-rs');
+          try { localStorage.setItem(SZK, JSON.stringify({ h: p.offsetHeight, w: p.style.width ? p.offsetWidth : 0 })); } catch { } };
+        g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); }); });
+  };
   const open = () => {
     if (p) { p.remove(); p = null; return; }
     p = document.createElement('div'); p.className = 'ab-p'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Chat');
-    p.innerHTML = '<div class="ab-h"></div><div class="ab-m" aria-live="polite"></div><div class="ab-c"></div><div class="ab-pv" hidden></div><form class="ab-f"><label class="ab-at" title="Add a trade screenshot" hidden>📎<input type="file" accept="image/*" hidden></label><textarea rows="1" maxlength="1200" placeholder="Type your question…"></textarea><button>Send</button></form><div class="ab-fine">AI answers for education only. Not financial advice. It can make mistakes.</div>';
-    document.body.append(p); draw();
+    p.innerHTML = '<div class="ab-grip" title="Drag to make the chat bigger · double-click to reset"><i></i></div><div class="ab-cnr" title="Drag to resize · double-click to reset"></div><div class="ab-h"></div><div class="ab-m" aria-live="polite"></div><div class="ab-c"></div><div class="ab-pv" hidden></div><form class="ab-f"><label class="ab-at" title="Add a trade screenshot" hidden>📎<input type="file" accept="image/*" hidden></label><textarea rows="1" maxlength="1200" placeholder="Type your question…"></textarea><button>Send</button></form><div class="ab-fine">AI answers for education only. Not financial advice. It can make mistakes.</div>';
+    document.body.append(p); sz(); draw(); grip();
     const ta = p.querySelector('textarea'); ta.focus();
     p.addEventListener('click', e => {
       if (e.target.closest('.ab-x')) { p.remove(); p = null; return; }
