@@ -208,7 +208,7 @@ export async function mount(el) {
     ratio(budget);
     const an = acctNow(lk, budget, daily);
     O('plan').innerHTML = `<div class="tl-ph"><b class="tl-plt">${esc(S.plname || 'My plan')}</b>${an ? an.sel : ''}<span class="sp"></span><button type="button" class="btn ghost sm tl-plcopy">Copy my plan</button></div>
-      <div class="tl-strip${an ? ' two' : ''}"><div class="tl-sg">${st($(budget), 'Risk a trade', 'g')}${st(losers, 'Losers to the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${st(Number.isFinite(perDay) ? perDay : '·', Number.isFinite(perDay) ? 'Losers to the DLL' : 'No DLL added', '')}</div>${an ? `<div class="tl-sg tl-sga">${an.tiles}</div>` : ''}</div>
+      <div class="tl-strip${an ? ' two' : ''}"><div class="tl-sg">${st($(budget), 'Risk a trade', 'g')}${st(losers, 'Losers to the drawdown', losers >= 8 ? 'g' : losers >= 5 ? 'a' : 'r')}${st(Number.isFinite(perDay) ? perDay : '—', Number.isFinite(perDay) ? 'Losers to the DLL' : 'No DLL added', '')}</div>${an ? `<div class="tl-sg tl-sga">${an.tiles}</div>` : ''}</div>
       ${an ? `<p class="tl-acl">${an.line}${acc > 1 ? ` · ${$(budget * acc)} risked across ${acc} accounts` : ''}</p>` : acc > 1 ? `<p class="tl-acl">${$(budget * acc)} risked across ${acc} accounts on each trade</p>` : ''}${!prop ? `<p class="tl-acl">${$(dd)} ${({ static: 'static', eod: 'EOD trailing', intraday: 'intraday trailing' })[S.pltype] || 'static'} drawdown</p>` : ''}
       ${an && an.bar ? an.bar : ''}${opts(an && Number.isFinite(an.left) ? an.left : dd, budget, an && Number.isFinite(an.left) ? `$ a trade from the ${$(an.left)} this account has left` : `$ a trade from a ${$(dd)} drawdown`)}
 `;

@@ -5192,3 +5192,7 @@ html body:not(#_) .cx-who>b{color:#39ff14}html body:not(#_) .cx-who>b.nm-j{color
 
 /* CALENDAR HEADER (J 12:59am ET 17 Dec): + Add event sits right after Today; month name bigger */
 html body:not(#_) .cal-nav{align-items:center;gap:8px}html body:not(#_) .cal-nav>b{font-size:22px;letter-spacing:.02em;margin:0 6px}/* J 1:00am: + Add event sits above the Saturday column, at the right edge of the month box */ html body:not(#_) .cal-keys>.cal-add{margin-left:auto;height:22px;min-height:0;padding:0 10px;font-size:10.5px;line-height:1}html body:not(#_) .cal-keys>.cal-tzw{margin-left:auto;display:flex;justify-content:flex-end}html body:not(#_) .cal-keys>.cal-add+.cal-tzw{margin-left:0}@media(min-width:1001px){html body:not(#_) .cal-keys>.cal-add+.cal-tzw{width:330px;margin-left:10px}}
+
+/* TRADING PLAN % PILLS FIT (J 1:01am ET 17 Dec "whats going on with the green dots"): the % chip was cut to "3…" in a 36px column; the column now fits the chip, never an ellipsis */
+html body:not(#_) .tl-optr{grid-template-columns:62px 1fr 56px 52px}
+html body:not(#_):not(#_) .tl-optr>small{overflow:visible!important;text-overflow:clip!important;width:100%;padding-left:0!important;padding-right:0!important;text-align:center;justify-content:center}
