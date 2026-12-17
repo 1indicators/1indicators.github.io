@@ -6,7 +6,7 @@ import * as TR from '/assets/trash.js?v=2';
 import * as LAY from '/assets/lay.js?v=11';
 import * as MF from '/assets/mfold.js?v=2';
 import { accounts, progress } from '/assets/propcore.js?v=4';
-import { pnl } from '/assets/journal.js?v=113';
+import { pnl } from '/assets/journal.js?v=114';
 // settings follow the member's account (acct-prefs.js), not just this browser
 const LS = (k, v) => (v === undefined ? AP.get(k) : AP.set(k, v));
 const FIRMS = ['Apex', 'Topstep', 'Tradeify', 'Lucid', 'Take Profit Trader', 'MyFundedFutures', 'Alpha Futures', 'Bulenox', 'FundedNext Futures', 'Earn2Trade'];
@@ -99,6 +99,7 @@ export function mount(el, opts = {}) {
     const fm = {}; ys.forEach(e => { if (isSt(e)) return; const f = fm[e.firm] = fm[e.firm] || { i: 0, o: 0, n: 0 }; if (isIn(e)) f.i += e.amt; else f.o += e.amt; });
     Object.keys(fm).forEach(f => { fm[f].live = accs.filter(a => a.firm === f && a.st !== 'blown').length; });
     const L = Object.entries(fm).sort((a, b) => (b[1].i - b[1].o) - (a[1].i - a[1].o));
+    if (S.feIn) return firmEd(); /* J 11:22pm ET 16 Dec: Edit firms opens the firm list right in the By firm box, not the New account panel */
     if (!L.length) return '<div class="jr-card"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><p class="note">Nothing this year yet.</p></div>';
     return `<div class="jr-card pt-byf${S.fpop && fm[S.fpop] ? ' pt-fopen' : ''}"><h3>By firm<button type="button" class="jr-x" data-fe>Edit firms</button></h3><div class="pt-firms">${L.map(([n, f]) => { const net = f.i - f.o, sh = f.i + f.o ? f.i / (f.i + f.o) * 100 : 0;
       return `<div class="pt-firm${S.fpop === n ? ' on' : ''}" data-fpk="${esc(n)}" title="Tap to see and fix every entry for ${esc(n)}" style="--fc:${fcol(n)}"><div class="pt-fh"><i class="pt-mono">${esc(mono(n))}</i><b>${esc(n)}</b><small title="open accounts">${f.live} open</small></div><div class="pt-fn ${net >= 0 ? 'pos' : 'neg'}">${money(net, true)}</div>
@@ -114,10 +115,10 @@ export function mount(el, opts = {}) {
       <div class="jr-btns"><button type="button" class="jr-x" data-freset>Back to the standard list</button></div><p class="jr-err" hidden></p></div>`;
   }
   function wireFe() {
-    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); S.fe = true; setPanel(true); });
+    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); if (!b.closest('.pt-ndd')) { const c = b.closest('.jr-card'); S.feIn = true; S.fpop = null; if (c) { c.outerHTML = firmEd(); wireFe(); } else draw(); return; } S.fe = true; setPanel(true); });
     const box = root.querySelector('.pt-fe'); if (!box) return;
     const L = myFirms(), save = () => { LS('oneind_prop_firms', JSON.stringify(L)); draw(); }, er = box.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
-    box.querySelector('[data-fe-close]').onclick = ev => { ev.stopPropagation(); S.fe = false; setPanel(true); };
+    box.querySelector('[data-fe-close]').onclick = ev => { ev.stopPropagation(); if (S.feIn && !box.closest('.pt-ndd')) { S.feIn = false; draw(); return; } S.fe = false; setPanel(true); };
     box.querySelector('[data-freset]').onclick = () => { LS('oneind_prop_firms', null); draw(); };
     box.querySelectorAll('.pt-fer[data-i]').forEach(r => { const i = +r.dataset.i;
       r.querySelector('[data-fc]').onchange = e => { L[i].c = e.target.value; save(); };
@@ -249,13 +250,14 @@ export function mount(el, opts = {}) {
   function board(accs) {
     const hb = hideBlown(), open = accs.filter(a => a.stage !== 'blown'), nb = accs.length - open.length;
     const G = STG.concat([['blown', 'Blown', '#ff4d5e']]).filter(([k]) => k !== 'blown' || !hb);
-    const ord = A => A.sort((x, y) => x.firm.localeCompare(y.firm) || x.name.localeCompare(y.name, undefined, { numeric: true }));
+    /* J 11:21pm ET 16 Dec: ready to pass / ready for payout first (left), then highest P&L, then firm + name */
+    const ord = A => { const P = new Map(A.map(a => [a, progress(a, S.trades, pnl)])); return A.sort((x, y) => (P.get(y).ready ? 1 : 0) - (P.get(x).ready ? 1 : 0) || (+P.get(y).pnl || 0) - (+P.get(x).pnl || 0) || x.firm.localeCompare(y.firm) || x.name.localeCompare(y.name, undefined, { numeric: true })); };
     return `<div class="pt-board"><div class="pt-bh"><h3 title="Bars fill from the trades you tag with an account in the Journal. Hit the target and the button lights up.">Your accounts <em class="pt-opn">${open.length} open</em></h3><label class="pt-hb"><input type="checkbox" data-hideblown${hb ? ' checked' : ''}> Hide blown${nb ? ` (${nb})` : ''}</label>${(() => { const ks = G.map(g => g[0]).filter(k => accs.some(a => a.stage === k)), f = folded(), allF = ks.length && ks.every(k => f.includes(k)); return ks.length ? `<button type="button" class="jr-x pt-fall" data-foldall="${allF ? 0 : 1}">${allF ? '▸ Open all' : '▾ Fold all'}</button>` : ''; })()}<button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>
       ${S.sample ? '' : (() => { const vis = accs.filter(a => !hb || a.stage !== 'blown'), sel = vis.filter(a => S.sel && S.sel.has(a.key)), all = vis.length && sel.length === vis.length;
         const common = sel.length ? Object.keys(ACTS).filter(w => sel.every(a => actsFor(a).includes(w))) : [];
         return `<div class="pt-bulk2"><label class="pt-hb"><input type="checkbox" data-selall${all ? ' checked' : ''}> Select all</label>${sel.length ? `<b>${sel.length} selected</b><details class="pt-emenu"${S.bulk ? '' : ''}><summary>Edit selected ▾</summary><div>${common.map(w => `<button type="button" data-bulk="${w}">${ACTS[w]}</button>`).join('') || '<small class="note">No action fits all of them.</small>'}</div></details><button type="button" class="jr-x" data-selnone>Clear</button>` : '<small class="note">or tick accounts to edit several at once</small>'}
         ${S.bulk && sel.length ? `<div class="pt-apan pt-bpan" data-w="${S.bulk}">${panel(S.bulk, sel)}</div>` : ''}</div>`; })()}
-      ${S.sample ? '' : tplBox(accs)}
+      
       ${G.map(([k, l, c]) => { const A = ord(accs.filter(a => a.stage === k)); const rd = A.filter(a => progress(a, S.trades, pnl).ready).length; return A.length ? `<details class="pt-sg" data-sg="${k}" style="--sc:${c}"${folded().includes(k) ? '' : ' open'}><summary class="pt-chd"><b>${l}</b><span>${A.length}</span>${rd && k !== 'blown' ? `<em class="pt-rdy">${rd} ready</em>` : ''}<i class="pt-car">▾</i></summary><div class="pt-cl">${A.map(acard).join('')}</div></details>` : ''; }).join('') || '<p class="note">No accounts yet. Add one on the left.</p>'}<p class="jr-err" hidden></p></div>`;
   }
   const cfgAll = () => { try { return JSON.parse(LS('oneind_prop_cfg') || '{}') || {}; } catch { return {}; } };
@@ -264,7 +266,7 @@ export function mount(el, opts = {}) {
     const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
     S.sel = S.sel || new Set();
     bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); const fa = bx.querySelector('[data-foldall]'); if (fa) { const ks = [...bx.querySelectorAll('details.pt-sg')].map(x => x.dataset.sg), all = ks.every(k => f.has(k)); fa.dataset.foldall = all ? 0 : 1; fa.textContent = all ? '▸ Open all' : '▾ Fold all'; } });
-    bx.querySelector('[data-foldall]')?.addEventListener('click', e => { const fold = e.currentTarget.dataset.foldall === '1', ks = ['eval', 'funded', 'live', 'blown']; LS('oneind_prop_fold', fold ? JSON.stringify(ks) : null); draw(); });
+    bx.querySelector('[data-foldall]')?.addEventListener('click', e => { const fold = e.currentTarget.dataset.foldall === '1', ks = ['eval', 'funded', 'live', 'blown']; LS('oneind_prop_fold', fold ? JSON.stringify(ks) : null); bx.querySelectorAll('details.pt-sg').forEach(d => { d.ontoggle = null; d.open = !fold; }); const fa = e.currentTarget; fa.dataset.foldall = fold ? 0 : 1; fa.textContent = fold ? '▸ Open all' : '▾ Fold all'; setTimeout(() => bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); }), 0); }); /* J 11:22pm ET 16 Dec: Fold all in place, no redraw glitch */
     bx.querySelector('[data-hideblown]').onchange = e => { LS('oneind_prop_hideblown', e.target.checked ? null : '0'); draw(); };
     const vis = () => accs.filter(a => !hideBlown() || a.stage !== 'blown');
     bx.querySelector('[data-selall]')?.addEventListener('change', e => { S.sel = new Set(e.target.checked ? vis().map(a => a.key) : []); S.bulk = null; draw(); });

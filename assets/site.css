@@ -5069,3 +5069,16 @@ html body:not(#_) .pt .pt-cb>.pt-dd>.pt-pgb{flex:1 1 100%}
 html body:not(#_) .pt .pt-ac2 .pt-pgb{height:5px!important;border-radius:5px!important}
 html body:not(#_) .pt .pt-ac2>.pt-abtn{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
 html body:not(#_) .pt .pt-ac2>.pt-abtn>*{justify-content:center;margin:0!important;text-align:center;display:inline-flex;align-items:center}
+/* PROP TEMPLATES panel in the Trade Journal (J 16 Dec 11:20pm) */
+html body:not(#_) .jr .jr-ppop.jr-tplp{width:340px;max-height:460px;overflow-y:auto;scrollbar-width:thin}
+html body:not(#_) .jr .jr-tplp .jr-tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 0;border-top:1px solid #ffffff12;align-items:center}
+html body:not(#_) .jr .jr-tplp .jr-tr small{grid-column:1;color:#8a948e;font-size:11px}
+html body:not(#_) .jr .jr-tplp .jr-tr>span{grid-column:2;grid-row:1/span 2;display:flex;gap:4px}
+html body:not(#_) .jr .jr-tplp .jr-te{display:flex;flex-direction:column;gap:7px;padding-top:8px;border-top:1px solid #ffffff12}
+html body:not(#_) .jr .jr-tplp .jr-te>label:first-child{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#8a948e}
+html body:not(#_) .jr .jr-tplp .jr-tm{display:inline-flex;align-self:flex-start;background:#0a0f0b;border:1px solid #ffffff1a;border-radius:999px;padding:2px}
+html body:not(#_) .jr .jr-tplp .jr-tm button{background:none;border:0;color:#9aa39d;font:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer}
+html body:not(#_) .jr .jr-tplp .jr-tm button.on{background:linear-gradient(135deg,#39ff14,#2de0a6);color:#041004}
+html body:not(#_) .jr .jr-tplp .jr-ta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+html body:not(#_) .jr .jr-tplp .jr-ta label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:#8a948e}
+html body:not(#_) .jr .jr-tplp .jr-te input:not([type=checkbox]),html body:not(#_) .jr .jr-tplp select{height:30px;border-radius:8px;background:#070a08;border:1px solid #ffffff22;color:var(--text);padding:0 8px;font:inherit;font-size:12px;width:100%}
