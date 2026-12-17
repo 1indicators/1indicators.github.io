@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
-<title>Admin | #1 Indicators</title>
+<title>Admin Portal | #1 Indicators</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Create your #1 Indicators account, manage your plan and link Discord.">
 <meta name="theme-color" content="#000000">
@@ -24,8 +24,8 @@
 </header>
 
 <section class="wrap sec pagehead">
-  <p class="kicker">ADMIN</p>
-  <h1>Sales <em>dashboard</em></h1>
+  <p class="kicker">ADMIN PORTAL</p>
+  <h1>Admin <em>portal</em></h1>
   <p id="mode" class="note"></p>
   <img class="ad-emb" src="/assets/emblem-green.png" alt="" width="360" height="360" aria-hidden="true">
 </section>
@@ -71,6 +71,10 @@
   const AT = [['sales', 'Sales', 0, can('sales') || can('payments')], ['expenses', 'Expenses', 0, can('expenses')], ['queue', 'Waitlist and access', (d.tv || []).filter(x => x.status === 'pending').length, can('queue')], ['members', 'Memberships', (d.list || []).filter(x => x.status !== 'canceled').length, can('members')], ['codes', 'Codes and payouts', (d.withdrawals || []).length, can('codes')], ['tools', own ? 'Bot and chat' : 'Website chat', 0, can('tools')], ['team', 'Team', (d.staff || []).length, own]].filter(t => t[3]);
   if (!AT.length) { el.innerHTML = '<p class="note">Nothing is switched on for your account yet. Ask the head admin.</p>'; return; }
   el.classList.toggle('is-staff', !own);
+  if (!own) { // employees: their page is the Employee Portal (J 4:21pm ET 17 Dec)
+    document.title = 'Employee Portal | #1 Indicators';
+    const ph = document.querySelector('.pagehead'); if (ph) { ph.querySelector('.kicker').textContent = 'EMPLOYEE PORTAL'; ph.querySelector('h1').innerHTML = 'Employee <em>portal</em>'; }
+  }
   let at = 'sales'; try { at = localStorage.getItem('oneind_ad_tab') || 'sales'; } catch { /* */ }
   if (!AT.some(t => t[0] === at)) at = AT[0][0];
   el.dataset.pg = at;
@@ -241,6 +245,6 @@
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
-<script src="/assets/nav.js?v=118" defer></script>
+<script src="/assets/nav.js?v=119" defer></script>
 </body>
 </html>

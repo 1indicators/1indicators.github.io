@@ -171,7 +171,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       // J 3:03pm ET 13 Dec: everything from the old Account tab lives here now.
       // J 1:16pm ET 14 Dec: no Discord / Account settings rows; the account lives inside the Your plan card
       h += '<nav>' + (u.discord ? '' : '<a class="md-up" href="/auth/discord">Link your Discord</a>')
-        + (u.admin || u.staff ? '<a href="/admin/">Admin</a>' : '')
+        + (u.admin ? '<a href="/admin/">Admin Portal</a>' : u.staff ? '<a href="/admin/">Employee Portal</a>' : '')
         + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
     };
