@@ -5237,3 +5237,5 @@ html body:not(#_) .hx-bot>.hxfbs{position:static;display:flex;gap:6px;align-item
 .pg-pricing .pd-a{padding:44px 0 26px}.pg-pricing .pd-a .wrap{max-width:1080px}.pg-pricing .pd-a h1{font-size:clamp(38px,5.2vw,64px);line-height:1.02;margin:6px 0 12px}.pg-pricing .a-s{font-size:12px;line-height:1.5}.pg-pricing .a-s a,.pg-pricing .a-wl a{color:#39ff14}.pg-pricing .pd-a .pdcd[hidden]{display:none}
 @media(max-width:820px){.pg-pricing .a-top,.pg-pricing .a-cards{grid-template-columns:1fr;gap:16px}.pg-pricing .a-cards{gap:22px}.pg-pricing .a-k{padding:24px 20px 18px}.pg-pricing .a-pr.ps-pr{font-size:44px}.pg-pricing .a-sub{max-width:none}.pg-pricing .pd-a{padding-top:28px}}
 .pg-pricing #refon{font-size:13px;padding:8px 12px;margin-top:14px;max-width:520px}
+/* home phones: smaller gap under What we do (J 1:30pm ET 17 Dec) */
+@media(max-width:700px){html body:not(#_) .lt{padding-bottom:clamp(64px,18vw,90px)}html body:not(#_) .wins-head{padding-top:14px}}
