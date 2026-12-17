@@ -10,7 +10,8 @@ export async function onRequest(context) {
   try {
     const url = new URL(request.url);
     const site = env.SITE_URL ? new URL(env.SITE_URL) : null;
-    if (site && url.hostname === '1indicators.pages.dev' && site.hostname !== url.hostname && !site.hostname.endsWith('.pages.dev')
+    // www and pages.dev both forward to the one real address, so the login cookie and the Discord sign-in always sit on the same host (J 5:43pm: Discord fail then works, Member Zone locked)
+    if (site && (url.hostname === '1indicators.pages.dev' || url.hostname === 'www.' + site.hostname) && site.hostname !== url.hostname && !site.hostname.endsWith('.pages.dev')
       && (request.method === 'GET' || request.method === 'HEAD') && !url.pathname.startsWith('/api/')) {
       return Response.redirect(site.origin + url.pathname + url.search, 301);
     }
