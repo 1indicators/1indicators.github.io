@@ -60,6 +60,22 @@ export function cleanDraft(t) {
 }
 export const draftReady = t => !!(t && t.sym && t.side !== 'unknown' && t.entry != null && t.exit != null && t.qty);
 
+// The form of what's missing, built from the draft (used when the model sends no questions).
+const PAIR = { ES: ['ES', 'MES'], MES: ['ES', 'MES'], NQ: ['NQ', 'MNQ'], MNQ: ['NQ', 'MNQ'], YM: ['YM', 'MYM'], MYM: ['YM', 'MYM'], RTY: ['RTY', 'M2K'], M2K: ['RTY', 'M2K'], GC: ['GC', 'MGC'], MGC: ['GC', 'MGC'], CL: ['CL', 'MCL'], MCL: ['CL', 'MCL'] };
+export function fallbackQs(t) {
+  t = t || {}; const q = [], early = t.qty == null;
+  if (!t.sym) q.push({ k: 'contract', l: 'Ticker', o: ['ES', 'MES', 'NQ', 'MNQ', 'GC', 'MGC'], v: null });
+  else if (early && PAIR[t.sym]) q.push({ k: 'contract', l: 'Mini or micro', o: PAIR[t.sym], v: null });
+  if (t.side !== 'L' && t.side !== 'S') q.push({ k: 'side', l: 'Long or short', o: ['Long', 'Short'], v: null });
+  if (t.qty == null) q.push({ k: 'qty', l: 'Contracts', o: ['1', '2', '3', '5', '10'], v: null });
+  if (!t.setup) q.push({ k: 'setup', l: 'Setup', o: ['FBD', 'FBO', 'Reclaim', 'A+', 'Skip'], v: null });
+  if (t.plan !== 'yes' && t.plan !== 'no') q.push({ k: 'plan', l: 'Followed your plan?', o: ['Followed my plan', 'Broke my plan', 'Skip'], v: null });
+  if (early || t.entry == null) q.push({ k: 'entry', l: 'Entry', o: [], v: t.entry ?? null });
+  if (early || t.stop == null) q.push({ k: 'stop', l: 'Stop', o: [], v: t.stop ?? null });
+  if (early || t.exit == null) q.push({ k: 'exit', l: 'Exit', o: [], v: t.exit ?? null });
+  return q;
+}
+
 // msgs = the chat so far with the newest message (and its picture) last, built by /api/ask.
 export async function logTurn(env, { msgs, b, hasPic }) {
   const draft = cleanDraft(b.draft), last = typeof b.last === 'string' && /^[A-Z0-9]{1,6}$/.test(b.last) ? b.last : '';
@@ -87,5 +103,6 @@ export async function logTurn(env, { msgs, b, hasPic }) {
   if ((action === 'save' || action === 'confirm') && !draftReady(trade)) action = 'ask'; // never save a half-filled trade, whatever the model says
   const KEYS = ['contract', 'side', 'qty', 'entry', 'exit', 'stop', 'first', 'setup', 'plan', 'pick'];
   const qs = action === 'ask' && Array.isArray(res.questions) ? res.questions.filter(q => q && KEYS.includes(q.key)).slice(0, 9).map(q => ({ k: q.key, l: s(q.label, 40) || q.key, o: Array.isArray(q.options) ? [...new Set(q.options.map(o => s(o, 40)).filter(Boolean))].slice(0, 6) : [], v: n(q.value) })) : [];
+  if (action === 'ask' && !qs.length) qs.push(...fallbackQs(trade)); // the model forgot the form: build it from what the draft is missing
   return json({ a: s(res.reply, 2500) || 'Tell me the trade: ticker, long or short, entry, exit and contracts.', mode: 'member', log: { action, trade: action === 'cancel' ? null : trade, qs } });
 }

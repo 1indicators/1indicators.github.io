@@ -216,7 +216,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
-(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=16'; s.defer = true; document.body.append(s); })();
+(function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=17'; s.defer = true; document.body.append(s); })();
 // phone menu style previews: ?mn=b full screen, c side drawer, g bottom sheet, h small pop-over; default = framed card (J 10:01pm ET 15 Dec, more 2:56am 16 Dec)
 (() => { let m = (location.search.match(/[?&]mn=([abcgh])\b/) || [])[1]; try { if (m) sessionStorage.setItem('oneind_mn', m); else m = sessionStorage.getItem('oneind_mn'); } catch { /* fine */ }
   // J 3:03am ET 16 Dec picked H (small pop-over): it is the phone menu now; ?mn=a shows the old framed card.
