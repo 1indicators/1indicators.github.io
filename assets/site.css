@@ -4562,3 +4562,7 @@ html body:not(#_) .jr-rcw>.jr-ovp{display:none}
 html body:not(#_) .jr-rcw[data-v=ov]>.jr-ovp{display:block;position:absolute;inset:0;overflow:auto;scrollbar-width:thin}
 html body:not(#_) .jr-sec summary .jr-rcv button{letter-spacing:0;text-transform:none}
 html body:not(#_) .rc-n .jr-ovp .jr-sg2{grid-template-columns:1fr}
+/* Overall fills the whole Report card length (J 8:36pm ET 16 Dec "keep the same length"): last card grows to the bottom */
+html body:not(#_) .jr-rcw[data-v=ov]>.jr-ovp{display:flex;flex-direction:column;gap:12px}
+html body:not(#_) .jr-ovp>*{margin:0!important;flex:0 0 auto}
+html body:not(#_) .jr-ovp>:last-child{flex:1 0 auto;display:flex;flex-direction:column}
