@@ -5002,3 +5002,6 @@ html body:not(#_) .pt .pt-fpop .pt-split .pt-scr{flex:1;min-height:0;max-height:
 html body:not(#_) .pt .pt-ac2>.pt-abtn{margin-top:auto}
 /* J 10:48pm ET 16 Dec "make the report scrollable": the Report pane scrolls inside the Insights box */
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-insp[data-ip=report]{display:block;overflow-y:auto!important;scrollbar-width:thin;scrollbar-color:#2a3a2c transparent}
+/* J 10:56pm ET 16 Dec "this is cut out it needs to ratio always": Statistics fits the Insights box on any width: 8 tiles in one row on wide screens, charts capped, fitIns() zooms any rest */
+@media(min-width:1200px){html body:not(#_) .pt .pt-blk[data-k=ins] .pt-stx .pt-kpis{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-stx svg.pt-ch{max-height:280px}
