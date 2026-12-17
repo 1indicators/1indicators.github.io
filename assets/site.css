@@ -5271,3 +5271,7 @@ html body:not(#_) .tl-plan .tl-seg.hmseg>button{white-space:normal;line-height:1
 }
 @media(max-width:400px){.ftut{column-gap:12px}.ftut a{white-space:normal}}
 html body:not(#_) .hx-head{justify-content:center}html body:not(#_) .hx-head>.hx-ttl{text-align:center} /* J 3:03pm ET 17 Dec: #1DASHBOARD title centered */
+/* Waitlist: existing Discord members skip it (J 3:40pm ET 17 Dec) */
+.wl-dm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 14px;padding:12px 14px;border:1px solid #5865f255;background:#5865f214;border-radius:12px;color:#cfd6ef;font-size:14px;line-height:1.5}
+.wl-dm b{color:#fff}
+html body:not(#_) .wl-dm .btn.discord:not(.ghost):not(.on):not(.alt){background:#5865f2!important;color:#fff!important;box-shadow:0 6px 18px -8px #5865f2cc!important;margin-left:auto}

@@ -4,6 +4,7 @@
 // Accept / Decline / on-off live in /api/admin-action (wl_accept, wl_decline, wl_reset, wl_onoff).
 import { currentUser, json, sameOrigin, stripe } from '../_lib.js';
 import { wlTable, wlOn, wlMine, cleanTv } from '../_waitlist.js';
+import { accessFor } from '../_access.js';
 
 const str = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
 
@@ -23,7 +24,10 @@ export async function onRequestGet(context) {
       }
     } catch { /* they can try again */ }
   }
-  return json({ on, signedIn: true, status: m ? m.status : null, tier: m ? m.tier : null, tv: m ? m.tv : '', heard: m ? m.heard : '' });
+  // Already a member (Discord / Whop role, website plan or admin): no waitlist, nothing to pay (J 3:40pm ET 17 Dec).
+  let member = null;
+  if (!m || m.status !== 'ok') { try { const ac = await accessFor(context.env, user); if (ac.tier) member = { tier: ac.tier, source: ac.source, manage: ac.manage || null }; } catch { /* Discord/Stripe down: treat as not a member */ } }
+  return json({ on, signedIn: true, member, discordLinked: !!user.discord_id, status: m ? m.status : null, tier: m ? m.tier : null, tv: m ? m.tv : '', heard: m ? m.heard : '' });
 }
 export async function onRequestPost(context) {
   const { request, env } = context;
