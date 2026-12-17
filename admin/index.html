@@ -48,14 +48,14 @@
   const dt = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const live = x => ['active', 'trialing', 'past_due'].includes(x.status);
   const btn = (a, label, x, extra = '') => `<button class="act" data-a="${a}" data-sub="${esc(x.id)}" data-discord="${esc(x.discordId || '')}" data-user="${esc(x.userId || '')}" data-who="${esc(x.name || x.email)}" ${extra}>${label}</button>`;
-  const mrows = d.list.map(x => `<tr class="${live(x) ? '' : 'dim'}"><td><b>${esc(x.name || '—')}</b><br><small>${esc(x.email)}</small></td><td>${tn(x.tier)}</td><td>${st(x)}</td>
-    <td>${live(x) ? (x.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + dt(x.periodEnd) : 'Ended ' + dt(x.endedAt)}</td>
+  const mrows = [...d.list, ...(d.others || []).sort((a, b) => b.tier - a.tier || String(a.name || a.email).localeCompare(String(b.name || b.email)))].map(x => `<tr class="${live(x) ? '' : 'dim'}"><td><b>${esc(x.name || '—')}</b><br><small>${esc(x.email)}</small></td><td>${tn(x.tier)}</td><td>${st(x)}</td>
+    <td>${x.external ? (x.billing === 'discord' ? 'Discord Server Shop' : x.billing === 'whop' ? 'Whop' : '<span class="t2c">Free access</span>') + (x.note ? '<br><small>' + esc(x.note) + '</small>' : '') : live(x) ? (x.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + dt(x.periodEnd) : 'Ended ' + dt(x.endedAt)}</td>
     <td>${x.discord ? '@' + esc(x.discord) : '<span class="warnc">not linked</span>'}</td>
-    <td class="acts">${live(x) ? [
+    <td class="acts">${live(x) && !x.external ? [
       x.tier === 2 ? btn('switch', 'Move to Tier 1', x, 'data-tier="1"') : btn('switch', 'Move to Tier 2', x, 'data-tier="2"'),
       x.cancelAtPeriodEnd ? btn('resume', 'Undo cancel', x) : btn('cancel_end', 'Cancel at period end', x),
       btn('cancel_now', 'Cancel now', x),
-    ].join('') : ''}${x.discordId ? btn('sync_role', 'Re-sync role', x) + btn('unlink', 'Unlink Discord', x) : ''}</td></tr>`).join('');
+    ].join('') : ''}${x.discordId && !x.external ? btn('sync_role', 'Re-sync role', x) + btn('unlink', 'Unlink Discord', x) : ''}</td></tr>`).join('');
   const refRows = (d.referrals || []).map(x => `<tr class="${x.active ? '' : 'dim'}"><td><b>${esc(x.code)}</b>${x.active ? '' : '<br><small class="warnc">off</small>'}</td>
     <td><b>${esc(x.first_name || '—')}</b><br><small>${esc(x.email || '')}${x.discord_username ? ' · @' + esc(x.discord_username) : ''}</small></td>
     <td class="num">${x.referred}</td><td class="num">${money(x.sales)}</td><td class="num">${money(x.earned)}</td><td class="num">${money(x.available)}</td><td class="num">${money(x.held)}</td><td class="num">${money(x.paidOut)}</td>
@@ -68,7 +68,7 @@
     <td><b>${esc(w.first_name || '—')}</b><br><small>${esc(w.email || '')}${w.discord_username ? ' · @' + esc(w.discord_username) : ''}</small></td><td class="num">${money(w.amount_cents)}</td><td>${esc(w.method)}</td>
     <td class="acts"><button class="act" data-a="withdraw_paid" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Mark paid</button><button class="act" data-a="withdraw_reject" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Turn down</button></td></tr>`).join('');
   const own = d.role !== 'staff', P = d.perms || {}, can = k => own || !!P[k];
-  const AT = [['sales', 'Sales', 0, can('sales') || can('payments')], ['expenses', 'Expenses', 0, can('expenses')], ['queue', 'Waitlist and access', (d.tv || []).filter(x => x.status === 'pending').length, can('queue')], ['members', 'Memberships', (d.list || []).filter(x => x.status !== 'canceled').length, can('members')], ['codes', 'Codes and payouts', (d.withdrawals || []).length, can('codes')], ['tools', own ? 'Bot and chat' : 'Website chat', 0, can('tools')], ['team', 'Team', (d.staff || []).length, own]].filter(t => t[3]);
+  const AT = [['sales', 'Sales', 0, can('sales') || can('payments')], ['expenses', 'Expenses', 0, can('expenses')], ['queue', 'Waitlist and access', (d.tv || []).filter(x => x.status === 'pending').length, can('queue')], ['members', 'Memberships', (d.list || []).filter(x => x.status !== 'canceled').length + (d.others || []).length, can('members')], ['codes', 'Codes and payouts', (d.withdrawals || []).length, can('codes')], ['tools', own ? 'Bot and chat' : 'Website chat', 0, can('tools')], ['team', 'Team', (d.staff || []).length, own]].filter(t => t[3]);
   if (!AT.length) { el.innerHTML = '<p class="note">Nothing is switched on for your account yet. Ask the head admin.</p>'; return; }
   el.classList.toggle('is-staff', !own);
   if (!own) { // employees: their page is the Employee Portal (J 4:21pm ET 17 Dec)

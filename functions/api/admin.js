@@ -5,6 +5,7 @@ import { wlTable, wlOn } from '../_waitlist.js';
 import { adminList, rates, withdrawRequests } from '../_referrals.js';
 import { staffOf, staffList, SECTIONS } from '../_staff.js';
 import { acList } from '../_acodes.js';
+import { discordAccess } from '../_access.js';
 
 export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || '').toLowerCase()
   .split(/[,\s]+/).filter(Boolean).includes(user.email);
@@ -73,6 +74,23 @@ export async function onRequestGet(context) {
       name: c.name || u.first_name || '', email: c.email || u.email || '', userId: u.id || null,
       discordId: u.discord_id || (c.metadata || {}).discord_id || null, discord: u.discord_username || (c.metadata || {}).discord_username || null };
   });
+  // J 5:53pm ET 17 Dec: people who signed in with Discord show in Memberships too, with where they pay: Discord Server Shop,
+  // Whop, or Free access (moderators, access the admin gave, access codes, or no paid role we can trace).
+  const others = []; // not Stripe: kept out of the sales numbers (d.list feeds them)
+  try {
+    const onStripe = new Set(list.filter(x => ['active', 'trialing', 'past_due'].includes(x.status) && x.userId).map(x => x.userId));
+    const ext = ((await d.prepare('SELECT id, email, first_name, last_name, discord_id, discord_username, comp_tier, comp_note, created FROM users WHERE discord_id IS NOT NULL OR comp_tier > 0').bind().all()).results || []).filter(u => !onStripe.has(u.id));
+    for (let i = 0; i < ext.length; i += 8) await Promise.all(ext.slice(i, i + 8).map(async u => {
+      let tier = Number(u.comp_tier) || 0, billing = tier ? 'free' : null, note = tier ? (u.comp_note || 'Given by admin') : '';
+      if (!tier && u.discord_id) {
+        const a = await discordAccess(env, u.discord_id).catch(() => ({ tier: 0 }));
+        if (a.tier) { tier = a.tier; billing = a.via === 'discord' ? 'discord' : a.via === 'whop' ? 'whop' : 'free'; note = a.via === 'staff' ? 'Moderator' : ''; }
+      }
+      if (!tier) return;
+      others.push({ id: 'u:' + u.id, status: 'active', tier, billing, note, external: true, cancelAtPeriodEnd: false, amount: 0, created: u.created,
+        name: [u.first_name, u.last_name].filter(Boolean).join(' '), email: u.email || '', userId: u.id, discordId: u.discord_id || null, discord: u.discord_username || null });
+    }));
+  } catch (e) { console.error('discord members', e.message); }
   const cancelled30 = subs.filter(s => s.status === 'canceled' && (s.ended_at || s.canceled_at || 0) > now - 30 * DAY).length;
 
   // Paid invoices = money in (Stripe)
@@ -140,7 +158,7 @@ export async function onRequestGet(context) {
   if (owner) {
     let staff = []; try { staff = await staffList(env); } catch (e) { console.error('staff', e.message); }
     let acodes = []; try { acodes = await acList(env); } catch (e) { console.error('acodes', e.message); }
-    return json({ ...base, comps, referrals, withdrawals, accounts, members: { ...members, cancelled30 }, list, revenue, sales, signups,
+    return json({ ...base, comps, referrals, withdrawals, accounts, members: { ...members, cancelled30 }, list, others, revenue, sales, signups,
       capped: INV.capped || SUBS.capped, tv, joined, waitlist, wlon, expenses, staff, acodes });
   }
   // employee: leave out every section that is switched off, and names/emails unless Payments or Memberships is on
@@ -154,6 +172,7 @@ export async function onRequestGet(context) {
     revenue: money ? revenue : { last30: 0, thisMonth: 0, allTime: 0, months: [] },
     sales: !money ? [] : can('payments') ? sales : sales.map(anonS),
     list: can('members') || can('payments') ? list : can('sales') ? list.map(anonL) : [],
+    others: can('members') ? others : [],
     signups: can('sales') ? signups : [], joined: can('sales') ? joined : {},
     capped: INV.capped || SUBS.capped, expenses: can('expenses') ? expenses : [],
   });
