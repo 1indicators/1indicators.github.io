@@ -4799,7 +4799,7 @@ html body:not(#_) .jr [data-jsec=report]>summary::after,html body:not(#_) .jr [d
 html body:not(#_) .jr [data-jsec=report]>summary{border:0!important;background:none!important;box-shadow:none!important;padding:4px 0 8px!important;margin:0!important}
 html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:6px!important}
 html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs>*{min-width:0;padding-left:7px!important;padding-right:7px!important}
-html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs b{font-size:clamp(12px,1.05vw,17px)!important;white-space:nowrap}
+html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs b{font-size:clamp(12px,1.05vw,17px);white-space:nowrap}
 html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 @media(max-width:1100px){html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
 html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs small{white-space:normal!important;overflow:visible;text-overflow:clip;font-size:9.5px!important;line-height:1.15}
@@ -4846,3 +4846,5 @@ html body:not(#_) .hx .tv-dash{font-size:calc(13px / var(--z,1))!important}
 /* the quote: no box, just a line under the dash */
 html body:not(#_) .hx .hx-qb{border:0!important;background:none!important;box-shadow:none!important;padding:14px 10px 4px!important}
 html body:not(#_) .hx .hx-qb::before,html body:not(#_) .hx .hx-qb::after{display:none!important}
+/* equity stat numbers: JS fitEqs() sizes each one to its tile (no ellipsis) */
+html body:not(#_) .jr .jr-eqs b{text-overflow:clip!important;overflow:hidden;white-space:nowrap}

@@ -430,7 +430,13 @@ export function mount(el) {
   function fitOv() { (root || document).querySelectorAll('.jr-rcw[data-v=ov]>.jr-ovp').forEach(o => { const i = o.firstElementChild; if (!i) return; i.style.zoom = ''; i.style.minHeight = ''; i.classList.remove('zm'); const h = o.clientHeight; if (h < 50 || i.scrollHeight <= h + 1) return;
     i.classList.add('zm'); let z = h / i.scrollHeight; for (let k = 0; k < 6; k++) { i.style.zoom = z.toFixed(4); const ah = i.getBoundingClientRect().height; if (Math.abs(ah - h) < 2) break; z = Math.max(.5, Math.min(1, z * h / ah)); }
     if (i.getBoundingClientRect().height > h + 1) z *= .98; i.style.zoom = z.toFixed(4); i.style.minHeight = Math.floor(h / z) + 'px'; }); }
-  function fitBig() { (root || document).querySelectorAll('.jh-st b, .jh-ys b').forEach(b => { b.style.fontSize = ''; const max = parseFloat(getComputedStyle(b).fontSize); let f = max; const w = b.parentNode.clientWidth; if (!w) return; b.style.whiteSpace = 'nowrap'; while (b.scrollWidth > w && f > 11) { f -= 1; b.style.setProperty('font-size', f + 'px', 'important'); } }); }
+  // Equity stats: every number must fit its tile, never cut off with "…" (J 9:29pm ET 16 Dec "the numbers HAVE to fit in the box")
+  // too long at 12px → short money like +$12.8K (J 9:30pm ET 16 Dec "you can use like 12.8k"); full value in the tooltip
+  const kShort = t => t.replace(/([+\u2212-]?)\$([\d,]+(?:\.\d+)?)/g, (m, sg, n) => { const v = +n.replace(/,/g, ''); if (v < 1000) return m; const s2 = v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : (v / 1e3).toFixed(v >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'K'; return sg + '$' + s2; });
+  function fitEqs() { (root || document).querySelectorAll('.jr-eqs b').forEach(b => { if (b.dataset.full != null) b.innerHTML = b.dataset.full; b.style.removeProperty('font-size'); b.style.whiteSpace = 'nowrap'; b.style.textOverflow = 'clip'; const f0 = parseFloat(getComputedStyle(b).fontSize), w = b.clientWidth; if (!w) return;
+    const shrink = min => { let f = f0; b.style.removeProperty('font-size'); while (b.scrollWidth > w + 0.5 && f > min) { f -= .5; b.style.setProperty('font-size', f + 'px', 'important'); } return b.scrollWidth <= w + 0.5; };
+    if (shrink(12)) return; const full = b.innerHTML; b.dataset.full = full; b.title = b.textContent; b.innerHTML = kShort(full); if (!shrink(12)) shrink(8); }); }
+  function fitBig() { fitEqs(); (root || document).querySelectorAll('.jh-st b, .jh-ys b').forEach(b => { b.style.fontSize = ''; const max = parseFloat(getComputedStyle(b).fontSize); let f = max; const w = b.parentNode.clientWidth; if (!w) return; b.style.whiteSpace = 'nowrap'; while (b.scrollWidth > w && f > 11) { f -= 1; b.style.setProperty('font-size', f + 'px', 'important'); } }); }
   function hud() {
     const A = all().sort((a, b) => b.at - a.at), g = grades(A.slice(0, 20)), days = {}; A.forEach(t => { const k = tday(t.at); days[k] = (days[k] || 0) + pnl(t); });
     const dk = Object.keys(days).sort().reverse(); let gs = 0; for (const k of dk) { if (days[k] > 0) gs++; else break; }
@@ -707,7 +713,7 @@ export function mount(el) {
       blk.style.minHeight = blk.offsetHeight + 'px'; old.replaceWith(nw); const eq = nw.querySelector('.jr-eq'); if (eq && h) eq.style.height = h; blk.style.height = bh;
       nw.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => eqSwap(b.dataset.eqp));
       nw.querySelectorAll('.jr-eq [data-eqt]').forEach(c => c.onclick = e => { e.stopPropagation(); const t2 = S.trades.find(x => String(x.id) === c.dataset.eqt); if (t2) eqTip(c, t2); });
-      requestAnimationFrame(() => { blk.style.minHeight = ''; }); };
+      fitEqs(); requestAnimationFrame(() => { blk.style.minHeight = ''; fitEqs(); }); };
     root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => eqSwap(b.dataset.eqp));
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelectorAll('[data-clearday]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); S.day = ''; draw(); }));
