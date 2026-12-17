@@ -4851,3 +4851,17 @@ html body:not(#_) .jr .jr-eqs b{text-overflow:clip!important;overflow:hidden;whi
 /* RULE (J 9:33pm ET 16 Dec): a toggle with only TWO buttons is only as wide as its two buttons, never stretched across the box */
 html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg,.jr-rcv,.pt-insv,.rp-ch,.hxpm):not(:has(>button:nth-of-type(3))){display:inline-flex!important;width:max-content!important;max-width:100%!important;flex:none!important;align-self:flex-start;justify-self:start}
 html body:not(#_) :is(.hxseg,.hmseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg,.jr-rcv,.pt-insv,.rp-ch,.hxpm):not(:has(>button:nth-of-type(3)))>button{flex:none!important;width:auto!important}
+/* LIVESTREAM: player + YouTube chat in ONE box, chat on the right in our theme (J 9:34pm ET 16 Dec) */
+html body:not(#_) .lvgrid.lvgc{grid-template-columns:minmax(0,1fr) 360px;gap:0;border:1px solid #1f2e21;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#0b110c,#060907);box-shadow:0 1px 0 #ffffff08 inset,0 30px 60px -40px #000}
+html body:not(#_) .lvgc>.lvplayer{border:0;border-radius:0;box-shadow:none}
+html body:not(#_) .lvgc>.lvchat{display:flex;flex-direction:column;min-height:0;border:0;border-left:1px solid #1a241b;border-radius:0;background:#060907;position:relative}
+html body:not(#_) .lvgc .lvch{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1a241b;font-size:13px}
+html body:not(#_) .lvgc .lvch b{display:inline-flex;align-items:center;gap:7px;color:#eef3ee}
+html body:not(#_) .lvgc .lvch b::before{content:"";width:7px;height:7px;border-radius:999px;background:#39ff14;box-shadow:0 0 8px #39ff14}
+html body:not(#_) .lvgc .lvch .hmsp{flex:1}
+html body:not(#_) .lvgc .lvch a{font-size:11.5px;color:#7d877d;text-decoration:none}html body:not(#_) .lvgc .lvch a:hover{color:#39ff14}
+html body:not(#_) .lvgc .lvchat iframe{flex:1;width:100%;min-height:0;border:0;display:block;background:#0f0f0f;color-scheme:dark}
+@media(min-width:961px){html body:not(#_) .lvgc>.lvchat{position:relative}html body:not(#_) .lvgc>.lvchat>*{position:relative}}
+@media(max-width:960px){html body:not(#_) .lvgrid.lvgc{grid-template-columns:1fr}html body:not(#_) .lvgc>.lvchat{border-left:0;border-top:1px solid #1a241b;height:460px}}
+html body:not(#_) .lvgc .lvchat iframe{position:static!important;inset:auto!important;height:auto!important}
+html body:not(#_) .lvgc>.lvchat{min-height:0!important;overflow:hidden}
