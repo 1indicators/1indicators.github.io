@@ -52,7 +52,7 @@ export function mount(root, widgets, onShow) {
   const grid = root.querySelector('#wgrid'), el = id => grid.querySelector(`.wg[data-id="${id}"]`);
   // Masonry: 4px rows. Each card takes its own height, then grows down until it meets the card
   // under it (no dead space, and a short card never stretches to match a tall neighbour).
-  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], FIT = ['h4', 'gameplan'], ALIGN = [['h4', 'gameplan'], ['gameplan', 'h4']];  // only these grow (J 11:32pm ET 12-12)
+  const ROW = 4, GAP = 16, STRETCH = ['news', 'schedule', 'gauges'], FIT = ['h4', 'gameplan'], ALIGN = [['h4', 'gameplan'], ['gameplan', 'h4'], ['markets', 'prevday']];  /* markets column ends with the day chart beside it, tiles grow to fill (J 12:40am ET 17 Dec "why is there a space") */  // only these grow (J 11:32pm ET 12-12)
   let busy = false, pend = 0;
   const layout = () => {
     if (busy || !grid.offsetParent) return; busy = true;

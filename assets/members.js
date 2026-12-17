@@ -309,7 +309,7 @@
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=30'), import('/assets/dash-layout.js?v=30')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=30'), import('/assets/dash-layout.js?v=31')]);
         const ws = m.digestWidgets(r.web);
         // no Live alerts card on Market Digest (J 6:10pm ET 15 Dec); the Dashboard has them
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
@@ -328,7 +328,7 @@
         { id: 'pdf1', title: '📰 The day at the close', sub: 'news, markets, Fear & Greed, and the day against its levels', html: '<p class="note">Loading…</p><canvas data-p="1"></canvas>' },
         { id: 'pdf2', title: "🎯 Tomorrow's game plan", sub: 'ES outlook, levels and what to expect', html: '<p class="note">Loading…</p><canvas data-p="2"></canvas>' }];
       try {
-        const L = await import('/assets/dash-layout.js?v=30');
+        const L = await import('/assets/dash-layout.js?v=31');
         document.querySelector('.dside')?.remove(); document.querySelector('.dgrid')?.classList.add('solo');
         L.mount(web, ws); web.insertAdjacentHTML('beforeend', pdfLink); digestBar(web); loadAlerts();
       } catch (e) { console.error(e); web.innerHTML = ws.slice(0, 2).map(w => `<div class="dcard"><div class="dh"><b>${w.title}</b></div>${w.html}</div>`).join('') + pdfLink; }
