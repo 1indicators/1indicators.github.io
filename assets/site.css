@@ -4608,3 +4608,15 @@ html body:not(#_) .jr-ovi.zm{min-height:0}
 html body:not(#_) .jr-ovi>*{margin:0!important;flex:0 0 auto}
 html body:not(#_) .jr-ovi>:last-child{flex:1 0 auto;display:flex;flex-direction:column}
 html body:not(#_) .jh-yr{grid-template-columns:repeat(6,minmax(0,1fr));align-content:center}
+
+/* Prop tracker: New account = bump-out panel from the header button (J 8:45pm ET 16 Dec) */
+html body:not(#_) .pt-ebox.pt-ebox1{display:block}
+html body:not(#_) .pt-logrow{margin:0;position:relative}
+html body:not(#_) .pt-ndd{width:min(560px,94vw);max-height:min(82vh,900px);overflow:auto;padding:4px 2px 2px;zoom:.88}
+html body:not(#_) .pt-ndd .jr-form{padding:14px 16px!important}
+html body:not(#_) .pt-nddx{position:absolute;top:10px;right:10px;z-index:2}
+html body:not(#_) .pt-ndd{zoom:1;width:min(520px,94vw)}
+html body:not(#_) .pt-logrow .jr-logb .btn.on{background:#39ff1422!important;color:#c9ffb8!important;border-color:#39ff14!important}
+html body:not(#_) .pt-ndd .pt-pmode,html body:not(#_) .pt-ndd .pt-seg3{flex-wrap:nowrap;white-space:nowrap}
+html body:not(#_) .pt-ndd :is(.pt-seg3,.pt-pmode,.pt-seg2){width:max-content!important;max-width:none!important;overflow:visible!important}
+html body:not(#_) .pt-ndd label,html body:not(#_) .pt-ndd .pt-m{min-width:0;overflow:visible}

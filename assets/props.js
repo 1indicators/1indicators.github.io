@@ -113,7 +113,7 @@ export function mount(el, opts = {}) {
       <div class="jr-btns"><button type="button" class="jr-x" data-freset>Back to the standard list</button></div><p class="jr-err" hidden></p></div>`;
   }
   function wireFe() {
-    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); S.fe = true; S.jump = true; draw(); root.querySelector('.pt-fe')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    root.querySelectorAll('[data-fe]').forEach(b => b.onclick = ev => { ev.preventDefault(); S.fe = true; draw(); });
     const box = root.querySelector('.pt-fe'); if (!box) return;
     const L = myFirms(), save = () => { LS('oneind_prop_firms', JSON.stringify(L)); draw(); }, er = box.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
     box.querySelector('[data-fe-close]').onclick = () => { S.fe = false; draw(); };
@@ -366,7 +366,7 @@ export function mount(el, opts = {}) {
   function draw() {
     const sy = window.scrollY, bx = root.querySelector('.pt-eright>.jr-card'), bs = bx ? bx.scrollTop : 0, h0 = root.offsetHeight;
     if (h0) root.style.minHeight = h0 + 'px';
-    draw0(); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', true, ':scope > .pt-bh'], ['pt-new', '.pt-ebox>.jr-right>.jr-form', true]]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    draw0(); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', true, ':scope > .pt-bh']]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
@@ -385,7 +385,7 @@ export function mount(el, opts = {}) {
     // same tiles as the journal (J 5:29pm ET 16 Dec "same theme as the trade journal"): icon, coloured top line + glow
     const tile = (l, v, s, c = '', ic = '', tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
     const b = Object.entries(fm).sort((x, y) => y[1] - x[1])[0];
-    root.innerHTML = `<div class="jr-hd"><div class="jr-hr jr-hr1"><h2>Prop firm tracker</h2><span class="sp"></span></div><div class="jr-hr jr-hr2"><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span><span class="jr-logb"><button type="button" class="btn sm" data-new>+ New account</button></span></div></div>${LY.help(S.lay)}
+    root.innerHTML = `<div class="jr-hd"><div class="jr-hr jr-hr1"><h2>Prop firm tracker</h2><span class="sp"></span></div><div class="jr-hr jr-hr2"><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span><span class="jr-logrow pt-logrow"><span class="jr-logb"><button type="button" class="btn sm${S.pop || S.fe || S.edit ? ' on' : ''}" data-new>+ New account</button></span>${S.pop || S.fe || S.edit ? `<div class="jr-dd pt-ndd"><button type="button" class="jr-x pt-ddx" data-ddx aria-label="Close">✕</button><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div></div>` : ''}</span></div></div>${LY.help(S.lay)}
       ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
         hero: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} in payouts − ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x return on what you spent` : ''}${rc.cross ? ` · crossed break-even on <em>${fd(rc.cross)}</em>` : ''}</span></div>`,
@@ -393,7 +393,7 @@ export function mount(el, opts = {}) {
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet', '', '🏆', 'c')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts', '', '⚖️')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd', '🏛️')}
         ${tile('After tax', money(net - tax, true), 'what you keep', net - tax >= 0 ? 'pos' : 'neg', '💰', net - tax >= 0 ? 'g' : 'r')}</div></div>`,
-        entries: `<div class="pt-ebox"><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` };
+        entries: `<div class="pt-ebox pt-ebox1"><div class="pt-eright"><div class="jr-card">${board(accs)}</div></div></div>` }; // New account is a bump-out panel from the header button now (J 8:45pm ET 16 Dec)
         const OP = (LS('oneind_prop_secs') || '').split(',');
         const sec = (k, n, sm, body) => `<details class="pt-more2" data-sec="${k}"${OP.includes(k) ? ' open' : ''}><summary><i>▾</i><b>${n}</b><small>${sm}</small><span></span></summary><div class="pt-more2in">${body}</div></details>`;
         // each lower box is its own collapsible section, closed by default (J 12:20am ET 15 Dec)
@@ -455,12 +455,12 @@ export function mount(el, opts = {}) {
       catch (x) { d.rc = undefined; rname.innerHTML = `<small class="neg">${x.message === 'big' ? 'That file is too big. Keep PDFs under 650 KB, or upload a picture.' : 'That file didn\'t work. Try a picture or a PDF.'}</small>`; } };
     f.querySelector('[data-rview]')?.addEventListener('click', () => openRc(e.id));
     f.querySelector('[data-cancel]').onclick = () => { S.edit = null; draw(); };
-    const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: e.id }); S.edit = null; load(); };
+    const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: e.id }); S.edit = null; S.pop = false; load(); };
     f.onsubmit = async ev => { ev.preventDefault(); const er = f.querySelector('.jr-err'), v = n => (f.elements[n] ? f.elements[n].value : ''), st = KIND[e.kind][1] === 'st', amt = st ? 0 : +v('amt'), at = new Date(v('at') + 'T12:00').getTime();
       if (!st && !(amt > 0)) { er.textContent = 'Add the amount.'; er.hidden = false; return; }
       const entry = { kind: e.kind, firm: e.firm, acct: e.acct, amt, at, note: v('note') }; if (e.kind === 'pass') entry.ptgt = +v('ptgt') || 0;
       const r = await post({ action: 'update', id: e.id, rcpt: d.rc, entry }); if (!r || !r.ok) { er.textContent = 'That didn\'t save. Try again.'; er.hidden = false; return; }
-      S.edit = null; load(); };
+      S.edit = null; S.pop = false; load(); };
   }
   // names the new accounts will get: "<name> #n" carrying on from the numbers this firm already has
   function nNames(d, firm) {
@@ -536,7 +536,7 @@ export function mount(el, opts = {}) {
       catch (x) { d.rc = undefined; rname.innerHTML = `<small class="neg">${x.message === 'big' ? 'That file is too big. Keep PDFs under 650 KB, or upload a picture.' : 'That file didn\'t work. Try a picture or a PDF.'}</small>`; } };
     f.querySelector('[data-rview]')?.addEventListener('click', () => openRc(S.edit.id));
     f.querySelector('[data-rdel]')?.addEventListener('click', () => { d.rc = null; rname.innerHTML = '<small class="note">Receipt will be removed when you save.</small>'; });
-    f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; S.nd = null; draw(); });
+    f.querySelector('[data-cancel]')?.addEventListener('click', () => { S.edit = null; S.nd = null; S.pop = false; draw(); });
     const del = f.querySelector('[data-del]'); if (del) del.onclick = async () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Tap again'; return; } await post({ action: 'delete', id: S.edit.id }); S.edit = null; S.nd = null; load(); };
     f.onsubmit = async ev => { ev.preventDefault(); grab(); const er = f.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
       const firm = (f.elements.ofirm ? f.elements.ofirm.value.trim() : d.firm), at = new Date(d.at + 'T12:00').getTime(), amt = +d.amt, ed = S.edit && !S.edit.sample ? S.edit : null, fu = d.start === 'funded';
@@ -553,7 +553,7 @@ export function mount(el, opts = {}) {
         const E = names.map((acct, i) => ({ kind: 'buy', firm, amt: i ? each : first, at, acct, note: d.note, ...cfg }));
         r = await post(E.length > 1 ? { action: 'addmany', rcpt: d.rc || undefined, entries: E } : { action: 'add', rcpt: d.rc, entry: E[0] }); if (r && r.ok && S.ntpl && S.ntpl.length) S.addTpl = { firm, names, tpl: S.ntpl.slice() }; S.ntpl = []; }
       if (!r || !r.ok) { b.disabled = false; b.textContent = 'Try again'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
-      if (!S.all) S.y = new Date(at).getFullYear(); S.edit = null; S.nd = null; load(); };
+      if (!S.all) S.y = new Date(at).getFullYear(); S.edit = null; S.nd = null; S.pop = false; load(); };
   }
   function form() {
     const d = draft(), e = S.edit || {}, ed = !!e.id, k = d.kind, st = KIND[k][1] === 'st', fs = firms(), inList = fs.includes(d.firm);
@@ -614,14 +614,18 @@ export function mount(el, opts = {}) {
       } else if (names.length > 1) r = await post({ action: 'addmany', rcpt: d.rc || undefined, entries: names.map(acct => ({ kind, firm, amt, at, acct, note: d.note })) });
       else r = await post({ action: ed ? 'update' : 'add', id: ed && ed.id, rcpt: d.rc, entry: { kind, firm, amt, at, acct: ed || kind === 'buy' ? d.acct.trim() : names[0], note: d.note } });
       if (!r || !r.ok) { b.disabled = false; b.textContent = 'Add'; return say(r && r.error === 'big' ? 'That receipt is too big.' : 'That didn\'t save. Try again.'); }
-      if (!S.all) S.y = new Date(at).getFullYear(); S.edit = null; S.fd = null; load(); };
+      if (!S.all) S.y = new Date(at).getFullYear(); S.edit = null; S.fd = null; S.pop = false; load(); };
   }
   function wire() {
     root.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { if (b.dataset.y === 'all') S.all = true; else { S.all = false; S.y = +b.dataset.y; } draw(); });
     root.querySelector('[data-rate]').onchange = e => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0 && v <= 70) LS('oneind_prop_tax', String(v)); draw(); };
     root.querySelectorAll('[data-qp]').forEach(c => c.onchange = () => { const q = +c.dataset.qp, p = qPaid().filter(x => x !== q); if (c.checked) p.push(q); LS(qKey(), JSON.stringify(p)); draw(); });
     root.querySelector('[data-print]').onclick = () => { document.body.classList.add('pt-print'); const done = () => { document.body.classList.remove('pt-print'); removeEventListener('afterprint', done); }; addEventListener('afterprint', done); window.print(); setTimeout(done, 1500); };
-    root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { MF.open(root, 'pt-new', '.pt-ebox>.jr-right>.jr-form'); S.edit = null; S.fe = false; S.nd = null; S.jump = true; draw(); const f = root.querySelector('.jr-form'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    root.querySelectorAll('[data-new]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const was = S.pop || S.fe || S.edit; S.edit = null; S.fe = false; S.nd = null; S.pop = !was; draw(); });
+    root.querySelectorAll('[data-ddx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); S.pop = false; S.fe = false; S.edit = null; S.nd = null; draw(); });
+    if (!S.ddDoc) { S.ddDoc = 1; const shut = () => { S.pop = false; S.fe = false; S.edit = null; S.nd = null; draw(); }; // outside click / Esc closes the New account panel
+      document.addEventListener('click', e => { if (!(S.pop || S.fe || S.edit) || !e.target.isConnected) return; if (e.target.closest('.pt-ndd, [data-new], .ab-p, .ab-b')) return; shut(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.pop || S.fe || S.edit)) shut(); }); }
     root.querySelector('[data-csv]')?.addEventListener('click', csv);
     const evenFT = () => { const c = [...root.querySelectorAll('.pt-ft2 .pt-more2in>*')]; c.forEach(x => x.style.minHeight = ''); if (c.length === 2 && c.every(x => x.offsetHeight) && c[0].getBoundingClientRect().top === c[1].getBoundingClientRect().top) { const h = Math.max(...c.map(x => x.offsetHeight)); c.forEach(x => x.style.minHeight = h + 'px'); } }; evenFT(); requestAnimationFrame(evenFT);
     root.querySelectorAll('[data-sec]').forEach(d => { d.ontoggle = () => { const pr = { firms: 'timeline', timeline: 'firms' }[d.dataset.sec], o = pr && root.querySelector(`[data-sec="${pr}"]`); if (o && o.open !== d.open) o.open = d.open; /* By firm + timeline open and close as a pair (J 12:23am ET 15 Dec) */ evenFT(); LS('oneind_prop_secs', [...root.querySelectorAll('[data-sec][open]')].map(x => x.dataset.sec).join(',')); }; });
