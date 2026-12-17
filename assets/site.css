@@ -4551,3 +4551,5 @@ html body:not(#_) .jr .jr-dayx:hover{color:#fff!important}
 /* NO BORING GREY SUBTITLES (J 8:02pm ET 16 Dec "text like that is boring"): a box subtitle is a small pill, empty ones disappear */
 html body:not(#_) .wgt small{font:600 11px/1 Inter,system-ui,sans-serif;color:#d6f5d6;background:linear-gradient(90deg,#39ff1418,#2de2c018);border:1px solid #39ff1433;border-radius:999px;padding:4px 9px;letter-spacing:0;align-self:center}
 html body:not(#_) .wgt small:empty,html body:not(#_) .jr-sec summary small:empty{display:none}
+html body:not(#_) .wl-tags{display:flex;flex-wrap:wrap;gap:5px}html body:not(#_) .wl-tags i{font:600 11px/1 Inter,system-ui,sans-serif;font-style:normal;color:#d6f5d6;background:linear-gradient(90deg,#39ff1418,#2de2c018);border:1px solid #39ff1433;border-radius:999px;padding:4px 9px;white-space:nowrap}
+html body:not(#_) .rxc-d{color:#dfe8df;font-weight:500}

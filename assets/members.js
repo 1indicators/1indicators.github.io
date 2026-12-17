@@ -948,17 +948,17 @@
     // J's sketch 12:32pm 14 Dec: four tall cards in a row = title on top, a picture of the page, a short description under it.
     // Pictures are assets/welcome/<key>.jpg (placeholders shot from the test site until J sends his own; same file names).
     const APPS = [
-      ['/members/', '#1DASHBOARD', 'dashboard', 'Everything on one screen: every Discord channel, alerts, the stream, the game plan and the news.', !t2],
-      ['/members/digest/', 'Market Digest', 'digest', 'The daily plan: levels, charts, the news and the week ahead.', !t2],
-      ['/members/journal/', 'Journal', 'journal', 'Log your trades. Weekly report card, streaks and badges, and a trade terminal.', false],
-      ['/members/props/', 'Prop Tracker', 'props', 'Every firm and account, payouts vs spent, break-even day and a tax sheet.', !t2],
-      ['/members/tools/', 'Trading Plan', 'tools', 'Build your trading plan for a prop or live account: risk per trade, contracts and stops per ticker, plus size, risk and drawdown calculators.', false],
-      ['/members/live/', 'Livestream', 'live', 'Live streams with the team, right on the site.', !t2],
-      ['/members/calendar/', 'Calendar', 'calendar', 'Economic news, stream times, market holidays and contract roll dates in one month view.', false],
-      ['/members/resources/', 'Resources', 'resources', 'The quickstart and every course, with the videos and key points.', false]];
+      ['/members/', '#1DASHBOARD', 'dashboard', 'Discord|Alerts|Stream|Game plan|News', !t2],
+      ['/members/digest/', 'Market Digest', 'digest', 'Levels|Charts|News|Week ahead', !t2],
+      ['/members/journal/', 'Journal', 'journal', 'Log trades|Report card|Streaks|Badges', false],
+      ['/members/props/', 'Prop Tracker', 'props', 'Every account|Payouts|Break-even|Tax sheet', !t2],
+      ['/members/tools/', 'Trading Plan', 'tools', 'Risk per trade|Max stops|Prop accounts', false],
+      ['/members/live/', 'Livestream', 'live', 'Live with the team', !t2],
+      ['/members/calendar/', 'Calendar', 'calendar', 'News|Streams|Holidays|Rolls', false],
+      ['/members/resources/', 'Resources', 'resources', 'Quickstart|Courses|Videos', false]];
     const bull = document.querySelector('.dbull');
     el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBER ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
-      ${(() => { const card = ([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${href}" data-go><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d">${lk ? 'ALL-ACCESS only. Tap to look inside.' : sub}</span></a>`;
+      ${(() => { const card = ([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${href}" data-go><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d wl-tags">${lk ? '<i>ALL-ACCESS</i>' : sub.split('|').map(x => `<i>${x}</i>`).join('')}</span></a>`;
         const open = APPS.filter(x => !x[4]), shut = APPS.filter(x => x[4]);
         // Tier 1 (J 2:47am ET 15 Dec): only their open pages as big cards; the locked ones small, down the side
         return shut.length ? `<div class="wl-split"><div class="wl-grid wl-main">${open.map(card).join('')}</div><aside class="wl-side"><p class="wl-sk">${LOCKI} ALL-ACCESS</p>${shut.map(card).join('')}<a class="btn sm wl-up" href="/pricing/">Upgrade</a></aside></div>` : `<div class="wl-grid">${APPS.map(card).join('')}</div>`; })()}</div>`;
@@ -1001,7 +1001,7 @@
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
-    Promise.all([import('/assets/resources.js?v=19'), css('/assets/qs-themes.css?v=30')]).then(([R]) => {
+    Promise.all([import('/assets/resources.js?v=20'), css('/assets/qs-themes.css?v=30')]).then(([R]) => {
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin, full: A.tier >= 2 || u.admin });
       // Recaps live inside Resources now (J 8:17pm ET 15 Dec), under everything else
