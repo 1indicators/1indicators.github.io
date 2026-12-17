@@ -4803,3 +4803,28 @@ html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs b{font-size:clamp(12px,1.05vw,17p
 html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 @media(max-width:1100px){html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
 html body:not(#_) .jr:not(.pt) .pt-lay .jr-eqs small{white-space:normal!important;overflow:visible;text-overflow:clip;font-size:9.5px!important;line-height:1.15}
+/* NEW ACCOUNT PANEL, COMPACT ALL-IN-ONE (J 9:23pm ET 16 Dec "compress the new account bump out ... all in one with no boxes") */
+html body:not(#_) .pt-ndd .jr-form{gap:0!important;padding:12px 14px 12px!important}
+html body:not(#_) .pt-ndd .pt-sx{border:0!important;border-radius:0!important;background:none!important;padding:10px 0!important;gap:8px!important;border-top:1px solid #172118!important}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type{border-top:0!important;padding-top:6px!important}
+html body:not(#_) .pt-ndd .pt-sxh{font-size:9.5px!important;color:#7d877d!important;gap:6px}
+html body:not(#_) .pt-ndd .pt-sxh i{width:14px;height:14px;font-size:9px}
+html body:not(#_) .pt-ndd .pt-g{gap:8px!important}
+html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important;align-items:end}
+html body:not(#_) .pt-ndd .pt-m{gap:4px!important}
+html body:not(#_) .pt-ndd .pt-m>span:first-child{min-height:16px!important;font-size:9px!important}
+html body:not(#_) .pt-ndd :is(input[type=number],input[type=date],input:not([type]),select){height:30px!important;font-size:13px!important}
+html body:not(#_) .pt-ndd :is(.pt-amt2,.pt-step,.pt-seg2,.pt-sz){height:30px!important}
+html body:not(#_) .pt-ndd .pt-amt2 input,html body:not(#_) .pt-ndd .pt-step input{height:28px!important}
+html body:not(#_) .pt-ndd .pt-fsel{height:36px!important}
+html body:not(#_) .pt-ndd .pt-fsel select{height:34px!important;font-size:14px!important}
+html body:not(#_) .pt-ndd .pt-fsel .pt-mono{width:24px;height:24px;font-size:9.5px}
+html body:not(#_) .pt-ndd :is(.pt-seg2,.pt-sz)>button{font-size:11px!important;padding:0 6px!important}
+html body:not(#_) .pt-ndd .pt-sz>.pt-amt2{height:24px!important}
+html body:not(#_) .pt-ndd .pt-more{border-top:1px solid #172118!important;padding:8px 0 0!important}
+html body:not(#_) .pt-ndd .jr-btns{padding-top:10px;border-top:1px solid #172118;margin-top:8px!important}
+html body:not(#_) .pt-ndd .jr-btns .btn[type=submit]{height:30px!important;padding:0 16px!important;font-size:12px!important}
+html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 4px!important}
+html body:not(#_) .pt-ndd :is(.pt-seg2,.pt-sz){padding:2px!important;align-items:stretch}
+html body:not(#_) .pt-ndd :is(.pt-seg2,.pt-sz)>button{padding:3px 6px!important;height:auto!important;min-height:0!important;line-height:1!important}
+html body:not(#_) .pt-ndd .jr-btns .btn[type=submit]{flex:none!important;width:auto!important}
