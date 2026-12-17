@@ -4973,3 +4973,5 @@ html body:not(#_) .bh-cb .bh-cnd{position:absolute;left:50%;top:-11.2%;width:205
 html body:not(#_) .bh-cb .bh-sol{position:absolute;left:0;top:0;width:100%;height:auto;z-index:0}
 html body:not(#_) .bh-cb>img:not(.bh-sol){position:relative;z-index:1}
 html body:not(#_) .bh-cb .bh-fx{z-index:2}
+/* J 10:36pm ET 16 Dec: the header's Member Zone drop-down went BEHIND the tab bar / tab drop-down pill (.sn-wrap z30 > header z10). Header now sits above every page layer. */
+html body:not(#_) header.top{z-index:50}
