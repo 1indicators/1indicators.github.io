@@ -145,9 +145,9 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     let meP = null;
     const getMe = () => meP || (meP = (async () => {
       // fresh on the account page (people land there after changing their plan in Stripe)
-      try { const c = JSON.parse(sessionStorage.getItem('oneind_me') || 'null'); if (c && c.id === r.id && c.role === r.role && Date.now() - c.t < 6e5 && !location.pathname.startsWith('/account')) return c.me; } catch { /* none */ }
+      try { const c = JSON.parse(sessionStorage.getItem('oneind_me') || 'null'); if (c && c.id === r.id && c.role === r.role && c.tier === r.tier && Date.now() - c.t < 6e5 && !location.pathname.startsWith('/account')) return c.me; } catch { /* none */ }
       const me = await (await fetch('/api/me', { credentials: 'same-origin' })).json();
-      try { sessionStorage.setItem('oneind_me', JSON.stringify({ t: Date.now(), id: r.id, role: r.role, me })); } catch { /* full */ }
+      try { sessionStorage.setItem('oneind_me', JSON.stringify({ t: Date.now(), id: r.id, role: r.role, tier: r.tier, me })); } catch { /* full */ }
       return me;
     })().catch(() => { meP = null; return null; }));
     getMe().then(me => me && me.signedIn && showBadge(notesFor(me)));
