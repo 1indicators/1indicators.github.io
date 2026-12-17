@@ -257,7 +257,8 @@ html body .ab-p .ab-qs .ab-qn input,html body .ab-p .ab-ptr input{background:#03
     save(); draw();
   };
   // drag the bar on top (taller) or the top-left corner (taller and wider) to give the chat more room (J 7:48pm ET 16 Dec); saved per browser
-  const SZK = 'oneind_ask_sz', sz = () => { try { const v = JSON.parse(localStorage.getItem(SZK) || 'null'); if (!p) return; p.style.height = v && v.h ? Math.min(v.h, innerHeight - 40) + 'px' : ''; p.style.width = v && v.w && innerWidth > 600 ? Math.min(v.w, innerWidth - 24) + 'px' : ''; } catch { } };
+  if (!window.__abSzR) { window.__abSzR = 1; addEventListener('resize', () => { try { window.__abSz && window.__abSz(); } catch { } }); }
+  const SZK = 'oneind_ask_sz', sz = window.__abSz = () => { try { const v = JSON.parse(localStorage.getItem(SZK) || 'null'); if (!p) return; const top = innerHeight - (parseFloat(getComputedStyle(p).bottom) || 0) - 12; /* never past the top of the window (J 9:19pm ET 16 Dec) */ p.style.maxHeight = Math.max(320, top) + 'px'; p.style.height = v && v.h ? Math.min(v.h, top) + 'px' : ''; p.style.width = v && v.w && innerWidth > 600 ? Math.min(v.w, innerWidth - 24) + 'px' : ''; } catch { } };
   const grip = () => {
     [['.ab-grip', 0], ['.ab-cnr', 1]].forEach(([k, wide]) => { const g = p.querySelector(k);
       g.addEventListener('dblclick', () => { localStorage.removeItem(SZK); sz(); });
