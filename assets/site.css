@@ -4939,3 +4939,13 @@ html body:not(#_) .pt-split .pt-allh{display:none}
 @media(max-width:900px){html body:not(#_) .pt-split{grid-template-columns:minmax(0,1fr)}}
 /* an open drop-down's card / group / block always sits above every later box (J 9:58pm ET 16 Dec: Edit ▾ menu went under the Insights toggle) */
 html body:not(#_) :is(.pt-ac2,.pt-sg,.pt-blk,.pt-eright,.pt-ebox,.jr-card):has(details[open]>.flt,.flt){z-index:9001!important;position:relative}
+/* All entries halves: fit the box (no sideways scroll), 10 rows then scroll (J 10:01pm ET 16 Dec) */
+html body:not(#_) .pt-split .pt-scr{overflow-x:hidden!important;overflow-y:auto;max-height:calc(30px + 10 * 34px)!important}
+html body:not(#_) .pt-split .pt-allt{table-layout:fixed;width:100%}
+html body:not(#_) .pt-split .pt-allt th:nth-child(1){width:58px}html body:not(#_) .pt-split .pt-allt th:nth-child(3){width:86px}html body:not(#_) .pt-split .pt-allt th:nth-child(4){width:78px}
+html body:not(#_) .pt-split .pt-allt th{height:30px;padding:0 6px;box-sizing:border-box}
+html body:not(#_) .pt-split .pt-allt tr[data-id]>td{height:34px;padding:0 6px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+html body:not(#_) .pt-split .pt-allt tr[data-id]>td.r{text-overflow:clip}
+html body:not(#_) .pt-split .pt-allt .pt-mono{width:18px;height:18px;font-size:7.5px}
+html body:not(#_) .pt-split .pt-her>td{white-space:normal}
+html body:not(#_) .pt-split .pt-allt th:nth-child(1){width:50px}html body:not(#_) .pt-split .pt-allt th:nth-child(3){width:74px}html body:not(#_) .pt-split .pt-allt th:nth-child(4){width:70px}html body:not(#_) .pt-split .pt-allt td .pt-mono{margin-right:2px}
