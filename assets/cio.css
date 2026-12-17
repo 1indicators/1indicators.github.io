@@ -461,3 +461,7 @@ body.t1v .aa-lock{display:none!important}
 .mk-key{flex-wrap:wrap;gap:4px 10px;font-size:10px}
 .mk-t{flex-wrap:wrap;gap:4px}
 }
+@media(max-width:700px){.mk-stats b{font-size:18px}}
+@media(max-width:440px){.mk-stats b{font-size:15.5px}.mk-acc{min-width:0}}
+@media(max-width:400px){.mk-stats b{font-size:13.5px}.mk-stats>div{padding:7px 6px}}
+@media(max-width:400px){.mk-acc{padding:8px}.mk-acc p{font-size:12px;gap:5px}.mk-acc p em{padding:3px 4px;font-size:8px}.mk-acc b,.mk-acc strong{font-size:13px}}

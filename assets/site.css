@@ -5251,3 +5251,22 @@ html body:not(#_) .tl-plan .tl-ratio .tl-tblw{width:100%;max-width:100%;overflow
 html body:not(#_) .tl-plan .tl-rtbl th,html body:not(#_) .tl-plan .tl-rtbl td{padding-left:6px;padding-right:6px}
 html body:not(#_) .tl-plan .tl-rtbl .tl-in input{width:44px}
 }
+/* small phones (SE / 360px Android): the Max stop table fits without sideways scroll */
+@media(max-width:440px){
+html body:not(#_) .tl-plan .tl-rtbl{font-size:12px}
+html body:not(#_) .tl-plan .tl-rtbl th,html body:not(#_) .tl-plan .tl-rtbl td{padding-left:3px;padding-right:3px}
+html body:not(#_) .tl-plan .tl-rtbl td small{display:none}
+html body:not(#_) .tl-plan .tl-rtbl th small{font-size:8.5px}
+html body:not(#_) .tl-plan .tl-rtbl .tl-in input{width:34px}
+html body:not(#_) .tl-plan .tl-rtbl .tl-in i{display:none}
+html body:not(#_) .tl-plan .tl-rtbl th,html body:not(#_) .tl-plan .tl-rtbl td{min-width:0!important;width:auto}
+html body:not(#_) .tl-plan .tl-rtbl th:first-child,html body:not(#_) .tl-plan .tl-rtbl td.tl-q{min-width:54px!important;width:54px}
+html body:not(#_) .tl-plan .tl-rtbl{width:100%}
+html body:not(#_) .tl-plan .tl-seg.hmseg{display:flex;width:100%;max-width:100%}
+html body:not(#_) .tl-plan .tl-seg.hmseg>button{flex:1 1 auto;padding-left:5px;padding-right:5px;font-size:10.5px;white-space:nowrap;min-width:0}
+}
+@media(max-width:400px){
+html body:not(#_) .tl-plan .tl-seg.hmseg{border-radius:14px}
+html body:not(#_) .tl-plan .tl-seg.hmseg>button{white-space:normal;line-height:1.15;font-size:10px;border-radius:11px;flex:1 1 auto!important;min-width:0}
+}
+@media(max-width:400px){.ftut{column-gap:12px}.ftut a{white-space:normal}}
