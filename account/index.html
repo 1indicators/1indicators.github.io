@@ -19,7 +19,7 @@
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
 </header>
 
 <section class="wrap sec pagehead">
@@ -115,7 +115,7 @@
       }
       const up = mode === 'signup';
       out.innerHTML = `
-        <div class="tabs"><button type="button" data-m="signup" class="${up ? 'on' : ''}">Create account</button><button type="button" data-m="signin" class="${up ? '' : 'on'}">Log in</button></div>
+        ${up ? `<div class="tabs"><button type="button" data-m="signup" class="on">Create account</button><button type="button" data-m="signin">Log in</button></div>` : ''}
         <h3>${up ? (tier ? 'Create your account to join ' + (tier === '1' ? 'TIER 1 · INDICATORS' : 'TIER 2 · ALL-ACCESS') : 'Create your account') : 'Welcome back'}</h3>
         <p class="note" style="margin-top:6px">${up ? (tier ? 'Step 1 of 2: create your account. Next you save your card.' : 'Fill this out to create your account.') : 'Log in to manage your plan and Discord.'}</p>
         ${up && tier ? `<p class="su-sum"><b>${tier === '1' ? 'INDICATORS · $49.99/mo' : 'ALL-ACCESS · $89.99/mo'}</b>${Date.now() < Date.parse('2027-01-01T00:00:00-05:00') ? ' · price locked' : ''} · cancel anytime</p>` : ''}
@@ -131,13 +131,15 @@
           ${errFor(mode)}
           <button class="btn" type="submit">${up ? (tier ? 'Create account & continue' : 'Create account') : 'Log in'}</button>
         </form>
-        ${up ? '' : '<p class="note"><a href="#" id="forgot">Forgot your password?</a></p>'}
+        ${up ? '' : '<p class="note"><a href="#" id="forgot">Forgot your password?</a><span style="float:right">New here? <a href="#" id="gosu">Create an account</a></span></p>'}<!-- Log in is just the log in page (J 5:49pm ET 17 Dec); new people find Create account at the bottom -->
         <p class="or"><span>or continue with</span></p><div class="alts">${alt}</div>
         ${up && tier ? `<div class="cko-ans"><div><b>Cancel anytime</b>From Manage plan on your account. Access runs to the end of the paid month.</div><div><b>What you get</b>${tier === '1' ? '#1STRAT, Companion and the indicator library, RADAR alerts, the AI trade journal and three courses.' : 'Everything in INDICATORS, plus the nightly ES levels and plan, livestreams, prop firm tracker and the community.'}</div><div><b>Refunds</b>All payments are final. Charged by mistake? Tell us within 14 days and we will fix it.</div></div>` : ''}`;
       out.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
       out.querySelector('#golink').onclick = () => { mode = 'link'; draw(); };
       const fl = out.querySelector('#forgot');
       if (fl) fl.onclick = e => { e.preventDefault(); mode = 'forgot'; draw(); };
+      const su = out.querySelector('#gosu');
+      if (su) su.onclick = e => { e.preventDefault(); mode = 'signup'; draw(); };
     };
     // Show / hide button on every password box
     const eyes = () => document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i => {
