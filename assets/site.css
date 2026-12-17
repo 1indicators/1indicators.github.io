@@ -5085,3 +5085,27 @@ html body:not(#_) .jr .jr-tplp .jr-te input:not([type=checkbox]),html body:not(#
 /* TIMELINE: 20 accounts show, more scroll (J 16 Dec 11:24pm) */
 html body:not(#_) .pt .pt-tlw.pt-tlsc{overflow-y:auto!important;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#2a3a2c transparent}
 html body:not(#_) .pt .pt-tlw.pt-tlsc>svg{display:block;width:100%;height:auto}
+/* BY FIRM CARDS COOLER (J 16 Dec 11:24pm): colour header band like the account cards, big net number, In / Out chips, glow on hover */
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm{position:relative;border-radius:16px!important;padding:0 14px 12px!important;overflow:hidden;cursor:pointer;background:radial-gradient(120% 80% at 100% 100%,color-mix(in srgb,var(--fc) 10%,transparent),transparent 60%),linear-gradient(180deg,#0c120d,#070a08)!important;border:1px solid color-mix(in srgb,var(--fc) 38%,#1b261c)!important;box-shadow:none!important;transition:transform .18s,box-shadow .25s,border-color .25s;gap:6px}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm::before,html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm::after{display:none!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--fc) 70%,#1b261c)!important;box-shadow:0 12px 28px -14px color-mix(in srgb,var(--fc) 80%,transparent)!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fh{margin:0 -14px!important;padding:10px 14px!important;background:linear-gradient(100deg,color-mix(in srgb,var(--fc) 36%,#0a0f0b),color-mix(in srgb,var(--fc) 8%,#0a0f0b) 75%)!important;border-bottom:1px solid color-mix(in srgb,var(--fc) 40%,transparent);display:flex;align-items:center;gap:8px}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fh b{font-size:14px!important;color:#fff!important;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fh small{background:#000a!important;border:1px solid #ffffff26!important;color:#e6ece8!important;-webkit-text-fill-color:#e6ece8!important;font-size:10.5px!important;padding:2px 8px!important;border-radius:999px;flex:none}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fn{font-size:28px!important;font-weight:800;letter-spacing:-.03em;line-height:1;margin-top:8px}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fn::before{content:'NET';display:block;font-size:9.5px;letter-spacing:.14em;color:#8a948e;-webkit-text-fill-color:#8a948e;font-weight:700;margin-bottom:4px}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>span{background:#ffffff06;border:1px solid #ffffff14;border-radius:9px;padding:5px 8px;font-size:11px;color:#9aa39d;text-align:left!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fio>span b{color:#fff}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fb{height:6px!important;border-radius:6px!important;background:#ff4d5e2e!important;overflow:hidden}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fb i{background:linear-gradient(90deg,#2de0a6,#39ff14)!important;border-radius:6px;box-shadow:0 0 10px #39ff1466}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>small.note{align-self:flex-start}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm{gap:5px!important}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fn{margin-top:5px}
+/* ACCOUNT CARD ✎ Entries = bump-out that floats over the page, card size never changes (J 16 Dec 11:26pm) */
+html body:not(#_) .jr.pt .pt-ac2{overflow:visible!important}
+html body:not(#_) .jr.pt .pt-ac2>.pt-ah{border-radius:15px 15px 0 0}
+html body:not(#_) .pt .pt-ac2>details.pt-hist{position:relative}
+html body:not(#_) .pt .pt-ac2>details.pt-hist>table{position:absolute;left:-6px;top:calc(100% + 4px);z-index:60;width:300px;max-height:320px;overflow-y:auto;display:block;background:linear-gradient(180deg,#0f1811f2,#080c09f7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #39ff1488;border-radius:12px;padding:6px 8px;box-shadow:0 18px 40px #000e,0 0 28px -10px #39ff14aa;scrollbar-width:thin}
+html body:not(#_) .pt .pt-ac2>details.pt-hist>:not(summary):not(table){display:none!important}
+html body:not(#_) .pt .pt-ac2>details.pt-hist[open]>summary{margin:0!important}
