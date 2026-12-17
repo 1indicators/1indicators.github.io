@@ -1021,7 +1021,7 @@
   if (PAGE === 'resources') {
     out.innerHTML = resources();
     const css = h => new Promise(r => { if (document.querySelector(`link[href^="${h.split('?')[0]}"]`)) return r(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.appendChild(l); });
-    Promise.all([import('/assets/resources.js?v=20'), css('/assets/qs-themes.css?v=30')]).then(([R]) => {
+    Promise.all([import('/assets/resources.js?v=20'), css('/assets/qs-themes.css?v=30x')]).then(([R]) => {
       const skin = 1; // Neon (J's pick 13 Dec)
       R.mount(out.querySelector('#rxout'), { tier: qsTier, skin, full: A.tier >= 2 || u.admin });
       // Recaps live inside Resources now (J 8:17pm ET 15 Dec), under everything else

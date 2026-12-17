@@ -46,7 +46,7 @@ const go = d => {
     step = Math.max(0, Math.min(n - 1, step + d)); draw();
   };
 export const open = i => {
-    if (!document.getElementById('tucss')) document.head.appendChild(Object.assign(document.createElement('link'), { id: 'tucss', rel: 'stylesheet', href: '/assets/tutorials.css?v=2' }));
+    if (!document.getElementById('tucss')) document.head.appendChild(Object.assign(document.createElement('link'), { id: 'tucss', rel: 'stylesheet', href: '/assets/tutorials.css?v=3' }));
     cur = i; step = 0;
     if (!ov) {
       ov = document.createElement('div'); ov.className = 'tu-ov';
