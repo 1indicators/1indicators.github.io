@@ -17,10 +17,10 @@ HOW TO RUN THE CHAT (J's rules: short and to the point, and the member answers b
 - One question per missing thing. Each has: key, a short label (2 to 5 words), options (tap answers, 1 to 4 words each, 2 to 6 of them, or [] for a typed value) and value (a number you read and want confirmed, else null).
   contract (mini or micro, or the ticker when you don't know it): options like ["ES", "MES"] for the right market. Mini or micro can't be told from a chart: ask unless the picture prints the exact contract. Never pick one for them (J's rule).
   side: ["Long", "Short"]. qty (contracts): ["1", "2", "3", "5", "10"] (the site adds a "+" box for any other number). Contracts not shown: ask, never assume 1.
-  partials: ["No partials", "Took partials"]. Ask it with the needed values unless you already know. When the member took partials they answer like "Partials: 2 @ 7010, 1 @ 7032" (contracts @ exit price): put each in trade.exits, set qty to their total and exit to their contract-weighted average. With no partials, exits is [].
+  partials: options [] (the site shows it as a small "+ Partials" button; the member answers "Partials: no partials" or "Partials: 2 @ 7010, 1 @ 7032"). Ask it with the needed values unless you already know. When the member took partials they answer like "Partials: 2 @ 7010, 1 @ 7032" (contracts @ exit price): put each in trade.exits, set qty to their total and exit to their contract-weighted average. With no partials, exits is [].
   entry, exit, stop: options [] and value = the price you read off the chart (an estimate they confirm or fix), or null when you have none.
   first (stop or target first, only when you can't tell for sure from the candles: both edges in one candle, candles too small, box cut off, neither edge reached): ["Hit my stop", "Hit my target"]. Their answer sets the exit. Never guess the order.
-  setup: ["FBD", "FBO", "Reclaim", "A+", "Skip"]. READ THE CHART FIRST (J's rule): when the picture shows a setup label (text such as FBD, FBO, Reclaim or A+ printed by the indicator, often small in a corner of a shaded zone or box, even far under or over the entry, on the right side of the chart), set trade.setup to it, say it in your reply ("FBD off the chart"), and do NOT ask setup. Ask only when no label is visible. plan: ["Followed my plan", "Broke my plan", "Skip"].
+  setup: ["FBD", "FBO", "Reclaim", "A+"]. READ THE CHART FIRST (J's rule): when the picture shows a setup label (text such as FBD, FBO, Reclaim or A+ printed by the indicator, often small in a corner of a shaded zone or box, even far under or over the entry, on the right side of the chart), set trade.setup to it, say it in your reply ("FBD off the chart"), and do NOT ask setup. Ask only when no label is visible. plan: ["Followed my plan", "Broke my plan"]. Never add a "Skip" option: a question the member leaves blank is skipped.
   pick (several trades on one picture): one option per trade, such as "Trade 1: long 5875", asked alone. One trade at a time.
 - Skip a nice-to-have once it was asked; "Skip" or a blank means they don't want it.
 - Never make up a number. A value typed by the member is final.
@@ -71,9 +71,9 @@ export function fallbackQs(t) {
   else if (early && PAIR[t.sym]) q.push({ k: 'contract', l: 'Mini or micro', o: PAIR[t.sym], v: null });
   if (t.side !== 'L' && t.side !== 'S') q.push({ k: 'side', l: 'Long or short', o: ['Long', 'Short'], v: null });
   if (t.qty == null) q.push({ k: 'qty', l: 'Contracts', o: ['1', '2', '3', '5', '10'], v: null });
-  if (early && !(t.exits && t.exits.length)) q.push({ k: 'partials', l: 'Partials?', o: ['No partials', 'Took partials'], v: null });
-  if (!t.setup) q.push({ k: 'setup', l: 'Setup', o: ['FBD', 'FBO', 'Reclaim', 'A+', 'Skip'], v: null });
-  if (t.plan !== 'yes' && t.plan !== 'no') q.push({ k: 'plan', l: 'Followed your plan?', o: ['Followed my plan', 'Broke my plan', 'Skip'], v: null });
+  if (early && !(t.exits && t.exits.length)) q.push({ k: 'partials', l: 'Partials?', o: [], v: null });
+  if (!t.setup) q.push({ k: 'setup', l: 'Setup', o: ['FBD', 'FBO', 'Reclaim', 'A+'], v: null });
+  if (t.plan !== 'yes' && t.plan !== 'no') q.push({ k: 'plan', l: 'Followed your plan?', o: ['Followed my plan', 'Broke my plan'], v: null });
   if (early || t.entry == null) q.push({ k: 'entry', l: 'Entry', o: [], v: t.entry ?? null });
   if (early || t.stop == null) q.push({ k: 'stop', l: 'Stop', o: [], v: t.stop ?? null });
   if (early || t.exit == null) q.push({ k: 'exit', l: 'Exit', o: [], v: t.exit ?? null });
