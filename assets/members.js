@@ -477,17 +477,17 @@
       lockIt(el.firstChild, 'Livestreams', 'Watch The Morning Breakdown and every live session right here with ALL-ACCESS.'); return; }
     if (L.error) { el.innerHTML = '<p class="note">The live stream didn\'t load. Refresh to try again.</p>'; return; }
     const host = location.hostname, v = L.video;
-    // admin: set a link for every ALL-ACCESS member; "Backup" = it only plays while our own YouTube Live is off (J 2:35pm ET 14 Dec)
-    const admin = L.admin ? `<form class="lvadmin"><b>Admin</b><input name="v" placeholder="YouTube link (unlisted stream or a backup stream)" value="${L.set ? 'https://youtu.be/' + L.set : ''}"><button class="btn sm" type="submit">Show this</button>${L.set ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}
-      <div class="lvmode"><label><input type="radio" name="mode" value="backup"${L.mode !== 'pin' ? ' checked' : ''}><span><b>Backup</b>: our own live stream comes first; this link plays when ours is off or ends</span></label><label><input type="radio" name="mode" value="pin"${L.mode === 'pin' ? ' checked' : ''}><span><b>Always</b>: this link plays even while we're live</span></label></div>
-      ${(() => { const ST = { live: ['LIVE', 'on'], upcoming: ['not started', ''], ended: ['ended', 'off'], bad: ['private / removed', 'off'], video: ['not a live stream', ''], unknown: ["can't confirm · will try", ''] };
-        const pill = (st, id) => { const p = ST[st]; return p ? `<i class="lvst ${p[1]}">${L.video === id && L.source === 'list' ? 'PLAYING · ' : ''}${p[0]}</i>` : '<i class="lvst"></i>'; };
-        const prim = `<div class="lvprim"><b>Primary link</b><input name="prim" placeholder="YouTube link that plays whenever Show this is empty" value="${L.primary ? 'https://youtu.be/' + L.primary : ''}"><button class="btn sm" type="button" data-primsave>Save primary</button>${L.primary ? '<button class="btn ghost sm" type="button" data-primclear>Clear</button>' : ''}${L.primary ? pill(L.primaryStatus, L.primary) : ''}
-          <small class="note">Stays saved. It plays whenever the Show this box above is empty (our own live stream still comes first).${L.source === 'primary' ? ' Right now: the primary link is playing.' : ''}</small><p class="lvmsg lvprmsg" hidden></p></div>`;
-        return prim + `<div class="lvbk"><b>Backup streams</b><small class="note">If the Show this stream (or the primary link) ends, the first backup below that is LIVE plays on its own (top slot first). YouTube hides some streams from our checker: those say "can't confirm" and are used only when no slot shows LIVE.${L.set && (L.setStatus === 'ended' || L.setStatus === 'bad') ? ' Right now: the Show this stream has ENDED.' : ''}</small>
-        ${(L.list || []).map((b, i) => `<label class="lvbk-r"><span>Backup ${i + 1}</span><input name="bk${i}" placeholder="YouTube link" value="${b.id ? 'https://youtu.be/' + b.id : ''}">${b.id ? pill(b.status, b.id) : '<i class="lvst"></i>'}</label>`).join('')}
-        <button class="btn sm" type="button" data-bksave>Save backups</button><p class="lvmsg lvbkmsg" hidden></p></div>`; })()}
-      <small class="note">Goes out to every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player). ${L.set ? (L.source === 'youtube' && L.live ? 'Right now: OUR OWN stream is live, so your link is NOT showing. Pick "Always" to show your link now.' : L.source === 'list' ? 'Right now: Backup ' + L.slot + ' is playing because the Show this stream ended.' : 'Right now: your link is playing.') : (L.source === 'primary' ? 'Show this is empty, so the primary link is playing.' : 'Empty = the page shows your public YouTube Live on its own' + (L.primary ? ', then the primary link.' : '.'))}</small></form>` : '';
+    // ADMIN BOX v2 (J 6:39pm ET 17 Dec "redo the livestream page to accommodate this and have one link we can change"):
+    // our public YouTube Live plays on its own (8-9) → the members stream link (Unlisted, 9-11) → the default link (Bloomberg) the rest of the time.
+    const dflt = L.primary || ((L.list || []).find(x => x.id) || {}).id || null;
+    const NOW = L.source === 'youtube' && L.live ? ['Our public YouTube stream', 'on'] : L.source === 'backup' || L.source === 'admin' ? ['Members stream', 'on'] : L.source === 'primary' || L.source === 'list' ? ['Default link', ''] : ['Nothing (offline)', 'off'];
+    const admin = L.admin ? `<form class="lvadmin lv2"><div class="lv2-h"><b>Livestream controls</b><span class="lv2-now">Playing now: <i class="lvst ${NOW[1]}">${NOW[0]}</i></span></div>
+      <ol class="lv2-order"><li><b>Our public stream</b><span>Go live Public on YouTube and it shows here by itself.</span></li><li><b>Members stream</b><span>Your Unlisted link below. Plays whenever the public stream isn't live.</span></li><li><b>Default</b><span>Plays the rest of the time.</span></li></ol>
+      <div class="lv2-row"><label for="lvset">Members stream <small>(Unlisted link, e.g. 9-11)</small></label><div class="lv2-in"><input id="lvset" name="v" placeholder="Paste the Unlisted YouTube link" value="${L.set ? 'https://youtu.be/' + L.set : ''}"><button class="btn sm" type="submit">Save</button>${L.set ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}</div>
+        <small class="note">${L.set ? (L.setStatus === 'ended' || L.setStatus === 'bad' ? 'This stream has ended, so the default is back on. Press Clear.' : L.setStatus === 'upcoming' ? 'Scheduled, not started yet.' : L.setStatus === 'live' ? 'Live.' : 'Saved.') : 'Empty. Paste it before the members stream starts, press Clear after.'}</small></div>
+      <div class="lv2-row"><label for="lvdef">Default <small>(when we're not live)</small></label><div class="lv2-in"><input id="lvdef" name="prim" placeholder="YouTube link, e.g. Bloomberg live" value="${dflt ? 'https://youtu.be/' + dflt : ''}"><button class="btn sm" type="button" data-primsave>Save</button></div>
+        <small class="note">Change it any time to show something else.</small></div>
+      <p class="lvmsg" hidden></p><small class="note">Changes reach every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player).</small></form>` : '';
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
       el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
@@ -509,38 +509,20 @@
     }
     const af = el.querySelector('.lvadmin');
     if (af) {
-      // "Show this" now says what happened (J 11:28am ET 15 Dec "it didn't stick"): a link we can't read keeps your text and says so,
-      // a saved link switches the Livestream page AND the Dashboard right away, and Backup mode explains when our own stream is in front.
-      const say = (txt, bad) => { let m = af.querySelector('.lvmsg'); if (!m) { m = document.createElement('p'); m.className = 'lvmsg'; af.querySelector('.lvmode').before(m); } m.textContent = txt; m.classList.toggle('bad', !!bad); };
-      const post = async video => { const btn = af.querySelector('[type=submit]'); btn.disabled = true; let r, bad = false;
-        try { const res = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video }) }); r = await res.json(); bad = !res.ok; } catch { bad = true; r = { error: 'net' }; }
-        btn.disabled = false;
-        if (bad || (r && r.error)) { say(r && r.error === 'badvideo' ? 'That link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...), not a channel or playlist link.' : r && r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and press Show this again.', true); return; }
-        dispatchEvent(new Event('livechanged')); await liveTab(el);
-        const a2 = el.querySelector('.lvadmin'); if (a2) { const m = document.createElement('p'); m.className = 'lvmsg'; m.textContent = video ? '✓ Saved. Members see it within a minute.' : '✓ Cleared.'; a2.querySelector('.lvmode').before(m); } };
-      af.onsubmit = e => { e.preventDefault(); const val = af.v.value.trim(); if (!val) { say('Paste a YouTube link first.', true); return; } post(val); };
-      af.querySelector('[data-clear]')?.addEventListener('click', () => post(''));
-      // primary link (J 11:44am ET 15 Dec): its own Save / Clear
-      { const ps = af.querySelector('[data-primsave]'), pm = (txt, bad) => { const m = af.querySelector('.lvprmsg'); if (m) { m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); } };
-        const pp = async primary => { let r, bad = false;
-          try { const res = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ primary }) }); r = await res.json(); bad = !res.ok; } catch { bad = true; r = { error: 'net' }; }
-          if (bad || (r && r.error)) { pm(r && r.error === 'badvideo' ? 'That link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...).' : r && r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and try again.', true); return; }
-          const y = scrollY; dispatchEvent(new Event('livechanged')); await liveTab(el); scrollTo(0, y);
-          const m = el.querySelector('.lvprmsg'); if (m) { m.hidden = false; m.textContent = primary ? '✓ Primary link saved.' : '✓ Primary link cleared.'; } };
-        if (ps) { ps.onclick = () => { const v = af.prim.value.trim(); if (!v) { pm('Paste a YouTube link first.', true); return; } pp(v); };
-          af.prim.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ps.click(); } });
-          af.querySelector('[data-primclear]')?.addEventListener('click', () => pp('')); } }
-      // backup streams: 5 slots, saved together (J 11:31am ET 15 Dec)
-      const bs = af.querySelector('[data-bksave]');
-      if (bs) { const bm = (txt, bad) => { const m = af.querySelector('.lvbkmsg'); if (m) { m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); } };
-        af.querySelectorAll('.lvbk input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); bs.click(); } }));
-        bs.onclick = async () => { const list = [...af.querySelectorAll('.lvbk input')].map(i => i.value.trim()); bs.disabled = true; let r, bad = false;
-          try { const res = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ list }) }); r = await res.json(); bad = !res.ok; } catch { bad = true; r = { error: 'net' }; }
-          bs.disabled = false;
-          if (bad || (r && r.error)) { bm(r && r.error === 'badlist' ? 'Backup ' + r.bad.join(' and ') + ': that link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...).' : r && r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and press Save backups again.', true); return; }
-          const y = scrollY; dispatchEvent(new Event('livechanged')); await liveTab(el); scrollTo(0, y);
-          const m = el.querySelector('.lvbkmsg'); if (m) { m.hidden = false; m.textContent = '✓ Backups saved.'; } }; }
-      af.querySelectorAll('[name=mode]').forEach(r => r.onchange = async () => { await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: r.value }) }); liveTab(el); });
+      const say = (txt, bad) => { const m = af.querySelector('.lvmsg'); m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); };
+      const BADV = 'That link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...).';
+      const send = async (body, ok) => { let r, bad = false;
+        try { const res = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); r = await res.json(); bad = !res.ok; } catch { bad = true; r = { error: 'net' }; }
+        if (bad || (r && r.error)) { say(r && r.error === 'badvideo' ? BADV : r && r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and try again.', true); return false; }
+        const y = scrollY; dispatchEvent(new Event('livechanged')); await liveTab(el); scrollTo(0, y);
+        const a2 = el.querySelector('.lvadmin .lvmsg'); if (a2) { a2.hidden = false; a2.textContent = ok; } return true; };
+      af.onsubmit = e => { e.preventDefault(); const val = af.v.value.trim(); if (!val) { say('Paste the members stream link first.', true); return; } send({ video: val, mode: 'backup' }, '✓ Members stream saved. It plays whenever the public stream isn\'t live.'); };
+      af.querySelector('[data-clear]')?.addEventListener('click', () => send({ video: '' }, '✓ Members stream cleared.'));
+      const ps = af.querySelector('[data-primsave]');
+      ps.onclick = async () => { const val = af.prim.value.trim(); if (!val) { say('Paste a default link first.', true); return; }
+        // the old backup slots are folded into this one default
+        await send({ primary: val, list: [] }, '✓ Default saved.'); };
+      af.prim.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ps.click(); } });
     }
   };
   // Home dashboard (J 9:26am ET 14 Dec: "make it simple": tomorrow's plan, live alerts, channels, live).

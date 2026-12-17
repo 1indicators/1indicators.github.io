@@ -65,9 +65,11 @@ export function pick({ set, mode, own, setStatus, list, primary = null, primaryS
   const off = setStatus === 'ended' || setStatus === 'bad';
   // a backup we KNOW is live wins; else the first one YouTube wouldn't let us check (it is not known to be over)
   const bk = () => { const ok = x => x.id && x.id !== set, b = list.find(x => ok(x) && x.status === 'live') || list.find(x => ok(x) && x.status === 'unknown'); return b ? { live: true, video: b.id, source: 'list', slot: list.indexOf(b) + 1 } : null; };
-  if (set && mode === 'pin') return (off && bk()) || { live: true, video: set, source: 'admin' };
+  // members stream over (J 6:39pm ET 17 Dec): the default link comes back, then any old backups
+  const prim = () => primary && primary !== set && primaryStatus !== 'ended' && primaryStatus !== 'bad' ? { live: true, video: primary, source: 'primary' } : null;
+  if (set && mode === 'pin') return (off && (prim() || bk())) || { live: true, video: set, source: 'admin' };
   if (own.live) return { ...own, source: 'youtube' };
-  if (set) return (off && bk()) || { live: true, video: set, source: 'backup' };
+  if (set) return (off && (prim() || bk())) || { live: true, video: set, source: 'backup' };
   return bk() || { ...own, source: 'youtube' };
 }
 
@@ -95,19 +97,20 @@ export async function onRequestPost(context) {
   const body = await request.json().catch(() => ({}));
   const d = await db(env);
   if (body.mode === 'pin' || body.mode === 'backup') await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_mode', body.mode).run();
-  if ('primary' in body) {
-    if (!body.primary) { await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_primary').run(); return json({ ok: true, primary: null }); }
-    const pid = videoId(body.primary); if (!pid) return json({ error: 'badvideo' }, 400);
-    await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_primary', pid).run();
-    return json({ ok: true, primary: pid });
-  }
+  if (body.primary && !videoId(body.primary)) return json({ error: 'badvideo' }, 400);
   if (Array.isArray(body.list)) { // the 5 backup slots, in order; an empty slot stays empty
     const raw = body.list.slice(0, SLOTS), ids = raw.map(x => (String(x || '').trim() ? videoId(x) : null));
     const bad = raw.map((x, i) => (String(x || '').trim() && !ids[i] ? i + 1 : 0)).filter(Boolean);
     if (bad.length) return json({ error: 'badlist', bad }, 400);
     while (ids.length < SLOTS) ids.push(null);
     await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_list', JSON.stringify(ids)).run();
-    if (!('video' in body)) return json({ ok: true, list: ids });
+    if (!('video' in body) && !('primary' in body)) return json({ ok: true, list: ids });
+  }
+  if ('primary' in body) {
+    if (!body.primary) { await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_primary').run(); return json({ ok: true, primary: null }); }
+    const pid = videoId(body.primary); if (!pid) return json({ error: 'badvideo' }, 400);
+    await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_primary', pid).run();
+    return json({ ok: true, primary: pid });
   }
   if (!('video' in body)) return json({ ok: true });
   if (!body.video) { await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_video').run(); return json({ ok: true, video: null }); }
