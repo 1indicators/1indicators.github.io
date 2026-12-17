@@ -58,7 +58,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     // pages right after sign-in / checkout wait for a fresh answer, unless the last one already says "member" (no Log in flash on Member Zone, J 4:39pm ET 17 Dec)
     const strict = /^\/(account|checkout|waitlist|members\/welcome)/.test(location.pathname);
     if (!document.referrer || new URL(document.referrer).host === location.host) {
-      try { const c = JSON.parse(sessionStorage.getItem('oneind_who') || 'null'); if (c && Date.now() - c.t < 3e5 && (!strict || (c.r && c.r.member))) r = c.r; } catch { /* none */ }
+      try { const c = JSON.parse(sessionStorage.getItem('oneind_who') || 'null'); if (c && Date.now() - c.t < 6e4 && (!strict || (c.r && c.r.member))) r = c.r; } catch { /* none */ }
     }
     if (r) fresh().catch(() => {}); else r = await fresh();
     // Member Zone is always in the menu; without a membership it shows locked and leads to Pricing (J 2:56pm ET 13 Dec)
@@ -145,9 +145,9 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     let meP = null;
     const getMe = () => meP || (meP = (async () => {
       // fresh on the account page (people land there after changing their plan in Stripe)
-      try { const c = JSON.parse(sessionStorage.getItem('oneind_me') || 'null'); if (c && c.id === r.id && Date.now() - c.t < 6e5 && !location.pathname.startsWith('/account')) return c.me; } catch { /* none */ }
+      try { const c = JSON.parse(sessionStorage.getItem('oneind_me') || 'null'); if (c && c.id === r.id && c.role === r.role && Date.now() - c.t < 6e5 && !location.pathname.startsWith('/account')) return c.me; } catch { /* none */ }
       const me = await (await fetch('/api/me', { credentials: 'same-origin' })).json();
-      try { sessionStorage.setItem('oneind_me', JSON.stringify({ t: Date.now(), id: r.id, me })); } catch { /* full */ }
+      try { sessionStorage.setItem('oneind_me', JSON.stringify({ t: Date.now(), id: r.id, role: r.role, me })); } catch { /* full */ }
       return me;
     })().catch(() => { meP = null; return null; }));
     getMe().then(me => me && me.signedIn && showBadge(notesFor(me)));
