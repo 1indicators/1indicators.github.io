@@ -67,7 +67,7 @@
 <div id="out"></div>
 </div>
 <script>
-const LVS=[[1,'Paper Hands','#9aa3ad'],[5,'Wick Watcher','#ffd84a'],[10,'Level Hunter','#ff8a7a'],[25,'Sweep Caller','#ff5a3c'],[35,'Trap Master','#ff4fd8'],[50,'Liquidity Lord','#5ab8ff'],[75,'#1 Bull','#3fbf3f'],[100,'King of the Break','#39ff14']].map(([level,name,color])=>({level,name,color}));
+const LVS=[[1,'Paper Hands','#9aa3ad'],[5,'Wick Watcher','#ffd84a'],[10,'Level Hunter','#ff8a7a'],[20,'Sweep Caller','#ff5a3c'],[35,'Trap Master','#ff4fd8'],[50,'Liquidity Lord','#5ab8ff'],[75,'#1 Bull','#3fbf3f'],[100,'King of the Break','#39ff14']].map(([level,name,color])=>({level,name,color}));
 const I=2, EX=12, LV=LVS[I], NX=LVS[I+1], PCT=Math.round((EX-LV.level)/(NX.level-LV.level)*100);
 function emblem(i,size,locked){const L=LVS[i]||{color:'#6b7a6b',level:0},c=locked?'#3a433b':L.color,id='e'+Math.random().toString(36).slice(2,7);
  const pips=LVS.map((_,k)=>{const a=(-70+k*20)*Math.PI/180;return `<circle cx="${(60+Math.sin(a)*47).toFixed(1)}" cy="${(64-Math.cos(a)*47).toFixed(1)}" r="3.2" fill="${!locked&&k<=i?c:'#ffffff22'}"/>`}).join('');

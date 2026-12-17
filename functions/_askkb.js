@@ -75,5 +75,5 @@ export const MEMBER_KB = `THE MEMBER ZONE WEBSITE (how to use it)
 - Calendar (both tiers): month view with the week's economic news, stream times, US market holidays and early closes, index futures roll and expiry dates, and your own journal days. All times are New York time.
 - Recaps (both tiers, inside Resources at the bottom): every trade recap video and Short from our YouTube channel, newest first, playing right on the site.
 - Resources: Discord quickstart and the courses (Futures 101, #1STRAT Strategy Course, Trading Toolkit, Trading Psychology for ALL-ACCESS), each part with its video and key points. Website tutorial card replays the walkthrough.
-- Account: plan card (Manage plan opens Stripe to switch or cancel), Discord link, TradingView username (shows whether we have added you), rank. Ranks by Discord XP: Paper Hands 1, Wick Watcher 5, Level Hunter 10, Sweep Caller 25, Trap Master 35, Liquidity Lord 50, #1 Bull 75, King of the Break 100.
+- Account: plan card (Manage plan opens Stripe to switch or cancel), Discord link, TradingView username (shows whether we have added you), rank. Ranks by Discord XP: Paper Hands 1, Wick Watcher 5, Level Hunter 10, Sweep Caller 20, Trap Master 35, Liquidity Lord 50, #1 Bull 75, King of the Break 100.
 `;

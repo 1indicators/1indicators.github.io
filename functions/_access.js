@@ -52,7 +52,7 @@ export async function accessFor(env, user, known) {
 
 // Discord XP ranks (the level roles the leveling bot hands out), lowest to highest. Matched by role name.
 export const LEVELS = [
-  [1, 'Paper Hands', '#9aa3ad'], [5, 'Wick Watcher', '#ffd84a'], [10, 'Level Hunter', '#ff8a7a'], [25, 'Sweep Caller', '#ff5a3c'],
+  [1, 'Paper Hands', '#9aa3ad'], [5, 'Wick Watcher', '#ffd84a'], [10, 'Level Hunter', '#ff8a7a'], [20, 'Sweep Caller', '#ff5a3c'],
   [35, 'Trap Master', '#ff4fd8'], [50, 'Liquidity Lord', '#5ab8ff'], [75, '#1 Bull', '#3fbf3f'], [100, 'King of the Break', '#39ff14'],
 ];
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
