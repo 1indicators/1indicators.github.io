@@ -185,14 +185,16 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   } catch { /* stays "Log in" */ } finally { document.documentElement.classList.add('who-ok'); } // menu is final: show it (no Log in / Join flash, J 4:39pm ET 17 Dec)
 })();
 // phones: the Join waitlist bar slides in once the first screen is scrolled away
-(() => { const j = document.querySelector('.jbar'); if (!j) return; const f = () => j.classList.toggle('on', scrollY > 520); addEventListener('scroll', f, { passive: true }); f(); })();
+const PGI = window.__pgInit || (window.__pgInit = []);
+PGI.push(() => { const j = document.querySelector('.jbar'); if (!j) return; const f = () => j.classList.toggle('on', scrollY > 520); addEventListener('scroll', f, { passive: true }); f(); });
 // Price lock countdown (real deadline: Jan 1 2027 (back to Jan 1, J 11:41am ET 17 Dec), New York). [data-lockcd] gets "16d 20h 30m"; [data-lockhide] disappears after the deadline.
-(() => { const END = Date.parse('2027-01-01T00:00:00-05:00'); const cds = document.querySelectorAll('[data-lockcd]'), jb = document.querySelector('[data-jb]'); if (!cds.length && !jb && !document.querySelector('[data-lockhide]')) return;
+PGI.push(() => { const END = Date.parse('2027-01-01T00:00:00-05:00'); const cds = document.querySelectorAll('[data-lockcd]'), jb = document.querySelector('[data-jb]'); if (!cds.length && !jb && !document.querySelector('[data-lockhide]')) return;
   const f = () => { const s = Math.floor((END - Date.now()) / 1000);
     if (s <= 0) { document.querySelectorAll('[data-lockhide]').forEach(e => e.hidden = true); if (jb) jb.textContent = 'From $49.99/mo · Cancel anytime'; return false; }
     const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), txt = d ? d + 'd ' + h + 'h ' + m + 'm' : h + 'h ' + m + 'm';
     cds.forEach(e => e.textContent = txt); if (jb) jb.textContent = 'From $49.99/mo · Price lock ends in ' + (d ? d + 'd ' + h + 'h' : h + 'h ' + m + 'm'); return true; };
-  if (f()) setInterval(f, 30000); })();
+  clearInterval(window.__lkIv); if (f()) window.__lkIv = setInterval(f, 30000); });
+PGI.forEach(f => f());
 
 // Footer "Follow" links get their platform emblems (J 12:56am ET 15 Dec). Paths from simple-icons (CC0).
 (function footIcons() {
@@ -200,7 +202,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const go = () => document.querySelectorAll('footer h4').forEach(h => { if (h.textContent.trim() !== 'Follow') return;
     h.parentNode.querySelectorAll('a[href]').forEach(a => { if (a.querySelector('.fic')) return; let host = ''; try { host = new URL(a.href).hostname.replace(/^www\./, ''); } catch { return; }
       const v = I[host]; if (!v) return; a.classList.add('fol'); a.insertAdjacentHTML('afterbegin', `<svg class="fic" viewBox="0 0 24 24" aria-hidden="true" style="--ic:${v[1]}"><path d="${v[0]}"/></svg>`); }); });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); (window.__pgInit = window.__pgInit || []).push(go);
 })();
 // the chat bull, bottom right (askbot.js)
 // TUTORIALS column in the footer (J 9:01-9:06pm ET 15 Dec): columns go Site · Legal · Follow · Tutorials (J 9:07pm: tutorials at the end).
@@ -218,7 +220,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
       c.classList.add('fc4');
     }).catch(() => {});
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); (window.__pgInit = window.__pgInit || []).push(go);
 })();
 (function () { const s = document.createElement('script'); s.src = '/assets/askbot.js?v=28'; s.defer = true; document.body.append(s); })();
 // phone menu style previews: ?mn=b full screen, c side drawer, g bottom sheet, h small pop-over; default = framed card (J 10:01pm ET 15 Dec, more 2:56am 16 Dec)
@@ -303,7 +305,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     if (vt) { const t = document.startViewTransition(swap); t.finished.catch(() => {}); t.ready.catch(() => {}); await t.updateCallbackDone; } else await swap();
   }
   if (!window.__mzPop) { window.__mzPop = 1; addEventListener('popstate', () => location.reload()); }
-  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+  window.__mzGo = go; document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
 })();
 // TradingView credit (their terms: widgets keep a visible TradingView attribution, min 13px) (J 3:59pm ET 16 Dec "can I get sued")
 (function () {
@@ -352,4 +354,69 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const scan = () => document.querySelectorAll(POP).forEach(p => fix(p, p.parentElement, true));
   new MutationObserver(() => { scan(); live.forEach(p => { if (!p.isConnected) live.delete(p); }); }).observe(document.documentElement, { childList: true, subtree: true });
   const re = () => live.forEach(place); addEventListener('scroll', re, true); addEventListener('resize', re);
+})();
+
+// SITE-WIDE SOFT PAGE CHANGE (J 4:50pm ET 17 Dec "have the tickers on top not refresh every time a new tab is clicked"):
+// any link to another page of the site swaps only the page under the header; the ticker and the top menu stay put and never reload.
+// Member Zone tabs keep their own switch (above). Anything odd = a normal page load.
+(function () {
+  if (window.__siteSoft || !window.fetch || !history.pushState || !window.DOMParser) return; window.__siteSoft = 1;
+  const KEEP = el => el.matches('header.top, .tkr, script');
+  // the kept header's links are written relative to the first page ("pricing/"): pin them to full addresses so they still work after a swap
+  const pin = () => document.querySelectorAll('header.top a[href], header.top img[src]').forEach(x => { if (x.tagName === 'A') { const h = x.getAttribute('href'); if (h != null && !/^(#|[a-z]+:)/i.test(h)) x.setAttribute('href', x.href); } else x.setAttribute('src', x.src); });
+  const mark = () => { pin(); [...document.body.children].forEach(x => { if (!KEEP(x)) x.dataset.pgn = '1'; }); };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', mark) : mark();
+  const SKIP = /^\/(api|auth|admin|checkout|control|email-designs|pricing-designs|zone-layouts)(\/|$)/;
+  const ok = a => a && a.href && a.origin === location.origin && !a.target && !a.hasAttribute('download') && !a.dataset.full && !SKIP.test(a.pathname)
+    && !/\.[a-z0-9]{2,5}$/i.test(a.pathname) && !(a.pathname === location.pathname && a.search === location.search);
+  let busy = 0, count = 0;
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]'); if (!ok(a) || a.closest('nav.subnav, .sn-dd')) return;
+    if (!document.querySelector('header.top .menu') || busy) return;
+    pin(); e.preventDefault(); go(a.href).catch(() => { location.href = a.href; });
+  });
+  const run = (old, into) => new Promise(res => { const n = document.createElement('script'); [...old.attributes].forEach(at => n.setAttribute(at.name, at.value));
+    if (old.src) { n.async = false; n.onload = n.onerror = () => res(); } n.textContent = old.textContent; into.append(n); if (!old.src) res(); });
+  async function go(url) {
+    if (++count > 25) throw 0; busy = 1;
+    try {
+      const r = await fetch(url, { credentials: 'same-origin' }); if (!r.ok || r.redirected || !/html/.test(r.headers.get('content-type') || '')) throw 0;
+      const d = new DOMParser().parseFromString(await r.text(), 'text/html');
+      if (!d.querySelector('header.top .menu') || d.querySelector('meta[http-equiv="refresh"]')) throw 0;
+      // the new page's own style sheets / <style> blocks (e.g. cio.css): load the missing ones first, so nothing draws unstyled
+      const want = [...d.head.querySelectorAll('link[rel="stylesheet"]')].map(l => new URL(l.getAttribute('href'), url).href);
+      const have = [...document.head.querySelectorAll('link[rel="stylesheet"]')];
+      await Promise.all(want.filter(h => !have.some(l => l.href === h)).map(h => new Promise(res => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.dataset.pgs = '1'; l.onload = l.onerror = res; document.head.append(l); })));
+      const swap = async () => {
+        history.pushState({ site: 1 }, '', url);
+        document.title = d.title;
+        have.forEach(l => { if (!want.includes(l.href)) l.remove(); }); document.querySelectorAll('head link[data-pgs]').forEach(l => { if (!want.includes(l.href)) l.remove(); });
+        document.querySelectorAll('head style[data-pgs]').forEach(x => x.remove()); [...d.head.querySelectorAll('style')].forEach(x => { const y = document.createElement('style'); y.textContent = x.textContent; y.dataset.pgs = '1'; document.head.append(y); });
+        const who = ['who-ok', 'mn-h'].filter(c => document.documentElement.classList.contains(c));
+        document.documentElement.className = d.documentElement.className; who.forEach(c => document.documentElement.classList.add(c));
+        document.body.className = d.body.className; Object.keys(document.body.dataset).forEach(k => delete document.body.dataset[k]); Object.assign(document.body.dataset, d.body.dataset);
+        (window.__mzIv || []).forEach(id => clearInterval(id)); window.__mzIv = [];
+        document.querySelectorAll('[data-pgn], .lvfloat, .tour-ov, .tour-tip, .jr-ppop, .jr-eqtip, .mzg-cw').forEach(x => x.remove()); window.__mzFL = null;
+        const hd = document.querySelector('header.top'); let at = hd;
+        const scripts = [];
+        [...d.body.children].forEach(x => { if (x.matches('header.top, .tkr')) return; if (x.tagName === 'SCRIPT') { scripts.push(x); return; }
+          const y = document.importNode(x, true); y.dataset.pgn = '1'; at.after(y); at = y; });
+        // the menu: highlight the page you're on (same link the new page marks)
+        { const on = d.querySelector('header.top .menu a.on'); const op = on ? new URL(on.getAttribute('href'), url).pathname : '';
+          document.querySelectorAll('header.top .menu a').forEach(a => { if (a.closest('.medrop') || a.classList.contains('login') || a.classList.contains('btn')) return; let pth = ''; try { pth = new URL(a.href).pathname; } catch { /* skip */ }
+            const mz = a.matches('[data-mem], .mewrap.mz:not(.cio) > a'); a.classList.toggle('on', !!op && (op.startsWith('/members/') ? mz : pth === op)); }); }
+
+        scrollTo(0, 0);
+        const box = document.createElement('div'); box.hidden = true; box.dataset.pgn = '1'; document.body.append(box);
+        for (const sc of scripts) { if (/\/assets\/nav\.js/.test(sc.getAttribute('src') || '')) continue; await run(sc, box); }
+        (window.__pgInit || []).forEach(f => { try { f(); } catch { /* one bit failing never blocks the page */ } });
+        if (window.__mzGo && document.querySelector('nav.subnav')) window.__mzGo();
+        dispatchEvent(new Event('sitepage'));
+      };
+      const vt = !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (vt) { const t = document.startViewTransition(swap); t.finished.catch(() => {}); t.ready.catch(() => {}); await t.updateCallbackDone; } else await swap();
+    } finally { busy = 0; }
+  }
+  addEventListener('popstate', e => { if (e.state && e.state.site) location.reload(); });
 })();
