@@ -5005,3 +5005,6 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-insp[data-ip=report]{display:block
 /* J 10:56pm ET 16 Dec "this is cut out it needs to ratio always": Statistics fits the Insights box on any width: 8 tiles in one row on wide screens, charts capped, fitIns() zooms any rest */
 @media(min-width:1200px){html body:not(#_) .pt .pt-blk[data-k=ins] .pt-stx .pt-kpis{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-stx svg.pt-ch{max-height:280px}
+/* J 10:58pm ET 16 Dec: an eval ready to pass turns from white to GREEN; a funded account ready for payout turns LIME GREEN (border, glow, side bar) */
+html body:not(#_) .pt .pt-ac2.ready.st-eval{--fc:#39ff14!important;--sc:#39ff14!important;border-color:#39ff14!important}
+html body:not(#_) .pt .pt-ac2.ready:not(.st-eval):not(.dead){--fc:#32cd32!important;--sc:#32cd32!important;border-color:#32cd32!important}
