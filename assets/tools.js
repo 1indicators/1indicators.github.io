@@ -146,7 +146,7 @@ export async function mount(el) {
   const fitOf = (k, b) => { const [pv] = C[k], us = usOf(k); return us > 0 ? Math.floor(b / (us * pv) + 1e-9) : NaN; };
   function ratio(b) {
     const w = O('ratio'); if (!w) return;
-    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = S.plsyms.length ? '' : hint('Tap the tickers you trade.'); }
+    if (!(b > 0) || !S.plsyms.length) { w.dataset.ks = ''; return w.innerHTML = b > 0 ? `<div class="tl-addtk"><b>Add tickers</b><p>Tap the tickers you trade to see your max stop for each.</p><div class="tl-plsy">${Object.keys(C).map(k => `<button type="button" data-ps="${k}" title="${esc(C[k][2])}">${k}</button>`).join('')}</div></div>` : ''; } /* box goes away once a ticker is picked (J 7:09pm ET 16 Dec) */
     const ks = S.plsyms, fit = Object.fromEntries(ks.map(k => [k, fitOf(k, b)]));
     const qs = [...new Set([...QS, ...ks.map(k => fit[k]).filter(q => q >= 1 && q <= 200)])].sort((a, c) => a - c)
       .filter(q => ks.some(k => { const st = stopFor(k, q, b), us = usOf(k) || st; return st >= C[k][1] && st <= us * 6; }) || ks.some(k => fit[k] === q));
@@ -318,7 +318,7 @@ export async function mount(el) {
     const td = e.target.closest('[data-tpld]');
     if (td) { S.pltpls.splice(+td.dataset.tpld, 1); save(); tpls(); return; }
     const ps = e.target.closest('[data-ps]');
-    if (ps) { const k = ps.dataset.ps, on = !S.plsyms.includes(k); S.plsyms = on ? Object.keys(C).filter(x => x === k || S.plsyms.includes(x)) : S.plsyms.filter(x => x !== k); ps.classList.toggle('on', on); save(); planStops(); all(); return; }
+    if (ps) { const k = ps.dataset.ps, on = !S.plsyms.includes(k); S.plsyms = on ? Object.keys(C).filter(x => x === k || S.plsyms.includes(x)) : S.plsyms.filter(x => x !== k); el.querySelectorAll(`[data-ps="${k}"]`).forEach(x => x.classList.toggle('on', on)); save(); planStops(); all(); return; }
     const cp = e.target.closest('.tl-plcopy');
     if (cp) return copyPlan(cp);
     const b = e.target.closest('[data-seg] button'); if (!b) return;

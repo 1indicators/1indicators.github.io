@@ -4505,3 +4505,8 @@ html body:not(#_) .tl-plan .tl-plnm{grid-template-columns:minmax(0,1fr) auto;ali
 html body:not(#_) .tl-plan .tl-plsave,html body:not(#_) .tl-plan .tl-putgo{height:32px!important;min-height:0!important;font-size:12px!important;padding:0 12px!important;border-radius:8px!important;box-shadow:none!important}
 html body:not(#_) .tl-plan .tl-put{display:flex;flex-direction:column;gap:6px;align-items:flex-start}html body:not(#_) .tl-plan .tl-put .tl-pa{width:100%}
 html body:not(#_) .tl-plan .tl-putgo,html body:not(#_) .tl-plan .tl-putmsg{align-self:flex-end}html body:not(#_) .tl-plan .tl-putmsg{font-size:11px;color:#3ee08f}html body:not(#_) .tl-plan .tl-putmsg:empty{display:none}
+/* Add tickers box where the max stop table goes (J 7:09pm ET 16 Dec) */
+html body:not(#_) .tl-plan .tl-ratio:has(.tl-addtk){display:flex;justify-content:center;align-items:center;min-height:220px}
+html body:not(#_) .tl-plan .tl-addtk{width:320px;max-width:100%;padding:16px;border:1px dashed rgba(62,224,143,.45);border-radius:12px;background:#060907;text-align:center}
+html body:not(#_) .tl-plan .tl-addtk b{display:block;font-size:14px;color:#eafbe6}html body:not(#_) .tl-plan .tl-addtk p{margin:4px 0 10px;font-size:11.5px;color:#7d877d}
+html body:not(#_) .tl-plan .tl-addtk .tl-plsy{justify-content:center}
