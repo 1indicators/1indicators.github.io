@@ -700,7 +700,15 @@ export function mount(el) {
   function wire(sel) {
     root.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { S.m += +b.dataset.mo; if (S.m < 0) { S.m = 11; S.y--; } if (S.m > 11) { S.m = 0; S.y++; } S.day = ''; draw(); });
     const saveHide = () => { LS('oneind_jr_hide', JSON.stringify(S.hide)); S.fOpen = true; draw(); };
-    root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { S.eqp = b.dataset.eqp; LS('oneind_jr_eqp2', S.eqp); draw(); });
+    // Equity curve period: swap ONLY the curve card in place, same height, so Report card / Trades never re-fit or change shape (J 9:21pm ET 16 Dec)
+    const eqSwap = k => { S.eqp = k; LS('oneind_jr_eqp2', k); const blk = root.querySelector('.pt-blk[data-k=curve]'), old = blk && blk.querySelector(':scope>.jr-card'); if (!old || S.lay) return draw();
+      const h = root.querySelector('.jr-eq')?.style.height || '', bh = blk.style.height, t = document.createElement('div'); t.innerHTML = curve(shown()); const nw = t.firstElementChild; if (!nw) return draw();
+      const fo = old.querySelector('[data-fp]'), fn = nw.querySelector('[data-fp]'); if (fo && fn) fn.replaceWith(fo); /* keep the wired Filter button */
+      blk.style.minHeight = blk.offsetHeight + 'px'; old.replaceWith(nw); const eq = nw.querySelector('.jr-eq'); if (eq && h) eq.style.height = h; blk.style.height = bh;
+      nw.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => eqSwap(b.dataset.eqp));
+      nw.querySelectorAll('.jr-eq [data-eqt]').forEach(c => c.onclick = e => { e.stopPropagation(); const t2 = S.trades.find(x => String(x.id) === c.dataset.eqt); if (t2) eqTip(c, t2); });
+      requestAnimationFrame(() => { blk.style.minHeight = ''; }); };
+    root.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => eqSwap(b.dataset.eqp));
     root.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = S.day === b.dataset.day ? '' : b.dataset.day; draw(); });
     root.querySelectorAll('[data-clearday]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); S.day = ''; draw(); }));
     root.querySelectorAll('[data-calx]').forEach(c => c.onchange = () => { let o = {}; try { o = JSON.parse(LS('oneind_jr_calx2') || '{"wr":true,"wl":true}') || {}; } catch { o = {}; } o[c.dataset.calx] = c.checked; LS('oneind_jr_calx2', JSON.stringify(o)); draw(); setTimeout(() => { const d = root.querySelector('.jr-cxd'); if (d) d.open = true; }, 0); });
