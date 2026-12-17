@@ -4504,4 +4504,4 @@ html body:not(#_) .tl-plan .tl-stp+.tl-f>span:first-child,html body:not(#_) .tl-
 html body:not(#_) .tl-plan .tl-plnm{grid-template-columns:minmax(0,1fr) auto;align-items:end}
 html body:not(#_) .tl-plan .tl-plsave,html body:not(#_) .tl-plan .tl-putgo{height:32px!important;min-height:0!important;font-size:12px!important;padding:0 12px!important;border-radius:8px!important;box-shadow:none!important}
 html body:not(#_) .tl-plan .tl-put{display:flex;flex-direction:column;gap:6px;align-items:flex-start}html body:not(#_) .tl-plan .tl-put .tl-pa{width:100%}
-html body:not(#_) .tl-plan .tl-putmsg{font-size:11px;color:#3ee08f}html body:not(#_) .tl-plan .tl-putmsg:empty{display:none}
+html body:not(#_) .tl-plan .tl-putgo,html body:not(#_) .tl-plan .tl-putmsg{align-self:flex-end}html body:not(#_) .tl-plan .tl-putmsg{font-size:11px;color:#3ee08f}html body:not(#_) .tl-plan .tl-putmsg:empty{display:none}
