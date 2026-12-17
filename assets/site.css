@@ -5142,3 +5142,12 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fb{height:10px!
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fb i{background:repeating-linear-gradient(90deg,#39ff14 0 6px,transparent 6px 8px)!important;box-shadow:none!important}
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>small.note{align-self:center!important}
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-fio>span{text-align:left}
+/* BY FIRM BREAKEVEN LINE (J 11:46-11:47pm ET 16 Dec picked A): no bar / In-Out chips; one line, breakeven mark in the middle, dot + glow trail on the loss (red, left) or profit (green, right) side, sqrt scale vs the biggest firm */
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be{position:relative;width:100%;height:34px;margin:4px 0 2px;flex:none}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.ln{position:absolute;left:0;right:0;top:12px;height:2px;border-radius:2px;background:linear-gradient(90deg,#ff4d5e55,#ffffff22 50%,#39ff1455)}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.mid{position:absolute;left:50%;top:5px;width:2px;height:16px;margin-left:-1px;background:#e6ece8;border-radius:2px}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.fill{position:absolute;top:11px;height:4px;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,transparent),var(--c));box-shadow:0 0 10px var(--c)}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.fill[style*="ff4d5e"]{background:linear-gradient(270deg,color-mix(in srgb,var(--c) 20%,transparent),var(--c))}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.dot{position:absolute;top:13px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #070a08;background:var(--c);box-shadow:0 0 12px var(--c)}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>span{position:absolute;top:23px;font:700 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.l{left:0;color:#ff6b78aa}html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.m{left:50%;transform:translateX(-50%);color:#cfd8d2}html body:not(#_) .pt .pt-blk[data-k=ins] .pt-firms>.pt-firm>.pt-be>.r{right:0;color:#7dffa0aa}
