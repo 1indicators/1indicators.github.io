@@ -5024,3 +5024,21 @@ html body:not(#_) .pt .pt-blk[data-k=ins] .pt-byf:not(.pt-fopen)>.pt-firms{flex:
 html body:not(#_) .pt .pt-blk[data-k=ins] .pt-byf>.pt-firms>.pt-firm{display:flex;flex-direction:column;justify-content:space-between;min-height:0}
 @media(max-width:1199px){html body:not(#_) .pt .pt-blk[data-k=ins] .pt-byf:not(.pt-fopen)>.pt-firms{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(112px,1fr))}}
 @media(max-width:700px){html body:not(#_) .pt .pt-blk[data-k=ins] .pt-byf:not(.pt-fopen)>.pt-firms{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+/* YOUR ACCOUNTS HEADER (J 16 Dec 11:13pm): title left, Fold all centred, Recently deleted then Hide blown far right; cooler controls */
+html body:not(#_) .jr.pt .pt-board>.pt-bh{position:relative;display:flex!important;align-items:center;gap:10px}
+html body:not(#_) .jr.pt .pt-bh>h3{order:0;margin-right:auto!important}
+html body:not(#_) .jr.pt .pt-bh>.tr-btn{order:2;margin-left:auto!important}
+html body:not(#_) .jr.pt .pt-bh>.pt-hb{order:3;margin:0!important}
+html body:not(#_) .jr.pt .pt-bh>.pt-fall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}
+html body:not(#_) .jr.pt .pt-bh>:is(.pt-fall,.tr-btn){display:inline-flex;align-items:center;gap:6px;padding:6px 14px!important;border-radius:999px!important;font-size:11.5px!important;font-weight:700;letter-spacing:.02em;color:#dfe7e1!important;border:1px solid transparent!important;background:linear-gradient(180deg,#121a14,#0a0f0b) padding-box,linear-gradient(135deg,#39ff14aa,#2de0a655 45%,#ffffff14) border-box!important;box-shadow:0 4px 14px -8px #39ff14,inset 0 1px 0 #ffffff10!important;transition:transform .15s,box-shadow .2s,color .2s}
+html body:not(#_) .jr.pt .pt-bh>:is(.pt-fall,.tr-btn):hover{transform:translate(-50%,-50%) translateY(-1px);color:#fff!important;box-shadow:0 8px 20px -8px #39ff14,inset 0 1px 0 #ffffff18!important}
+html body:not(#_) .jr.pt .pt-bh>.tr-btn:hover{transform:translateY(-1px)}
+html body:not(#_) .jr.pt .pt-bh>.tr-btn{background:linear-gradient(180deg,#151313,#0c0a0a) padding-box,linear-gradient(135deg,#ff4d5e99,#ff4d5e33 45%,#ffffff14) border-box!important;box-shadow:0 4px 14px -9px #ff4d5e,inset 0 1px 0 #ffffff10!important}
+html body:not(#_) .jr.pt .pt-bh>.tr-btn::before{content:'🗑';font-size:12px;filter:saturate(.6)}
+html body:not(#_) .jr.pt .pt-bh>.tr-btn:hover{box-shadow:0 8px 20px -8px #ff4d5e,inset 0 1px 0 #ffffff18!important}
+html body:not(#_) .jr.pt .pt-bh>.pt-hb{font-weight:700;font-size:12px!important;gap:8px}
+html body:not(#_) .jr.pt .pt-bh>.pt-hb input{appearance:none;-webkit-appearance:none;width:34px!important;height:19px;border-radius:999px;background:#1a221c;border:1px solid #ffffff22;position:relative;cursor:pointer;transition:background .2s;margin:0;flex:none}
+html body:not(#_) .jr.pt .pt-bh>.pt-hb input::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#8a948e;transition:transform .2s,background .2s}
+html body:not(#_) .jr.pt .pt-bh>.pt-hb input:checked{background:linear-gradient(135deg,#39ff14,#2de0a6);border-color:transparent}
+html body:not(#_) .jr.pt .pt-bh>.pt-hb input:checked::after{transform:translateX(15px);background:#041004}
+@media(max-width:700px){html body:not(#_) .jr.pt .pt-board>.pt-bh{flex-wrap:wrap}html body:not(#_) .jr.pt .pt-bh>.pt-fall{position:static;transform:none;order:1}}
