@@ -4,6 +4,9 @@
 // pages.dev address (preview builds like abc123.1indicators.pages.dev stay reachable for testing).
 export async function onRequest(context) {
   const { request, env } = context;
+  // J 5:40pm ET 17 Dec "can you change it for me": the real address is used even while the Cloudflare SITE_URL variable
+  // still says pages.dev (logins, checkout, emails, the redirect below). Change the variable any time; this then does nothing.
+  if (!env.SITE_URL || /\.pages\.dev/i.test(env.SITE_URL)) env.SITE_URL = 'https://1indicators.com';
   try {
     const url = new URL(request.url);
     const site = env.SITE_URL ? new URL(env.SITE_URL) : null;
