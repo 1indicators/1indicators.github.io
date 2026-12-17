@@ -4900,3 +4900,12 @@ html body:not(#_) .pt-ndd .pt-buy>.pt-m:first-child{grid-column:1/-1!important}
 html body:not(#_) .pt-ndd .pt-sx:first-of-type>.pt-g2>.pt-m:nth-child(2){flex-direction:row!important;align-items:center;justify-content:space-between}
 html body:not(#_) .pt-ndd .jr-form>h3{margin:0 0 12px!important;padding-right:34px}
 html body:not(#_) .btn.ghost{border-radius:999px!important;transition:background .14s,border-color .14s,transform .14s}html body:not(#_) .btn.ghost:hover{background:#39ff1414!important;border-color:#39ff1499!important;transform:translateY(-1px)}
+/* PROP TRACKER = ONE WHOLE BOX like the Journal (J 9:49pm ET 16 Dec) */
+html body:not(#_) .pt .pt-lay{border:1px solid #1f2e21!important;border-radius:20px!important;background:linear-gradient(180deg,#0b110c,#060907)!important;box-shadow:0 1px 0 #ffffff08 inset,0 30px 60px -40px #000!important;padding:0!important;overflow:hidden;gap:0!important;column-gap:0!important;row-gap:0!important}
+html body:not(#_) .pt .pt-lay .jr-card,html body:not(#_) .pt .pt-lay .jr-stw>.jr-stats{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+html body:not(#_) .pt .pt-lay>.pt-blk{border-bottom:1px solid #1a241b;border-right:1px solid #1a241b;padding:6px}
+html body:not(#_) .pt .pt-lay>.pt-blk .jr-card{padding:14px 16px!important}
+html body:not(#_) .pt .pt-lay details.jr-sec{border:0!important;background:none!important;box-shadow:none!important}
+html body:not(#_) .pt .pt-lay .jr-card.pt-ins{margin:0!important}
+html body:not(#_) .pt .pt-lay .pt-top1{border:0!important;background:none!important;box-shadow:none!important}
+html body:not(#_) .pt .pt-rail{display:flex;flex-direction:column;height:100%}html body:not(#_) .pt .pt-rail>.jr-card+.jr-card{border-top:1px solid #1a241b!important}

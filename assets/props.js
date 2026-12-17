@@ -364,7 +364,7 @@ export function mount(el, opts = {}) {
     const open = accs.filter(a => a.stage !== 'blown'), W = open.filter(a => a.dd > 0).map(a => { const p = progress(a, S.trades, pnl), r = p.ddHit ? 0 : Math.max(0, p.ddLeft) / a.dd; return { a, p, r }; }).sort((x, y) => x.r - y.r);
     const risk = W.filter(x => x.r < .3).length, none = open.length - W.length, top = W.slice(0, 5);
     const body = top.map(({ a, p, r }) => { const t = r < .3 ? 'r' : r < .6 ? 'y' : 'g'; return row(a, meter(r, t), `<span class="pt-wv"><b class="${t === 'r' ? 'neg' : t === 'y' ? 'gd' : 'pos'}">${p.ddHit ? 'Hit' : money(Math.round(Math.max(0, p.ddLeft)))}</b><small>${Math.round(r * 100)}% left</small></span>`, t); }).join('');
-    return `<div class="jr-card pt-wb"><div class="pt-wh"><h3>⚠️ Danger zone</h3>${W.length ? `<em class="pt-pill ${risk ? 'r' : 'g'}">${risk ? risk + ' at risk' : 'All safe'}</em>` : ''}<span class="sp"></span><small class="note">room before the limit</small></div>
+    return `<div class="jr-card pt-wb"><div class="pt-wh"><h3>⚠️ Danger zone</h3>${W.length ? `<em class="pt-pill ${risk ? 'r' : 'g'}">${risk ? risk + ' at risk' : 'All safe'}</em>` : ''}<span class="sp"></span><small class="note" hidden>room before the limit</small></div>
       <div class="pt-wl">${body || `<p class="note pt-we">${open.length ? 'Set a drawdown on your accounts to see how close each one is.' : 'No open accounts yet.'}</p>`}</div>
       ${W.length > 5 || none ? `<p class="note pt-wf">${W.length > 5 ? `+${W.length - 5} more with more room` : ''}${W.length > 5 && none ? ' · ' : ''}${none ? `${none} with no drawdown set` : ''}</p>` : ''}</div>`;
   }
@@ -373,16 +373,16 @@ export function mount(el, opts = {}) {
     const G = accs.filter(a => a.stage !== 'blown').map(a => { const p = progress(a, S.trades, pnl), ev = a.stage === 'eval', g = ev ? a.target : a.ptgt; return { a, p, ev, g, r: g ? Math.max(0, p.pnl) / g : -1 }; }).filter(x => x.g > 0)
       .sort((x, y) => (y.p.ready - x.p.ready) || (y.r - x.r)), rd = G.filter(x => x.p.ready).length, top = G.slice(0, 5), none = accs.filter(a => a.stage !== 'blown').length - G.length;
     const body = top.map(({ a, p, ev, g, r }) => row(a, meter(r, p.ready ? 'g' : 'c'), p.ready ? `<span class="pt-wv"><span class="btn sm glow pt-wgo">${ev ? '✓ Funded' : '💰 Payout'}</span></span>` : `<span class="pt-wv"><b>${money(Math.max(0, Math.round(g - p.pnl)))}</b><small>to ${ev ? 'funded' : 'payout'}</small></span>`, p.ready ? 'g' : 'c', p.ready ? ` data-gw="${ev ? 'fund' : 'pay'}"` : '')).join('');
-    return `<div class="jr-card pt-wb pt-pb"><div class="pt-wh"><h3>🎯 Payouts &amp; targets</h3>${G.length ? `<em class="pt-pill ${rd ? 'g' : 'n'}">${rd ? rd + ' ready' : 'none ready yet'}</em>` : ''}<span class="sp"></span><small class="note">from your tagged journal trades</small></div>
+    return `<div class="jr-card pt-wb pt-pb"><div class="pt-wh"><h3>🎯 Payouts &amp; targets</h3>${G.length ? `<em class="pt-pill ${rd ? 'g' : 'n'}">${rd ? rd + ' ready' : 'none ready yet'}</em>` : ''}<span class="sp"></span><small class="note" hidden>from your tagged journal trades</small></div>
       <div class="pt-wl">${body || `<p class="note pt-we">Set a profit target or payout target on your accounts to track them here.</p>`}</div>
       ${G.length > 5 || none ? `<p class="note pt-wf">${G.length > 5 ? `+${G.length - 5} more` : ''}${G.length > 5 && none ? ' · ' : ''}${none ? `${none} with no target set` : ''}</p>` : ''}</div>`;
   }
 
   // EDIT LAYOUT (J 8:45pm ET 14 Dec: "make it so i can move around the prop firm page"): sections on a 12-column grid,
   // order + width saved on the account (oneind_prop_layout via acct-prefs). DEF is our default.
-  const DEF = [['stats', 12], ['watch', 6], ['pay', 6], ['entries', 12]]; // J 9:09pm ET 16 Dec "redo it so it fits the themes of the other, organizational and efficient": journal-style stat row, Danger zone + Payouts & targets, accounts, one Insights box // modern pass (J 9:01pm ET 16 Dec): the up/down hero sits beside a 3 x 2 tile grid // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
-  const LAYN = { stats: 'Top numbers', watch: 'Danger zone', pay: 'Payouts & targets', entries: 'Accounts' };
-  const LY = LAY.make({ key: 'oneind_prop_layout4', fit: ['entries'], def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
+  const DEF = [['stats', 12, 0, 0], ['entries', 8, 0, 1], ['ins', 8, 0, 1], ['rail', 4, 8, 1]]; // J 9:49pm ET 16 Dec "put all the prop firm tracker in the same box and reconfigure it": ONE box like the journal, accounts left, Insights under them, Danger zone over Payouts as a right rail // J 9:09pm ET 16 Dec "redo it so it fits the themes of the other, organizational and efficient": journal-style stat row, Danger zone + Payouts & targets, accounts, one Insights box // modern pass (J 9:01pm ET 16 Dec): the up/down hero sits beside a 3 x 2 tile grid // By firm, timeline and summary & taxes live in ONE collapse under the layout (J 12:08am ET 15 Dec) // sheet + tax are one box, even height (J 12:07am ET 15 Dec)
+  const LAYN = { stats: 'Top numbers', rail: 'Danger zone + Payouts', entries: 'Accounts', ins: 'Insights' };
+  const LY = LAY.make({ key: 'oneind_prop_layout6', fit: ['entries', 'ins'], def: DEF, names: LAYN, LS }); // J 12:02am ET 15 Dec
 
   // keep the page where it was on every redraw (J 10:29pm ET 14 Dec: saving jolted him back to the top)
   function draw() {
@@ -411,7 +411,7 @@ export function mount(el, opts = {}) {
       ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : S.sample === 'demo' ? 'Made-up accounts so you can see everything filled in. Your own are safe: tap ✕ Back to my accounts.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span><button type="button" class="jr-x tr-btn" data-trash>Recently deleted</button></div><div class="tr-box" hidden></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
         heroH: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} paid · ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x` : ''}</span></div>`,
-        watch: watchBox(accs), pay: payBox(accs),
+        rail: `<div class="pt-rail">${watchBox(accs)}${payBox(accs)}</div>`,
         stats: () => `<div class="jr-card jr-stw pt-top1"><h3>Stats <b class="pos">${money(inn)}</b> <small>paid out</small></h3><div class="jr-stats">${B.heroH}${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos', '💵', 'g')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg', '🧾', 'r')}
         ${tile('Best firm', b ? esc(b[0]) : '–', b ? money(b[1], true) + ' net' : 'no entries yet', '', '🏆', 'c')}
         ${tile('Cost per payout', pays ? money(out / pays) : '–', 'spent ÷ payouts', '', '⚖️')}${tile('Tax estimate', money(tax), `at ${r}% of your net`, 'gd', '🏛️')}
@@ -424,8 +424,8 @@ export function mount(el, opts = {}) {
         const IV = [['firms', 'By firm'], ['timeline', 'Timeline'], ['statsx', 'Statistics'], ['taxes', 'Summary & taxes'], ['report', 'Report']], iv = IV.some(x => x[0] === LS('oneind_prop_view')) ? LS('oneind_prop_view') : 'firms';
         const pane = (k, body) => `<div class="pt-insp" data-ip="${k}"${k === iv ? '' : ' hidden'}>${body}</div>`;
         // the four old fold-down sections + the report = ONE box with a toggle, swapped in place (no redraw, no jolt)
-        return LY.html(B, S.lay) + `<div class="jr-card pt-ins"><div class="pt-insh"><h3>Insights</h3><div class="hmseg sm pt-insv">${IV.map(([k, l]) => `<button type="button" data-iv="${k}" class="${k === iv ? 'on' : ''}">${l}</button>`).join('')}</div></div>`
-          + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + `</div>`; })()}
+        B.ins = `<div class="jr-card pt-ins"><div class="pt-insh"><h3>Insights</h3><div class="hmseg sm pt-insv">${IV.map(([k, l]) => `<button type="button" data-iv="${k}" class="${k === iv ? 'on' : ''}">${l}</button>`).join('')}</div></div>`
+          + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + `</div>`; return LY.html(B, S.lay); })()}
       <div class="jr-foot">${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}</div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
     wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
