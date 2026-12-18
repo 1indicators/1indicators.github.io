@@ -122,7 +122,9 @@ export const CORNER_NAMES = { tl: '↖', tr: '↗', bl: '↙', br: '↘' };
 export function stage(box) {
   box.classList.add('lr-stage');
   box.innerHTML = `<div class="lr-scrs"><video class="lr-scr" autoplay playsinline muted></video></div><div class="lr-cams"></div>
-    <div class="lr-card"><img src="/assets/emblem-green.png" alt=""><b class="lr-ct"></b><span class="lr-cs"></span></div>`;
+    <div class="lr-card"><img src="/assets/emblem-green.png" alt=""><b class="lr-ct"></b><span class="lr-cs"></span></div>
+    <div class="lr-ovs"><img class="lr-logo" src="/assets/emblem-green.png" alt=""><div class="lr-tmr"><small></small><b></b></div>
+      <div class="lr-msg"><b></b><span></span></div><div class="lr-ban"><b></b><span></span></div><div class="lr-tick"><span></span></div></div>`;
   const scr = box.querySelector('.lr-scr'), scrsEl = box.querySelector('.lr-scrs'), camsEl = box.querySelector('.lr-cams'), vids = new Map();
   let cur = { screen: null, screens: [], cams: [] };
   // two or more screens side by side (J 8:24pm ET 17 Dec "an option to share both screens")
@@ -130,7 +132,11 @@ export function stage(box) {
     const vs = [...scrsEl.querySelectorAll('video')];
     while (vs.length < Math.max(1, list.length)) { const v = document.createElement('video'); v.className = 'lr-scr'; v.autoplay = v.playsInline = v.muted = true; scrsEl.append(v); vs.push(v); }
     scrsEl.classList.toggle('tiles', !!cur.tiles); scrsEl.dataset.lay = cur.tiles ? 'grid' : cur.lay || 'auto';
-    vs.forEach((v, i) => { if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; } const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
+    const free = !cur.tiles && cur.lay === 'free', nFree = list.length, cols = Math.ceil(Math.sqrt(nFree || 1)), rows = Math.ceil((nFree || 1) / cols);
+    vs.forEach((v, i) => { if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; v.dataset.sid = list[i].id || '';
+        // Free layout (J 9:08pm ET 17 Dec "grab and resize the screen"): saved spot, else a neat grid to start from
+        if (free) { const sp = (cur.spos || {})[list[i].id] || { x: (i % cols) * (100 / cols), y: Math.floor(i / cols) * (100 / rows), w: 100 / Math.max(cols, rows) };
+          v.style.left = sp.x + '%'; v.style.top = sp.y + '%'; v.style.width = sp.w + '%'; const zk = Object.keys(cur.spos || {}).indexOf(list[i].id); v.style.zIndex = String(zk < 0 ? i + 1 : 20 + zk); } else { v.style.left = v.style.top = v.style.width = v.style.zIndex = ''; } } const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
   const draw = () => {
     const sc = box.dataset.scene || 'live', hasScr = !!cur.screen;
     box.classList.toggle('has-scr', hasScr);
@@ -143,22 +149,44 @@ export function stage(box) {
     vids.forEach((v, id) => { if (!keep.has(id)) { v.remove(); vids.delete(id); } });
     list.forEach((c, i) => {
       let el = vids.get(c.id);
-      if (!el) { el = document.createElement('div'); el.className = 'lr-cb'; el.innerHTML = '<video autoplay playsinline muted></video><span></span>'; vids.set(c.id, el); }
+      if (!el) { el = document.createElement('div'); el.className = 'lr-cb'; el.innerHTML = '<video autoplay playsinline muted></video><i class="lr-rs"></i><span></span>'; vids.set(c.id, el); }
       const v = el.firstChild; if (v.srcObject !== c.stream) { v.srcObject = c.stream; v.play().catch(() => {}); }
-      el.lastChild.textContent = c.name || ''; el.classList.toggle('named', list.length > 1 || !!c.name && grid);
+      el.lastChild.textContent = c.name || ''; el.classList.toggle('named', (list.length > 1 || !!c.name && grid) && box.dataset.names !== '0');
+      // J 9:07pm ET 17 Dec: cameras moved anywhere, shapes, mirror, sizes
+      const fr = !grid && c.free; el.classList.toggle('free', !!fr); el.dataset.shape = c.shape || 'round'; el.dataset.size = c.size || 'm'; el.classList.toggle('mir', !!c.mirror); el.dataset.u = c.id;
+      if (fr) { el.style.left = fr.x + '%'; el.style.top = fr.y + '%'; el.style.width = fr.w + '%'; } else { el.style.left = el.style.top = el.style.width = ''; }
       const k = c.corner || 'br'; per[k] = (per[k] || 0) + 1;
       el.dataset.c = k; el.style.setProperty('--i', per[k] - 1); el.style.order = i;
       if (el.parentNode !== camsEl) camsEl.append(el);
     });
   };
+  // OVERLAYS: banner / ticker / chat message / logo / countdown (fade in and out)
+  const ovEl = box.querySelector('.lr-ovs'), q = s => ovEl.querySelector(s); let tmrT = 0, ovCur = null;
+  const overlay = ov => {
+    ovCur = ov || {}; const o = ovCur, col = o.color || '#39ff14';
+    ovEl.style.setProperty('--brand', col); ovEl.dataset.style = o.style || 'brand'; box.dataset.names = o.names === false ? '0' : '1';
+    const ban = (o.banners || []).find(b => b.id === o.show);
+    q('.lr-ban').classList.toggle('on', !!ban && !o.scroll); q('.lr-tick').classList.toggle('on', !!ban && !!o.scroll);
+    if (ban) { q('.lr-ban b').textContent = ban.text; q('.lr-ban span').textContent = ban.sub || ''; q('.lr-ban span').hidden = !ban.sub;
+      const t = q('.lr-tick span'), txt = ban.text + (ban.sub ? '  ·  ' + ban.sub : ''); if (t.dataset.t !== txt) { t.dataset.t = txt; t.textContent = (txt + '      ★      ').repeat(4); t.style.animationDuration = Math.max(12, txt.length * 0.45) + 's'; } }
+    q('.lr-msg').classList.toggle('on', !!o.msg); if (o.msg) { q('.lr-msg b').textContent = o.msg.name; q('.lr-msg span').textContent = o.msg.text; }
+    const lg = q('.lr-logo'); lg.classList.toggle('on', !!o.logo); lg.dataset.at = o.logoAt || 'tr';
+    clearInterval(tmrT); const tm = q('.lr-tmr'), tick = () => { const left = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;
+      tm.classList.toggle('on', left > 0); if (left > 0) { tm.querySelector('small').textContent = o.timer.label || 'Back in'; tm.querySelector('b').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; } else clearInterval(tmrT); };
+    if (o.timer) { tick(); tmrT = setInterval(tick, 500); } else tm.classList.remove('on');
+  };
   return {
-    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
+    overlay,
+    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', spos: o.spos || null, tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
     scene(s, title, sub) { box.dataset.scene = s; box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; draw(); },
   };
 }
 
 // PROGRAM: keeps a Peer pulling exactly what the stage needs from everyone on stream, and plays their sound.
 // me = the uid whose tracks are local (a studio), or null (a member watching). local() -> { screen, cam } MediaStreamTracks.
+// up to 4 screens each: share id "uid" = screen, "uid#2" = screen2 ...
+export const SCR_KEYS = ['screen', 'screen2', 'screen3', 'screen4'];
+export const scrKey = id => { const n = +(String(id).split('#')[1] || 1); return n > 1 ? 'screen' + n : 'screen'; };
 export class Program {
   constructor(stg, peer, { me = null, local = () => ({}), sys = true, box = document.body } = {}) {
     Object.assign(this, { stg, peer, me, local, sys, box }); this.shown = new Map(); this.audio = new Map(); this.vol = 1; this.loud = false; this.busy = null; this.L = null;
@@ -175,9 +203,8 @@ export class Program {
     const L = this.L; if (!L) return;
     const people = L.people || [], want = new Map();
     people.forEach(p => { if (p.uid === this.me) return; const t = p.tracks || {};
-      const scr = L.tiles ? L.tiles.filter(x => x.uid === p.uid).map(x => x.k) : (L.screens || [L.main]).filter(x => x && x.split('#')[0] === p.uid).map(x => (x.endsWith('#2') ? 'screen2' : 'screen'));
-      if (t.screen && scr.includes('screen')) want.set(p.uid + ':screen', { session: p.session, name: t.screen });
-      if (t.screen2 && scr.includes('screen2')) want.set(p.uid + ':screen2', { session: p.session, name: t.screen2 });
+      const scr = L.tiles ? L.tiles.filter(x => x.uid === p.uid).map(x => x.k) : (L.screens || [L.main]).filter(x => x && x.split('#')[0] === p.uid).map(scrKey);
+      SCR_KEYS.forEach(k => { if (t[k] && scr.includes(k)) want.set(p.uid + ':' + k, { session: p.session, name: t[k] }); });
       if (t.sys && p.uid === L.main && this.sys) want.set(p.uid + ':sys', { session: p.session, name: t.sys });
       if (t.cam) want.set(p.uid + ':cam', { session: p.session, name: t.cam });
       if (t.mic) want.set(p.uid + ':mic', { session: p.session, name: t.mic }); });
@@ -198,8 +225,9 @@ export class Program {
     const loc = this.local() || {}, ms = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
     const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
     const names = Object.fromEntries(people.map(p => [p.uid, p.name]));
-    if (L.tiles) { this.stg.set({ tiles: true, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
-    this.stg.set({ lay: L.lay || (L.split ? 'split' : 'auto'), screens: (L.screens || (L.main ? [L.main] : [])).map(u => { const [id, two] = u.split('#'); return { id: u, stream: pick(id, two ? 'screen2' : 'screen') }; }), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
+    if (this.stg.overlay) this.stg.overlay(L.ov);
+    if (L.tiles) { this.stg.set({ tiles: true, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
+    this.stg.set({ lay: L.lay || (L.split ? 'split' : 'auto'), spos: L.spos || null, screens: (L.screens || (L.main ? [L.main] : [])).map(u => ({ id: u, stream: pick(u.split('#')[0], scrKey(u)) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
   }
   has(kind) { return [...this.shown.keys()].some(k => k.endsWith(':' + kind)) || (kind === 'video' && !!(this.L && this.me && (this.local().screen || this.local().cam))); }
   stop() { this.audio.forEach(a => a.remove()); this.audio.clear(); this.shown.clear(); }

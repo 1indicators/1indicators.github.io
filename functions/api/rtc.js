@@ -56,7 +56,9 @@ const fresh = l => !!(l && l.on && now() - (l.beat || l.v || 0) < 60);
 // MULTISTREAM (J 7:59pm ET 17 Dec "give employees access to join the stream ... camera ... pick the corner ... if they stream it would show theirs"):
 // the lead (who pressed Go live) + employees who joined as guests. Guests live in their own table so the lead's writes never wipe them.
 // Whose screen is the big picture: the lead's pick (layout.pin), else whoever started sharing last. Camera corners: the lead's pick, else the next free corner.
-const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid'];
+const SHAPES = ['box', 'round', 'circle'], SIZES = ['s', 'm', 'l'];
+const num01 = (v, lo, hi) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v * 10) / 10)) : null);
+const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 const CORNERS = ['br', 'bl', 'tr', 'tl'], GUEST_STALE = 45, GUEST_MAX = 4; // J 8:24pm "up to 4 guests"
 const invitedOf = async (d, uid) => !!(await d.prepare('SELECT 1 FROM rtc_invite WHERE uid = ? AND at > ?').bind(uid, now() - 3 * 3600).first());
 // SITE LIVE CHAT (J 8:22pm "live chat on the right", 8:24pm "a toggle between discord chat and live chat thats only for the site")
@@ -65,7 +67,26 @@ async function chatList(d, since) {
     : ((await d.prepare('SELECT id, uid, name, avatar, text, host, at FROM rtc_chat ORDER BY id DESC LIMIT 60').all()).results || []).reverse();
   return (rows || []).map(r => ({ id: r.id, uid: r.uid, name: r.name, avatar: r.avatar, text: r.text, host: !!r.host, at: r.at }));
 }
-const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), screen2: p('screen2'), cam: p('cam'), mic: p('mic'), sys: p('sys') }; };
+const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), screen2: p('screen2'), screen3: p('screen3'), screen4: p('screen4'), cam: p('cam'), mic: p('mic'), sys: p('sys') }; };
+// up to 4 screens each (J 9:08pm ET 17 Dec "make it possible to share 4 screen"): share ids "uid", "uid#2", "uid#3", "uid#4"
+const SCR = ['screen', 'screen2', 'screen3', 'screen4'];
+// OVERLAYS (J 9:07pm ET 17 Dec "look at what popular services offer"; StreamYard-style): banner / scrolling ticker, a chat message
+// shown on the stream, logo, countdown, brand color. Drawn on every viewer (and in the Studio's YouTube/recording mix).
+const BSTY = ['brand', 'dark', 'red', 'gold'], LOGOP = ['tl', 'tr', 'bl', 'br'];
+const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+function cleanOv(o) {
+  const out = {};
+  out.banners = Array.isArray(o.banners) ? o.banners.slice(0, 12).map(b => ({ id: str(b && b.id, 12) || Math.random().toString(36).slice(2, 8), text: str(b && b.text, 140), sub: str(b && b.sub, 80) })).filter(b => b.text) : [];
+  out.show = o.show && out.banners.some(b => b.id === o.show) ? o.show : null; /* which banner is on screen */
+  out.scroll = !!o.scroll; out.style = BSTY.includes(o.style) ? o.style : 'brand';
+  out.color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#39ff14';
+  out.logo = !!o.logo; out.logoAt = LOGOP.includes(o.logoAt) ? o.logoAt : 'tr';
+  out.names = o.names !== false;
+  out.msg = o.msg && typeof o.msg === 'object' && o.msg.text ? { name: str(o.msg.name, 40), text: str(o.msg.text, 300), at: +o.msg.at || now() } : null;
+  out.timer = o.timer && typeof o.timer === 'object' && +o.timer.until > now() ? { until: Math.min(+o.timer.until, now() + 4 * 3600), label: str(o.timer.label, 40) } : null;
+  return out;
+}
+const ovGet = async d => { let o = {}; try { o = JSON.parse((await S(d, 'rtc_ov')) || '{}'); } catch { /* none */ } return cleanOv(o); };
 async function liveOut(d, live) {
   if (!fresh(live)) return null;
   await d.prepare('DELETE FROM rtc_guest WHERE at < ?').bind(now() - GUEST_STALE).run();
@@ -77,7 +98,7 @@ async function liveOut(d, live) {
   const grid = !!L.grid; // J 8:52pm "share 2 screens from each person as well as their camera so it would go in a 2x2"
   const sharing = people.filter(p => p.tracks.screen);
   // every screen on stream: "uid" = their first screen, "uid#2" = their second
-  const shares = []; people.forEach(p => { if (p.tracks.screen) shares.push(p.uid); if (p.tracks.screen2) shares.push(p.uid + '#2'); });
+  const shares = []; people.forEach(p => SCR.forEach((k, i) => { if (p.tracks[k]) shares.push(i ? p.uid + '#' + (i + 1) : p.uid); }));
   const pinOk = L.pin && shares.includes(L.pin) ? L.pin : null;
   const main = pinOk || (sharing.length ? sharing.reduce((a, b) => (b.scrAt > a.scrAt ? b : a)).uid : shares[0] || null);
   const pin = pinOk ? { uid: pinOk } : null;
@@ -85,16 +106,19 @@ async function liveOut(d, live) {
   // auto = one big screen, split = all side by side (3 = row, 4 = 2x2), focus = one big + the rest in a column, pip = one big + the rest small,
   // stack = one above the other, grid = screens and cameras as 4 equal tiles
   let lay = LAYS.includes(L.lay) ? L.lay : grid ? 'grid' : split ? 'split' : 'auto';
-  if (lay !== 'grid' && shares.length < 2) lay = 'auto';
+  if (lay !== 'grid' && lay !== 'free' && shares.length < 2) lay = 'auto';
   const ordered = main ? [main, ...shares.filter(x => x !== main)] : shares;
-  const tiles = []; if (lay === 'grid') people.forEach(p => { ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks[k]) tiles.push({ uid: p.uid, k }); }); });
+  const tiles = []; if (lay === 'grid') people.forEach(p => { [...SCR, 'cam'].forEach(k => { if (p.tracks[k]) tiles.push({ uid: p.uid, k }); }); });
   const used = new Set(people.map(p => lc[p.uid] && lc[p.uid].corner).filter(Boolean));
   const cams = people.filter(p => p.tracks.cam).map(p => {
     let c = lc[p.uid] && CORNERS.includes(lc[p.uid].corner) ? lc[p.uid].corner : null;
     if (!c) { c = CORNERS.find(x => !used.has(x)) || 'br'; used.add(c); }
-    return { uid: p.uid, corner: c, show: !(lc[p.uid] && lc[p.uid].show === false) };
+    const o = lc[p.uid] || {}, free = o.free && typeof o.x === 'number' ? { x: o.x, y: o.y, w: o.w } : null;
+    return { uid: p.uid, corner: c, show: o.show !== false, free, shape: SHAPES.includes(o.shape) ? o.shape : 'round', mirror: !!o.mirror, size: SIZES.includes(o.size) ? o.size : 'm' };
   });
-  return { ...live, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4) };
+  const ov = await ovGet(d);
+  return { ...live, ov, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4),
+    spos: lay === 'free' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
 }
 const L0 = live => (live.layout = live.layout || {});
 async function voiceList(d, uid) {
@@ -130,13 +154,16 @@ export async function onRequestGet(context) {
   const d = await db(env); await tables(d);
   const q = new URL(context.request.url).searchParams;
   if (q.has('stats')) { if (!w.host) return json({ error: 'host' }, 403); return json({ streams: await statsOut(d) }); }
+  if (q.has('export')) { if (!w.host) return json({ error: 'host' }, 403); const sid = parseInt(q.get('export'), 10) || 0; const st = await d.prepare('SELECT started, last FROM rtc_stats WHERE sid = ?').bind(sid).first();
+    const rows = st ? ((await d.prepare('SELECT name, text, host, at FROM rtc_chat WHERE at >= ? AND at <= ? ORDER BY id').bind(st.started - 600, st.last + 600).all()).results || []) : [];
+    return json({ chat: rows }); }
   if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
   const raw = await liveState(d), live = await liveOut(d, raw);
   if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
   const watching = w.host && live && raw.started ? ((await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null)) || {}).n || 0 : undefined;
-  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -235,11 +262,19 @@ export async function onRequestPost(context) {
         if (b.a === 'guest_kick') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(t).run(); return json({ ok: true, live: await liveOut(d, live) }); }
         if (typeof b.split === 'boolean') { L0(live).split = b.split; if (b.split) live.layout.grid = false; }
         if (typeof b.grid === 'boolean') { L0(live).grid = b.grid; if (b.grid) live.layout.split = false; }
+        // J 9:08pm "grab and resize the screen in the window": Free layout, each screen dragged (x, y, width in %)
+        if (b.spos && typeof b.spos === 'object') { const id = String(b.spos.id || '').slice(0, 70), x = num01(b.spos.x, -20, 100), y = num01(b.spos.y, -20, 100), wd = num01(b.spos.w, 8, 100);
+          if (id && x !== null && y !== null && wd !== null) { const l = L0(live); const o = { ...(l.spos || {}) }; delete o[id]; o[id] = { x, y, w: wd }; l.spos = o; /* last moved goes on top */ l.spos = Object.fromEntries(Object.entries(l.spos).slice(-16)); l.lay = 'free'; l.split = l.grid = false; } }
         if (LAYS.includes(b.lay)) { const l = L0(live); l.lay = b.lay; l.split = b.lay === 'split'; l.grid = b.lay === 'grid'; }
         else if (typeof b.split === 'boolean' || typeof b.grid === 'boolean') L0(live).lay = live.layout.grid ? 'grid' : live.layout.split ? 'split' : 'auto';
         const L = L0(live), cams = { ...(L.cams || {}) };
         if ('pin' in b) L.pin = b.pin ? String(b.pin).slice(0, 64) : null;
-        if (b.cam && typeof b.cam === 'object') { const u = String(b.cam.uid || '').slice(0, 64); if (u) { const c = { ...(cams[u] || {}) }; if (CORNERS.includes(b.cam.corner)) c.corner = b.cam.corner; if (typeof b.cam.show === 'boolean') c.show = b.cam.show; cams[u] = c; } }
+        if (b.cam && typeof b.cam === 'object') { const u = String(b.cam.uid || '').slice(0, 64); if (u) { const c = { ...(cams[u] || {}) }; if (CORNERS.includes(b.cam.corner)) { c.corner = b.cam.corner; c.free = false; } if (typeof b.cam.show === 'boolean') c.show = b.cam.show;
+          // J 9:07pm ET 17 Dec "add a section where we can move our cameras": dragged anywhere (x, y, width in % of the stream)
+          if (b.cam.free === true) { const x = num01(b.cam.x, 0, 95), y = num01(b.cam.y, 0, 95), wd = num01(b.cam.w, 8, 100); if (x !== null && y !== null && wd !== null) Object.assign(c, { free: true, x, y, w: wd }); }
+          if (SHAPES.includes(b.cam.shape)) c.shape = b.cam.shape; if (SIZES.includes(b.cam.size)) c.size = b.cam.size; if (typeof b.cam.mirror === 'boolean') c.mirror = b.cam.mirror;
+          cams[u] = c; } }
+
         L.cams = Object.fromEntries(Object.entries(cams).slice(-12)); live.layout = L; live.v = now();
         await setS(d, 'rtc_live', JSON.stringify(live));
         return json({ ok: true, live: await liveOut(d, live) });
@@ -283,6 +318,16 @@ export async function onRequestPost(context) {
         let cid = raw; try { if (/^https?:/i.test(raw)) cid = new URL(raw).searchParams.get('cid') || ''; } catch { cid = ''; }
         if (!/^[A-Za-z0-9_-]{8,80}$/.test(cid)) return json({ error: 'ytkey' }, 400);
         await setS(d, 'rtc_yt_cid', cid); return json({ ok: true, yt: true });
+      }
+      case 'overlay': { // banners, ticker, shown chat message, logo, countdown, brand color. Saved between streams.
+        if (!w.host) return json({ error: 'host' }, 403);
+        const live = await liveState(d);
+        if (fresh(live) && live.hostUid !== uid && !isAdmin(env, w.user)) return json({ error: 'notlead' }, 403);
+        if (!b.ov || typeof b.ov !== 'object') return json({ error: 'bad' }, 400);
+        const ov = cleanOv({ ...(await ovGet(d)), ...b.ov });
+        await setS(d, 'rtc_ov', JSON.stringify(ov));
+        if (fresh(live)) { live.v = now(); await setS(d, 'rtc_live', JSON.stringify(live)); }
+        return json({ ok: true, ov });
       }
       case 'chat_del': {
         if (!w.host) return json({ error: 'host' }, 403);

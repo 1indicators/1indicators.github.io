@@ -3,16 +3,16 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=8';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=3';
-import { mount as mountChat } from './livechat.js?v=3';
-import { start as ytStart, support as ytSupport } from './ytsend.js?v=1';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=9';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
+import { mount as mountChat } from './livechat.js?v=4';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=3';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
 const $ = s => document.querySelector(s);
 const box = $('#studio');
-const S = { cam: null, mic: null, screen: null, sys: null, screen2: null }; // local MediaStreamTracks
+const S = { cam: null, mic: null, screen: null, sys: null, screen2: null, screen3: null, screen4: null }; // local MediaStreamTracks
 const names = {}, mids = {};
 let isStaff = true, peer = null, role = null /* null | 'lead' | 'guest' */, scene = 'soon', started = 0, beatT = 0, muted = false, autoMute = true, snd = 'discord', gateDb = 10, micSens = null, phones = false, hearA = null, me = null, lastLive = null, isHead = false;
 const voice = new Map(); // uid -> { mid, audio, row }
@@ -23,7 +23,7 @@ const live = () => !!role;
 // the rest (who's on stream, sound, voice room, YouTube) in cards under the stream.
 const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
-      <span class="st-kpi" id="stKpi" hidden></span>
+      <span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
       <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button></div>
     <p class="st-banner" id="stBan" hidden></p>
     <p class="lvmsg" id="stMsg" hidden></p>
@@ -37,8 +37,9 @@ const ui = () => {
             <div class="st-row"><button type="button" class="st-ib" id="stMute" title="Mute">Mute</button><button type="button" class="st-ib" id="stHear" title="Hear yourself as members do">🎧 Hear</button></div></div></div>
         <div class="st-sc" id="stScS1"><div class="st-th"><video id="stThScr" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
           <div class="st-scb"><b>Screen 1 <small>with sound</small></b><button type="button" class="st-ib wide" id="stScr">Share screen</button></div></div>
-        <div class="st-sc" id="stScS2"><div class="st-th"><video id="stThScr2" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
-          <div class="st-scb"><b>Screen 2</b><button type="button" class="st-ib wide" id="stScr2">Share 2nd screen</button></div></div>
+        ${[2, 3, 4].map(n => `<div class="st-sc" id="stScS${n}" ${n > 2 ? 'hidden' : ''}><div class="st-th"><video id="stThScr${n}" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
+          <div class="st-scb"><b>Screen ${n}</b><button type="button" class="st-ib wide" data-scr="screen${n}">Share screen ${n}</button></div></div>`).join('')}
+        <button type="button" class="st-add" id="stAddScr">+ Add another screen (up to 4)</button>
         <div class="st-dh">SCENES</div>
         <div class="st-scenes" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n]) => `<button type="button" data-sc="${k}"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i>${n}</button>`).join('')}</div>
         <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
@@ -48,7 +49,9 @@ const ui = () => {
         <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card.</p>
         <div class="st-below">
           <div class="st-card st-people" id="stPeople" hidden><h4>On stream</h4><div id="stPl"></div>
-            <p class="note">Pick a corner for each camera, or hide it. The big picture is the screen of whoever shared last, unless you pin one.</p></div>
+            <p class="note">Move, resize and shape cameras in the Cameras box. The big picture is the screen of whoever shared last, unless you pin one.</p></div>
+          <div class="st-card st-camc" id="stCamsC" hidden><h4>Cameras <small class="note">drag a camera on the preview to move it, drag its corner to resize</small></h4><div id="stCams"></div></div>
+          <div class="st-card st-ovc"><h4>Banners &amp; overlays <small class="note">saved between streams</small></h4><div id="stOv"></div></div>
           <div class="st-card"><h4>Sound</h4>
             <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
             <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
@@ -75,33 +78,36 @@ async function devices() {
 
 let stg, prog;
 const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
-const localOnly = () => stg.set({ screens: [S.screen, S.screen2].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) })), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: 'br' }] : [] });
+const localOnly = () => stg.set({ screens: [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) })), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: 'br' }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
-const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid'];
+const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
+let spLocal = {}, ovNow = null; // screen spots dragged here but not echoed back yet; overlays as last saved
 const withMe = L => { const r = withMe0(L), shares = [];
-  (r.people || []).forEach(p => { const t = p.tracks || {}; if (t.screen) shares.push(p.uid); if (t.screen2) shares.push(p.uid + '#2'); });
+  (r.people || []).forEach(p => SCR_KEYS.forEach((k, i) => { if (p.tracks && p.tracks[k]) shares.push(i ? p.uid + '#' + (i + 1) : p.uid); }));
   let main = r.pin && shares.includes(r.pin) ? r.pin : r.main; if (main && !shares.includes(main)) main = null; if (!main) main = shares[0] || null;
   const raw = r.layout || {}; let lay = LAYS.includes(r.lay) ? r.lay : LAYS.includes(raw.lay) ? raw.lay : r.grid ? 'grid' : r.split ? 'split' : 'auto';
-  if (lay !== 'grid' && shares.length < 2) lay = 'auto';
-  const tiles = []; if (lay === 'grid') (r.people || []).forEach(p => ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks && p.tracks[k]) tiles.push({ uid: p.uid, k }); }));
+  if (lay !== 'grid' && lay !== 'free' && shares.length < 2) lay = 'auto';
+  const tiles = []; if (lay === 'grid') (r.people || []).forEach(p => [...SCR_KEYS, 'cam'].forEach(k => { if (p.tracks && p.tracks[k]) tiles.push({ uid: p.uid, k }); }));
   const ordered = main ? [main, ...shares.filter(x => x !== main)] : shares;
   r.main = main; r.lay = lay; r.split = lay === 'split'; r.grid = lay === 'grid'; r.tiles = lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null;
-  r.screens = lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4); r.nShares = shares.length; return r; };
+  r.screens = lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4);
+  r.spos = lay === 'free' ? { ...((r.layout || {}).spos || r.spos || {}), ...spLocal } : null; r.nShares = shares.length; if (ovNow) r.ov = ovNow; return r; };
 // LAYOUT in the dock: Auto (one big screen) / Side by side (every screen) / 2x2 grid (screens + cameras as 4 tiles)
 function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are sharing have layouts"
   const w = $('#stLayW'); if (!w) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
   w.hidden = !L; if (!L) return;
   const n = L.nShares || 0, srcs = (L.people || []).reduce((t, p) => t + ['screen', 'screen2', 'cam'].filter(k => p.tracks && p.tracks[k]).length, 0);
-  const ic = k => `<span class="st-li st-li-${k}" data-n="${Math.min(4, Math.max(2, n))}">${'<i></i>'.repeat(k === 'auto' ? 1 : k === 'grid' ? 4 : Math.min(4, Math.max(2, n)))}</span>`;
+  const ic = k => k === 'free' ? '<span class="st-li st-li-free"><i></i><i></i></span>' : `<span class="st-li st-li-${k}" data-n="${Math.min(4, Math.max(2, n))}">${'<i></i>'.repeat(k === 'auto' ? 1 : k === 'grid' ? 4 : Math.min(4, Math.max(2, n)))}</span>`;
   const opts = [['auto', n > 1 ? 'One big' : 'Full screen']];
   if (n === 2) opts.push(['split', 'Side by side'], ['focus', 'Big + small'], ['pip', 'Picture in picture'], ['stack', 'Top + bottom']);
   if (n >= 3) opts.push(['split', n === 3 ? 'Row of 3' : 'Grid of 4'], ['focus', `Big + ${Math.min(3, n - 1)}`], ['pip', 'Big + small corners']);
   if (srcs >= 2) opts.push(['grid', '2x2 with cameras']);
+  if (n >= 1) opts.push(['free', 'Free: drag + resize']);
   const dis = can ? '' : 'disabled';
   const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t]) => `<button type="button" data-lay="${k}" class="${L.lay === k ? 'on' : ''}" title="${t}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>';
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
   el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
-    try { const r = await api('layout', { lay: b.dataset.lay }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
+    try { const r = await api('layout', { lay: b.dataset.lay }); lastLive = r.live; spLocal = {}; preview(); people(); } catch (e) { say(e.message, true); } });
 }
 const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: { ...trackNames() } } : p));
   let main = L.main; const mine = people.find(p => p.uid === me);
@@ -112,7 +118,7 @@ const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? 
   return { ...L, people, main, cams }; };
 const curScene = () => (role === 'guest' && lastLive ? lastLive.scene : scene);
 // the preview: what members see. Before going live, just your own sources; on stream, everyone, laid out the way members get it.
-const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else localOnly(); stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); };
+const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else { localOnly(); stg.overlay(ovNow || {}); } stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); camsBox(); $('#stStage').classList.toggle('edit', live() && (role === 'lead' || isHead)); };
 
 // send a source: first time = push a new track; later = swap what the same track carries
 async function send(kind, track) {
@@ -149,16 +155,18 @@ async function toggleScreen() {
   preview(); await send('screen', S.screen).catch(e => say('Screen: ' + e.message, true)); if (live()) await send('sys', S.sys).catch(() => {});
 }
 
-async function toggleScreen2() { // J 8:52pm "share 2 screens from each person"
-  if (S.screen2) { S.screen2.stop(); S.screen2 = null; }
+async function toggleScreenN(k) { // J 8:52pm "share 2 screens", 9:08pm "make it possible to share 4 screen"
+  if (S[k]) { S[k].stop(); S[k] = null; }
   else try { const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 } }, audio: false });
-    S.screen2 = st.getVideoTracks()[0]; S.screen2.contentHint = 'detail'; S.screen2.onended = () => { if (S.screen2) toggleScreen2(); }; } catch { return; }
-  preview(); await send('screen2', S.screen2).catch(e => say('Screen 2: ' + e.message, true));
+    S[k] = st.getVideoTracks()[0]; S[k].contentHint = 'detail'; S[k].onended = () => { if (S[k]) toggleScreenN(k); }; } catch { return; }
+  preview(); await send(k, S[k]).catch(e => say('Screen: ' + e.message, true));
 }
 // the little live pictures on each source
 function thumbs() {
-  [['#stThCam', S.cam], ['#stThScr', S.screen], ['#stThScr2', S.screen2]].forEach(([q, t]) => { const v = $(q); if (!v) return; const ms = msOf(t); if (v.srcObject !== ms) { v.srcObject = ms; if (ms) v.play().catch(() => {}); } v.closest('.st-sc').classList.toggle('on', !!t); });
-  const b1 = $('#stScr'), b2 = $('#stScr2'); b1.textContent = S.screen ? 'Stop sharing' : 'Share screen'; b1.classList.toggle('on', !!S.screen); b2.textContent = S.screen2 ? 'Stop sharing' : 'Share 2nd screen'; b2.classList.toggle('on', !!S.screen2);
+  [['#stThCam', S.cam], ['#stThScr', S.screen], ['#stThScr2', S.screen2], ['#stThScr3', S.screen3], ['#stThScr4', S.screen4]].forEach(([q, t]) => { const v = $(q); if (!v) return; const ms = msOf(t); if (v.srcObject !== ms) { v.srcObject = ms; if (ms) v.play().catch(() => {}); } v.closest('.st-sc').classList.toggle('on', !!t); });
+  const b1 = $('#stScr'); b1.textContent = S.screen ? 'Stop sharing' : 'Share screen'; b1.classList.toggle('on', !!S.screen);
+  box.querySelectorAll('[data-scr]').forEach(b => { const k = b.dataset.scr, n = k.slice(6); b.textContent = S[k] ? 'Stop sharing' : `Share screen ${n}`; b.classList.toggle('on', !!S[k]); if (S[k]) $('#stScS' + n).hidden = false; });
+  $('#stAddScr').hidden = !$('#stScS3').hidden && !$('#stScS4').hidden;
   $('#stScMic').classList.toggle('on', !!S.mic && !muted);
 }
 async function pickScene(s) {
@@ -234,13 +242,13 @@ function people() {
   if (!L) return;
   const can = role === 'lead' || isHead, cams = Object.fromEntries((L.cams || []).map(c => [c.uid, c]));
   const dis = can ? '' : 'disabled', nm = Object.fromEntries((L.people || []).map(p => [p.uid, p.uid === me ? 'My' : p.name + "'s"]));
-  const shares = []; (L.people || []).forEach(p => { const t = p.tracks || {}; if (t.screen) shares.push(p.uid); if (t.screen2) shares.push(p.uid + '#2'); });
-  const lbl = k => { const [u, two] = k.split('#'); return `${nm[u] || ''} ${two ? '2nd screen' : 'screen'}`; };
-  $('#stPl').innerHTML = (shares.length > 1 && !['split', 'stack', 'grid'].includes(L.lay) ? `<div class="st-pin">Big picture: <button type="button" data-pin="" class="${!L.pin ? 'on' : ''}" ${dis}>Last to share</button>${shares.map(k => `<button type="button" data-pin="${esc(k)}" class="${L.pin === k ? 'on' : ''}" ${dis}>${esc(lbl(k))}</button>`).join('')}</div>` : '')
+  const shares = []; (L.people || []).forEach(p => SCR_KEYS.forEach((k, i) => { if (p.tracks && p.tracks[k]) shares.push(i ? p.uid + '#' + (i + 1) : p.uid); }));
+  const lbl = k => { const [u, n] = k.split('#'); return `${nm[u] || ''} screen ${n || 1}`; };
+  $('#stPl').innerHTML = (shares.length > 1 && !['split', 'stack', 'grid', 'free'].includes(L.lay) ? `<div class="st-pin">Big picture: <button type="button" data-pin="" class="${!L.pin ? 'on' : ''}" ${dis}>Last to share</button>${shares.map(k => `<button type="button" data-pin="${esc(k)}" class="${L.pin === k ? 'on' : ''}" ${dis}>${esc(lbl(k))}</button>`).join('')}</div>` : '')
     + (L.people || []).map(p => { const c = cams[p.uid], t = p.tracks || {};
       return `<div class="st-prow" data-u="${esc(p.uid)}"><b>${esc(p.uid === me ? p.name + ' (you)' : p.name)}</b>${p.lead ? '<small class="lr-hostt">LEAD</small>' : ''}
-        <span class="st-icons">${t.cam ? '📷' : ''}${t.mic ? '🎙️' : ''}${t.screen ? `🖥️${L.main === p.uid && !L.split && !L.tiles ? '<em>big</em>' : ''}` : ''}${t.screen2 ? `🖥️²${L.main === p.uid + '#2' && !L.split && !L.tiles ? '<em>big</em>' : ''}` : ''}</span>
-        ${c ? `<span class="st-corners">${Object.entries(CORNER_NAMES).map(([k, n]) => `<button type="button" data-cn="${k}" class="${c.corner === k && c.show ? 'on' : ''}" title="Camera in this corner" ${dis}>${n}</button>`).join('')}<button type="button" data-hide class="${c.show ? '' : 'on'}" title="Hide this camera" ${dis}>Hide</button></span>` : '<span class="st-corners"><small>no camera</small></span>'}
+        <span class="st-icons">${t.cam ? '📷' : ''}${t.mic ? '🎙️' : ''}${SCR_KEYS.filter(k => t[k]).length ? '🖥️×' + SCR_KEYS.filter(k => t[k]).length : ''}</span>
+        <span class="st-icons"></span>
         ${can && !p.lead && p.uid !== me ? '<button type="button" class="btn ghost sm" data-kick>Remove</button>' : ''}</div>`; }).join('');
   if (!can) return;
   const act = async body => { try { const r = await api('layout', body); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } };
@@ -255,6 +263,7 @@ async function poll() {
   const r = await state(); if (!r || r.error) return;
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null;
+  if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { ovNow = r.ov; if (isStaff) ovBox(); preview(); }
   { const k = $('#stKpi'); k.hidden = !(role && typeof r.watching === 'number'); if (!k.hidden) k.textContent = `👁 ${r.watching} watching`; }
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
   if (role === 'guest' && !lastLive) { stopAll('The stream ended.'); return; }
@@ -314,12 +323,102 @@ function ytPaint() {
   const k = $('#stYtKey'); if (k) k.onclick = () => { ytEdit = true; ytPaint(); };
 }
 
+// ---- CAMERAS card (J 9:07pm ET 17 Dec "add a section where we can move our cameras"): corner / free, shape, size, mirror, hide ----
+const camAct = async cam => { try { const r = await api('layout', { cam }); lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
+function camsBox() {
+  const wrap = $('#stCamsC'); if (!wrap) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
+  wrap.hidden = !L || !(L.cams || []).length; if (wrap.hidden) return;
+  const nm = Object.fromEntries((L.people || []).map(p => [p.uid, p.uid === me ? p.name + ' (you)' : p.name])), dis = can ? '' : 'disabled';
+  const html = (L.cams || []).map(c => `<div class="st-camr" data-u="${esc(c.uid)}"><b>${esc(nm[c.uid] || 'Camera')}</b>
+    <span class="st-seg2">${Object.entries(CORNER_NAMES).map(([k, n]) => `<button type="button" data-cn="${k}" class="${!c.free && c.corner === k ? 'on' : ''}" title="Corner" ${dis}>${n}</button>`).join('')}<button type="button" class="${c.free ? 'on' : ''}" disabled title="Drag it on the preview">Free</button></span>
+    <span class="st-seg2">${[['box', '▭'], ['round', '▢'], ['circle', '◯']].map(([k, n]) => `<button type="button" data-shape="${k}" class="${(c.shape || 'round') === k ? 'on' : ''}" title="${k}" ${dis}>${n}</button>`).join('')}</span>
+    <span class="st-seg2">${['s', 'm', 'l'].map(k => `<button type="button" data-size="${k}" class="${(c.size || 'm') === k ? 'on' : ''}" ${dis}>${k.toUpperCase()}</button>`).join('')}</span>
+    <span class="st-seg2"><button type="button" data-mir class="${c.mirror ? 'on' : ''}" title="Mirror" ${dis}>⇋</button><button type="button" data-hide class="${c.show ? '' : 'on'}" ${dis}>${c.show ? 'Hide' : 'Hidden'}</button></span></div>`).join('');
+  const el = $('#stCams'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
+  const cOf = b => { const u = b.closest('[data-u]').dataset.u; return [u, (L.cams || []).find(x => x.uid === u) || {}]; };
+  el.querySelectorAll('[data-cn]').forEach(b => b.onclick = () => { const [u] = cOf(b); camAct({ uid: u, corner: b.dataset.cn, show: true }); });
+  el.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { const [u] = cOf(b); camAct({ uid: u, shape: b.dataset.shape }); });
+  el.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { const [u] = cOf(b); camAct({ uid: u, size: b.dataset.size }); });
+  el.querySelectorAll('[data-mir]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); camAct({ uid: u, mirror: !c.mirror }); });
+  el.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); camAct({ uid: u, show: !c.show }); });
+}
+// ---- drag + resize on the preview: cameras (any layout) and screens (Free layout). Drag the bottom-right corner to resize. ----
+function dragSetup() {
+  const st = $('#stStage'); let g = null;
+  st.addEventListener('pointerdown', e => {
+    if (!st.classList.contains('edit')) return;
+    const cb = e.target.closest('.lr-cams.pip .lr-cb'), sv = !cb && e.target.closest('.lr-scrs[data-lay=free] .lr-scr');
+    const el = cb || sv; if (!el) return;
+    const R = st.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const resize = e.clientX > r.right - 22 && e.clientY > r.bottom - 22;
+    g = { el, cam: !!cb, id: cb ? cb.dataset.u : sv.dataset.sid, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, resize };
+    el.classList.add('drag'); if (!cb) el.style.zIndex = '99'; el.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  st.addEventListener('pointermove', e => {
+    if (!g) { const sv = e.target.closest('.lr-cb, .lr-scr'); if (sv && st.classList.contains('edit')) { const r = sv.getBoundingClientRect(); sv.style.cursor = e.clientX > r.right - 22 && e.clientY > r.bottom - 22 ? 'nwse-resize' : ''; } return; }
+    const dx = (e.clientX - g.x0) / g.R.width * 100, dy = (e.clientY - g.y0) / g.R.height * 100;
+    if (g.resize) g.nw = Math.max(8, Math.min(100, g.w + dx)); else { g.nx = Math.max(-10, Math.min(95, g.l + dx)); g.ny = Math.max(-10, Math.min(95, g.t + dy)); }
+    if (g.cam) g.el.classList.add('free');
+    g.el.style.left = (g.nx ?? g.l) + '%'; g.el.style.top = (g.ny ?? g.t) + '%'; g.el.style.width = (g.nw ?? g.w) + '%';
+  });
+  const end = async () => { if (!g) return; const d = g; g = null; d.el.classList.remove('drag');
+    if (d.nx === undefined && d.nw === undefined) return;
+    const x = d.nx ?? d.l, y = d.ny ?? d.t, w = d.nw ?? d.w;
+    try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w } }) : await api('layout', { spos: { id: d.id, x, y, w } });
+      if (!d.cam) spLocal[d.id] = { x, y, w }; lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+}
+// ---- BANNERS & OVERLAYS (StreamYard-style) ----
+const ovSave = async patch => { try { const r = await api('overlay', { ov: patch }); ovNow = r.ov; if (lastLive) lastLive.ov = r.ov; preview(); ovBox(); } catch (e) { say(e.code === 'notlead' ? 'Only the lead can change the overlays while live.' : e.message, true); } };
+function ovBox() {
+  const el = $('#stOv'); if (!el) return; const o = ovNow || { banners: [] };
+  const tl = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;
+  el.innerHTML = `<div class="st-ovrow"><label>Brand color <input type="color" id="ovCol" value="${esc(o.color || '#39ff14')}"></label>
+      <label>Style <select id="ovSty">${[['brand', 'Brand color'], ['dark', 'Dark'], ['red', 'Red alert'], ['gold', 'Gold']].map(([k, n]) => `<option value="${k}" ${o.style === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="st-chk"><input type="checkbox" id="ovNames" ${o.names !== false ? 'checked' : ''}> Name tags</label></div>
+    <div class="st-ovrow"><label class="st-chk"><input type="checkbox" id="ovLogo" ${o.logo ? 'checked' : ''}> Logo</label>
+      <select id="ovLogoAt" aria-label="Logo spot">${[['tr', 'Top right'], ['tl', 'Top left'], ['br', 'Bottom right'], ['bl', 'Bottom left']].map(([k, n]) => `<option value="${k}" ${o.logoAt === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label class="st-chk"><input type="checkbox" id="ovScroll" ${o.scroll ? 'checked' : ''}> Scroll banners as a ticker</label></div>
+    <div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
+      <button type="button" class="st-ib" data-bshow>${o.show === b.id ? 'Hide' : 'Show'}</button><button type="button" class="st-ib" data-bdel title="Delete">✕</button></div>`).join('') || '<p class="note">No banners yet. Add one below, then press Show while live.</p>'}</div>
+    <form class="st-banf" id="ovBanF"><input name="t" maxlength="140" placeholder="Banner text, like: ES long from 6,850 · Target 6,880" required><input name="s" maxlength="80" placeholder="Second line (optional)"><button class="btn sm">Add banner</button></form>
+    <div class="st-ovrow"><b class="st-ovl">Countdown</b>${tl ? `<span class="st-tmrv">${o.timer.label || 'Back in'} ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}</span><button type="button" class="st-ib" id="ovTStop">Stop</button>`
+      : `<input id="ovTMin" type="number" min="1" max="240" value="5" aria-label="Minutes"><small>min</small><input id="ovTLab" maxlength="40" value="Back in" aria-label="Label"><button type="button" class="st-ib" id="ovTGo">Start</button>`}</div>
+    ${o.msg ? `<div class="st-ovrow st-msgon"><span>💬 On stream: <b>${esc(o.msg.name)}</b> ${esc(o.msg.text.slice(0, 60))}</span><button type="button" class="st-ib" id="ovMsgOff">Hide message</button></div>` : '<p class="note">Tip: press 📺 next to a chat message to show it on the stream.</p>'}`;
+  const v = q => el.querySelector(q);
+  v('#ovCol').onchange = e => ovSave({ color: e.target.value }); v('#ovSty').onchange = e => ovSave({ style: e.target.value });
+  v('#ovNames').onchange = e => ovSave({ names: e.target.checked }); v('#ovLogo').onchange = e => ovSave({ logo: e.target.checked });
+  v('#ovLogoAt').onchange = e => ovSave({ logoAt: e.target.value, logo: true }); v('#ovScroll').onchange = e => ovSave({ scroll: e.target.checked });
+  el.querySelectorAll('[data-bshow]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ show: o.show === id ? null : id }); });
+  el.querySelectorAll('[data-bdel]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ banners: o.banners.filter(x => x.id !== id), show: o.show === id ? null : o.show }); });
+  v('#ovBanF').onsubmit = e => { e.preventDefault(); const f = e.target; ovSave({ banners: [...(o.banners || []), { id: uid8(), text: f.t.value, sub: f.s.value }] }); };
+  if (v('#ovTGo')) v('#ovTGo').onclick = () => { const m = Math.max(1, Math.min(240, +v('#ovTMin').value || 5)); ovSave({ timer: { until: Math.floor(Date.now() / 1000) + m * 60, label: v('#ovTLab').value } }); };
+  if (v('#ovTStop')) v('#ovTStop').onclick = () => ovSave({ timer: null });
+  if (v('#ovMsgOff')) v('#ovMsgOff').onclick = () => ovSave({ msg: null });
+}
+// ---- RECORD what members see to a file (like StreamYard's recordings), using the same mix as Send to YouTube ----
+let rec = null;
+async function toggleRec() {
+  const b = $('#stRec');
+  if (rec) { rec.stop(); return; }
+  try {
+    rec = await recStart({ box: $('#stStage'), tracks: ytTracks, done: (blob, ext) => { rec = null; b.classList.remove('on'); b.querySelector('b').textContent = 'Record';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `1indicators-stream-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`; document.body.append(a); a.click(); a.remove();
+      say('Recording saved to your Downloads folder.'); } });
+    b.classList.add('on'); const t0 = Date.now(); const tick = () => { if (!rec) return; const s2 = Math.floor((Date.now() - t0) / 1000); b.querySelector('b').textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; setTimeout(tick, 500); }; tick();
+  } catch (e) { rec = null; say('Recording could not start: ' + e.message, true); }
+}
+
 export async function start() {
   const r = await state();
   if (r.error === 'signin') { box.innerHTML = '<p class="note">Log in first.</p>'; return; }
   if (!r.me || !(r.me.host || r.me.invited)) { box.innerHTML = '<p class="note">The studio is for the head admin and employees, and for members the host invites on stream.</p>'; return; }
   me = r.me.uid; isHead = !!r.me.head; isStaff = !!r.me.host; lastLive = r.live || null;
-  ui(); stg = stage($('#stStage')); mountChat($('#stChat'), { title: 'Live chat' });
+  ui(); stg = stage($('#stStage')); ovNow = r.ov || null;
+  mountChat($('#stChat'), { title: 'Live chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
+  dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
+  // keyboard: 1-5 scenes, M mute (not while typing)
+  addEventListener('keydown', e => { if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return; const sc = Object.keys(SCENE_NAMES)[+e.key - 1]; if (sc && isStaff) { pickScene(sc); e.preventDefault(); } else if (e.key === 'm' || e.key === 'M') { muted = !muted; applyMute(); thumbs(); } });
   // J 8:46pm ET 17 Dec "stream as big as it can be ... settings below ... a collapsable live chat on the right"
   const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
@@ -329,7 +428,8 @@ export async function start() {
   $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
-  $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen; $('#stScr2').onclick = toggleScreen2;
+  $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen; box.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => toggleScreenN(b.dataset.scr));
+  $('#stAddScr').onclick = () => { const h = ['#stScS3', '#stScS4'].map(q => $(q)).find(e => e.hidden); if (h) h.hidden = false; thumbs(); };
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };
   $('#stAuto').onchange = e => { autoMute = e.target.checked; applyMute(); };
   // sound settings remembered per browser (J 8:12pm ET 17 Dec)

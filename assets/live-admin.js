@@ -59,7 +59,7 @@ export async function mount(box) {
   box.querySelectorAll('.lvs-days button').forEach(b => b.onclick = () => { const d = +b.dataset.d, on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); S.days = on ? [...S.days, d] : S.days.filter(x => x !== d); });
   const wireSlots = () => box.querySelectorAll('.lvs-x').forEach(x => x.onclick = () => { x.closest('.lvs-slot').remove(); });
   wireSlots();
-  import('/assets/live-stats.js?v=1').then(m => m.mount(box.querySelector('.lvst'))).catch(() => {});
+  import('/assets/live-stats.js?v=2').then(m => m.mount(box.querySelector('.lvst'))).catch(() => {});
   box.querySelector('.lvs-add').onclick = () => { read(); const last = S.slots[S.slots.length - 1]; const st = last ? last.end : '08:00', [h, m] = st.split(':').map(Number), en = `${String(Math.min(h + 1, 23)).padStart(2, '0')}:${String(h + 1 > 23 ? 59 : m).padStart(2, '0')}`;
     box.querySelector('.lvs-slots').insertAdjacentHTML('beforeend', slotRow({ name: '', start: st, end: en }, S.slots.length)); wireSlots(); box.querySelector('.lvs-slot:last-child .lvs-nm').focus(); };
   box.querySelector('.lvs-offadd').onclick = () => { const v = box.querySelector('.lvs-offd').value; if (!v) { say('Pick a date first.', true); return; } if (!S.off.includes(v)) S.off.push(v);

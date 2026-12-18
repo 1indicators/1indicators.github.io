@@ -482,7 +482,7 @@
   // One panel, built once and moved back in after every redraw, so a half-typed change is never wiped by the minute refresh.
   const keepSet = el => { let s = el._set;
     if (!s) { s = document.createElement('section'); s.className = 'lvset'; s.innerHTML = '<div id="lvadmP"><p class="note">Loading the livestream settings…</p></div>'; el._set = s;
-      import('/assets/live-admin.js?v=6').then(m => m.mount(s.firstChild)).catch(() => { s.firstChild.innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; }); }
+      import('/assets/live-admin.js?v=7').then(m => m.mount(s.firstChild)).catch(() => { s.firstChild.innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; }); }
     el.append(s); };
   const liveTab = async el => {
     // OUR OWN LIVE ROOM (J 7:29pm ET 17 Dec): while the host is live from the Studio, it replaces the YouTube player here
@@ -490,7 +490,7 @@
       if (el._lr) { el._lr(); el._lr = null; }
       clearInterval(el._rt);
       if (R && R.live) { clearTimeout(el._t); if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
-        try { const m = await import('/assets/liveroom.js?v=9'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
+        try { const m = await import('/assets/liveroom.js?v=10'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
       el._rt = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) return; let n = null; try { n = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* */ } if (n && n.live) liveTab(el); }, 15000); }
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
@@ -798,9 +798,9 @@
     if (t2) { const CK = 'oneind_dash_chat'; let cm = 'dc'; try { cm = localStorage.getItem(CK) === 'live' ? 'live' : 'dc'; } catch { /* default */ }
       let lcOn = false; const setC = m => { cm = m; el.querySelectorAll('.hxcsw button').forEach(b => { b.classList.toggle('on', b.dataset.c === m); b.setAttribute('aria-selected', b.dataset.c === m); });
         $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
-        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=3').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
+        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=4').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
       el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
-      import('/assets/voice.js?v=3').then(V => V.mountVoice($('hxvc'), { compact: true })).catch(() => {}); }
+      import('/assets/voice.js?v=4').then(V => V.mountVoice($('hxvc'), { compact: true })).catch(() => {}); }
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -829,7 +829,7 @@
         /* the live room stream plays right here (J 7:58pm ET 17 Dec); voice stays on the Livestream page */
         if (box._lr && box.querySelector('.hxlr')) return;
         box.innerHTML = '<div class="hxvid hxlr"></div>'; const slot = box.querySelector('.hxlr');
-        J('/api/rtc').then(R => import('/assets/liveroom.js?v=9').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
+        J('/api/rtc').then(R => import('/assets/liveroom.js?v=10').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
           .catch(e => { console.error(e); box.innerHTML = '<a class="hxvid hxroom" href="/members/live/"><span><b>🔴 We\'re live in the Live room</b><br>Tap to watch ›</span></a>'; });
         return; }
       if (box._lr) { try { box._lr(); } catch { /* */ } box._lr = null; }

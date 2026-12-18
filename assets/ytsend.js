@@ -26,18 +26,18 @@ async function pickVideo() {
 }
 
 // ---------- drawing: copies the Studio preview box (videos, name tags, the Be right back / Starting soon card) ----------
-function painter(box) {
+export function painter(box) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d', { alpha: false });
   const shown = el => { for (let e = el; e && e !== box.parentNode; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } return true; };
-  const rad = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  const rad = el => { const v = getComputedStyle(el).borderTopLeftRadius, r = el.getBoundingClientRect(); return v.endsWith('%') ? Math.min(r.width, r.height) * parseFloat(v) / 100 : parseFloat(v) || 0; };
   const paint = () => {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     const R = box.getBoundingClientRect(); if (!R.width || !R.height) return cv;
     const k = Math.min(W / R.width, H / R.height), ox = (W - R.width * k) / 2, oy = (H - R.height * k) / 2;
     const at = el => { const r = el.getBoundingClientRect(); return { x: ox + (r.left - R.left) * k, y: oy + (r.top - R.top) * k, w: r.width * k, h: r.height * k }; };
     const clip = (b, r, fn) => { ctx.save(); ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, r * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); fn(); ctx.restore(); };
-    box.querySelectorAll('video').forEach(v => {
+    [...box.querySelectorAll('video')].map((v, i) => [v, i]).sort((a, b) => (a[0].closest('.lr-cams') ? 1e4 : (+a[0].style.zIndex || 0)) - (b[0].closest('.lr-cams') ? 1e4 : (+b[0].style.zIndex || 0)) || a[1] - b[1]).forEach(([v]) => {
       if (!v.srcObject || !v.videoWidth || !shown(v)) return;
       const b = at(v); if (b.w < 2 || b.h < 2) return;
       const holder = v.closest('.lr-cb'), fit = getComputedStyle(v).objectFit, vr = v.videoWidth / v.videoHeight, br = b.w / b.h;
@@ -58,6 +58,18 @@ function painter(box) {
       const al = cs.textAlign === 'center' || getComputedStyle(el.parentElement).alignItems === 'center' ? 'center' : 'left'; ctx.textAlign = al;
       const pl = parseFloat(cs.paddingLeft) * k || 0; ctx.fillText(el.textContent.trim(), al === 'center' ? b.x + b.w / 2 : b.x + pl, b.y + b.h / 2, b.w); };
     box.querySelectorAll('.lr-cb > span').forEach(text);
+    // overlays: banner, ticker, chat message, countdown, logo (J 9:07pm ET 17 Dec)
+    box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o)) return; const b = at(o), cs = getComputedStyle(o);
+      if (o.tagName === 'IMG') { if (o.complete && o.naturalWidth) ctx.drawImage(o, b.x, b.y, b.w, b.h); return; }
+      clip(b, rad(o), () => {
+        if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); }
+        const bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+        if (bl > bt) { ctx.fillStyle = cs.borderLeftColor; ctx.fillRect(b.x, b.y, bl * k, b.h); }
+        if (bt) { ctx.strokeStyle = cs.borderTopColor; ctx.lineWidth = bt * k * 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, rad(o) * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.stroke(); }
+        o.querySelectorAll('b, span, small').forEach(t => { if (t.hidden || !t.textContent.trim()) return; const ts = getComputedStyle(t), tb = at(t);
+          ctx.fillStyle = ts.color; ctx.font = `${ts.fontWeight} ${parseFloat(ts.fontSize) * k}px ${ts.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          ctx.fillText(t.textContent.replace(/\s+$/,''), tb.x + (parseFloat(ts.paddingLeft) || 0) * k, tb.y + tb.h / 2); });
+      }); });
     const card = box.querySelector('.lr-card');
     if (card && shown(card)) { const b = at(card), cs = getComputedStyle(card);
       clip(b, rad(card), () => { ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#030504' : cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -228,4 +240,23 @@ export function start({ box, tracks, on = () => {}, push = (f, body) => fetch('/
     on({ status: 'off', msg: '' });
   }
   return { stop, get sending() { return !stopped; } };
+}
+
+// RECORD (J 9:07pm ET 17 Dec, like StreamYard's recordings): the same mix as Send to YouTube, saved as a video file on this computer.
+export async function record({ box, tracks, done }) {
+  const paint = painter(box), cv = paint(), vs = cv.captureStream(FPS);
+  const ac = new AudioContext({ sampleRate: 48000 }), dest = ac.createMediaStreamDestination(), srcs = new Map();
+  const sync = () => { const want = new Map((tracks() || []).filter(t => t && t.readyState === 'live').map(t => [t.id, t]));
+    srcs.forEach((n, k) => { if (!want.has(k)) { n.disconnect(); srcs.delete(k); } });
+    want.forEach((t, k) => { if (!srcs.has(k)) { const n = ac.createMediaStreamSource(new MediaStream([t])); n.connect(dest); srcs.set(k, n); } }); };
+  sync(); const syncT = setInterval(sync, 1000);
+  const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)); if (!mime) throw new Error('this browser can\'t record video');
+  const mr = new MediaRecorder(new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]), { mimeType: mime, videoBitsPerSecond: 8000000, audioBitsPerSecond: 160000 });
+  const parts = []; mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  const wk = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${Math.round(1000 / FPS)})`], { type: 'text/javascript' })));
+  wk.onmessage = () => paint();
+  mr.onstop = () => { wk.terminate(); clearInterval(syncT); ac.close().catch(() => {}); vs.getTracks().forEach(t => t.stop()); done(new Blob(parts, { type: mime.split(';')[0] }), mime.includes('mp4') ? 'mp4' : 'webm'); };
+  mr.start(1000);
+  return { stop: () => { if (mr.state !== 'inactive') mr.stop(); } };
 }
