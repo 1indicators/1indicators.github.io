@@ -6347,3 +6347,15 @@ button.st-kpi{cursor:pointer}button.st-kpi:hover{border-color:#39ff1466;color:#f
 @keyframes ycRise{from{transform:translateY(45%);opacity:0}}
 @keyframes ycLine{from{transform:scaleX(0);opacity:0}}
 @keyframes ycBarT{from{transform:translateY(-100%)}}@keyframes ycBarB{from{transform:translateY(100%)}}
+/* Voice room join bar under the live chat (J 2:14am ET 18 Dec) */
+.lr-vbar{flex:none;cursor:pointer}.lr-vbar[hidden]{display:none}
+.vc-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid #39ff1433;background:linear-gradient(90deg,#0d1f14,#0a0d0b)}
+.vc-on .vc-bar{border-color:#39ff14aa;box-shadow:0 0 14px #39ff1433}
+.vc-bar .vc-bi{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:#39ff141a;font-size:17px}
+.vc-bar .vc-bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2}.vc-bar .vc-bt b{font-size:13.5px;color:#fff}.vc-bar .vc-n{font-size:12px;color:#9fe8b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-bar .vc-avs{display:flex}.vc-bar .vc-avs .lr-av{width:24px;height:24px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px #0a0d0b}.vc-bar .vc-avs .lr-av:first-child{margin-left:0}.vc-bar .lr-av.more{color:#cfe;background:#22302a}
+.vc-bar .btn{flex:none}
+.lr-tabs .lr-tn{margin-left:4px;padding:0 6px;border-radius:99px;background:#39ff14;color:#031006;font-weight:800;font-size:11px}.lr-tabs .lr-tn:empty{display:none}
+.vc-bar{flex-wrap:wrap;row-gap:8px}.vc-bar .vc-n{white-space:normal}.vc-bar .btn{flex:1 1 0;min-width:0}
+.vc-bar .vc-join{flex-basis:100%}
+.vc-bar .vc-bt{flex:1 1 150px}.vc-bar .vc-mute,.vc-bar .vc-leave{flex:1 1 40%}

@@ -1,7 +1,7 @@
 // LIVE ROOM, member side (J 7:29pm ET 17 Dec): our own stream (under a second of delay), with the site's live chat and the voice room beside it.
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
 import { stage, Program, Peer, state } from './rtc.js?v=19';
-import { mountVoice, setSkip, setWatch, unlock } from './voice.js?v=7';
+import { mountVoice, setSkip, setWatch, unlock } from './voice.js?v=8';
 import { mount as mountChat } from './livechat.js?v=6';
 
 export function mount(el, first, onEnd, opt = {}) {
@@ -12,17 +12,17 @@ export function mount(el, first, onEnd, opt = {}) {
     <div class="lr-head"><span class="lvdot"><i></i>LIVE</span><b class="lr-title"></b><span class="lr-time"></span><span class="hmsp"></span><button type="button" class="btn ghost sm lr-fs" title="Full screen">⤢ Full screen</button></div>
     <div class="lr-grid"><div class="lr-wrap"><div class="lr-st"></div><button type="button" class="lvsnd lr-snd" hidden>🔊 Tap for sound</button><p class="lr-wait">Connecting…</p>
       <label class="lr-vol" title="Stream volume"><button type="button" class="lr-vmute" aria-label="Mute the stream">🔊</button><input type="range" min="0" max="100" step="1" aria-label="Stream volume"></label></div>
-      ${MINI ? '' : `<aside class="lr-vc"><div class="lr-tabs" role="tablist"><button type="button" role="tab" data-s="chat">💬 Live chat</button><button type="button" role="tab" data-s="voice">🎙️ Voice room</button></div>
-        <div class="lr-pane" data-s="chat"></div><div class="lr-pane" data-s="voice"></div></aside>`}</div></div>`;
+      ${MINI ? '' : `<aside class="lr-vc"><div class="lr-tabs" role="tablist"><button type="button" role="tab" data-s="chat">💬 Live chat</button><button type="button" role="tab" data-s="voice">🎙️ Voice room <small class="lr-tn"></small></button></div>
+        <div class="lr-pane" data-s="chat"></div><div class="lr-pane" data-s="voice"></div><div class="lr-vbar"></div></aside>`}</div></div>`;
   const q = s => el.querySelector(s), st = stage(q('.lr-st'));
   const prog = new Program(st, () => ensurePeer(), { box: el });
   // the people on the stream are heard through it, so their voice-room mic is skipped (no echo)
   setWatch(() => document.body.dataset.page === PAGE && !dead); /* voices put on the stream play while you watch */
   setSkip(() => new Set(L && document.body.dataset.page === PAGE && !dead ? (L.people || []).map(p => p.uid) : []));
   if (!MINI) {
-    const stopC = mountChat(q('.lr-pane[data-s=chat]'), { page: PAGE }), stopV = mountVoice(q('.lr-pane[data-s=voice]')); /* J 1:23am ET 18 Dec: the voice room is always on for members */
-    el._side = [stopC, stopV];
-    const pick = s2 => { side = s2; el.querySelectorAll('.lr-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.s === side); b.setAttribute('aria-selected', b.dataset.s === side); }); el.querySelectorAll('.lr-pane').forEach(p => { p.hidden = p.dataset.s !== side; }); try { localStorage.setItem(TK, side); } catch { /* private */ } };
+    const stopC = mountChat(q('.lr-pane[data-s=chat]'), { page: PAGE }), stopV = mountVoice(q('.lr-pane[data-s=voice]')), stopB = mountVoice(q('.lr-vbar'), { bar: true, onCount: n => { q('.lr-tn').textContent = n ? n : ''; } }); /* J 1:23am ET 18 Dec: the voice room is always on for members */
+    el._side = [stopC, stopV, stopB]; q('.lr-vbar').onclick = e => { if (!e.target.closest('button')) pick('voice'); };
+    const pick = s2 => { side = s2; el.querySelectorAll('.lr-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.s === side); b.setAttribute('aria-selected', b.dataset.s === side); }); el.querySelectorAll('.lr-pane').forEach(p => { p.hidden = p.dataset.s !== side; }); q('.lr-vbar').hidden = side === 'voice'; try { localStorage.setItem(TK, side); } catch { /* private */ } };
     el.querySelectorAll('.lr-tabs button').forEach(b => b.onclick = () => pick(b.dataset.s)); pick(side);
   }
   // stream volume (J 8:00pm ET 17 Dec "have the option for the members to control the volume"), remembered per browser

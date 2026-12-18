@@ -79,9 +79,13 @@ if (!VC.keys) { VC.keys = 1;
   addEventListener('pagehide', () => { if (VC.inVoice) fetch('/api/rtc', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"a":"voice_leave"}' }); });
 }
 
-export function mountVoice(el, { compact = false, hear = true } = {}) {
+// bar: true (J 2:14am ET 18 Dec "for the voice room it should have a thing to join and say how many members are in it") = a join bar with the head count, under the live chat
+export function mountVoice(el, { compact = false, hear = true, bar = false, onCount = null } = {}) {
   const q = s => el.querySelector(s);
-  el.innerHTML = compact
+  if (bar) compact = true;
+  el.innerHTML = bar
+    ? `<div class="vc vc-bar"><span class="vc-bi">🎙️</span><div class="vc-bt"><b>Voice room</b><small class="vc-n"></small></div><span class="vc-avs"></span><button type="button" class="btn sm vc-join">Join</button><button type="button" class="btn ghost sm vc-mute" hidden></button><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button></div>`
+    : compact
     ? `<span class="vc vc-c"><button type="button" class="vc-join" title="Join the site's voice room">🎙️ Voice <small class="vc-n"></small></button><button type="button" class="vc-mute" hidden title="Mute or unmute"></button><button type="button" class="vc-leave" hidden title="Leave the voice room">Leave</button></span>`
     : `<div class="vc"><div class="lr-vh"><b>Voice room</b><small class="vc-n"></small></div><div class="lr-vl vc-l"></div>
         <div class="lr-vb"><button type="button" class="btn sm vc-join">🎙️ Join voice</button><button type="button" class="btn ghost sm vc-mute" hidden>Mute</button><button type="button" class="btn ghost sm vc-mode" hidden title="Switch between voice activated and push to talk">🎙️ Auto</button><button type="button" class="btn ghost sm vc-ptt" hidden title="Hold to talk (or hold the space bar)">Hold to talk</button><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button></div>
@@ -90,9 +94,11 @@ export function mountVoice(el, { compact = false, hear = true } = {}) {
   let hearing = !compact && hear; if (hearing) VC.hearOn++;
   const draw = () => {
     if (!el.isConnected) return;
-    const n = VC.list.length; q('.vc-n').textContent = n ? (compact ? n : `${n} in voice`) : '';
+    const n = VC.list.length; if (onCount) onCount(n);
+    q('.vc-n').textContent = bar ? (VC.inVoice ? `You're in · ${n} ${n === 1 ? 'person' : 'people'} in it` : n ? `${n} ${n === 1 ? 'member' : 'members'} in it now` : 'Nobody in it yet, start the talk') : n ? (compact ? n : `${n} in voice`) : '';
+    if (bar) { q('.vc-avs').innerHTML = VC.list.slice(0, 4).map(v => `<span class="lr-av" title="${esc(v.name)}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span>`).join('') + (n > 4 ? `<span class="lr-av more">+${n - 4}</span>` : ''); el.classList.toggle('vc-on', VC.inVoice); }
     q('.vc-join').hidden = VC.inVoice; q('.vc-leave').hidden = !VC.inVoice; q('.vc-mute').hidden = !VC.inVoice;
-    q('.vc-mute').textContent = compact ? (VC.myMuted ? '🔇' : '🎙️') : VC.myMuted ? 'Unmute' : 'Mute'; q('.vc-mute').classList.toggle('on', VC.myMuted);
+    q('.vc-mute').textContent = bar ? (VC.myMuted ? '🔇 Unmute' : '🎙️ Mute') : compact ? (VC.myMuted ? '🔇' : '🎙️') : VC.myMuted ? 'Unmute' : 'Mute'; q('.vc-mute').classList.toggle('on', VC.myMuted);
     if (compact) { el.classList.toggle('vc-on', VC.inVoice); el.title = VC.msg || ''; if (VC.msg) q('.vc-join').title = VC.msg; return; }
     q('.vc-mode').hidden = !VC.inVoice; q('.vc-mode').textContent = VC.ptt ? '✋ Push to talk' : '🎙️ Auto (voice activated)'; q('.vc-mode').classList.toggle('on', !VC.ptt);
     q('.vc-ptt').hidden = !VC.inVoice || !VC.ptt; q('.vc-ptt').classList.toggle('on', VC.ptt && VC.pttDown);
