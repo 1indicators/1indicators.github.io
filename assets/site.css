@@ -6196,3 +6196,5 @@ button.st-kpi{cursor:pointer}button.st-kpi:hover{border-color:#39ff1466;color:#f
 .st-vhear.on{border-color:#5fb8ff88!important;color:#cfe8ff!important;background:#5fb8ff18!important}
 .lr-vrow b::after{content:'';}.lr-vrow.talk b::after{content:' 🔊';font-size:12px}
 .vc-mode.on{border-color:#39ff1466!important;color:#c9ffbd!important}
+/* smaller Send (J 1:10am ET 18 Dec) */
+.lc .lc-f .btn.sm,.lc .lc-f button[type=submit]{padding:0 12px!important;height:38px;min-height:0!important;font-size:12.5px!important;border-radius:10px!important;box-shadow:none!important;flex:none;min-width:0;width:auto}
