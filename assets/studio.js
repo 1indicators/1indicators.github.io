@@ -23,18 +23,18 @@ const live = () => !!role;
 // the rest (who's on stream, sound, voice room, YouTube) in cards under the stream.
 const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
+      <div class="st-topsc"><div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div></div>
       <span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
-      <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button></div>
+      <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button><div class="st-tgls st-toplive"><label class="st-tg st-tg-live"><span><i class="st-tgd"></i>Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label></div></div>
     <p class="st-banner" id="stBan" hidden></p>
     <p class="lvmsg" id="stMsg" hidden></p>
     <div class="st-grid st-v3 st-v4" id="stGrid">
       <aside class="st-dock st-dock5">
-        <section class="st-grp"><div class="st-gh"><b>Scene</b><label class="st-chk st-autom" title="Mute my mic on Be right back and Starting soon"><input type="checkbox" id="stAuto" checked> auto-mute on breaks</label></div>
-          <div class="st-tgls"><label class="st-tg st-tg-live"><span><i class="st-tgd"></i>Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label>
-            <label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div>
-          <div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div>
+        <section class="st-grp"><div class="st-gh"><b>Voice room</b></div>
+          <div class="st-tgls"><label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div>
+
 </section>
-        <section class="st-grp"><div class="st-gh"><b>Camera &amp; mic</b></div>
+        <section class="st-grp"><div class="st-gh"><b>Camera &amp; mic</b><label class="st-chk st-autom" title="Mute my mic on Be right back and Starting soon"><input type="checkbox" id="stAuto" checked> auto-mute on breaks</label></div>
           <div class="st-sc st-r" id="stScCam"><div class="st-th"><video id="stThCam" muted playsinline autoplay></video><span class="st-thx">📷</span></div>
             <div class="st-rb"><small>Camera</small><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div>
             <label class="st-sw" title="Camera on or off"><input type="checkbox" id="stCamOn"><i></i></label></div>
@@ -297,7 +297,7 @@ function paint() {
   $('#stGo').textContent = role === 'lead' ? 'End stream' : role === 'guest' ? 'Leave the stream' : other ? 'Take over' : 'Go live';
   $('#stGo').classList.toggle('end', !!role); $('#stGo').classList.toggle('ghost', !!other);
   const elsewhere = other && (lastLive.hostUid === me || (lastLive.people || []).some(p => p.uid === me)); // this account is on the stream from another tab or computer
-  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere;
+  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere || (!other && role !== 'guest'); /* J 10:55pm ET 17 Dec: the Livestream switch top right is the Go live / End button */
   $('#stDot').classList.toggle('off', !role);
   const t = role ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : 0, p = v => String(v).padStart(2, '0');
   $('#stState').textContent = role ? `${role === 'guest' ? 'ON STREAM' : 'LIVE'} ${p(Math.floor(t / 3600))}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : 'OFFLINE';
