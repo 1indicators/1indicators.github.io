@@ -124,7 +124,7 @@ export function stage(box) {
   box.innerHTML = `<div class="lr-scrs"><video class="lr-scr" autoplay playsinline muted></video></div><div class="lr-cams"></div>
     <div class="lr-card"><img src="/assets/emblem-green.png" alt=""><b class="lr-ct"></b><span class="lr-cs"></span></div>
     <div class="lr-ovs"><img class="lr-logo" src="/assets/emblem-green.png" alt=""><div class="lr-tmr"><small></small><b></b></div>
-      <div class="lr-msg"><b></b><span></span></div><div class="lr-ban"><b></b><span></span></div><div class="lr-tick"><span></span></div></div>`;
+      <div class="lr-msg"><b></b><span></span></div><div class="lr-ban"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><div><b></b><span></span></div></div><div class="lr-tick"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><span></span></div></div>`;
   const scr = box.querySelector('.lr-scr'), scrsEl = box.querySelector('.lr-scrs'), camsEl = box.querySelector('.lr-cams'), vids = new Map();
   let cur = { screen: null, screens: [], cams: [] };
   // two or more screens side by side (J 8:24pm ET 17 Dec "an option to share both screens")
@@ -164,11 +164,11 @@ export function stage(box) {
   const ovEl = box.querySelector('.lr-ovs'), q = s => ovEl.querySelector(s); let tmrT = 0, ovCur = null;
   const overlay = ov => {
     ovCur = ov || {}; const o = ovCur, col = o.color || '#39ff14';
-    ovEl.style.setProperty('--brand', col); ovEl.dataset.style = o.style || 'brand'; box.dataset.names = o.names === false ? '0' : '1';
+    ovEl.style.setProperty('--brand', col); ovEl.dataset.style = o.style || 'brand'; ovEl.dataset.ban = o.banAt || 'bl'; ovEl.dataset.tick = o.tickAt || 'bottom'; ovEl.dataset.blg = o.banLogo ? '1' : '0'; box.dataset.names = o.names === false ? '0' : '1';
     const ban = (o.banners || []).find(b => b.id === o.show);
     q('.lr-ban').classList.toggle('on', !!ban && !o.scroll); q('.lr-tick').classList.toggle('on', !!ban && !!o.scroll);
     if (ban) { q('.lr-ban b').textContent = ban.text; q('.lr-ban span').textContent = ban.sub || ''; q('.lr-ban span').hidden = !ban.sub;
-      const t = q('.lr-tick span'), txt = ban.text + (ban.sub ? '  ·  ' + ban.sub : ''); if (t.dataset.t !== txt) { t.dataset.t = txt; t.textContent = (txt + '      ★      ').repeat(4); t.style.animationDuration = Math.max(12, txt.length * 0.45) + 's'; } }
+      const t = q('.lr-tick span'), txt = ban.text + (ban.sub ? '  ·  ' + ban.sub : ''), sp = o.speed || 5; if (t.dataset.t !== txt + sp) { t.dataset.t = txt + sp; t.textContent = (txt + '      ★      ').repeat(4); t.style.animationDuration = (Math.max(12, txt.length * 0.45) * 5 / sp).toFixed(1) + 's'; } }
     q('.lr-msg').classList.toggle('on', !!o.msg); if (o.msg) { q('.lr-msg b').textContent = o.msg.name; q('.lr-msg span').textContent = o.msg.text; }
     const lg = q('.lr-logo'); lg.classList.toggle('on', !!o.logo); lg.dataset.at = o.logoAt || 'tr';
     clearInterval(tmrT); const tm = q('.lr-tmr'), tick = () => { const left = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;

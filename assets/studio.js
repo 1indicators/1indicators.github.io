@@ -3,10 +3,10 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=9';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=10';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=3';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=4';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -374,11 +374,15 @@ function ovBox() {
   const el = $('#stOv'); if (!el) return; const o = ovNow || { banners: [] };
   const tl = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;
   el.innerHTML = `<div class="st-ovrow"><label>Brand color <input type="color" id="ovCol" value="${esc(o.color || '#39ff14')}"></label>
-      <label>Style <select id="ovSty">${[['brand', 'Brand color'], ['dark', 'Dark'], ['red', 'Red alert'], ['gold', 'Gold']].map(([k, n]) => `<option value="${k}" ${o.style === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Theme <select id="ovSty">${[['brand', 'Brand color'], ['dark', 'Dark'], ['glass', 'Glass'], ['light', 'Light'], ['neon', 'Neon glow'], ['news', 'News desk'], ['blue', 'Blue'], ['purple', 'Purple'], ['red', 'Red alert'], ['gold', 'Gold']].map(([k, n]) => `<option value="${k}" ${o.style === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="st-chk"><input type="checkbox" id="ovNames" ${o.names !== false ? 'checked' : ''}> Name tags</label></div>
     <div class="st-ovrow"><label class="st-chk"><input type="checkbox" id="ovLogo" ${o.logo ? 'checked' : ''}> Logo</label>
       <select id="ovLogoAt" aria-label="Logo spot">${[['tr', 'Top right'], ['tl', 'Top left'], ['br', 'Bottom right'], ['bl', 'Bottom left']].map(([k, n]) => `<option value="${k}" ${o.logoAt === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <label class="st-chk"><input type="checkbox" id="ovScroll" ${o.scroll ? 'checked' : ''}> Scroll banners as a ticker</label></div>
+      <label class="st-chk"><input type="checkbox" id="ovBLg" ${o.banLogo ? 'checked' : ''}> Logo on banner</label></div>
+    <div class="st-ovrow"><label>Banner spot <select id="ovBanAt">${[['bl', 'Bottom left'], ['bc', 'Bottom middle'], ['br', 'Bottom right'], ['tl', 'Top left'], ['tc', 'Top middle'], ['tr', 'Top right']].map(([k, n]) => `<option value="${k}" ${(o.banAt || 'bl') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="st-ovrow"><label class="st-chk"><input type="checkbox" id="ovScroll" ${o.scroll ? 'checked' : ''}> Scroll banners as a ticker</label>
+      <label>at <select id="ovTickAt"><option value="bottom">Bottom</option><option value="top" ${o.tickAt === 'top' ? 'selected' : ''}>Top</option></select></label>
+      <label class="st-spd">Speed <small>slow</small><input type="range" id="ovSpd" min="1" max="10" step="1" value="${o.speed || 5}"><small>fast</small></label></div>
     <div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
       <button type="button" class="st-ib" data-bshow>${o.show === b.id ? 'Hide' : 'Show'}</button><button type="button" class="st-ib" data-bdel title="Delete">✕</button></div>`).join('') || '<p class="note">No banners yet. Add one below, then press Show while live.</p>'}</div>
     <form class="st-banf" id="ovBanF"><input name="t" maxlength="140" placeholder="Banner text, like: ES long from 6,850 · Target 6,880" required><input name="s" maxlength="80" placeholder="Second line (optional)"><button class="btn sm">Add banner</button></form>
@@ -388,7 +392,8 @@ function ovBox() {
   const v = q => el.querySelector(q);
   v('#ovCol').onchange = e => ovSave({ color: e.target.value }); v('#ovSty').onchange = e => ovSave({ style: e.target.value });
   v('#ovNames').onchange = e => ovSave({ names: e.target.checked }); v('#ovLogo').onchange = e => ovSave({ logo: e.target.checked });
-  v('#ovLogoAt').onchange = e => ovSave({ logoAt: e.target.value, logo: true }); v('#ovScroll').onchange = e => ovSave({ scroll: e.target.checked });
+  v('#ovLogoAt').onchange = e => ovSave({ logoAt: e.target.value, logo: true }); v('#ovBLg').onchange = e => ovSave({ banLogo: e.target.checked }); v('#ovBanAt').onchange = e => ovSave({ banAt: e.target.value });
+  v('#ovTickAt').onchange = e => ovSave({ tickAt: e.target.value }); v('#ovSpd').onchange = e => ovSave({ speed: +e.target.value }); v('#ovScroll').onchange = e => ovSave({ scroll: e.target.checked });
   el.querySelectorAll('[data-bshow]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ show: o.show === id ? null : id }); });
   el.querySelectorAll('[data-bdel]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ banners: o.banners.filter(x => x.id !== id), show: o.show === id ? null : o.show }); });
   v('#ovBanF').onsubmit = e => { e.preventDefault(); const f = e.target; ovSave({ banners: [...(o.banners || []), { id: uid8(), text: f.t.value, sub: f.s.value }] }); };

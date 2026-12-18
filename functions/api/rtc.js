@@ -72,7 +72,7 @@ const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : nul
 const SCR = ['screen', 'screen2', 'screen3', 'screen4'];
 // OVERLAYS (J 9:07pm ET 17 Dec "look at what popular services offer"; StreamYard-style): banner / scrolling ticker, a chat message
 // shown on the stream, logo, countdown, brand color. Drawn on every viewer (and in the Studio's YouTube/recording mix).
-const BSTY = ['brand', 'dark', 'red', 'gold'], LOGOP = ['tl', 'tr', 'bl', 'br'];
+const BSTY = ['brand', 'dark', 'red', 'gold', 'glass', 'light', 'blue', 'purple', 'neon', 'news'], LOGOP = ['tl', 'tr', 'bl', 'br'], BANP = ['bl', 'bc', 'br', 'tl', 'tc', 'tr'];
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 function cleanOv(o) {
   const out = {};
@@ -82,6 +82,8 @@ function cleanOv(o) {
   out.color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#39ff14';
   out.logo = !!o.logo; out.logoAt = LOGOP.includes(o.logoAt) ? o.logoAt : 'tr';
   out.names = o.names !== false;
+  out.banAt = BANP.includes(o.banAt) ? o.banAt : 'bl'; out.tickAt = o.tickAt === 'top' ? 'top' : 'bottom'; /* J 10:03pm ET 17 Dec: banner spot, ticker speed, logo on banner */
+  out.speed = Math.max(1, Math.min(10, Math.round(+o.speed || 5))); out.banLogo = !!o.banLogo;
   out.msg = o.msg && typeof o.msg === 'object' && o.msg.text ? { name: str(o.msg.name, 40), text: str(o.msg.text, 300), at: +o.msg.at || now() } : null;
   out.timer = o.timer && typeof o.timer === 'object' && +o.timer.until > now() ? { until: Math.min(+o.timer.until, now() + 4 * 3600), label: str(o.timer.label, 40) } : null;
   return out;
