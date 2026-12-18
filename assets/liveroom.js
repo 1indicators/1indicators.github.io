@@ -2,7 +2,7 @@
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
 import { stage, Program, Peer, state } from './rtc.js?v=19';
 import { mountVoice, setSkip, unlock } from './voice.js?v=4';
-import { mount as mountChat } from './livechat.js?v=4';
+import { mount as mountChat } from './livechat.js?v=5';
 
 export function mount(el, first, onEnd, opt = {}) {
   const PAGE = opt.page || 'live', MINI = !!opt.mini; // mini = stream only, inside the Dashboard's stream box (J 7:58pm ET 17 Dec)

@@ -3,17 +3,22 @@
 // The host (head admin / employees) can delete any message.
 import { api, esc } from './rtc.js?v=19';
 
+// REACTIONS like Discord (J 12:24am ET 18 Dec): 🙂 button on a message opens the picker, chips under the message, click a chip to add or take back yours.
+const REACTS = ['👍', '❤️', '😂', '🔥', '🚀', '💯', '👀', '🎯', '😮', '🙏', '💰', '📈', '📉', '🐂', '🐻', '🤝', '👏', '😭', '💀', '🤑', '✅', '❌', '🟢', '🔴'];
+const QUICK = ['👍', '🔥', '😂', '🐂'];
+
 export function mount(el, { title = 'Live chat', page = null, onShow = null } = {}) {
   el.classList.add('lc');
   el.innerHTML = `<div class="lc-h"><b>${esc(title)}</b><small>Only on the site</small></div>
     <div class="lc-list" role="log" aria-live="polite"><p class="note lc-empty">Loading…</p></div>
-    <form class="lc-f" autocomplete="off"><input maxlength="300" placeholder="Say something…" aria-label="Chat message"><button class="btn sm" type="submit">Send</button></form>
-    <p class="lc-msg note" hidden></p>`;
-  const list = el.querySelector('.lc-list'), inp = el.querySelector('input'), msg = el.querySelector('.lc-msg');
+    <form class="lc-f" autocomplete="off"><textarea rows="1" maxlength="300" placeholder="Say something…" aria-label="Chat message"></textarea><button class="btn sm" type="submit">Send</button></form>
+    <p class="lc-msg note" hidden></p><div class="lc-pk" hidden role="dialog" aria-label="Pick a reaction">${REACTS.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>`;
+  const list = el.querySelector('.lc-list'), inp = el.querySelector('textarea'), msg = el.querySelector('.lc-msg');
+  const pk = el.querySelector('.lc-pk'); let pkFor = 0, rxLast = {};
   let since = 0, host = false, dead = false, n = 0, first = true;
   const say = t => { msg.hidden = !t; msg.textContent = t || ''; if (t) setTimeout(() => { if (msg.textContent === t) say(''); }, 4000); };
   const time = t => new Date(t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-  const row = m => `<span class="lr-av">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || '?')[0])}</span><div class="lc-b"><div class="lc-t"><b>${esc(m.name)}</b>${m.host ? '<small class="lr-hostt">HOST</small>' : ''}<time>${time(m.at)}</time>${onShow ? '<button type="button" class="lc-show" title="Show this message on the stream" aria-label="Show on stream">📺</button>' : ''}${host ? '<button type="button" class="lc-del" title="Delete this message" aria-label="Delete">✕</button>' : ''}</div><p>${esc(m.text)}</p></div>`;
+  const row = m => `<span class="lc-qr">${QUICK.map(e => `<button type="button" class="lc-q" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}<button type="button" class="lc-add" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button></span><span class="lr-av">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || '?')[0])}</span><div class="lc-b"><div class="lc-t"><b>${esc(m.name)}</b>${m.host ? '<small class="lr-hostt">HOST</small>' : ''}<time>${time(m.at)}</time>${onShow ? '<button type="button" class="lc-show" title="Show this message on the stream" aria-label="Show on stream">📺</button>' : ''}${host ? '<button type="button" class="lc-del" title="Delete this message" aria-label="Delete">✕</button>' : ''}</div><p>${esc(m.text)}</p><div class="lc-rx"></div></div>`;
   const add = rows => {
     const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
     rows.forEach(m => { since = Math.max(since, m.id); if (list.querySelector(`[data-id="${m.id}"]`)) return;
@@ -23,19 +28,41 @@ export function mount(el, { title = 'Live chat', page = null, onShow = null } = 
     while (list.querySelectorAll('.lc-m').length > 200) list.querySelector('.lc-m').remove();
     if (near || first) list.scrollTop = list.scrollHeight; first = false;
   };
+  const chips = a => a.map(r => `<button type="button" class="lc-rc${r.me ? ' on' : ''}" data-e="${r.e}" title="${esc(r.who)}">${r.e}<b>${r.n}</b></button>`).join('') + (a.length ? '<button type="button" class="lc-rc lc-add2" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button>' : '');
+  const paint = rx => { if (!rx || !rx.list) return; const by = {}; rx.list.forEach(r => (by[r.id] = by[r.id] || []).push(r));
+    list.querySelectorAll('.lc-m').forEach(d => { const id = +d.dataset.id; if (id <= rx.from) return; const h = chips(by[id] || []);
+      if (rxLast[id] !== h) { rxLast[id] = h; const box = d.querySelector('.lc-rx'); const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60; box.innerHTML = h; if (near) list.scrollTop = list.scrollHeight; } }); };
+  const react = async (id, e) => { try { paint((await api('chat_react', { id, e })).rx); } catch (x) { say(x.code === 'many' ? 'That\'s enough reactions on one message.' : x.code === 'kicked' ? 'The host paused your chat for now.' : 'Reaction not sent.'); } };
+  const pkClose = () => { pk.hidden = true; pkFor = 0; };
+  const pkOpen = (btn, id) => { if (pkFor === id && !pk.hidden) { pkClose(); return; } pkFor = id; pk.hidden = false;
+    const r = btn.getBoundingClientRect(), w = pk.offsetWidth, h = pk.offsetHeight; // fixed to the window, so no parent box can clip or move it
+    let top = r.bottom + 4; if (top + h > innerHeight - 6) top = Math.max(6, r.top - h - 4);
+    pk.style.top = top + 'px'; pk.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; };
+  addEventListener('scroll', () => { if (!pk.hidden) pkClose(); }, { passive: true });
+  list.addEventListener('wheel', () => { if (!pk.hidden) pkClose(); }, { passive: true });
+  pk.onclick = e => { const b = e.target.closest('[data-e]'); if (!b || !pkFor) return; const id = pkFor; pkClose(); react(id, b.dataset.e); };
+  document.addEventListener('pointerdown', e => { if (!pk.hidden && !pk.contains(e.target) && !e.target.closest('.lc-add,.lc-add2')) pkClose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pk.hidden) pkClose(); });
   const poll = async (full = false) => {
     if (dead) return;
     let j; try { j = await (await fetch('/api/rtc?chat=' + (full ? 0 : since), { credentials: 'same-origin' })).json(); } catch { return; }
     if (!j || !j.chat) { if (j && j.error === 'tier') list.innerHTML = '<p class="note">The live chat is for ALL-ACCESS members.</p>'; return; }
     host = !!(j.me && j.me.host);
     if (full && j.chat.length) { const keep = new Set(j.chat.map(m => String(m.id))), min = j.chat[0].id; list.querySelectorAll('.lc-m').forEach(d => { if (+d.dataset.id >= min && !keep.has(d.dataset.id)) d.remove(); }); }
-    add(j.chat);
+    add(j.chat); paint(j.rx);
   };
-  list.onclick = async e => { const sh = e.target.closest('.lc-show'); if (sh && onShow) { const d = sh.closest('.lc-m'); onShow({ name: d.querySelector('.lc-t b').textContent, text: d.querySelector('p').textContent }); return; }
+  list.onclick = async e => {
+    const rb = e.target.closest('.lc-q,.lc-rc:not(.lc-add2)'); if (rb) { react(+rb.closest('.lc-m').dataset.id, rb.dataset.e); return; }
+    const ab = e.target.closest('.lc-add,.lc-add2'); if (ab) { pkOpen(ab, +ab.closest('.lc-m').dataset.id); return; }
+    const sh = e.target.closest('.lc-show'); if (sh && onShow) { const d = sh.closest('.lc-m'); onShow({ name: d.querySelector('.lc-t b').textContent, text: d.querySelector('p').textContent }); return; }
     const b = e.target.closest('.lc-del'); if (!b) return; const d = b.closest('.lc-m'); try { await api('chat_del', { id: +d.dataset.id }); d.remove(); } catch (x) { say(x.message); } };
+  // the box grows with the text (J 12:25am ET 18 Dec "as you type the text box gets longer"), up to about 6 lines, then scrolls. Enter sends, Shift+Enter is a new line.
+  const fit = () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight + 2, 140) + 'px'; inp.style.overflowY = inp.scrollHeight > 138 ? 'auto' : 'hidden'; };
+  inp.addEventListener('input', fit);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); el.querySelector('form').requestSubmit(); } });
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const text = inp.value.trim(); if (!text) return;
-    inp.value = ''; try { const r = await api('chat_send', { text, since }); add(r.chat || []); list.scrollTop = list.scrollHeight; }
-    catch (x) { inp.value = text; say(x.code === 'slow' ? 'Easy, one message a second.' : x.code === 'kicked' ? 'The host paused your chat for now.' : 'Not sent. Try again.'); } };
+    inp.value = ''; fit(); try { const r = await api('chat_send', { text, since }); add(r.chat || []); paint(r.rx); list.scrollTop = list.scrollHeight; }
+    catch (x) { inp.value = text; fit(); say(x.code === 'slow' ? 'Easy, one message a second.' : x.code === 'kicked' ? 'The host paused your chat for now.' : 'Not sent. Try again.'); } };
   const t = setInterval(() => { if (!el.isConnected || (page && document.body.dataset.page !== page)) { stop(); return; } if (document.hidden) return; n++; poll(n % 12 === 0); }, 2500);
   poll();
   function stop() { dead = true; clearInterval(t); }

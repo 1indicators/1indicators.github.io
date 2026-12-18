@@ -34,6 +34,7 @@ async function tables(d) {
     muted INTEGER NOT NULL DEFAULT 0, host_muted INTEGER NOT NULL DEFAULT 0, host INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`).run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_kick (uid TEXT PRIMARY KEY, until INTEGER NOT NULL)').run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, name TEXT, avatar TEXT, text TEXT NOT NULL, host INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)').run();
+  await d.prepare('CREATE TABLE IF NOT EXISTS rtc_react (mid INTEGER NOT NULL, uid TEXT NOT NULL, name TEXT, emoji TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (mid, uid, emoji))').run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_invite (uid TEXT PRIMARY KEY, name TEXT, at INTEGER NOT NULL)').run();
   await d.prepare(`CREATE TABLE IF NOT EXISTS rtc_stats (sid INTEGER PRIMARY KEY, title TEXT, host TEXT, started INTEGER NOT NULL, last INTEGER NOT NULL,
     peak INTEGER NOT NULL DEFAULT 0, view_secs INTEGER NOT NULL DEFAULT 0, chat INTEGER NOT NULL DEFAULT 0, voice_peak INTEGER NOT NULL DEFAULT 0, guests_peak INTEGER NOT NULL DEFAULT 0, yt_secs INTEGER NOT NULL DEFAULT 0)`).run();
@@ -66,6 +67,14 @@ async function chatList(d, since) {
   const rows = since > 0 ? (await d.prepare('SELECT id, uid, name, avatar, text, host, at FROM rtc_chat WHERE id > ? ORDER BY id LIMIT 100').bind(since).all()).results
     : ((await d.prepare('SELECT id, uid, name, avatar, text, host, at FROM rtc_chat ORDER BY id DESC LIMIT 60').all()).results || []).reverse();
   return (rows || []).map(r => ({ id: r.id, uid: r.uid, name: r.name, avatar: r.avatar, text: r.text, host: !!r.host, at: r.at }));
+}
+// REACTIONS (J 12:24am ET 18 Dec "be able to give reactions like discord in the live chat"): a fixed emoji set, one of each per person per message,
+// click again to take it back. Every chat poll carries the reaction counts for the latest 100 messages.
+const REACTS = ['👍', '❤️', '😂', '🔥', '🚀', '💯', '👀', '🎯', '😮', '🙏', '💰', '📈', '📉', '🐂', '🐻', '🤝', '👏', '😭', '💀', '🤑', '✅', '❌', '🟢', '🔴'];
+async function rxList(d, uid) {
+  const top = await d.prepare('SELECT MAX(id) m FROM rtc_chat').first(); const from = Math.max(0, (top?.m || 0) - 100);
+  const rows = (await d.prepare('SELECT mid, emoji, COUNT(*) n, GROUP_CONCAT(name, \', \') names, MAX(uid = ?) mine, MIN(at) a FROM rtc_react WHERE mid > ? GROUP BY mid, emoji ORDER BY mid, a').bind(uid, from).all()).results || [];
+  return { from, list: rows.map(r => ({ id: r.mid, e: r.emoji, n: r.n, who: String(r.names || '').slice(0, 300), me: !!r.mine })) };
 }
 const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), screen2: p('screen2'), screen3: p('screen3'), screen4: p('screen4'), cam: p('cam'), mic: p('mic'), sys: p('sys') }; };
 // up to 4 screens each (J 9:08pm ET 17 Dec "make it possible to share 4 screen"): share ids "uid", "uid#2", "uid#3", "uid#4"
@@ -175,7 +184,7 @@ export async function onRequestGet(context) {
     if (!w.host) return json({ error: 'host' }, 403); const raw = await liveState(d); if (!raw || !raw.started) return json({ viewers: [] });
     const rows = (await d.prepare('SELECT v.uid, v.first, v.secs, u.web_name, u.discord_name, u.first_name, u.last_name, u.discord_id, u.discord_avatar FROM rtc_view v LEFT JOIN users u ON u.id = v.uid WHERE v.sid = ? AND v.last > ? ORDER BY v.first').bind(raw.started, now() - 45).all().catch(() => ({ results: [] }))).results || [];
     return json({ viewers: rows.map(r => ({ uid: r.uid, name: nameOf(r), avatar: avatarOf(r), since: r.first, secs: r.secs })) }); }
-  if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
+  if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), rx: await rxList(d, w.user.id), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
   const raw = await liveState(d), live = await liveOut(d, raw);
@@ -326,7 +335,21 @@ export async function onRequestPost(context) {
         await d.prepare('INSERT INTO rtc_chat (uid, name, avatar, text, host, at) VALUES (?, ?, ?, ?, ?, ?)').bind(uid, nameOf(w.user), avatarOf(w.user), text, w.host ? 1 : 0, now()).run();
         { const lv = await liveState(d); if (fresh(lv) && lv.started) await d.prepare('UPDATE rtc_stats SET chat = chat + 1 WHERE sid = ?').bind(lv.started).run().catch(() => {}); }
         await d.prepare('DELETE FROM rtc_chat WHERE at < ?').bind(now() - 86400 * 7).run();
-        return json({ ok: true, chat: await chatList(d, Math.max(0, +b.since || 0)) });
+        await d.prepare('DELETE FROM rtc_react WHERE at < ?').bind(now() - 86400 * 7).run();
+        return json({ ok: true, chat: await chatList(d, Math.max(0, +b.since || 0)), rx: await rxList(d, uid) });
+      }
+      case 'chat_react': { // toggle one emoji on one message
+        if (await kicked()) return json({ error: 'kicked' }, 403);
+        const id = +b.id || 0, e = String(b.e || ''); if (!REACTS.includes(e)) return json({ error: 'emoji' }, 400);
+        if (!(await d.prepare('SELECT 1 FROM rtc_chat WHERE id = ?').bind(id).first())) return json({ error: 'gone' }, 404);
+        const had = await d.prepare('SELECT 1 FROM rtc_react WHERE mid = ? AND uid = ? AND emoji = ?').bind(id, uid, e).first();
+        if (had) await d.prepare('DELETE FROM rtc_react WHERE mid = ? AND uid = ? AND emoji = ?').bind(id, uid, e).run();
+        else {
+          const c = await d.prepare('SELECT COUNT(*) n FROM rtc_react WHERE mid = ? AND uid = ?').bind(id, uid).first();
+          if ((c?.n || 0) >= 10) return json({ error: 'many' }, 429);
+          await d.prepare('INSERT INTO rtc_react (mid, uid, name, emoji, at) VALUES (?, ?, ?, ?, ?)').bind(id, uid, nameOf(w.user), e, now()).run();
+        }
+        return json({ ok: true, rx: await rxList(d, uid) });
       }
       // ---- SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube"): the head admin saves the HLS stream URL from YouTube once.
       // Only its key (cid) is kept, server side, and it is never sent back to any browser. functions/api/ytpush.js uses it.
@@ -351,6 +374,7 @@ export async function onRequestPost(context) {
       case 'chat_del': {
         if (!w.host) return json({ error: 'host' }, 403);
         await d.prepare('DELETE FROM rtc_chat WHERE id = ?').bind(+b.id || 0).run();
+        await d.prepare('DELETE FROM rtc_react WHERE mid = ?').bind(+b.id || 0).run();
         return json({ ok: true });
       }
       // ---- the voice room ----
