@@ -6107,3 +6107,13 @@ body.st-fs{overflow:hidden}
 .st-anbox .st-anb{flex:0 0 auto;flex-direction:row;gap:4px;padding:5px 8px;border-radius:99px;font-size:10.5px;font-weight:600;white-space:nowrap}
 .st-anbox .st-anb i{font-size:12px;font-style:normal}
 .st-anbox[hidden]{display:none}
+/* banner design 2 (J 11:25pm ET 17 Dec "more customization", design dropdown under Scroll banners) */
+.lr-ovs .lr-ban span{font-size:calc(clamp(10px,1.3cqw,18px) * var(--bz,1) * var(--bsz2,1))}
+.lr-ovs :is(.lr-ban b,.lr-ban span,.lr-tick span){letter-spacing:var(--bls,normal)}
+.lr-ovs[data-bbd="1"] :is(.lr-ban,.lr-tick){border:var(--bbdw) solid var(--bbd)!important}
+.lr-ovs[data-bglow="1"] :is(.lr-ban,.lr-tick){box-shadow:0 0 22px color-mix(in srgb,var(--bbd,var(--brand)) 70%,transparent),0 10px 30px #0008!important}
+.lr-ovs[data-bglow="1"] :is(.lr-ban b,.lr-tick span){text-shadow:0 0 10px color-mix(in srgb,var(--bbd,var(--brand)) 80%,transparent)}
+.lr-ovs[data-bshd="0"]:not([data-bglow="1"]) :is(.lr-ban,.lr-tick){box-shadow:none!important}
+.lr-ovs[data-bpulse="1"] .lr-ban.on{animation:banPulse 2.4s ease-in-out infinite}
+@keyframes banPulse{50%{filter:brightness(1.18)}}
+.st-ovh .st-bdd{margin-top:6px}

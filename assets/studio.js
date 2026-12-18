@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=17';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=18';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=9';
@@ -453,7 +453,9 @@ const bDesign = o => { const r = (k, lab, min, max, d, unit) => { const val = o[
     <span>Font</span><div class="st-bdr"><select data-bd="banFont">${[['inter', 'Clean'], ['anton', 'Bold headline'], ['round', 'Rounded'], ['mono', 'Terminal'], ['serif', 'Classic']].map(([k, n]) => `<option value="${k}" ${(o.banFont || 'inter') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <label class="st-chk"><input type="checkbox" data-bd="banUp" ${o.banUp ? 'checked' : ''}> ALL CAPS</label><label class="st-chk"><input type="checkbox" data-bd="banIt" ${o.banIt ? 'checked' : ''}> <i>Italic</i></label></div>
     <span>Align</span><div class="st-bdr"><select data-bd="banAlign">${[['left', 'Left'], ['center', 'Center'], ['right', 'Right']].map(([k, n]) => `<option value="${k}" ${(o.banAlign || 'left') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-    ${c('banTxt', 'Text color', '#ffffff')}${c('banSub', '2nd line color', '#cfd8d2')}${c('banBg', 'Background', '#0b0f0d')}${r('banOp', 'See-through', 20, 100, 100, '%')}
+    ${r('banSubSz', '2nd line size', 50, 200, 100, '%')}${r('banLs', 'Letter spacing', 0, 30, 0, '')}
+    ${c('banTxt', 'Text color', '#ffffff')}${c('banSub', '2nd line color', '#cfd8d2')}${c('banBg', 'Background', '#0b0f0d')}${r('banOp', 'See-through', 20, 100, 100, '%')}${c('banBd', 'Border', '#39ff14')}${r('banBdw', 'Border size', 0, 8, 0, 'px')}
+    <span>Effects</span><div class="st-bdr"><label class="st-chk"><input type="checkbox" data-bd="banGlow" ${o.banGlow ? 'checked' : ''}> Glow</label><label class="st-chk"><input type="checkbox" data-bd="banShd" ${o.banShd !== false ? 'checked' : ''}> Shadow</label><label class="st-chk"><input type="checkbox" data-bd="banAnim" ${o.banAnim ? 'checked' : ''}> Pulse</label></div>
     <span></span><div class="st-bdr"><button type="button" class="st-ib" id="ovBReset">Reset design</button></div></div></details>`; };
 let bDOpen = false;
 function ovBox() {
@@ -469,7 +471,7 @@ function ovBox() {
     <div class="st-ovrow"><label class="st-chk"><input type="checkbox" id="ovScroll" ${o.scroll ? 'checked' : ''}> Scroll banners as a ticker</label>
       <label>at <select id="ovTickAt"><option value="bottom">Bottom</option><option value="top" ${o.tickAt === 'top' ? 'selected' : ''}>Top</option></select></label>
       <label class="st-spd">Speed <small>slow</small><input type="range" id="ovSpd" min="1" max="10" step="1" value="${o.speed || 5}"><small>fast</small></label></div>
-    </div><div class="st-ovcol"><div class="st-ovt">Banners</div>${bDesign(o)}<div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
+    ${bDesign(o)}</div><div class="st-ovcol"><div class="st-ovt">Banners</div><div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
       <button type="button" class="st-ib" data-bedit title="Edit text">✎</button><button type="button" class="st-ib" data-bshow>${o.show === b.id ? 'Hide' : 'Show'}</button><button type="button" class="st-ib" data-bdel title="Delete">✕</button></div>`).join('') || '<p class="note">No banners yet. Add one below, then press Show while live.</p>'}</div>
     <form class="st-banf" id="ovBanF"><input name="t" maxlength="140" placeholder="Banner text, like: ES long from 6,850 · Target 6,880" required value="${esc(bEdit ? bEdit.text : '')}"><input name="s" maxlength="80" placeholder="Second line (optional)" value="${esc(bEdit ? bEdit.sub || '' : '')}"><button class="btn sm">${bEdit ? 'Save banner' : 'Add banner'}</button>${bEdit ? '<button type="button" class="st-ib" id="ovBanX">Cancel</button>' : ''}</form>
     </div><div class="st-ovcol"><div class="st-ovt">Countdown &amp; chat</div><div class="st-ovrow"><b class="st-ovl">Countdown</b>${tl ? `<span class="st-tmrv">${o.timer.label || 'Back in'} ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}</span><button type="button" class="st-ib" id="ovTStop">Stop</button>`
@@ -489,10 +491,10 @@ function ovBox() {
   el.querySelectorAll('[data-bedit]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; bEdit = (o.banners || []).find(x => x.id === id) || null; ovBox(); const t = el.querySelector('#ovBanF [name=t]'); if (t) { t.focus(); t.select(); } });
   /* banner design: sliders show the number while dragging, save on release */
   el.querySelectorAll('[data-bd]').forEach(i => { const k = i.dataset.bd, out = i.parentElement.querySelector('output');
-    if (i.type === 'range') i.oninput = () => { if (out) out.textContent = i.value === '0' && k === 'banW' ? 'Auto' : i.value + (k === 'banRad' ? 'px' : '%'); };
+    if (i.type === 'range') i.oninput = () => { if (out) out.textContent = i.value === '0' && k === 'banW' ? 'Auto' : i.value + ({ banRad: 'px', banBdw: 'px', banLs: '' }[k] ?? '%'); };
     i.onchange = () => ovSave({ [k]: i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value }); });
   el.querySelectorAll('[data-bclr]').forEach(b => b.onclick = () => ovSave({ [b.dataset.bclr]: '' }));
-  if (v('#ovBReset')) v('#ovBReset').onclick = () => ovSave({ banW: 0, banSz: 100, banPad: 100, banRad: 10, banOp: 100, banFont: 'inter', banAlign: 'left', banTxt: '', banSub: '', banBg: '', banUp: false, banIt: false });
+  if (v('#ovBReset')) v('#ovBReset').onclick = () => ovSave({ banW: 0, banSz: 100, banPad: 100, banRad: 10, banOp: 100, banFont: 'inter', banAlign: 'left', banTxt: '', banSub: '', banBg: '', banUp: false, banIt: false, banSubSz: 100, banLs: 0, banBd: '', banBdw: 0, banGlow: false, banShd: true, banAnim: false });
   if (v('#ovTGo')) v('#ovTGo').onclick = () => { const m = Math.max(1, Math.min(240, +v('#ovTMin').value || 5)); ovSave({ timer: { until: Math.floor(Date.now() / 1000) + m * 60, label: v('#ovTLab').value } }); };
   if (v('#ovTStop')) v('#ovTStop').onclick = () => ovSave({ timer: null });
   if (v('#ovMsgOff')) v('#ovMsgOff').onclick = () => ovSave({ msg: null });

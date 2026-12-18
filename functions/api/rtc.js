@@ -91,6 +91,7 @@ function cleanOv(o) {
   out.banW = num(o.banW, 0, 96, 0); out.banSz = num(o.banSz, 50, 250, 100); out.banPad = num(o.banPad, 40, 300, 100); out.banRad = num(o.banRad, 0, 40, 10); out.banOp = num(o.banOp, 20, 100, 100);
   out.banFont = ['inter', 'anton', 'mono', 'serif', 'round'].includes(o.banFont) ? o.banFont : 'inter'; out.banAlign = ['left', 'center', 'right'].includes(o.banAlign) ? o.banAlign : 'left';
   out.banTxt = hex(o.banTxt); out.banSub = hex(o.banSub); out.banBg = hex(o.banBg); out.banUp = !!o.banUp; out.banIt = !!o.banIt;
+  out.banSubSz = num(o.banSubSz, 50, 200, 100); out.banLs = num(o.banLs, 0, 30, 0); out.banBd = hex(o.banBd); out.banBdw = num(o.banBdw, 0, 8, 0); out.banGlow = !!o.banGlow; out.banShd = o.banShd !== false; out.banAnim = !!o.banAnim;
   out.msg = o.msg && typeof o.msg === 'object' && o.msg.text ? { name: str(o.msg.name, 40), text: str(o.msg.text, 300), at: +o.msg.at || now() } : null;
   /* auto-play animations (J 10:37pm ET 17 Dec "custom set the automations to run at certain times and how often"); the lead's Studio plays them */
   out.auto = Array.isArray(o.auto) ? o.auto.slice(0, 16).filter(a => a && ANIMS.includes(a.k)).map(a => ({ id: str(a.id, 12) || Math.random().toString(36).slice(2, 8), k: a.k, text: str(a.text, 60), mode: a.mode === 'at' ? 'at' : 'every',

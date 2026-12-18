@@ -208,7 +208,9 @@ export function stage(box) {
       st.setProperty('--bz', (o.banSz || 100) / 100); st.setProperty('--bpd', (o.banPad || 100) / 100); st.setProperty('--brd', (o.banRad ?? 10) + 'px'); st.setProperty('--bw', o.banW ? o.banW + '%' : 'auto');
       const sp = (k, v) => v ? st.setProperty(k, v) : st.removeProperty(k); sp('--btx', o.banTxt); sp('--bsb', o.banSub || o.banTxt); sp('--bbg', bg);
       ovEl.dataset.btx = o.banTxt ? '1' : ''; ovEl.dataset.bsb = (o.banSub || o.banTxt) ? '1' : ''; ovEl.dataset.bbg = o.banBg ? '1' : ''; ovEl.dataset.bw = o.banW ? '1' : '';
-      ovEl.dataset.bfont = o.banFont || 'inter'; ovEl.dataset.balign = o.banAlign || 'left'; ovEl.dataset.bup = o.banUp ? '1' : ''; ovEl.dataset.bit = o.banIt ? '1' : ''; }
+      ovEl.dataset.bfont = o.banFont || 'inter'; ovEl.dataset.balign = o.banAlign || 'left'; ovEl.dataset.bup = o.banUp ? '1' : ''; ovEl.dataset.bit = o.banIt ? '1' : '';
+      st.setProperty('--bsz2', (o.banSubSz || 100) / 100); st.setProperty('--bls', ((o.banLs || 0) / 100) + 'em'); sp('--bbd', o.banBd || ''); st.setProperty('--bbdw', (o.banBdw || 0) + 'px');
+      ovEl.dataset.bbd = o.banBd && o.banBdw ? '1' : ''; ovEl.dataset.bglow = o.banGlow ? '1' : ''; ovEl.dataset.bshd = o.banShd === false ? '0' : '1'; ovEl.dataset.bpulse = o.banAnim ? '1' : ''; }
     q('.lr-msg').classList.toggle('on', !!o.msg); if (o.msg) { q('.lr-msg b').textContent = o.msg.name; q('.lr-msg span').textContent = o.msg.text; }
     if (o.anim && o.anim.at !== animAt) { const fresh = animAt !== null || Date.now() / 1000 - o.anim.at < 20; animAt = o.anim.at; if (fresh && Math.abs(Date.now() / 1000 - o.anim.at) < 30) playAnim(o.anim); } else if (!o.anim && animAt === null) animAt = 0;
     const lg = q('.lr-logo'); lg.classList.toggle('on', !!o.logo); lg.dataset.at = o.logoAt || 'tr';
