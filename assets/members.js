@@ -481,9 +481,8 @@
   // LIVESTREAM SETTINGS back on the Livestream page (J 8:04pm ET 17 Dec "put all the livestream settings back in livestream and make the studio button there too").
   // One panel, built once and moved back in after every redraw, so a half-typed change is never wiped by the minute refresh.
   // J 12:57am ET 18 Dec "the livestream to open studio should just have the button below": staff get one button under the stream; settings live in Admin Portal > Livestream
-  const keepSet = el => { let s = el._set;
-    if (!s) { s = document.createElement('div'); s.className = 'lvstudio'; s.innerHTML = '<a class="btn" href="/studio/">🎥 Open the Studio</a>'; el._set = s; }
-    el.append(s); };
+  // J 2:19am ET 18 Dec: the Studio link moved to the username menu, so nothing is added under the stream any more
+  const keepSet = el => { if (el._set) { el._set.remove(); el._set = null; } };
   const liveTab = async el => {
     // OUR OWN LIVE ROOM (J 7:29pm ET 17 Dec): while the host is live from the Studio, it replaces the YouTube player here
     if (!GUEST) { let R = null; try { R = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* YouTube as before */ }
