@@ -5430,3 +5430,9 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .st-meter{height:6px;border-radius:3px;background:#ffffff10;overflow:hidden}.st-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#39ff14,#2de0a6);transition:width .1s}
 .st-chk{font-size:12.5px;color:#b9c6bd;display:flex;gap:6px;align-items:center}
 .st-voice{display:flex;flex-direction:column;gap:6px}.st-vrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Live room inside the Dashboard stream box (J 7:58pm ET 17 Dec) */
+.hxlr{background:#000}.hxlr .lr.mini,.hxlr .lr.mini .lr-grid,.hxlr .lr.mini .lr-wrap{height:100%}
+.lr.mini .lr-head,.lr.mini .lr-vc{display:none}.lr.mini .lr-grid{display:block}
+.lr.mini .lr-st{height:100%;width:100%;aspect-ratio:auto;border:0;border-radius:0}
+.hxjoin{margin-left:8px;font-size:12px;font-weight:700;color:#39ff14;text-decoration:none}.hxjoin:hover{text-decoration:underline}

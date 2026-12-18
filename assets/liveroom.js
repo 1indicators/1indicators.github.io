@@ -2,10 +2,11 @@
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
 import { api, state, esc, uid8, Peer, meter, stage } from './rtc.js?v=1';
 
-export function mount(el, first, onEnd) {
+export function mount(el, first, onEnd, opt = {}) {
+  const PAGE = opt.page || 'live', MINI = !!opt.mini; // mini = stream only, inside the Dashboard's stream box (J 7:58pm ET 17 Dec)
   let dead = false, peer = null, L = null, shown = {}, pulledV = '', loud = false, inVoice = false, mic = null, micMid = null, myMuted = false, ptt = false, hostMuted = false;
   const voice = new Map(); // uid -> { track, mid, audio, lvl }
-  el.innerHTML = `<div class="lr">
+  el.innerHTML = `<div class="lr${MINI ? ' mini' : ''}">
     <div class="lr-head"><span class="lvdot"><i></i>LIVE</span><b class="lr-title"></b><span class="lr-time"></span><span class="hmsp"></span><button type="button" class="btn ghost sm lr-fs" title="Full screen">⤢ Full screen</button></div>
     <div class="lr-grid"><div class="lr-wrap"><div class="lr-st"></div><button type="button" class="lvsnd lr-snd">🔊 Tap for sound</button><p class="lr-wait">Connecting…</p></div>
       <aside class="lr-vc"><div class="lr-vh"><b>Voice room</b><small class="lr-vn"></small></div>
@@ -97,9 +98,9 @@ export function mount(el, first, onEnd) {
     if (dead) return;
     if (!r || r.error) return;
     if (!r.live) { stop(); onEnd && onEnd(); return; }
-    L = r.live; paint(); await pullStream().catch(() => {}); await syncVoice(r.voice || []).catch(() => {});
+    L = r.live; paint(); await pullStream().catch(() => {}); if (!MINI) await syncVoice(r.voice || []).catch(() => {});
   };
-  const poll = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) { stop(); return; } tick(await state()); }, 2000); /* leaving the page leaves the room */
+  const poll = setInterval(async () => { if (document.body.dataset.page !== PAGE || !el.isConnected) { stop(); return; } tick(await state()); }, 2000); /* leaving the page leaves the room */
   tick(first);
   function stop() { if (dead) return; dead = true; clearInterval(poll); clearInterval(ringT); removeEventListener('keydown', kd); removeEventListener('keyup', ku); if (inVoice) api('voice_leave').catch(() => {}); if (mic) mic.stop(); try { peer && peer.end(); } catch { /* */ } el.querySelectorAll('audio').forEach(a => a.remove()); }
   addEventListener('pagehide', () => { if (inVoice) navigator.sendBeacon && fetch('/api/rtc', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"a":"voice_leave"}' }); });
