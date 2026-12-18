@@ -24,7 +24,7 @@ const live = () => !!role;
 const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
       <div class="st-topsc"><div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div></div>
-      <div class="st-anline" id="stAnTop" role="group" aria-label="Animations"></div><span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
+      <div class="st-anline" id="stAnTop" role="group" aria-label="Animations"></div><span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-fsb" id="stFs" title="Full screen Studio (F). Esc to leave"><i>⛶</i><b>Full screen</b></button><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
       <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button><div class="st-tgls st-toplive"><label class="st-tg st-tg-live"><span><i class="st-tgd"></i>Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label></div></div>
     <p class="st-banner" id="stBan" hidden></p>
     <p class="lvmsg" id="stMsg" hidden></p>
@@ -580,6 +580,14 @@ export async function start() {
   const fit = () => { const g = $('#stGrid'); if (!g) return; const top = g.getBoundingClientRect().top + scrollY, h = Math.max(520, innerHeight - top - 14);
     g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const w = m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
   addEventListener('resize', fit); fit(); setTimeout(fit, 300);
+  // FULL SCREEN MODE (J 11:06pm ET 17 Dec): no site menu or footer, the Studio takes the whole screen
+  const fsOn = on => { document.body.classList.toggle('st-fs', on); if (on && !document.querySelector('.st-tabs4 .on')) { const t = document.querySelector('.st-tabs4 [data-pan=ov]'); if (t) t.click(); } /* fill the room under the stream */ $('#stFs b').textContent = on ? 'Exit full screen' : 'Full screen'; scrollTo(0, 0); setTimeout(fit, 60); setTimeout(fit, 400); };
+  $('#stFs').onclick = async () => { const on = !document.body.classList.contains('st-fs');
+    try { if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch { /* browser said no: still use the page mode */ }
+    fsOn(on); try { localStorage.setItem('oneind_studio_fs', on ? '1' : ''); } catch { /* */ } };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('st-fs')) fsOn(false); });
+  addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) $('#stFs').click(); });
+  try { if (localStorage.getItem('oneind_studio_fs') === '1') fsOn(true); } catch { /* */ }
   $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen; box.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => toggleScreenN(b.dataset.scr));
   $('#stAddScr').onclick = () => { const h = ['#stScS3', '#stScS4'].map(q => $(q)).find(e => e.hidden); if (h) h.hidden = false; thumbs(); };
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };

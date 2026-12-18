@@ -6049,3 +6049,13 @@ body[data-page=studio] .ab-tip{display:none!important}
 .st-dock5 .st-lays button b{font-size:9.5px}
 .st-anline .st-anb{padding:5px 8px;font-size:10px;gap:4px;font-weight:600}
 .st-anline .st-anb i{font-size:11.5px}
+/* Studio full screen mode (J 11:06pm ET 17 Dec) */
+.st-fsb{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;border:1px solid #ffffff1c;background:#ffffff08;color:#dfe8e2;font:700 12.5px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.st-fsb i{font-style:normal;font-size:15px;line-height:1}
+.st-fsb:hover{border-color:#39ff1466}
+body.st-fs .st-fsb{border-color:#39ff14;background:#39ff141a}
+body.st-fs>.tkr,body.st-fs>header.top,body.st-fs>footer,body.st-fs .st-head,body.st-fs .st-page>p.note,body.st-fs .ab-b,body.st-fs .ab-tip{display:none!important}
+body.st-fs .st-page{padding:8px 10px 0!important;margin:0!important;max-width:none!important;width:auto!important}
+body.st-fs #studio .st-top{margin-bottom:8px;padding:6px 10px}
+body.st-fs{overflow:hidden}
+@media (min-width:1200px){body.st-fs .st-grid.st-v4.st-v4{grid-template-columns:330px minmax(0,1fr) 300px;gap:10px}}
