@@ -22,7 +22,7 @@ export async function mount(box, opt = {}) { /* opt.stats false = no Stream stat
     ${L.ytOff ? '<p class="lv2-offnote">YouTube is off: members see no YouTube player (no streams, no Members stream link, no Default). Only the Live room from the Studio plays, and the countdown shows the rest of the time.</p>' : ''}
     <div class="lv2-yt ${yOk ? 'on' : ''}"><span>${yOk ? '✓ YouTube connected' + (Y.channel ? ' · ' + esc(Y.channel) : '') + '. Public and Unlisted streams switch on by themselves.' : Y.error ? esc(Y.error) : 'YouTube not connected: only Public streams are found on their own.'}</span>${Y.head ? `<a class="btn ${yOk ? 'ghost ' : ''}sm" href="/auth/youtube">${yOk ? 'Reconnect' : 'Connect YouTube'}</a>` : ''}${q && QM[q] ? `<em class="${q === 'ok' ? '' : 'bad'}">${QM[q]}</em>` : ''}</div>
 
-    ${opt.stats === false ? '' : '<section class="lvs-box lvst"><h4>Stream stats <small>(Studio streams)</small></h4><p class="note">Loading…</p></section>'}
+    ${opt.stats === false ? '' : '<section class="lvs-box lvstat"><h4>Stream stats <small>(Studio streams)</small></h4><p class="note">Loading…</p></section>'}
     <section class="lvs-box"><h4>Stream times <small>(New York time)</small></h4>
       <p class="note">Members see a countdown to the next time on the Livestream page and the Dashboard whenever we're not live.</p>
       <div class="lvs-days" role="group" aria-label="Stream days">${DAYS.map((d, i) => `<button type="button" data-d="${i}" class="${S.days.includes(i) ? 'on' : ''}" aria-pressed="${S.days.includes(i)}">${d}</button>`).join('')}</div>
@@ -59,7 +59,7 @@ export async function mount(box, opt = {}) { /* opt.stats false = no Stream stat
   box.querySelectorAll('.lvs-days button').forEach(b => b.onclick = () => { const d = +b.dataset.d, on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); S.days = on ? [...S.days, d] : S.days.filter(x => x !== d); });
   const wireSlots = () => box.querySelectorAll('.lvs-x').forEach(x => x.onclick = () => { x.closest('.lvs-slot').remove(); });
   wireSlots();
-  if (box.querySelector('.lvst')) import('/assets/live-stats.js?v=2').then(m => m.mount(box.querySelector('.lvst'))).catch(() => {});
+  if (box.querySelector('.lvstat')) import('/assets/live-stats.js?v=2').then(m => m.mount(box.querySelector('.lvstat'))).catch(() => {});
   box.querySelector('.lvs-add').onclick = () => { read(); const last = S.slots[S.slots.length - 1]; const st = last ? last.end : '08:00', [h, m] = st.split(':').map(Number), en = `${String(Math.min(h + 1, 23)).padStart(2, '0')}:${String(h + 1 > 23 ? 59 : m).padStart(2, '0')}`;
     box.querySelector('.lvs-slots').insertAdjacentHTML('beforeend', slotRow({ name: '', start: st, end: en }, S.slots.length)); wireSlots(); box.querySelector('.lvs-slot:last-child .lvs-nm').focus(); };
   box.querySelector('.lvs-offadd').onclick = () => { const v = box.querySelector('.lvs-offd').value; if (!v) { say('Pick a date first.', true); return; } if (!S.off.includes(v)) S.off.push(v);
