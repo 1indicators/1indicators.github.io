@@ -4,7 +4,7 @@
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=19';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=6';
 import { mount as mountChat } from './livechat.js?v=6';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=9';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
@@ -61,7 +61,7 @@ const ui = () => {
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
         <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice room</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Voice room on or off (J 11:17pm ET 17 Dec: switch on top of the voice room)"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
-          <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
+          <label class="st-vsall" title="Everyone in the voice room is heard on the stream (site viewers, YouTube and the recording)"><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
           <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both.</p></div></aside>
     </div>`;
@@ -288,7 +288,8 @@ function paint() {
   $('#stGo').textContent = role === 'lead' ? 'End stream' : role === 'guest' ? 'Leave the stream' : other ? 'Take over' : 'Go live';
   $('#stGo').classList.toggle('end', !!role); $('#stGo').classList.toggle('ghost', !!other);
   const elsewhere = other && (lastLive.hostUid === me || (lastLive.people || []).some(p => p.uid === me)); // this account is on the stream from another tab or computer
-  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere || (!other && role !== 'guest'); /* J 10:55pm ET 17 Dec: the Livestream switch top right is the Go live / End button */
+  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere || role !== 'guest';
+  { const tl = document.querySelector('.st-toplive'); if (tl) tl.hidden = !!other || role === 'guest'; } /* J 12:57am ET 18 Dec "if someone is already hosting it should just have a join button" */ /* J 10:55pm ET 17 Dec: the Livestream switch top right is the Go live / End button */
   $('#stDot').classList.toggle('off', !role);
   const t = role ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : 0, p = v => String(v).padStart(2, '0');
   $('#stState').textContent = role ? `${role === 'guest' ? 'ON STREAM' : 'LIVE'} ${p(Math.floor(t / 3600))}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : 'OFFLINE';
@@ -340,18 +341,25 @@ async function poll() {
   if (role === 'guest' && !(lastLive.people || []).some(p => p.uid === me)) { stopAll('The lead took you off the stream.'); return; }
   if (role && was !== sig(lastLive)) { preview(); people(); applyMute(); }
   paint();
-  const list = (r.voice || []).filter(v => !v.me);
+  const list = (r.voice || []).filter(v => !v.me); vsNow = r.vs || vsNow; voiceNow = list;
+  if ($('#stVsAll')) $('#stVsAll').checked = !!vsNow.all;
   $('#stVn').textContent = String(list.length); $('#stVn').classList.toggle('on', list.length > 0);
   const el = $('#stVoice');
   if (!list.length) { el.innerHTML = '<p class="note">Members who join voice show up here. You hear them, and they hear you through the stream.</p>'; }
   else { const inv = new Set(r.invites || []), onS = new Set(((lastLive && lastLive.people) || []).map(p => p.uid)), can = isStaff && (role === 'lead' || isHead) && lastLive;
     el.innerHTML = list.map(v => `<div class="st-vrow" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc(v.name[0] || '?')}</span><b>${esc(v.name)}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted ? '<small>muted</small>' : ''}${v.hostMuted ? '<small class="bad">muted by host</small>' : ''}
       ${can && !v.host && !onS.has(v.uid) ? `<button type="button" class="btn ghost sm" data-m="${inv.has(v.uid) ? 'uninvite' : 'invite'}" title="${inv.has(v.uid) ? 'Cancel the invite' : 'Let them join the stream with camera, mic or screen'}">${inv.has(v.uid) ? 'Invited ✕' : '🎥 Put on stream'}</button>` : ''}
+<i class="st-vtalk" title="Talking">🔊</i>
+      <button type="button" class="btn ghost sm st-vhear${hearOff.has(v.uid) ? '' : ' on'}" data-hear title="Hear them in the Studio (only you, on this computer)">🎧 ${hearOff.has(v.uid) ? 'Not hearing' : 'We hear'}</button>
+      ${isStaff ? `<button type="button" class="btn ghost sm st-vson${vsNow.all || vsNow.on.includes(v.uid) ? ' on' : ''}" data-vs="${vsNow.on.includes(v.uid) ? '0' : '1'}"${vsNow.all ? ' disabled title="Everyone is on stream. Turn off All on stream to pick people."' : ' title="Let viewers hear this person on the stream"'}>📡 ${vsNow.all || vsNow.on.includes(v.uid) ? 'On stream' : 'Off stream'}</button>` : ''}
       ${isStaff ? `<button type="button" class="btn ghost sm" data-m="${v.hostMuted ? 'unmute' : 'mute'}">${v.hostMuted ? 'Unmute' : 'Mute'}</button><button type="button" class="btn ghost sm" data-m="kick">Kick</button>` : ''}</div>`).join(''); }
+  el.querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const u = b.closest('[data-u]').dataset.u; if (hearOff.has(u)) hearOff.delete(u); else hearOff.add(u); hearSave(); hearApply(); poll(); });
+  el.querySelectorAll('[data-vs]').forEach(b => b.onclick = async () => { const u = b.closest('[data-u]').dataset.u; try { vsNow = (await api('voice_stream', { uid: u, on: b.dataset.vs === '1' })).vs; } catch (e) { say(e.message, true); } poll(); });
   el.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => { const u = b.closest('[data-u]').dataset.u, m = b.dataset.m; if (m === 'kick' && !confirm('Kick them from the voice room for an hour?')) return;
     if (m === 'invite' || m === 'uninvite') await api(m, { uid: u }).then(() => say(m === 'invite' ? 'Invited. They get a link to the Studio in their voice room panel.' : '')).catch(e => say(e.message, true));
     else await api('mod', { uid: u, act: m }).catch(e => say(e.message, true)); poll(); });
   vPaint();
+  hearApply();
   if (!live() || !peer || vIn()) { if (vIn() && voice.size) { voice.forEach(v => { v.audio && v.audio.remove(); if (v.mid && peer) peer.close([v.mid]); }); voice.clear(); } return; } /* in the voice room, it plays them already */
   // play new voices, drop the ones that left
   const want = new Map(list.map(v => [v.uid, v]));
@@ -359,13 +367,21 @@ async function poll() {
   const add = list.filter(v => !voice.has(v.uid) && v.sess && v.track);
   if (add.length) { add.forEach(v => voice.set(v.uid, { track: v.track }));
     const got = await peer.pull(add.map(v => ({ session: v.sess, name: v.track }))).catch(() => []);
-    got.forEach(g => { const v = add.find(x => x.track === g.name); if (!v || !g.track) return; const a = new Audio(); a.autoplay = true; a.srcObject = new MediaStream([g.track]); document.body.append(a); a.play().catch(() => {}); voice.set(v.uid, { track: v.track, mid: g.mid, audio: a }); }); }
-  list.forEach(v => { const x = voice.get(v.uid); if (x && x.audio) x.audio.muted = v.hostMuted; });
+    got.forEach(g => { const v = add.find(x => x.track === g.name); if (!v || !g.track) return; const a = new Audio(); a.autoplay = true; a.srcObject = new MediaStream([g.track]); document.body.append(a); a.play().catch(() => {}); voice.set(v.uid, { track: v.track, mid: g.mid, audio: a, lvl: meter(a.srcObject) }); }); }
+  hearApply();
 }
 
 // ---- SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube"): assets/ytsend.js, functions/api/ytpush.js ----
 let ytHas = false, ytWant = false, ytS = null, ytSt = { status: 'off', msg: '' }, ytEdit = false;
-const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.entries()].filter(([k]) => !prog.hushed(k)).map(([, a]) => a && a.srcObject && a.srcObject.getAudioTracks()[0])].filter(Boolean);
+// VOICE ON STREAM (J 12:53am ET 18 Dec): the voices put on the stream go into the YouTube / recording mix too
+let vsNow = { all: false, on: [] }, voiceNow = [];
+// WE HEAR THEM (J 12:55am ET 18 Dec "toggle for us to hear them but another toggle for the stream to hear"): only this computer, saved in the browser
+const hearOff = new Set((() => { try { return JSON.parse(localStorage.getItem('oneind_studio_hear') || '[]'); } catch { return []; } })());
+const hearSave = () => { try { localStorage.setItem('oneind_studio_hear', JSON.stringify([...hearOff])); } catch { /* private */ } };
+const vAudio = u => { const x = voice.get(u) || (window.__vc && window.__vc.voice.get(u)); return x || null; };
+const hearApply = () => voiceNow.forEach(v => { const x = vAudio(v.uid); if (x && x.audio) x.audio.muted = !!v.hostMuted || hearOff.has(v.uid); });
+const vsTracks = () => voiceNow.filter(v => (vsNow.all || vsNow.on.includes(v.uid)) && !v.hostMuted && !v.muted).map(v => { const x = voice.get(v.uid) || (window.__vc && window.__vc.voice.get(v.uid)); return x && x.audio && x.audio.srcObject && x.audio.srcObject.getAudioTracks()[0]; });
+const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.entries()].filter(([k]) => !prog.hushed(k)).map(([, a]) => a && a.srcObject && a.srcObject.getAudioTracks()[0]), ...vsTracks()].filter(Boolean);
 async function ytGo() {
   if (ytS || role !== 'lead') return;
   const sp = await ytSupport(); if (!sp.ok) { ytWant = false; ytSt = { status: 'error', msg: sp.why }; ytPaint(); return; }
@@ -591,6 +607,7 @@ export async function start() {
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
   $('#stCamOn').onchange = e => { const sel = $('#stCamSel'); if (e.target.checked) { sel.value = lastCam && [...sel.options].some(o => o.value === lastCam) ? lastCam : (sel.options[1] ? sel.options[1].value : ''); } else sel.value = ''; setCam(); };
   $('#stLiveSw').onchange = e => { e.target.checked = !!role; $('#stGo').click(); };
+  if ($('#stVsAll')) $('#stVsAll').onchange = async e => { try { vsNow = (await api('voice_stream', { all: e.target.checked })).vs; } catch (x) { e.target.checked = !!vsNow.all; say(x.message, true); } poll(); };
   $('#stVoiceSw').onchange = e => { e.target.checked = vIn(); $('#stVJoin').click(); };
   box.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { const k = b.dataset.snd; sndOn[k] = sndOn[k] === false; try { localStorage.setItem('oneind_studio_scrsnd', JSON.stringify(sndOn)); } catch { /* private */ } sysSync(); });
   sndPaint(); eqBox(); anBox(); autoBox();
@@ -603,6 +620,7 @@ export async function start() {
   const fit = () => { const g = $('#stGrid'); if (!g) return; const top = g.getBoundingClientRect().top + scrollY, h = Math.max(520, innerHeight - top - 14);
     g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const gap = parseFloat(getComputedStyle(g).columnGap) || 0; const w = innerWidth >= 1200 && g.classList.contains('st-v4') ? g.clientWidth - 600 - 2 * gap : m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
   addEventListener('resize', fit);
+  setInterval(() => { document.querySelectorAll('#stVoice .st-vrow[data-u]').forEach(r => { const x = vAudio(r.dataset.u); r.classList.toggle('talk', !!(x && x.lvl && x.lvl() > .08)); }); }, 150); /* talking icon (J 12:55am ET 18 Dec) */
   // the side panels BORDER THE STREAM (J 12:43am ET 18 Dec "make sure the boxes border the livestream"): their top and bottom match the stream frame
   { const st = $('#stStage'), g = $('#stGrid'); if (st && g && window.ResizeObserver) { const edge = () => { const r = st.getBoundingClientRect(), gr = g.getBoundingClientRect();
       if (r.height > 100) { g.style.setProperty('--sch', Math.round(r.height) + 'px'); g.style.setProperty('--sct', Math.max(0, Math.round(r.top - gr.top)) + 'px'); g.classList.add('st-edge'); } };

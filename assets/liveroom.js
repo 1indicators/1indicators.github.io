@@ -1,7 +1,7 @@
 // LIVE ROOM, member side (J 7:29pm ET 17 Dec): our own stream (under a second of delay), with the site's live chat and the voice room beside it.
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
 import { stage, Program, Peer, state } from './rtc.js?v=19';
-import { mountVoice, setSkip, unlock } from './voice.js?v=4';
+import { mountVoice, setSkip, setWatch, unlock } from './voice.js?v=6';
 import { mount as mountChat } from './livechat.js?v=6';
 
 export function mount(el, first, onEnd, opt = {}) {
@@ -17,9 +17,10 @@ export function mount(el, first, onEnd, opt = {}) {
   const q = s => el.querySelector(s), st = stage(q('.lr-st'));
   const prog = new Program(st, () => ensurePeer(), { box: el });
   // the people on the stream are heard through it, so their voice-room mic is skipped (no echo)
+  setWatch(() => document.body.dataset.page === PAGE && !dead); /* voices put on the stream play while you watch */
   setSkip(() => new Set(L && document.body.dataset.page === PAGE && !dead ? (L.people || []).map(p => p.uid) : []));
   if (!MINI) {
-    const stopC = mountChat(q('.lr-pane[data-s=chat]'), { page: PAGE }), stopV = mountVoice(q('.lr-pane[data-s=voice]'));
+    const stopC = mountChat(q('.lr-pane[data-s=chat]'), { page: PAGE }), stopV = mountVoice(q('.lr-pane[data-s=voice]'), { hear: false });
     el._side = [stopC, stopV];
     const pick = s2 => { side = s2; el.querySelectorAll('.lr-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.s === side); b.setAttribute('aria-selected', b.dataset.s === side); }); el.querySelectorAll('.lr-pane').forEach(p => { p.hidden = p.dataset.s !== side; }); try { localStorage.setItem(TK, side); } catch { /* private */ } };
     el.querySelectorAll('.lr-tabs button').forEach(b => b.onclick = () => pick(b.dataset.s)); pick(side);

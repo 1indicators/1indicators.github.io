@@ -144,6 +144,9 @@ async function liveOut(d, live) {
     spos: lay === 'free' || lay === 'pip' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
 }
 const L0 = live => (live.layout = live.layout || {});
+// VOICE ON STREAM (J 12:53am ET 18 Dec "a toggle to hear all the voice chat in the stream and a toggle per person"): settings rtc_vs {all, on:[uid]}.
+// all = everyone in the voice room is heard by the stream's viewers (and in YouTube / the recording); else only the people in on.
+async function vsGet(d) { let v = null; try { v = JSON.parse(await S(d, 'rtc_vs') || 'null'); } catch { /* none */ } return { all: !!(v && v.all), on: Array.isArray(v && v.on) ? v.on.filter(x => typeof x === 'string').slice(0, 50) : [] }; }
 async function voiceList(d, uid) {
   await d.prepare('DELETE FROM rtc_voice WHERE at < ?').bind(now() - STALE).run();
   const rows = (await d.prepare('SELECT uid, name, avatar, sess, track, muted, host_muted, host FROM rtc_voice ORDER BY host DESC, at').all()).results || [];
@@ -190,7 +193,7 @@ export async function onRequestGet(context) {
   const raw = await liveState(d), live = await liveOut(d, raw);
   if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
   const watching = w.host && live && raw.started ? ((await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null)) || {}).n || 0 : undefined;
-  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -397,6 +400,15 @@ export async function onRequestPost(context) {
         await d.prepare('DELETE FROM rtc_voice WHERE uid = ?').bind(uid).run();
         if (r && r.sess && r.mid) await sfu(env, `/sessions/${r.sess}/tracks/close`, 'PUT', { tracks: [{ mid: r.mid }], force: true }).catch(() => null);
         return json({ ok: true });
+      }
+      case 'voice_stream': { // host: put the whole voice room, or one person, on the stream's sound
+        if (!w.host) return json({ error: 'host' }, 403);
+        const vs = await vsGet(d);
+        if (typeof b.all === 'boolean') vs.all = b.all;
+        if (typeof b.uid === 'string' && b.uid.length < 80) { const set = new Set(vs.on); if (b.on) set.add(b.uid); else set.delete(b.uid); vs.on = [...set].slice(0, 50); }
+        await setS(d, 'rtc_vs', JSON.stringify(vs));
+        const live = await liveState(d); if (fresh(live)) { live.v = now(); await setS(d, 'rtc_live', JSON.stringify(live)); }
+        return json({ ok: true, vs });
       }
       case 'mod': { // host: mute / unmute / kick someone in the voice room
         if (!w.host) return json({ error: 'host' }, 403);

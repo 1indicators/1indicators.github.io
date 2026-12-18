@@ -6183,3 +6183,16 @@ button.st-kpi{cursor:pointer}button.st-kpi:hover{border-color:#39ff1466;color:#f
   .st-grid.st-v4.st-v4.st-edge{grid-template-columns:minmax(300px,1fr) minmax(0,var(--stw)) minmax(300px,1fr)}
   .st-grid.st-v4.st-edge>.st-dock5.st-dock,.st-grid.st-v4.st-v4.st-edge>.st-chatw{align-self:start;margin-top:var(--sct,0);height:var(--sch);max-height:var(--sch)}
 }
+/* voice on stream (J 12:53am ET 18 Dec) */
+.st-vson.on{border-color:#39ff1488!important;color:#c9ffbd!important;background:#39ff1418!important}.st-vson[disabled]{opacity:.75;cursor:default}
+.st-vsall{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff14;background:#ffffff06;cursor:pointer}.st-vsall>span:first-child{font-size:12px;font-weight:700;color:#d6e4d9}
+.st-vcard:not(.open) .st-vsall{display:none}
+.vc-hn{margin:2px 0 0;font-size:11.5px}
+.lvstudio{display:flex;justify-content:center;margin:14px 0 4px}
+.st-toplive[hidden]{display:none!important}
+/* talking icon + we hear (J 12:55am ET 18 Dec) */
+.st-vtalk{font-style:normal;font-size:13px;opacity:0;transition:opacity .1s;flex:none}.st-vrow.talk .st-vtalk{opacity:1}
+.st-vrow.talk .lr-av{box-shadow:0 0 0 2px #39ff14,0 0 12px #39ff1488}
+.st-vhear.on{border-color:#5fb8ff88!important;color:#cfe8ff!important;background:#5fb8ff18!important}
+.lr-vrow b::after{content:'';}.lr-vrow.talk b::after{content:' 🔊';font-size:12px}
+.vc-mode.on{border-color:#39ff1466!important;color:#c9ffbd!important}
