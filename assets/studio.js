@@ -434,7 +434,8 @@ let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.get
 // END CARD (J 1:41am ET 18 Dec "if we have it end can we have something on the end like we are streaming on our website join at 1indicators.com"):
 // drawn only in this Studio's preview, so it goes to YouTube (and the recording) while members on the site keep watching the stream.
 // END CARD STYLES (J 1:47am ET 18 Dec "can you show me different animation ones"): pulse (first one), news, gold, terminal, split.
-const YTE_STYLES = [['cine', 'Cinematic'], ['pulse', 'Green pulse'], ['news', 'Breaking news'], ['gold', 'Gold VIP'], ['terminal', 'Trading terminal'], ['split', 'Big countdown']];
+// J 2:01am ET 18 Dec "yes use that": Cinematic is the only end card offered (the other looks stay in YTE, unlisted)
+const YTE_STYLES = [['cine', 'Cinematic']];
 const yteWords = (t, k, g = 0.12) => t.split(' ').map((w, i) => `<span style="--d:${(k + i * g).toFixed(2)}s">${w}</span>`).join(' ');
 const yteChars = (t, k, g = 0.045) => [...t].map((ch, i) => `<span style="--d:${(k + i * g).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
 const yteBars = (n, cls = '') => Array.from({ length: n }, (_, i) => { const h = 18 + Math.round(Math.abs(Math.sin(i * 1.7) * 46) + (i / n) * 30), u = (i * 7) % 5 !== 0;
@@ -490,7 +491,7 @@ const YTE = {
       <div class="ys-top"><span class="yte-pill"><span class="yte-led"></span><b>#1INDICATORS</b></span></div>`,
 };
 function endCard(on, style) { const st = $('#stStage'); if (!st) return; let c = st.querySelector('.lr-yte');
-  const k = YTE[style] ? style : YTE[autoStop.style] ? autoStop.style : 'cine';
+  const k = YTE[style] ? style : 'cine';
   if (c && on && c.dataset.v !== k) { clearInterval(c._t); c.remove(); c = null; }
   if (on && !c) { c = document.createElement('div'); c.className = `lr-yte v-${k}`; c.dataset.v = k; c.innerHTML = YTE[k](); st.append(c); }
   if (c) { c.hidden = !on; if (on && !c._t) { const t0 = Date.now(), w = stopWhen(), end = w && w > t0 ? w : t0 + 60000, b = c.querySelector('.yte-n');
@@ -521,13 +522,13 @@ function ytExtras() {
       <input type="time" id="stAsAt" aria-label="Stop at"><span class="st-asmin"><input type="number" id="stAsMin" min="5" max="600" step="5" aria-label="Minutes"> min</span></div>
       <div class="st-asr"><select id="stAsW" aria-label="What stops"><option value="yt">Stop YouTube only (the site stream keeps going)</option><option value="all">End the whole stream</option></select></div>
       <label class="st-chk"><input type="checkbox" id="stAsC"> Show the "Still live on our website, join at 1INDICATORS.COM" card on YouTube for the last minute</label>
-      <div class="st-asr"><select id="stAsS" aria-label="End card look">${YTE_STYLES.map(([v, t]) => `<option value="${v}">End card: ${t}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="stAsP">Preview</button></div>
+      <div class="st-asr"><select id="stAsS" aria-label="End card look" hidden>${YTE_STYLES.map(([v, t]) => `<option value="${v}">End card: ${t}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="stAsP">Preview the end card</button></div>
       <p class="note" id="stAsMsg"></p><p class="note">Kept in this browser.</p></div>`;
   $('#stYmT').value = ytMeta.title; $('#stYmD').value = ytMeta.description;
   $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
   $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
   const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS');
-  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'cine'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
+  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; S.value = 'cine'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
   const save = () => { autoStop = { mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked, style: S.value }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
   M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = save; S.onchange = () => { save(); $('#stAsP').click(); }; sync();
   let pv = 0; $('#stAsP').onclick = () => { clearTimeout(pv); endCard(false); endCard(true, S.value); yteDemo = Date.now() + 10000; pv = setTimeout(() => { yteDemo = 0; endCard(false); }, 10000); };
