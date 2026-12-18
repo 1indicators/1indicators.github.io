@@ -86,11 +86,12 @@ const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
 // camera size & spot picked BEFORE going live (J 10:35pm ET 17 Dec "it should be there before i go live"); sent to the stream on Go live
 let camPref = (() => { try { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true, ...JSON.parse(localStorage.getItem('oneind_studio_cam') || '{}') }; } catch { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true }; } })();
 const setCamPref = p => { camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* private mode */ } preview(); };
+let spPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_spos') || '{}'); } catch { return {}; } })();
 let layPref = (() => { try { return localStorage.getItem('oneind_studio_lay') || 'auto'; } catch { return 'auto'; } })();
-const localOnly = () => { const scr = [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) }));
+const localOnly = () => { const scr = [S.screen, S.screen2, S.screen3, S.screen4].map((t, i) => t && { id: 'me' + i, stream: msOf(t) }).filter(Boolean);
   if (layPref === 'grid' && scr.length + (S.cam ? 1 : 0) >= 2) return stg.set({ tiles: true, screens: [...scr, ...(S.cam ? [{ id: 'mecam', cam: true, stream: msOf(S.cam) }] : [])].slice(0, 4), cams: [] });
   return localOnly0(scr); };
-const localOnly0 = scr => stg.set({ lay: layPref === 'grid' ? 'auto' : layPref, screens: scr, cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show }] : [] });
+const localOnly0 = scr => stg.set({ lay: layPref === 'grid' ? 'auto' : layPref, spos: spPref, screens: scr, cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
 const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 let spLocal = {}, ovNow = null; // screen spots dragged here but not echoed back yet; overlays as last saved
@@ -119,7 +120,7 @@ function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are 
   if (srcs >= 2) opts.push(['grid', '2x2 with cameras']);
   if (n >= 1) opts.push(['free', 'Free: drag + resize']);
   const dis = can || pre ? '' : 'disabled';
-  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t]) => `<button type="button" data-lay="${k}" class="${(LL.lay || 'auto') === k ? 'on' : ''}" title="${t}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>';
+  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t]) => `<button type="button" data-lay="${k}" class="${(LL.lay || 'auto') === k ? 'on' : ''}" title="${t}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>' + ((LL.lay || 'auto') === 'free' ? '<small class="note st-lhint">Drag a screen or your camera on the stream to move it. Drag its bottom-right corner to resize.</small>' : '<small class="note st-lhint">Pick Free to drag and resize screens yourself. Drag your camera anytime.</small>');
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
   el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
     layPref = b.dataset.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ }
@@ -135,7 +136,7 @@ const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? 
   return { ...L, people, main, cams }; };
 const curScene = () => (role === 'guest' && lastLive ? lastLive.scene : scene);
 // the preview: what members see. Before going live, just your own sources; on stream, everyone, laid out the way members get it.
-const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else { localOnly(); stg.overlay(ovNow || {}); } stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); camsBox(); $('#stStage').classList.toggle('edit', live() && (role === 'lead' || isHead)); };
+const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else { localOnly(); stg.overlay(ovNow || {}); } stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); camsBox(); $('#stStage').classList.toggle('edit', live() ? (role === 'lead' || isHead) : true); };
 
 // send a source: first time = push a new track; later = swap what the same track carries
 async function send(kind, track) {
@@ -262,7 +263,10 @@ async function goLive() {
     const r = await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value });
     role = 'lead'; started = Date.now(); lastLive = r.live; say('');
     (async () => { try { if (layPref !== 'auto') lastLive = (await api('layout', { lay: layPref })).live; /* one at a time so neither overwrites the other */
-      if (S.cam && me) { const { corner, shape, size, mirror, show } = camPref; lastLive = (await api('layout', { cam: { uid: me, corner, shape, size, mirror, show } })).live; } preview(); } catch { /* keep defaults */ } })();
+      if (S.cam && me) { const { corner, shape, size, mirror, show, free } = camPref; lastLive = (await api('layout', { cam: { uid: me, corner, shape, size, mirror, show } })).live;
+        if (free) lastLive = (await api('layout', { cam: { uid: me, free: true, x: free.x, y: free.y, w: free.w } })).live; }
+      if (layPref === 'free') for (const [k, v] of Object.entries(spPref)) { const n = +String(k).replace('me', ''); if (!(n >= 0 && n < 4) || !me) continue; lastLive = (await api('layout', { spos: { id: n ? `${me}#${n + 1}` : me, ...v } })).live; }
+      preview(); } catch { /* keep defaults */ } })();
     beatT = setInterval(() => api('scene', {}).catch(e => { if (e.code === 'notlead') stopAll('Someone else took over the stream.'); }), 15000);
     await catchUp();
     if (ytWant) ytGo();
@@ -411,7 +415,7 @@ function camsBox() {
     <span class="st-seg2">${[['box', '▭'], ['round', '▢'], ['circle', '◯']].map(([k, n]) => `<button type="button" data-shape="${k}" class="${(c.shape || 'round') === k ? 'on' : ''}" title="${k}" ${dis}>${n}</button>`).join('')}</span>
     <span class="st-seg2">${['s', 'm', 'l'].map(k => `<button type="button" data-size="${k}" class="${(c.size || 'm') === k ? 'on' : ''}" ${dis}>${k.toUpperCase()}</button>`).join('')}</span>
     <span class="st-seg2"><button type="button" data-mir class="${c.mirror ? 'on' : ''}" title="Mirror" ${dis}>⇋</button><button type="button" data-hide class="${c.show ? '' : 'on'}" ${dis}>${c.show ? 'Hide' : 'Hidden'}</button></span></div>`).join('');
-  const act = c => { if (pre) { const { uid, ...p } = c; setCamPref(p); return; } if (c.uid === me) { const { uid, ...p } = c; camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* */ } } camAct(c); };
+  const act = c => { if (pre) { const { uid, ...p } = c; if (p.corner) p.free = null; setCamPref(p); return; } if (c.uid === me) { const { uid, ...p } = c; camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* */ } } camAct(c); };
   const el = $('#stCams'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
   const cOf = b => { const u = b.closest('[data-u]').dataset.u; return [u, (LL.cams || []).find(x => x.uid === u) || {}]; };
   el.querySelectorAll('[data-cn]').forEach(b => b.onclick = () => { const [u] = cOf(b); act({ uid: u, corner: b.dataset.cn, show: true }); });
@@ -442,6 +446,9 @@ function dragSetup() {
   const end = async () => { if (!g) return; const d = g; g = null; d.el.classList.remove('drag');
     if (d.nx === undefined && d.nw === undefined) return;
     const x = d.nx ?? d.l, y = d.ny ?? d.t, w = d.nw ?? d.w;
+    if (!live() || !lastLive) { /* before going live: remember it here, sent when you go live (J 10:54pm ET 17 Dec) */
+      if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); }
+      return; }
     try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w } }) : await api('layout', { spos: { id: d.id, x, y, w } });
       if (!d.cam) spLocal[d.id] = { x, y, w }; lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);

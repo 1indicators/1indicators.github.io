@@ -6015,3 +6015,4 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 @media (min-width:1200px){.st-grid.st-v4.st-v4{grid-template-columns:320px minmax(0,1fr) 290px}.st-grid.st-v4.st-v4.nochat{grid-template-columns:320px minmax(0,1fr) 46px}}
 .st-dock5 .st-tg{white-space:nowrap;gap:6px;padding:7px 8px}.st-dock5 .st-tg>span:first-child{overflow:hidden;text-overflow:ellipsis}
 body[data-page=studio] .ab-tip{display:none!important}
+.st-lhint{display:block;margin-top:6px;font-size:10.5px;line-height:1.35;color:#8fa198}
