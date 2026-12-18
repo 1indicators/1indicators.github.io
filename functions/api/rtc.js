@@ -96,7 +96,7 @@ export async function onRequestGet(context) {
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
   const live = await liveOut(d, await liveState(d));
-  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id) }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -227,6 +227,16 @@ export async function onRequestPost(context) {
         await d.prepare('INSERT INTO rtc_chat (uid, name, avatar, text, host, at) VALUES (?, ?, ?, ?, ?, ?)').bind(uid, nameOf(w.user), avatarOf(w.user), text, w.host ? 1 : 0, now()).run();
         await d.prepare('DELETE FROM rtc_chat WHERE at < ?').bind(now() - 86400 * 7).run();
         return json({ ok: true, chat: await chatList(d, Math.max(0, +b.since || 0)) });
+      }
+      // ---- SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube"): the head admin saves the HLS stream URL from YouTube once.
+      // Only its key (cid) is kept, server side, and it is never sent back to any browser. functions/api/ytpush.js uses it.
+      case 'yt_key': {
+        if (!isAdmin(env, w.user)) return json({ error: 'head' }, 403);
+        const raw = String(b.url || '').trim();
+        if (!raw) { await setS(d, 'rtc_yt_cid', ''); return json({ ok: true, yt: false }); }
+        let cid = raw; try { if (/^https?:/i.test(raw)) cid = new URL(raw).searchParams.get('cid') || ''; } catch { cid = ''; }
+        if (!/^[A-Za-z0-9_-]{8,80}$/.test(cid)) return json({ error: 'ytkey' }, 400);
+        await setS(d, 'rtc_yt_cid', cid); return json({ ok: true, yt: true });
       }
       case 'chat_del': {
         if (!w.host) return json({ error: 'host' }, 403);

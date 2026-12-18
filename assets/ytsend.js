@@ -1,0 +1,231 @@
+// SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube").
+// Cloudflare can't restream a browser stream, so the lead's Studio does it: every frame of the Studio preview (exactly what
+// members see) is drawn onto a 1080p canvas, the stream's sound is mixed, both are encoded in the browser (WebCodecs:
+// H.264 + AAC), cut into 2-second MPEG-TS pieces and sent through /api/ytpush to YouTube's HLS upload.
+// YouTube runs about 10-20 seconds behind the site, like any YouTube live stream.
+
+const W = 1920, H = 1080, FPS = 30, GOP = FPS * 2, VBR = 6000000, ABR = 128000, RATE = 44100;
+const OFF = 126000; /* 1.4 s added to every timestamp so the clock (PCR) always runs ahead of zero */
+// one silent AAC frame (44.1 kHz stereo), used when this browser can't encode AAC (only on Linux): the picture still goes out
+const SILENT = new Uint8Array([0xff, 0xf1, 0x50, 0x80, 0x01, 0xbf, 0xfc, 0x21, 0x10, 0x04, 0x60, 0x8c, 0x1c]);
+const AFRAME = 1024 / RATE * 1e6; // µs per AAC frame
+
+export async function support() {
+  if (!('VideoEncoder' in window)) return { ok: false, why: 'This browser can\'t send to YouTube. Use Chrome or Edge.' };
+  const v = await pickVideo(); if (!v) return { ok: false, why: 'This computer can\'t encode H.264 video in the browser.' };
+  const a = 'AudioEncoder' in window && (await AudioEncoder.isConfigSupported(aCfg()).catch(() => ({}))).supported;
+  return { ok: true, sound: !!a };
+}
+const vCfg = (codec, hw) => ({ codec, width: W, height: H, bitrate: VBR, framerate: FPS, latencyMode: 'realtime', avc: { format: 'annexb' }, hardwareAcceleration: hw });
+const aCfg = () => ({ codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: 2, bitrate: ABR, aac: { format: 'adts' } });
+async function pickVideo() {
+  for (const c of ['avc1.640028', 'avc1.4d4028']) for (const hw of ['prefer-hardware', 'no-preference']) {
+    try { if ((await VideoEncoder.isConfigSupported(vCfg(c, hw))).supported) return vCfg(c, hw); } catch { /* next */ }
+  }
+  return null;
+}
+
+// ---------- drawing: copies the Studio preview box (videos, name tags, the Be right back / Starting soon card) ----------
+function painter(box) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', { alpha: false });
+  const shown = el => { for (let e = el; e && e !== box.parentNode; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } return true; };
+  const rad = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  const paint = () => {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const R = box.getBoundingClientRect(); if (!R.width || !R.height) return cv;
+    const k = Math.min(W / R.width, H / R.height), ox = (W - R.width * k) / 2, oy = (H - R.height * k) / 2;
+    const at = el => { const r = el.getBoundingClientRect(); return { x: ox + (r.left - R.left) * k, y: oy + (r.top - R.top) * k, w: r.width * k, h: r.height * k }; };
+    const clip = (b, r, fn) => { ctx.save(); ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, r * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); fn(); ctx.restore(); };
+    box.querySelectorAll('video').forEach(v => {
+      if (!v.srcObject || !v.videoWidth || !shown(v)) return;
+      const b = at(v); if (b.w < 2 || b.h < 2) return;
+      const holder = v.closest('.lr-cb'), fit = getComputedStyle(v).objectFit, vr = v.videoWidth / v.videoHeight, br = b.w / b.h;
+      let dw = b.w, dh = b.h;
+      if (fit === 'cover' ? vr > br : vr < br) dw = b.h * vr; else dh = b.w / vr;
+      if (fit !== 'cover' && fit !== 'contain') { dw = b.w; dh = b.h; }
+      clip(b, holder ? rad(holder) : rad(v), () => {
+        const mirror = getComputedStyle(v).transform.startsWith('matrix(-1');
+        if (mirror) { ctx.translate(b.x + b.w, 0); ctx.scale(-1, 1); ctx.drawImage(v, (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); }
+        else ctx.drawImage(v, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh);
+      });
+      if (holder) { const cs = getComputedStyle(holder); const bw = parseFloat(cs.borderTopWidth) || 0;
+        if (bw) { ctx.save(); ctx.strokeStyle = cs.borderTopColor; ctx.lineWidth = bw * k; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, rad(holder) * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.stroke(); ctx.restore(); } }
+    });
+    const text = el => { if (!el || !el.textContent.trim() || !shown(el)) return; const cs = getComputedStyle(el), b = at(el);
+      if (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) clip(b, rad(el), () => { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); });
+      ctx.fillStyle = cs.color; ctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle';
+      const al = cs.textAlign === 'center' || getComputedStyle(el.parentElement).alignItems === 'center' ? 'center' : 'left'; ctx.textAlign = al;
+      const pl = parseFloat(cs.paddingLeft) * k || 0; ctx.fillText(el.textContent.trim(), al === 'center' ? b.x + b.w / 2 : b.x + pl, b.y + b.h / 2, b.w); };
+    box.querySelectorAll('.lr-cb > span').forEach(text);
+    const card = box.querySelector('.lr-card');
+    if (card && shown(card)) { const b = at(card), cs = getComputedStyle(card);
+      clip(b, rad(card), () => { ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#030504' : cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h);
+        const g = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 0, b.x + b.w / 2, b.y + b.h / 2, b.w / 2); g.addColorStop(0, '#39ff1418'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); });
+      const img = card.querySelector('img'); if (img && img.complete && img.naturalWidth && shown(img)) { const ib = at(img); ctx.drawImage(img, ib.x, ib.y, ib.w, ib.h); }
+      card.querySelectorAll('b, span').forEach(text); }
+    return cv;
+  };
+  return paint;
+}
+
+// ---------- MPEG-TS ----------
+const CRC = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i << 24; for (let j = 0; j < 8; j++) c = c & 0x80000000 ? (c << 1) ^ 0x04c11db7 : c << 1; t[i] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xffffffff; for (const x of b) c = ((c << 8) ^ CRC[((c >>> 24) ^ x) & 0xff]) >>> 0; return c; };
+const PMT = 0x1000, VPID = 0x100, APID = 0x101;
+function section(bytes) { const c = crc32(bytes); return [0, ...bytes, c >>> 24, (c >>> 16) & 255, (c >>> 8) & 255, c & 255]; }
+const PAT = () => section([0x00, 0xb0, 13, 0x00, 0x01, 0xc1, 0x00, 0x00, 0x00, 0x01, 0xe0 | (PMT >> 8), PMT & 255]);
+const PMTS = () => section([0x02, 0xb0, 23, 0x00, 0x01, 0xc1, 0x00, 0x00, 0xe0 | (VPID >> 8), VPID & 255, 0xf0, 0x00,
+  0x1b, 0xe0 | (VPID >> 8), VPID & 255, 0xf0, 0x00, 0x0f, 0xe0 | (APID >> 8), APID & 255, 0xf0, 0x00]);
+const ts5 = (pfx, t) => { const hi = Math.floor(t / 2 ** 30) & 7, lo = t % 2 ** 30; return [(pfx << 4) | (hi << 1) | 1, (lo >>> 22) & 255, (((lo >>> 15) & 127) << 1) | 1, (lo >>> 7) & 255, ((lo & 127) << 1) | 1]; };
+const pcr6 = t => { const b = Math.floor(t); const hi = Math.floor(b / 2); return [Math.floor(hi / 2 ** 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, ((b & 1) << 7) | 0x7e, 0]; };
+class Muxer {
+  constructor(cc) { this.cc = cc || {}; this.out = []; this.len = 0; } /* continuity counters carry on from piece to piece */
+  push(a) { this.out.push(a); this.len += a.length; }
+  packets(pid, payload, { pcr = null, rai = false } = {}) {
+    let i = 0, first = true;
+    while (i < payload.length || first) {
+      const rest = payload.length - i, af = [];
+      if (first && (pcr !== null || rai)) { af.push((rai ? 0x40 : 0) | (pcr !== null ? 0x10 : 0)); if (pcr !== null) af.push(...pcr6(pcr)); }
+      let afLen = af.length ? af.length + 1 : 0;
+      if (rest < 184 - afLen) { const need = 184 - afLen - rest; if (!afLen) { afLen = need; if (need >= 2) af.push(0x00); } else afLen += need; }
+      const p = new Uint8Array(188); p[0] = 0x47; p[1] = (first ? 0x40 : 0) | ((pid >> 8) & 0x1f); p[2] = pid & 255;
+      const cc = this.cc[pid] = ((this.cc[pid] ?? -1) + 1) & 15;
+      p[3] = (afLen ? 0x30 : 0x10) | cc; let o = 4;
+      if (afLen) { p[o++] = afLen - 1; for (let j = 0; j < afLen - 1; j++) p[o++] = j < af.length ? af[j] : 0xff; }
+      const n = 188 - o; p.set(payload.subarray(i, i + n), o); i += n; first = false; this.push(p);
+    }
+  }
+  tables() { this.packets(0, new Uint8Array(PAT())); this.packets(PMT, new Uint8Array(PMTS())); }
+  pes(pid, sid, pts, data, opts) {
+    const len = pid === APID ? data.length + 8 : 0;
+    const h = [0, 0, 1, sid, (len >> 8) & 255, len & 255, 0x80, 0x80, 5, ...ts5(2, pts)];
+    const b = new Uint8Array(h.length + data.length); b.set(h); b.set(data, h.length); this.packets(pid, b, opts);
+  }
+  bytes() { const b = new Uint8Array(this.len); let o = 0; for (const a of this.out) { b.set(a, o); o += a.length; } this.out = []; this.len = 0; return b; }
+}
+const AUD = new Uint8Array([0, 0, 0, 1, 9, 0xf0]);
+const nalTypes = d => { const t = []; for (let i = 0; i + 3 < d.length; i++) if (d[i] === 0 && d[i + 1] === 0 && (d[i + 2] === 1 || (d[i + 2] === 0 && d[i + 3] === 1))) { const s = d[i + 2] === 1 ? i + 3 : i + 4; t.push(d[s] & 31); i = s; } return t; };
+function avcCtoAnnexB(desc) { // avcC record -> 00 00 00 01 SPS 00 00 00 01 PPS
+  const d = new Uint8Array(desc.buffer ? desc.buffer.slice(desc.byteOffset, desc.byteOffset + desc.byteLength) : desc); const out = []; let o = 5;
+  const ns = d[o++] & 31; for (let i = 0; i < ns; i++) { const l = (d[o] << 8) | d[o + 1]; o += 2; out.push(0, 0, 0, 1, ...d.subarray(o, o + l)); o += l; }
+  const np = d[o++]; for (let i = 0; i < np; i++) { const l = (d[o] << 8) | d[o + 1]; o += 2; out.push(0, 0, 0, 1, ...d.subarray(o, o + l)); o += l; }
+  return new Uint8Array(out);
+}
+
+// ---------- the sender ----------
+// box: the Studio preview element. tracks(): the audio tracks to mix (your mic, your screen's sound, the others on stream).
+// on(state): { status: 'starting'|'live'|'error'|'off', msg, behind, kbps }
+export function start({ box, tracks, on = () => {}, push = (f, body) => fetch('/api/ytpush?f=' + f, { method: 'POST', credentials: 'same-origin', body }).then(r => r.json().catch(() => ({ ok: false, status: r.status }))) }) {
+  let stopped = false, venc = null, aenc = null, ac = null, dest = null, reader = null, tick = null, frameN = 0;
+  const t0 = performance.now(), id = Date.now().toString(36), list = `p${id}.m3u8`;
+  const paint = painter(box), srcs = new Map();
+  let spsPps = null, seg = null, segN = 0, aBase = null, aNext = 0, sound = false;
+  const audioQ = [], done = [], queue = [], ccs = {}; let sending = false, lastErr = '', sentBytes = 0, sentAt = performance.now();
+  const fail = m => { if (stopped) return; on({ status: 'error', msg: m }); stop(); };
+
+  const cut = (endUs, nextKey) => {
+    if (seg && seg.v.length) {
+      if (!sound) { while (aNext < endUs) { audioQ.push({ t: aNext, d: SILENT }); aNext += AFRAME; } }
+      const mux = new Muxer(ccs); mux.tables();
+      const au = audioQ.filter(a => a.t < endUs); audioQ.splice(0, au.length);
+      // interleave by time; audio goes out ~4 frames per PES
+      const items = seg.v.map(v => ({ t: v.t, v }));
+      for (let i = 0; i < au.length; i += 4) { const g = au.slice(i, i + 4); const n = g.reduce((s, x) => s + x.d.length, 0), d = new Uint8Array(n); let o = 0; g.forEach(x => { d.set(x.d, o); o += x.d.length; }); items.push({ t: g[0].t, a: d }); }
+      items.sort((x, y) => x.t - y.t);
+      items.forEach((it, i) => {
+        const p90 = Math.round(it.t * 0.09) + OFF;
+        if (it.v) mux.pes(VPID, 0xe0, p90, it.v.d, { pcr: i === 0 || it.v.key ? p90 - 63000 : null, rai: it.v.key });
+        else mux.pes(APID, 0xc0, p90, it.a);
+      });
+      const n = segN++, dur = (endUs - seg.t) / 1e6;
+      queue.push({ name: `s${id}_${n}.ts`, body: mux.bytes(), dur, n });
+      send();
+    }
+    seg = nextKey === undefined ? null : { t: endUs, v: [] };
+  };
+  const playlist = () => { const last = done.slice(-5); const td = Math.ceil(Math.max(2, ...last.map(x => x.dur)));
+    return `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:${td}\n#EXT-X-MEDIA-SEQUENCE:${last.length ? last[0].n : 0}\n` + last.map(x => `#EXTINF:${x.dur.toFixed(3)},\n${x.name}\n`).join(''); };
+  async function send() {
+    if (sending || stopped) return; sending = true;
+    try {
+      while (queue.length && !stopped) {
+        if (queue.length > 6) queue.splice(0, queue.length - 3); /* fell far behind (slow upload): skip ahead rather than lag forever */
+        const s = queue[0]; let r = null;
+        for (let k = 0; k < 4 && !stopped; k++) { r = await push(s.name, s.body).catch(() => null); if (r && (r.ok || r.status === 401 || r.status === 400 || r.error)) break; await new Promise(z => setTimeout(z, 500 * 2 ** k)); }
+        if (!r || !r.ok) {
+          const why = r && r.error === 'nokey' ? 'No YouTube stream URL saved yet.' : r && r.status === 401 ? 'YouTube refused the stream key. Make a new HLS stream key and paste its URL again.' : r && r.error === 'notlead' ? 'Only the lead can send to YouTube.' : 'YouTube is not answering. Still trying…';
+          if (r && (r.status === 401 || r.error === 'nokey' || r.error === 'notlead')) { fail(why); break; }
+          lastErr = why; queue.shift(); on({ status: 'live', msg: why, behind: queue.length }); continue;
+        }
+        queue.shift(); done.push(s); sentBytes += s.body.length; lastErr = '';
+        await push(list, new TextEncoder().encode(playlist())).catch(() => null);
+        const secs = (performance.now() - sentAt) / 1000;
+        on({ status: 'live', msg: '', behind: queue.length, kbps: secs > 0 ? Math.round(sentBytes * 8 / secs / 1000) : 0, pieces: done.length });
+      }
+    } finally { sending = false; }
+  }
+
+  (async () => {
+    on({ status: 'starting', msg: 'Starting…' });
+    const vc = await pickVideo(); if (!vc) return fail('This computer can\'t encode H.264 video in the browser.');
+    venc = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !spsPps) spsPps = avcCtoAnnexB(meta.decoderConfig.description);
+        let d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+        const key = chunk.type === 'key';
+        if (key && spsPps && !nalTypes(d).includes(7)) { const x = new Uint8Array(spsPps.length + d.length); x.set(spsPps); x.set(d, spsPps.length); d = x; }
+        const all = new Uint8Array(AUD.length + d.length); all.set(AUD); all.set(d, AUD.length);
+        const t = chunk.timestamp;
+        if (key) cut(t, true);
+        if (seg) seg.v.push({ t, d: all, key });
+      },
+      error: e => fail('Video encoder stopped: ' + e.message),
+    });
+    venc.configure(vc);
+    // sound: everything on the stream mixed into one track
+    try {
+      sound = 'AudioEncoder' in window && !!(await AudioEncoder.isConfigSupported(aCfg()).catch(() => ({}))).supported && 'MediaStreamTrackProcessor' in window;
+      if (sound) {
+        ac = new AudioContext({ sampleRate: RATE }); dest = ac.createMediaStreamDestination(); dest.channelCount = 2;
+        const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start(); /* silence still flows when nobody talks */
+        const sync = () => { const want = new Map((tracks() || []).filter(t => t && t.readyState === 'live').map(t => [t.id, t]));
+          srcs.forEach((n, k) => { if (!want.has(k)) { n.disconnect(); srcs.delete(k); } });
+          want.forEach((t, k) => { if (!srcs.has(k)) { const n = ac.createMediaStreamSource(new MediaStream([t])); n.connect(dest); srcs.set(k, n); } }); };
+        sync(); srcs.sync = setInterval(sync, 1000);
+        aenc = new AudioEncoder({ output: chunk => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); audioQ.push({ t: chunk.timestamp, d }); }, error: () => { sound = false; aNext = performance.now() - t0 > 0 ? (performance.now() - t0) * 1000 : 0; } });
+        aenc.configure(aCfg());
+        reader = new MediaStreamTrackProcessor({ track: dest.stream.getAudioTracks()[0] }).readable.getReader();
+        (async () => { while (!stopped) { const { value, done: end } = await reader.read().catch(() => ({ done: true })); if (end) break;
+          if (aBase === null) aBase = value.timestamp - (performance.now() - t0) * 1000;
+          const ts = value.timestamp - aBase;
+          if (aenc && aenc.state === 'configured' && sound) { const f = new AudioData({ format: value.format, sampleRate: value.sampleRate, numberOfFrames: value.numberOfFrames, numberOfChannels: value.numberOfChannels, timestamp: ts, data: (() => { const b = new ArrayBuffer(value.allocationSize({ planeIndex: 0 }) * (value.format.endsWith('planar') ? value.numberOfChannels : 1)); if (value.format.endsWith('planar')) { const per = value.allocationSize({ planeIndex: 0 }); for (let p = 0; p < value.numberOfChannels; p++) value.copyTo(new Uint8Array(b, p * per, per), { planeIndex: p }); } else value.copyTo(b, { planeIndex: 0 }); return b; })() }); aenc.encode(f); f.close(); }
+          value.close(); } })();
+      }
+    } catch { sound = false; }
+    if (!sound) on({ status: 'starting', msg: 'This browser can\'t make YouTube sound (AAC), so YouTube gets the picture only. Chrome or Edge on Windows/Mac has it.' });
+    // frames: a worker clock keeps ticking even when the Studio tab is in the background
+    const wk = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${Math.round(1000 / FPS)})`], { type: 'text/javascript' })));
+    tick = wk; let last = -1;
+    wk.onmessage = () => {
+      if (stopped || !venc || venc.state !== 'configured') return;
+      const us = Math.round((performance.now() - t0) * 1000), slot = Math.floor(us / (1e6 / FPS));
+      if (slot === last) return; last = slot;
+      if (venc.encodeQueueSize > 3) return; /* the encoder is behind: drop this frame */
+      const fr = new VideoFrame(paint(), { timestamp: us });
+      venc.encode(fr, { keyFrame: frameN % GOP === 0 }); fr.close(); frameN++;
+    };
+  })().catch(e => fail('Could not start: ' + e.message));
+
+  function stop() {
+    if (stopped) return; stopped = true;
+    if (tick) tick.terminate();
+    try { if (reader) reader.cancel(); } catch { /* gone */ }
+    if (srcs.sync) clearInterval(srcs.sync);
+    try { venc && venc.state !== 'closed' && venc.close(); } catch { /* gone */ }
+    try { aenc && aenc.state !== 'closed' && aenc.close(); } catch { /* gone */ }
+    if (ac) ac.close().catch(() => {});
+    on({ status: 'off', msg: '' });
+  }
+  return { stop, get sending() { return !stopped; } };
+}

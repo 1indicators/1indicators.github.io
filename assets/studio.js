@@ -6,6 +6,7 @@
 import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=6';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=1';
 import { mount as mountChat } from './livechat.js?v=1';
+import { start as ytStart, support as ytSupport } from './ytsend.js?v=1';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -21,30 +22,32 @@ const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
       <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button></div>
     <p class="st-banner" id="stBan" hidden></p>
-    <div class="st-grid st-3">
-      <aside class="st-side">
-        <h4>Sources</h4>
-        <div class="st-src"><label>Camera</label><select id="stCamSel"><option value="">Off</option></select></div>
-        <div class="st-src"><label>Microphone</label><select id="stMicSel"><option value="">Off</option></select><button type="button" class="btn ghost sm" id="stMute">Mute</button></div>
-        <div class="st-meter"><i id="stLvl"></i></div>
-        <div class="st-src"><label>Sound</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
-        <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
-        <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
-        <div class="st-src"><label>Check</label><button type="button" class="btn ghost sm" id="stHear">🎧 Hear my mic</button><small class="note" id="stMicInfo"></small></div>
-        <div class="st-src"><label>Screen</label><button type="button" class="btn ghost sm" id="stScr">Share screen</button></div>
-        <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
-        <h4>Voice room <small id="stVn"></small></h4>
-        <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
-        <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both. Members on the stream page hear you once either way.</p>
-        <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
-        <p class="lvmsg" id="stMsg" hidden></p>
-      </aside>
+    <div class="st-grid st-v2" id="stGrid">
       <div class="st-main"><div id="stStage"></div>
         <div class="st-scenes" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n]) => `<button type="button" data-sc="${k}">${n}</button>`).join('')}</div>
-        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card; your mic mutes on those unless you untick the box below.</p>
+        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card; your mic mutes on those unless you untick the box in Sources.</p>
         <div class="st-people" id="stPeople" hidden><h4>On stream</h4><div id="stPl"></div>
           <p class="note">Pick a corner for each camera, or hide it. The big picture is the screen of whoever shared last, unless you pin one.</p></div></div>
-      <aside class="st-chat" id="stChat"></aside></div>`;
+      <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div></aside>
+      <div class="st-side st-below">
+        <div class="st-g"><h4>Sources</h4>
+          <div class="st-src"><label>Camera</label><select id="stCamSel"><option value="">Off</option></select></div>
+          <div class="st-src"><label>Microphone</label><select id="stMicSel"><option value="">Off</option></select><button type="button" class="btn ghost sm" id="stMute">Mute</button></div>
+          <div class="st-meter"><i id="stLvl"></i></div>
+          <div class="st-src"><label>Screen</label><button type="button" class="btn ghost sm" id="stScr">Share screen</button></div>
+          <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label></div>
+        <div class="st-g"><h4>Sound</h4>
+          <div class="st-src"><label>Sound</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+          <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
+          <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
+          <div class="st-src"><label>Check</label><button type="button" class="btn ghost sm" id="stHear">🎧 Hear my mic</button><small class="note" id="stMicInfo"></small></div></div>
+        <div class="st-g"><h4>Voice room <small id="stVn"></small></h4>
+          <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
+          <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both. Members on the stream page hear you once either way.</p>
+          <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div></div>
+        <div class="st-g" id="stYtG" hidden><h4>YouTube</h4><div id="stYt"></div></div>
+      </div></div>
+    <p class="lvmsg" id="stMsg" hidden></p>`;
 };
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
 
@@ -133,8 +136,9 @@ async function goLive() {
     role = 'lead'; started = Date.now(); lastLive = r.live; say('');
     beatT = setInterval(() => api('scene', {}).catch(e => { if (e.code === 'notlead') stopAll('Someone else took over the stream.'); }), 15000);
     await catchUp();
+    if (ytWant) ytGo();
   } catch (e) { say(e.code === 'setup' ? 'The live room is not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare.' : 'Could not go live: ' + e.message, true); stopAll(); }
-  $('#stGo').disabled = false; paint(); preview(); people();
+  $('#stGo').disabled = false; paint(); preview(); people(); ytPaint();
 }
 async function joinStream() {
   if (!S.cam && !S.screen && !S.mic) { say('Turn on a camera, mic or screen first.', true); return; }
@@ -149,6 +153,7 @@ async function joinStream() {
   $('#stJoin').disabled = false; paint(); preview(); people();
 }
 function stopAll(msg) {
+  if (ytS) { ytS.stop(); ytS = null; }
   role = null; clearInterval(beatT); if (peer) peer.end(); peer = null; prog.stop(); Object.keys(mids).forEach(k => delete mids[k]);
   voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); if (msg) say(msg); paint(); preview(); people();
 }
@@ -158,13 +163,15 @@ function paint() {
   const other = !role && lastLive; // someone else is live
   $('#stGo').textContent = role === 'lead' ? 'End stream' : role === 'guest' ? 'Leave the stream' : other ? 'Take over' : 'Go live';
   $('#stGo').classList.toggle('end', !!role); $('#stGo').classList.toggle('ghost', !!other);
-  $('#stJoin').hidden = !other; $('#stGo').hidden = !isStaff && !role;
+  const elsewhere = other && (lastLive.hostUid === me || (lastLive.people || []).some(p => p.uid === me)); // this account is on the stream from another tab or computer
+  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere;
   $('#stDot').classList.toggle('off', !role);
   const t = role ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : 0, p = v => String(v).padStart(2, '0');
   $('#stState').textContent = role ? `${role === 'guest' ? 'ON STREAM' : 'LIVE'} ${p(Math.floor(t / 3600))}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : 'OFFLINE';
   const ban = $('#stBan');
   ban.hidden = !(other || role === 'guest');
   ban.textContent = role === 'guest' ? `You're on ${lastLive ? lastLive.host + "'s" : 'the'} stream. They pick the scenes and where your camera goes. Share your screen and it becomes the big picture.`
+    : elsewhere ? 'You\'re already on the stream in another Studio tab or on another computer. Use that one, or close it, wait a minute and reload this page to go live from here.'
     : other ? `${lastLive.host || 'Someone'} is live right now. Press Join the stream to be on it with your camera, mic or screen.` : '';
   box.querySelectorAll('[data-sc]').forEach(b => { b.disabled = role === 'guest'; b.classList.toggle('on', b.dataset.sc === curScene()); });
   $('#stTitle').disabled = role === 'guest';
@@ -225,13 +232,47 @@ async function poll() {
   list.forEach(v => { const x = voice.get(v.uid); if (x && x.audio) x.audio.muted = v.hostMuted; });
 }
 
+// ---- SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube"): assets/ytsend.js, functions/api/ytpush.js ----
+let ytHas = false, ytWant = false, ytS = null, ytSt = { status: 'off', msg: '' }, ytEdit = false;
+const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.values()].map(a => a && a.srcObject && a.srcObject.getAudioTracks()[0])].filter(Boolean);
+async function ytGo() {
+  if (ytS || role !== 'lead') return;
+  const sp = await ytSupport(); if (!sp.ok) { ytWant = false; ytSt = { status: 'error', msg: sp.why }; ytPaint(); return; }
+  ytS = ytStart({ box: $('#stStage'), tracks: ytTracks, on: st => { ytSt = st; if (st.status === 'off' || st.status === 'error') { ytS = null; if (st.status === 'error') ytWant = false; } ytPaint(); } });
+  ytPaint();
+}
+function ytStop() { ytWant = false; if (ytS) ytS.stop(); ytS = null; ytPaint(); }
+function ytPaint() {
+  const el = $('#stYt'); if (!el) return;
+  const help = '<p class="note">In YouTube: Go live, then Stream, then Select stream key, then <b>Create new stream key</b> and pick <b>HLS</b>. Copy the <b>Stream URL</b> (it starts with https) and paste it here. It is saved on the site only and never shown again.</p>';
+  if (!ytHas || ytEdit) {
+    el.innerHTML = isHead ? `${help}<div class="st-src"><input type="password" id="stYtUrl" autocomplete="off" placeholder="Paste the HLS Stream URL" aria-label="YouTube HLS stream URL"><button type="button" class="btn sm" id="stYtSave">Save</button></div>${ytHas ? '<button type="button" class="btn ghost sm" id="stYtCancel">Cancel</button>' : ''}`
+      : '<p class="note">The head admin needs to save a YouTube stream URL here first.</p>';
+    const sv = $('#stYtSave'); if (sv) sv.onclick = async () => { const url = $('#stYtUrl').value.trim(); if (!url) return;
+      try { await api('yt_key', { url }); ytHas = true; ytEdit = false; say('YouTube stream URL saved.'); } catch (e) { say(e.code === 'ytkey' ? 'That doesn\'t look like a YouTube HLS Stream URL.' : e.message, true); } ytPaint(); };
+    const cc = $('#stYtCancel'); if (cc) cc.onclick = () => { ytEdit = false; ytPaint(); };
+    return;
+  }
+  const on = !!ytS, st = ytSt.status;
+  const line = on ? (st === 'live' ? `● Sending to YouTube${ytSt.kbps ? ` · ${(ytSt.kbps / 1000).toFixed(1)} Mbps` : ''}${ytSt.behind > 1 ? ` · ${ytSt.behind} pieces waiting (slow upload)` : ''}` : 'Starting…') : ytWant ? 'Starts when you go live.' : 'Off';
+  el.innerHTML = `<div class="st-vbtns"><button type="button" class="btn ${on || ytWant ? '' : 'ghost'} sm" id="stYtGo">${on ? '■ Stop YouTube' : ytWant ? 'Cancel' : role === 'lead' ? '▶ Send to YouTube' : '▶ Send to YouTube when live'}</button>${isHead ? '<button type="button" class="btn ghost sm" id="stYtKey">Change key</button>' : ''}</div>
+    <p class="note st-yts ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</p>${ytSt.msg ? `<p class="note ${st === 'error' ? 'bad' : ''}">${esc(ytSt.msg)}</p>` : ''}
+    <p class="note">This tab mixes what members see (with everyone's sound, not the voice room) and sends it to YouTube. YouTube runs about 10 to 20 seconds behind. Keep this window open; it can sit behind other windows.</p>`;
+  $('#stYtGo').onclick = () => { if (ytS || ytWant) { ytStop(); return; } ytWant = true; ytSt = { status: 'off', msg: '' }; if (role === 'lead') ytGo(); else ytPaint(); };
+  const k = $('#stYtKey'); if (k) k.onclick = () => { ytEdit = true; ytPaint(); };
+}
+
 export async function start() {
   const r = await state();
   if (r.error === 'signin') { box.innerHTML = '<p class="note">Log in first.</p>'; return; }
   if (!r.me || !(r.me.host || r.me.invited)) { box.innerHTML = '<p class="note">The studio is for the head admin and employees, and for members the host invites on stream.</p>'; return; }
   me = r.me.uid; isHead = !!r.me.head; isStaff = !!r.me.host; lastLive = r.live || null;
   ui(); stg = stage($('#stStage')); mountChat($('#stChat'), { title: 'Live chat' });
+  // J 8:46pm ET 17 Dec "stream as big as it can be ... settings below ... a collapsable live chat on the right"
+  const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
+  chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
+  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; ytPaint(); }
   $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { if (!S.mic) { say('Pick a microphone first.', true); return; } await vJoin(S.mic); } vPaint(); poll(); };
   $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */

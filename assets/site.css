@@ -5515,3 +5515,18 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .vc-on .vc-c .vc-mute{border-color:#39ff14;color:#39ff14}.vc-on .vc-c .vc-mute.on{border-color:#ff6b6b;color:#ff6b6b}
 .vc-on .vc-c .vc-leave{border-color:#ff6b6b66;color:#ff9a9a}
 .lc-f .btn,.lc-f button{flex:none}.st-vrow{flex-wrap:wrap;row-gap:6px}.st-vrow>b{flex:1 1 90px;min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-vrow .btn.sm{padding:6px 10px;min-height:0}
+/* Studio v2 (J 8:46pm ET 17 Dec): stream as big as it fits, settings under it, live chat on the right that folds away */
+.st-page{max-width:none!important;padding-left:clamp(12px,2vw,28px);padding-right:clamp(12px,2vw,28px)}
+.st-grid.st-v2{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"main chat" "below chat";align-items:start}
+.st-v2>.st-main{grid-area:main;min-width:0}.st-v2>.st-chatw{grid-area:chat;position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;height:calc(100vh - 40px);max-height:900px}
+.st-v2 .st-chat{position:static;height:auto;max-height:none;flex:1;min-height:0}
+.st-v2>.st-below{grid-area:below;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px 22px;align-items:start}
+.st-below .st-g{display:flex;flex-direction:column;gap:10px;min-width:0}.st-below .st-g h4{margin:0}
+.st-chatt{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff1f;background:#0a0d0b;color:#cfd8d2;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.st-chatt:hover{border-color:#39ff1466;color:#fff}
+.st-grid.st-v2.nochat{grid-template-columns:minmax(0,1fr) 46px}
+.st-v2.nochat .st-chat{display:none}.st-v2.nochat .st-chatt{flex-direction:column;height:120px;padding:10px 4px}.st-v2.nochat .st-chatt b{writing-mode:vertical-rl}
+.st-v2 #stStage{max-height:calc(100vh - 150px);aspect-ratio:16/9;margin-inline:auto;max-width:calc((100vh - 150px) * 16 / 9)}
+@media (max-width:1000px){.st-grid.st-v2,.st-grid.st-v2.nochat{grid-template-columns:1fr;grid-template-areas:"main" "chat" "below"}.st-v2>.st-chatw{position:static;height:460px}.st-v2.nochat>.st-chatw{height:auto}.st-v2.nochat .st-chatt{flex-direction:row;height:auto}.st-v2.nochat .st-chatt b{writing-mode:horizontal-tb}}
+.st-yts{margin:0;font-weight:700}.st-yts.ok{color:#ff4d4d}.st-below .note.bad{color:#ff8a8a}#stYt input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;background:#000;border:1px solid #ffffff22;color:#fff;font:inherit}
+.st-head{display:none}.st-page{padding-top:14px!important}
