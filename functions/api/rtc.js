@@ -171,6 +171,10 @@ export async function onRequestGet(context) {
   if (q.has('export')) { if (!w.host) return json({ error: 'host' }, 403); const sid = parseInt(q.get('export'), 10) || 0; const st = await d.prepare('SELECT started, last FROM rtc_stats WHERE sid = ?').bind(sid).first();
     const rows = st ? ((await d.prepare('SELECT name, text, host, at FROM rtc_chat WHERE at >= ? AND at <= ? ORDER BY id').bind(st.started - 600, st.last + 600).all()).results || []) : [];
     return json({ chat: rows }); }
+  if (q.has('viewers')) { /* J 11:44pm ET 17 Dec: click "watching" to see who is watching (hosts only) */
+    if (!w.host) return json({ error: 'host' }, 403); const raw = await liveState(d); if (!raw || !raw.started) return json({ viewers: [] });
+    const rows = (await d.prepare('SELECT v.uid, v.first, v.secs, u.web_name, u.discord_name, u.first_name, u.last_name, u.discord_id, u.discord_avatar FROM rtc_view v LEFT JOIN users u ON u.id = v.uid WHERE v.sid = ? AND v.last > ? ORDER BY v.first').bind(raw.started, now() - 45).all().catch(() => ({ results: [] }))).results || [];
+    return json({ viewers: rows.map(r => ({ uid: r.uid, name: nameOf(r), avatar: avatarOf(r), since: r.first, secs: r.secs })) }); }
   if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();

@@ -6150,3 +6150,13 @@ body.st-fs{overflow:hidden}
 .st-antab{flex:1 1 auto;padding:5px 7px;border-radius:8px;border:1px solid color-mix(in srgb,var(--gc) 30%,transparent);background:transparent;color:color-mix(in srgb,var(--gc) 80%,#fff);font:700 10px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .st-antab:hover{border-color:var(--gc)}.st-antab.on{background:color-mix(in srgb,var(--gc) 22%,transparent);border-color:var(--gc);color:#fff}
 .st-anbox .st-ang{display:none}.st-anbox .st-ang.on{display:flex}.st-anbox .st-ang>small{display:none}
+/* who is watching (J 11:44pm ET 17 Dec) */
+.st-kpiw{position:relative;display:inline-flex}
+button.st-kpi{cursor:pointer}button.st-kpi:hover{border-color:#39ff1466;color:#fff}
+.st-vwp{position:absolute;top:calc(100% + 8px);right:0;z-index:60;width:260px;max-height:360px;overflow:auto;scrollbar-width:thin;background:#0b100d;border:1px solid #ffffff1f;border-radius:12px;padding:10px;box-shadow:0 18px 40px #000c}
+.st-vwh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:13px}.st-vwh small{min-width:22px;height:20px;padding:0 6px;border-radius:99px;background:#39ff14;color:#041a00;font:700 11px/20px Inter,sans-serif;text-align:center}
+.st-vwr{display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:8px;font-size:12.5px}.st-vwr:hover{background:#ffffff08}
+.st-vwr img,.st-vwr>i{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;background:#ffffff10;font-style:normal;font-size:12px}
+.st-vwr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-vwr small{color:#6f8576;font-size:11px}
+.st-vwn{font-size:10.5px!important;margin:8px 0 0!important}
+#studio .st-top .st-topsc+.st-kpiw{margin-left:auto}
