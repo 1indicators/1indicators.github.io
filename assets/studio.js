@@ -6,7 +6,7 @@
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=19';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=7';
 import { mount as mountChat } from './livechat.js?v=6';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=9';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=10';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -429,25 +429,60 @@ function ytChatTabs() {
 
 // ---- YOUTUBE TITLE + DESCRIPTION and AUTO STOP (J 1:39am ET 18 Dec "set a time that it automatically turns off" + "add a title and description of the youtube from our site") ----
 const AS_K = 'oneind_studio_autostop';
-const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true };
+const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, style: 'pulse' };
 let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.getItem(AS_K) || '{}') }; } catch { return { ...AS_DEF }; } })();
 // END CARD (J 1:41am ET 18 Dec "if we have it end can we have something on the end like we are streaming on our website join at 1indicators.com"):
 // drawn only in this Studio's preview, so it goes to YouTube (and the recording) while members on the site keep watching the stream.
-function endCard(on) { const st = $('#stStage'); if (!st) return; let c = st.querySelector('.lr-yte');
-  if (on && !c) { c = document.createElement('div'); c.className = 'lr-yte';
-    const bars = Array.from({ length: 34 }, (_, i) => { const h = 18 + Math.round(Math.abs(Math.sin(i * 1.7) * 46) + (i / 34) * 30), u = (i * 7) % 5 !== 0;
-      return `<span class="${u ? 'u' : 'd'}" style="--h:${h}%;--d:${(i * 0.09).toFixed(2)}s"></span>`; }).join('');
-    const dots = Array.from({ length: 14 }, (_, i) => `<span style="--x:${(i * 71) % 100}%;--d:${(i * 0.37).toFixed(2)}s;--t:${(4 + (i % 4)).toFixed(1)}s"></span>`).join('');
-    const words = (t, k) => t.split(' ').map((w, i) => `<span style="--d:${(k + i * 0.12).toFixed(2)}s">${w}</span>`).join(' ');
-    c.innerHTML = `<div class="yte-bars">${bars}</div><div class="yte-dots">${dots}</div><div class="yte-sweep"></div>
-      <div class="yte-top"><span class="yte-pill"><span class="yte-led"></span>#1INDICATORS</span><span class="yte-cd">YouTube ends in <span class="yte-n">1:00</span></span></div>
+// END CARD STYLES (J 1:47am ET 18 Dec "can you show me different animation ones"): pulse (first one), news, gold, terminal, split.
+const YTE_STYLES = [['pulse', 'Green pulse'], ['news', 'Breaking news'], ['gold', 'Gold VIP'], ['terminal', 'Trading terminal'], ['split', 'Big countdown']];
+const yteWords = (t, k, g = 0.12) => t.split(' ').map((w, i) => `<span style="--d:${(k + i * g).toFixed(2)}s">${w}</span>`).join(' ');
+const yteChars = (t, k, g = 0.045) => [...t].map((ch, i) => `<span style="--d:${(k + i * g).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+const yteBars = (n, cls = '') => Array.from({ length: n }, (_, i) => { const h = 18 + Math.round(Math.abs(Math.sin(i * 1.7) * 46) + (i / n) * 30), u = (i * 7) % 5 !== 0;
+  return `<span class="${u ? 'u' : 'd'}${cls}" style="--h:${h}%;--d:${(i * 0.09).toFixed(2)}s"></span>`; }).join('');
+const yteDots = (n, cls = '') => Array.from({ length: n }, (_, i) => `<span class="${cls}" style="--x:${(i * 71) % 100}%;--d:${(i * 0.37).toFixed(2)}s;--t:${(4 + (i % 4)).toFixed(1)}s"></span>`).join('');
+const YTE = {
+  pulse: () => `<div class="yte-bars">${yteBars(34)}</div><div class="yte-dots">${yteDots(14)}</div><div class="yte-sweep"></div>
+      <div class="yte-top"><span class="yte-pill"><span class="yte-led"></span><b>#1INDICATORS</b></span><span class="yte-cd">YouTube ends in <span class="yte-n">1:00</span></span></div>
       <div class="yte-mid"><div class="yte-ring"><img src="/assets/emblem-green.png" alt=""></div>
-        <div class="yte-kick">${words('THE STREAM KEEPS GOING', .25)}</div>
-        <div class="yte-t">${words('LIVE ON OUR WEBSITE', .55)}</div>
-        <div class="yte-go"><span class="yte-arw">➜</span><span class="yte-url">JOIN AT 1INDICATORS.COM<span class="yte-shine"></span></span><span class="yte-arw r">➜</span></div>
+        <div class="yte-kick">${yteWords('THE STREAM KEEPS GOING', .25)}</div>
+        <div class="yte-t">${yteWords('LIVE ON OUR WEBSITE', .55)}</div>
+        <div class="yte-go"><span class="yte-arw">➜</span><span class="yte-url"><b>JOIN AT 1INDICATORS.COM</b><span class="yte-shine"></span></span><span class="yte-arw r">➜</span></div>
         <div class="yte-sub">Live levels · trade calls · voice room · members chat</div></div>
-      <div class="yte-foot"><span>1INDICATORS.COM</span><span>See you there 👋</span></div>`;
-    st.append(c); }
+      <div class="yte-foot"><span>1INDICATORS.COM</span><span>See you there 👋</span></div>`,
+  news: () => { const tk = 'LIVE LEVELS ▲ TRADE CALLS ▲ VOICE ROOM ▲ MEMBERS CHAT ▲ STILL LIVE ON 1INDICATORS.COM ▲ ';
+    return `<div class="yn-grid"></div><div class="yn-bars">${yteBars(40)}</div>
+      <div class="yn-top"><span class="yn-live"><span class="yte-led"></span><b>LIVE</b></span><span class="yn-brk"><b>BREAKING</b></span><span class="yn-cd">YOUTUBE ENDS <span class="yte-n">1:00</span></span></div>
+      <div class="yn-main"><div class="yn-k">${yteWords('THE STREAM IS MOVING TO', .3, .1)}</div><div class="yn-t">${yteChars('1INDICATORS.COM', .7, .05)}</div><div class="yn-ul"></div></div>
+      <div class="yn-emb"><img src="/assets/emblem-green.png" alt=""></div>
+      <div class="yn-l3"><span class="yn-l3a"><b>JOIN US NOW</b></span><span class="yn-l3b"><b>LIVE ON OUR WEBSITE · 1INDICATORS.COM</b></span></div>
+      <div class="yn-tick"><span class="yn-tag"><b>#1INDICATORS</b></span><div class="yn-tw"><div class="yn-tr"><span>${tk}${tk}</span><span>${tk}${tk}</span></div></div></div>`; },
+  gold: () => `<div class="yg-rays">${Array.from({ length: 9 }, (_, i) => `<span style="--x:${6 + i * 11}%;--d:${(i * 0.35).toFixed(2)}s"></span>`).join('')}</div>
+      <div class="yte-dots">${yteDots(22, 'g')}</div>
+      <div class="yg-fr"><span class="t"></span><span class="b"></span><span class="l"></span><span class="r"></span></div>
+      <div class="yg-mid"><div class="yg-emb"><img src="/assets/emblem-gold.png" alt=""></div>
+        <div class="yg-k">${yteWords('YOUTUBE IS WRAPPING UP', .3)}</div>
+        <div class="yg-t">${yteWords('THE PARTY MOVES TO', .6)}</div>
+        <div class="yg-url"><b>1INDICATORS.COM</b><span class="yte-shine"></span></div>
+        <div class="yg-sub">Members room · live levels · voice room</div></div>
+      <div class="yg-foot"><span>#1INDICATORS</span><span>ENDS IN <span class="yte-n">1:00</span></span></div>`,
+  terminal: () => { const rows = ['> youtube.stream.status', '  ENDING …', '> stream.move("1INDICATORS.COM")', '  OK · still live on our website', '> join --now'];
+    let d = .3; const lines = rows.map(r => { const h = `<div class="yt-ln">${yteChars(r, d, .028)}</div>`; d += r.length * .028 + .25; return h; }).join('');
+    const cs = Array.from({ length: 26 }, (_, i) => { const y = 70 - i * 2.1 + Math.sin(i * 1.3) * 7, h = 6 + Math.abs(Math.sin(i * 2.1)) * 9, up = Math.sin(i * 1.3 + 1) > -0.3;
+      return `<span class="${up ? 'u' : 'd'}" style="--x:${(i * 3.7).toFixed(1)}%;--y:${y.toFixed(1)}%;--h:${h.toFixed(1)}%;--d:${(i * 0.12).toFixed(2)}s"></span>`; }).join('');
+    return `<div class="yt-grid"></div><div class="yt-chart">${cs}<div class="yt-tgt"><b>TARGET: 1INDICATORS.COM</b></div></div>
+      <div class="yt-head"><span class="yt-dot r"></span><span class="yt-dot y"></span><span class="yt-dot g"></span><span class="yt-ttl">#1INDICATORS TERMINAL</span><span class="yt-cd">T-MINUS <span class="yte-n">1:00</span></span></div>
+      <div class="yt-term">${lines}<div class="yt-ln"><span class="yt-cur"></span></div></div>
+      <div class="yt-big"><span class="yt-hit"><b>✔ HIT</b></span><span class="yt-url"><b>1INDICATORS.COM</b></span></div>`; },
+  split: () => `<div class="ys-l"><div class="ys-h">${yteWords('YOUTUBE', .2)}</div><div class="ys-s">ending now</div></div>
+      <div class="ys-r"><div class="ys-h">${yteWords('WEBSITE', .4)}</div><div class="ys-s">still live</div></div>
+      <div class="ys-mid"><div class="ys-ring"><span class="ys-num yte-n">1:00</span></div><div class="ys-arws"><span>›</span><span>›</span><span>›</span><span>›</span><span>›</span></div></div>
+      <div class="ys-bot"><div class="ys-url"><b>JOIN AT 1INDICATORS.COM</b><span class="yte-shine"></span></div><div class="ys-sub">Live levels · trade calls · voice room · members chat</div></div>
+      <div class="ys-top"><span class="yte-pill"><span class="yte-led"></span><b>#1INDICATORS</b></span></div>`,
+};
+function endCard(on, style) { const st = $('#stStage'); if (!st) return; let c = st.querySelector('.lr-yte');
+  const k = YTE[style] ? style : YTE[autoStop.style] ? autoStop.style : 'pulse';
+  if (c && on && c.dataset.v !== k) { clearInterval(c._t); c.remove(); c = null; }
+  if (on && !c) { c = document.createElement('div'); c.className = `lr-yte v-${k}`; c.dataset.v = k; c.innerHTML = YTE[k](); st.append(c); }
   if (c) { c.hidden = !on; if (on && !c._t) { const t0 = Date.now(), w = stopWhen(), end = w && w > t0 ? w : t0 + 60000, b = c.querySelector('.yte-n');
       const f = () => { const s2 = Math.max(0, Math.ceil((end - Date.now()) / 1000)); b.textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; }; f(); c._t = setInterval(f, 250); }
     if (!on && c._t) { clearInterval(c._t); c._t = 0; c.remove(); } }
@@ -476,22 +511,23 @@ function ytExtras() {
       <input type="time" id="stAsAt" aria-label="Stop at"><span class="st-asmin"><input type="number" id="stAsMin" min="5" max="600" step="5" aria-label="Minutes"> min</span></div>
       <div class="st-asr"><select id="stAsW" aria-label="What stops"><option value="yt">Stop YouTube only (the site stream keeps going)</option><option value="all">End the whole stream</option></select></div>
       <label class="st-chk"><input type="checkbox" id="stAsC"> Show the "Still live on our website, join at 1INDICATORS.COM" card on YouTube for the last minute</label>
-      <button type="button" class="btn ghost sm" id="stAsP">Preview the end card</button>
+      <div class="st-asr"><select id="stAsS" aria-label="End card look">${YTE_STYLES.map(([v, t]) => `<option value="${v}">End card: ${t}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="stAsP">Preview</button></div>
       <p class="note" id="stAsMsg"></p><p class="note">Kept in this browser.</p></div>`;
   $('#stYmT').value = ytMeta.title; $('#stYmD').value = ytMeta.description;
   $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
   $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
-  const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC');
-  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
-  const save = () => { autoStop = { mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
-  M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = save; sync();
-  let pv = 0; $('#stAsP').onclick = () => { clearTimeout(pv); endCard(true); pv = setTimeout(() => endCard(false), 8000); };
+  const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS');
+  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'pulse'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
+  const save = () => { autoStop = { mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked, style: S.value }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
+  M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = save; S.onchange = () => { save(); $('#stAsP').click(); }; sync();
+  let pv = 0; $('#stAsP').onclick = () => { clearTimeout(pv); endCard(false); endCard(true, S.value); yteDemo = Date.now() + 10000; pv = setTimeout(() => { yteDemo = 0; endCard(false); }, 10000); };
 }
 function asPaint() { const m = $('#stAsMsg'); if (!m) return; const w = stopWhen();
   const fmt = t => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET';
   const what = autoStop.what === 'all' ? 'The stream ends' : 'YouTube stops';
   m.textContent = autoStop.mode === 'off' ? 'Off.' : !w ? (autoStop.mode === 'at' ? `${what} at ${fmt(etAt(autoStop.at, Date.now()))} once you're live.` : `${what} ${autoStop.mins} min after you go live.`) : `${what} at ${fmt(w)} (in ${Math.max(0, Math.round((w - Date.now()) / 60000))} min).`; }
-setInterval(async () => { asPaint(); const w = stopWhen(); if (!w) { endCard(false); return; }
+let yteDemo = 0; // a Preview keeps the card up for 10s
+setInterval(async () => { asPaint(); if (yteDemo > Date.now()) return; const w = stopWhen(); if (!w) { endCard(false); return; }
   if (autoStop.card && (ytS || autoStop.what === 'all') && Date.now() >= w - 60000 && Date.now() < w) endCard(true);
   if (Date.now() < w) return;
   autoStop = { ...autoStop, mode: 'off' }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const M = $('#stAsM'); if (M) M.value = 'off';

@@ -66,6 +66,31 @@ export function painter(box) {
       else { if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) clip(b, rad(e), () => { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); });
         if (!e.children.length && e.textContent.trim()) { const tx = cs.textTransform === 'uppercase' ? e.textContent.trim().toUpperCase() : e.textContent.trim(); ctx.fillStyle = cs.color; ctx.font = `${cs.fontStyle === 'italic' ? 'italic ' : ''}${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(tx, b.x + b.w / 2, b.y + b.h / 2, b.w); } }
       ctx.restore(); });
+    // YouTube end card (J 1:41am ET 18 Dec; styles 1:47am): gradients, glows, every text run where the browser put it, clipped like the page
+    const SH = v => { const m = v && v !== 'none' && v.match(/(rgba?\([^)]*\)|#[0-9a-f]+)\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+([\d.]+)px)?/i); return m ? { c: m[1], b: +(m[4] || 0) } : null; };
+    const GR = (v, b) => { const m = v && v.match(/^(linear|radial)-gradient\((.*)\)$/); if (!m || /gradient\(/.test(m[2])) return null;
+      const st = [...m[2].matchAll(/(rgba?\([^)]*\)|#[0-9a-f]{3,8})(?:\s+(-?[\d.]+)%)?/gi)]; if (st.length < 2) return null; let g;
+      if (m[1] === 'radial') { const p = m[2].match(/at\s+([\d.]+)%\s+([\d.]+)%/), cx = b.x + b.w * (p ? p[1] / 100 : .5), cy = b.y + b.h * (p ? p[2] / 100 : .5); g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(b.w, b.h) / 2); }
+      else { const dg = m[2].match(/^\s*(-?[\d.]+)deg/), a = (dg ? +dg[1] : /^\s*to right/.test(m[2]) ? 90 : 180) * Math.PI / 180, cx = b.x + b.w / 2, cy = b.y + b.h / 2, L = (Math.abs(b.w * Math.sin(a)) + Math.abs(b.h * Math.cos(a))) / 2;
+        g = ctx.createLinearGradient(cx - Math.sin(a) * L, cy + Math.cos(a) * L, cx + Math.sin(a) * L, cy - Math.cos(a) * L); }
+      st.forEach((x, i) => { try { g.addColorStop(Math.max(0, Math.min(1, x[2] != null ? x[2] / 100 : i / (st.length - 1))), x[1]); } catch { /* */ } }); return g; };
+    const deep = root => { const els = [root, ...root.querySelectorAll('*')];
+      for (const e of els) { const cs = getComputedStyle(e); if (cs.display === 'none') continue; let op = 1; for (let p = e; p && p !== box; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (op < 0.03) continue;
+        const b = at(e); if (!b.w || !b.h) continue; ctx.save(); ctx.globalAlpha = Math.min(1, op);
+        for (let p = e.parentElement; p && p !== box; p = p.parentElement) { const ps = getComputedStyle(p); if (ps.overflow === 'hidden' || p === root) { const pb = at(p), r = rad(p); ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(pb.x, pb.y, pb.w, pb.h, r * k); else ctx.rect(pb.x, pb.y, pb.w, pb.h); ctx.clip(); } }
+        const r = rad(e), fill = f => { ctx.save(); const s = SH(cs.boxShadow); if (s && s.b) { ctx.shadowColor = s.c; ctx.shadowBlur = s.b * k; } ctx.fillStyle = f; ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, Math.min(r * k, b.h / 2, b.w / 2)); else ctx.rect(b.x, b.y, b.w, b.h); ctx.fill(); ctx.restore(); };
+        if (e.tagName === 'IMG') { if (e.complete && e.naturalWidth) ctx.drawImage(e, b.x, b.y, b.w, b.h); ctx.restore(); continue; }
+        if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) fill(cs.backgroundColor);
+        const g = cs.backgroundImage !== 'none' && !/,\s*(linear|radial)-gradient/.test(cs.backgroundImage) && GR(cs.backgroundImage, b); if (g) fill(g);
+        const bw = parseFloat(cs.borderTopWidth) || 0; if (bw >= 1 && cs.borderTopStyle === 'solid' && !/rgba\(0, 0, 0, 0\)/.test(cs.borderTopColor)) { ctx.strokeStyle = cs.borderTopColor; ctx.lineWidth = bw * k; ctx.beginPath(); const h2 = bw * k / 2; if (r && ctx.roundRect) ctx.roundRect(b.x + h2, b.y + h2, b.w - h2 * 2, b.h - h2 * 2, Math.max(0, Math.min(r * k, b.h / 2) - h2)); else ctx.rect(b.x + h2, b.y + h2, b.w - h2 * 2, b.h - h2 * 2); ctx.stroke(); }
+        const sc = e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1;
+        for (const n of e.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const tr = rg.getBoundingClientRect(); if (!tr.width) continue;
+          const tx = (cs.textTransform === 'uppercase' ? n.textContent.toUpperCase() : n.textContent).replace(/\s+/g, ' ').trim(), s = SH(cs.textShadow);
+          ctx.save(); if (s && s.b) { ctx.shadowColor = s.c; ctx.shadowBlur = s.b * k; } ctx.fillStyle = cs.color; ctx.font = `${cs.fontStyle === 'italic' ? 'italic ' : ''}${cs.fontWeight} ${parseFloat(cs.fontSize) * k * sc}px ${cs.fontFamily}`;
+          if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : `${parseFloat(cs.letterSpacing) * k * sc}px`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          ctx.fillText(tx, ox + (tr.left - R.left) * k, oy + (tr.top - R.top + tr.height / 2) * k); ctx.restore(); }
+        ctx.restore(); } };
+    const yte = box.querySelector('.lr-yte'); if (yte && !yte.hidden && shown(yte)) { deep(yte); return cv; }
     const card = box.querySelector('.lr-card');
     if (card && shown(card)) { const b = at(card), cs = getComputedStyle(card);
       clip(b, rad(card), () => { ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#030504' : cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h);
