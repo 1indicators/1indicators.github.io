@@ -6047,3 +6047,5 @@ body[data-page=studio] .ab-tip{display:none!important}
 .st-lays button.st-lneed.on{opacity:1}
 .st-dock5 .st-lays{grid-template-columns:repeat(4,1fr)}
 .st-dock5 .st-lays button b{font-size:9.5px}
+.st-anline .st-anb{padding:5px 8px;font-size:10px;gap:4px;font-weight:600}
+.st-anline .st-anb i{font-size:11.5px}
