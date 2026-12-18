@@ -71,7 +71,7 @@ export function painter(box) {
       clip(b, rad(card), () => { ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#030504' : cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h);
         const g = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 0, b.x + b.w / 2, b.y + b.h / 2, b.w / 2); g.addColorStop(0, '#39ff1418'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); });
       all(card); }
-    const an = box.querySelector('.lr-anim.on'); if (an) all(an);
+    const an = box.querySelector('.lr-anim.on'); if (an) clip(at(an), rad(an), () => all(an));
     box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o) || o.classList.contains('lr-anim')) return; const b = at(o), cs = getComputedStyle(o);
       if (o.tagName === 'IMG') { if (o.complete && o.naturalWidth) ctx.drawImage(o, b.x, b.y, b.w, b.h); return; }
       clip(b, rad(o), () => {

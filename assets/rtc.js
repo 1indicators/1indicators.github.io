@@ -194,7 +194,7 @@ export function stage(box) {
       run: [2.6, `<div class="rn"><i class="rn-l"></i><i class="rn-l l2"></i><i class="rn-l l3"></i><i class="rn-wash"></i><img class="rn-bull" src="${A}charge.webp" alt=""></div>`],
       green: [5.8, `<div class="gr"><img class="gr-bull" src="${A}bust.webp" alt=""><div class="gr-k">${Array.from({ length: 22 }, (_, i) => `<i style="--h:${(18 + ((i * 29) % 22) + i * 2.6).toFixed(0)}%;--i:${i}" class="${i % 5 === 3 ? 'd' : ''}"></i>`).join('')}</div><small class="gr-s">SESSION CLOSED</small><b class="gr-t">GREEN DAY</b><span class="gr-u">${tx || 'See you tomorrow. 1INDICATORS.COM'}</span></div>`],
     }[an.k];
-    if (!T) return; clearTimeout(animT); el.classList.remove('on'); el.dataset.k = an.k; el.innerHTML = T[1]; el.style.setProperty('--d', T[0] + 's'); void el.offsetWidth; el.classList.add('on');
+    if (!T) return; clearTimeout(animT); el.classList.remove('on'); el.dataset.k = an.k; el.classList.toggle('lr-anbox', !T[1].includes('class="l3 ')); el.innerHTML = T[1]; el.style.setProperty('--d', T[0] + 's'); void el.offsetWidth; el.classList.add('on');
     animT = setTimeout(() => { el.classList.remove('on'); el.innerHTML = ''; }, T[0] * 1000);
   };
   const overlay = ov => {

@@ -6059,3 +6059,6 @@ body.st-fs .st-page{padding:8px 10px 0!important;margin:0!important;max-width:no
 body.st-fs #studio .st-top{margin-bottom:8px;padding:6px 10px}
 body.st-fs{overflow:hidden}
 @media (min-width:1200px){body.st-fs .st-grid.st-v4.st-v4{grid-template-columns:330px minmax(0,1fr) 300px;gap:10px}}
+/* J 11:14pm ET 17 Dec "put the animations in the bottom right": big animations play in a corner box, lower thirds slide in on the right */
+.lr-anim.lr-anbox{inset:auto 2% 3% auto;width:42%;aspect-ratio:16/9;container-type:size;border-radius:12px}
+.lr-anim .l3{left:auto;right:4%;align-items:flex-end}.lr-anim .l3 .l3-bar{transform-origin:right;align-self:stretch}
