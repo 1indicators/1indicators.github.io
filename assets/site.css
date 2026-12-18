@@ -5371,3 +5371,8 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .lvs-dc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lvs-dc select{min-width:0;max-width:100%}.lvs-dc select[name=ch]{flex:1;min-width:200px}
 .lvs-box .note.bad{color:#ff6b6b}
 .lvs-dc select{padding:10px 12px;border-radius:10px;background:#000;border:1px solid #ffffff22;color:#fff;font:500 14px Inter,sans-serif}
+/* Dashboard stream header: small "Next stream" on the right, no Open Live (J 7:22pm ET 17 Dec) */
+.hx-lv .hmh{align-items:center}
+.hx-lv #hxlvs{margin-left:auto}
+.hx-lv .hxcd{font-size:10.5px;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #39ff1433;background:#39ff140d;color:#9fb0a4;line-height:1.4}
+.hx-lv .hxcd .lvcd-t{font-size:10.5px}
