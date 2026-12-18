@@ -5730,7 +5730,7 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .lr-anim{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6;display:none;--d:5s;--e:cubic-bezier(.77,0,.18,1);font-family:Inter,sans-serif}.lr-anim.on{display:block}
 /* lower third */
 .l3{position:absolute;left:4%;bottom:9%;display:flex;flex-direction:column;--c:#39ff14;--ct:#062b00;--pb:#070b09f2}
-.l3-red{--c:#ff3b3b;--ct:#fff}.l3-gold{--c:#ffcf3f;--ct:#2b1f00}
+.l3-red{--c:#ff3b3b;--ct:#fff}.l3-gold{--c:#22e4ff;--ct:#002b30}
 .l3.l3-cta{left:auto;right:4%}
 .l3-bar{display:block;height:.45cqw;min-height:3px;background:var(--c);transform-origin:left;transform:scaleX(0);box-shadow:0 0 14px var(--c);animation:ltBar var(--d) var(--e) both}
 .l3-p{position:relative;display:flex;align-items:center;gap:1.3cqw;padding:1.1cqw 2.6cqw 1.2cqw 1.2cqw;background:var(--pb);border:1px solid #ffffff14;border-top:0;overflow:hidden;clip-path:inset(0 100% 0 0);animation:ltPanel var(--d) var(--e) both;box-shadow:0 14px 40px #000a}
@@ -5741,9 +5741,9 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .l3-tx small{font:800 clamp(8px,1cqw,14px)/1 ui-monospace,Menlo,monospace;letter-spacing:.22em;color:var(--c);animation:ltUp var(--d) var(--e) both;animation-delay:.05s}
 .l3-tx b{font:400 clamp(20px,4.4cqw,64px)/.95 Anton,Impact,sans-serif;letter-spacing:.03em;color:#fff;white-space:nowrap;animation:ltUp var(--d) var(--e) both;animation-delay:.12s}
 .l3-tx span{font-weight:700;font-size:clamp(10px,1.45cqw,21px);color:#cfd8d2;white-space:nowrap;animation:ltUp var(--d) var(--e) both;animation-delay:.2s}
-.l3-gold .l3-tx b{color:#ffe9a3}.l3-red .l3-tx b{color:#fff}
+.l3-gold .l3-tx b{color:#c8f7ff}.l3-gold .l3-ic img{filter:hue-rotate(75deg) saturate(1.4) drop-shadow(0 0 10px #22e4ff)}.l3-red .l3-tx b{color:#fff}
 .l3-shine{position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(100deg,transparent,#ffffff2a,transparent);transform:translateX(-120%);animation:ltShine var(--d) ease both}
-.la-edge{position:absolute;inset:0;box-shadow:inset 0 0 0 0 #39ff1400,inset 0 0 8cqw #39ff1433;opacity:0;animation:laEdge var(--d) ease both}.la-edge.la-red{box-shadow:inset 0 0 8cqw #ff3b3b33}.la-edge.la-gold{box-shadow:inset 0 0 8cqw #ffcf3f33}
+.la-edge{position:absolute;inset:0;box-shadow:inset 0 0 0 0 #39ff1400,inset 0 0 8cqw #39ff1433;opacity:0;animation:laEdge var(--d) ease both}.la-edge.la-red{box-shadow:inset 0 0 8cqw #ff3b3b33}.la-edge.la-gold{box-shadow:inset 0 0 8cqw #22e4ff33}
 @keyframes ltBar{0%{transform:scaleX(0)}8%{transform:scaleX(1)}88%{transform:scaleX(1);transform-origin:left}89%{transform-origin:right}97%,100%{transform:scaleX(0);transform-origin:right}}
 @keyframes ltPanel{0%,4%{clip-path:inset(0 100% 0 0)}14%{clip-path:inset(0 0 0 0)}86%{clip-path:inset(0 0 0 0)}96%,100%{clip-path:inset(0 0 0 100%)}}
 @keyframes ltUp{0%,8%{opacity:0;transform:translateY(60%)}18%{opacity:1;transform:none}86%{opacity:1}94%,100%{opacity:0}}

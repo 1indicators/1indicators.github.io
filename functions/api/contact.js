@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }) {
   const id = crypto.randomUUID();
   await d.prepare('INSERT INTO contact_msgs (id, at, ip, name, email, message, sent) VALUES (?, ?, ?, ?, ?, ?, 0)').bind(id, now, ip, name, email, message).run();
 
-  const to = env.CONTACT_EMAIL || 'number1indicators@gmail.com';
+  const to = env.CONTACT_EMAIL || 'info@1indicators.com' /* J 10:26pm ET 17 Dec: no gmail, it's 1indicators.com now */;
   try {
     await sendEmail(env, to, `Website message from ${name}`,
       `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;max-width:560px">

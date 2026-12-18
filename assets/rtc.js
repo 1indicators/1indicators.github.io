@@ -173,7 +173,7 @@ export function stage(box) {
       charge: [1.9, `<div class="sg"><i></i><i></i><i></i><img src="${B}" alt=""></div>`],
       target: [5, `<i class="la-edge"></i>` + lt('green', 'TRADE UPDATE', 'TARGET HIT', tx)],
       stop: [5, `<i class="la-edge la-red"></i>` + lt('red', 'TRADE UPDATE', 'STOPPED OUT', tx || 'Risk managed. Next one.')],
-      aplus: [5.4, `<i class="la-edge la-gold"></i>` + lt('gold', 'SETUP ALERT', 'A+ SETUP', tx, G)],
+      aplus: [5.4, `<i class="la-edge la-gold"></i>` + lt('gold', 'SETUP ALERT', 'A+ SETUP', tx)],
       rain: [3.6, `<div class="cb"><span class="cb-ic"><i class="l3-ring"></i><i class="l3-ring r2"></i><img src="${B}" alt=""></span>${Array.from({ length: 26 }, (_, i) => `<i class="cb-p" style="--a:${(i * 360 / 26 + (i % 3) * 5).toFixed(0)}deg;--r:${(26 + (i * 17) % 16)}cqw;--s:${(0.5 + (i % 4) * 0.25).toFixed(2)};--dl:${((i % 5) * 0.03).toFixed(2)}s"></i>`).join('')}${tx ? `<b class="cb-t">${tx}</b>` : ''}</div>`],
       cta: [9, lt('green cta', 'MEMBERS GET MORE', '1INDICATORS.COM', tx || 'Join the Member Zone')],
     }[an.k];
