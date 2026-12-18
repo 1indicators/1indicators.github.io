@@ -1,0 +1,13 @@
+# 1indicators.com
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /auth/
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /control/
+Disallow: /members/
+Disallow: /studio/
+
+Sitemap: https://1indicators.com/sitemap.xml
