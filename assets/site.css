@@ -6131,3 +6131,22 @@ body.st-fs{overflow:hidden}
 .st-v4 .st-vcard{max-height:20%}
 .st-v4>.st-chatw .st-chat{flex:1 0 auto;min-height:max(460px,58%)}
 .st-v4>.st-chatw .st-chatt{padding:5px 10px;font-size:12px}
+/* J 11:41pm ET 17 Dec: chat all the way down, voice room folds with a people count */
+.st-v4>.st-chatw .st-chat{flex:1 1 auto;min-height:260px}
+.st-v4 .st-vcard{flex:none;max-height:none;padding:8px 12px!important}
+.st-v4 .st-vcard:not(.open)>:not(.st-vhead){display:none}
+.st-v4 .st-vcard.open{max-height:45%;overflow:auto}
+.st-vcard .st-vhead{margin:0}.st-vcard.open .st-vhead{margin-bottom:8px}
+.st-vfold{display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;color:inherit;cursor:pointer;font:inherit;min-width:0}
+.st-vfold h4{margin:0;font-size:14px}.st-vcar{font-style:normal;color:#8fa596;font-size:11px;transition:transform .15s}.st-vcard.open .st-vcar{transform:rotate(90deg)}
+.st-vnum{min-width:20px;height:20px;padding:0 6px;border-radius:99px;display:inline-grid;place-items:center;font:700 11px/1 Inter,sans-serif;background:#ffffff10;color:#8fa596;box-sizing:border-box}
+.st-vnum.on{background:#39ff14;color:#041a00}
+/* J 11:42pm ET 17 Dec "the live chat needs to extend the length of the stream": no 900px cap on the chat column */
+.st-grid.st-v4>.st-chatw{max-height:none}
+@media (min-width:1200px){.st-grid.st-v4.st-v4>.st-chatw{height:var(--sth);max-height:none}}
+/* animation tabs (J 11:42pm ET 17 Dec) */
+.st-anbox{flex-direction:column;flex-wrap:nowrap;gap:6px;max-height:none}
+.st-antabs{display:flex;flex-wrap:wrap;gap:4px}
+.st-antab{flex:1 1 auto;padding:5px 7px;border-radius:8px;border:1px solid color-mix(in srgb,var(--gc) 30%,transparent);background:transparent;color:color-mix(in srgb,var(--gc) 80%,#fff);font:700 10px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.st-antab:hover{border-color:var(--gc)}.st-antab.on{background:color-mix(in srgb,var(--gc) 22%,transparent);border-color:var(--gc);color:#fff}
+.st-anbox .st-ang{display:none}.st-anbox .st-ang.on{display:flex}.st-anbox .st-ang>small{display:none}

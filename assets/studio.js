@@ -60,7 +60,7 @@ const ui = () => {
           <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div></div>
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
-        <div class="st-card st-vcard"><div class="st-vhead"><h4>Voice room <small id="stVn"></small></h4><div class="st-tgls"><label class="st-tg" title="Voice room on or off (J 11:17pm ET 17 Dec: switch on top of the voice room)"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
+        <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice room</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Voice room on or off (J 11:17pm ET 17 Dec: switch on top of the voice room)"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
           <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
           <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both.</p></div></aside>
@@ -341,7 +341,7 @@ async function poll() {
   if (role && was !== sig(lastLive)) { preview(); people(); applyMute(); }
   paint();
   const list = (r.voice || []).filter(v => !v.me);
-  $('#stVn').textContent = list.length ? `· ${list.length}` : '';
+  $('#stVn').textContent = String(list.length); $('#stVn').classList.toggle('on', list.length > 0);
   const el = $('#stVoice');
   if (!list.length) { el.innerHTML = '<p class="note">Members who join voice show up here. You hear them, and they hear you through the stream.</p>'; }
   else { const inv = new Set(r.invites || []), onS = new Set(((lastLive && lastLive.people) || []).map(p => p.uid)), can = isStaff && (role === 'lead' || isHead) && lastLive;
@@ -516,7 +516,11 @@ function anBox() {
   const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; if ($('#stAnTop')) $('#stAnTop').hidden = true; return; }
   const AN = Object.fromEntries(ANIMS.map(a => [a[0], a]));
   const top = $('#stAnTop'); /* J 11:24pm ET 17 Dec: animation buttons top right, above the chat */
-  if (top) top.innerHTML = ANGRP.map(([g, ks, c]) => `<div class="st-ang st-ang-${c}"><small>${g}</small>` + ks.filter(k => AN[k]).map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(n + ': ' + d)}"><i>${ic}</i><span>${n}</span></button>`).join('') + '</div>').join('');
+  if (top) top.innerHTML = `<div class="st-antabs" role="tablist">${ANGRP.map(([g, , c]) => `<button type="button" role="tab" class="st-antab st-ang-${c}" data-ag="${c}">${g}</button>`).join('')}</div>` + ANGRP.map(([g, ks, c]) => `<div class="st-ang st-ang-${c}" data-ag="${c}"><small>${g}</small>` + ks.filter(k => AN[k]).map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(n + ': ' + d)}"><i>${ic}</i><span>${n}</span></button>`).join('') + '</div>').join('');
+  if (top) { /* J 11:42pm ET 17 Dec: tabs on top of the animations, one group at a time */
+    let cur = 'live'; try { cur = localStorage.getItem('oneind_studio_antab') || 'live'; } catch { /* */ } if (!ANGRP.some(g => g[2] === cur)) cur = 'live';
+    const pick = k => { top.querySelectorAll('[data-ag]').forEach(x => x.classList.toggle('on', x.dataset.ag === k)); try { localStorage.setItem('oneind_studio_antab', k); } catch { /* */ } };
+    top.querySelectorAll('.st-antab').forEach(b => b.onclick = () => pick(b.dataset.ag)); pick(cur); }
   el.innerHTML = `<p class="note st-anhint">Animation buttons are top right, above the chat. Text here goes on the next one you play.</p>` + `
     <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation"><div id="stAuto2" class="st-auto"></div>`;
   document.querySelectorAll('#stAnTop [data-an], #stAn [data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
@@ -599,6 +603,8 @@ export async function start() {
   const fit = () => { const g = $('#stGrid'); if (!g) return; const top = g.getBoundingClientRect().top + scrollY, h = Math.max(520, innerHeight - top - 14);
     g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const w = m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
   addEventListener('resize', fit);
+  { const c = $('.st-vcard'), f = $('#stVFold'); if (c && f) { const set = o => { c.classList.toggle('open', o); f.setAttribute('aria-expanded', o ? 'true' : 'false'); }; let o = false; try { o = localStorage.getItem('oneind_studio_vopen') === '1'; } catch { /* */ } set(o);
+    f.onclick = () => { o = !c.classList.contains('open'); set(o); try { localStorage.setItem('oneind_studio_vopen', o ? '1' : '0'); } catch { /* */ } }; } } /* J 11:41pm ET 17 Dec: voice room folds, count beside it, chat fills the column */
   { const d = $('#stCamD'); if (d) { try { d.open = localStorage.getItem('oneind_studio_camd') === '1'; } catch { /* */ } d.ontoggle = () => { try { localStorage.setItem('oneind_studio_camd', d.open ? '1' : '0'); } catch { /* */ } }; } } /* J 11:29pm ET 17 Dec: camera size as a dropdown */ fit(); setTimeout(fit, 300);
   // FULL SCREEN MODE (J 11:06pm ET 17 Dec): no site menu or footer, the Studio takes the whole screen
   const fsOn = on => { document.body.classList.toggle('st-fs', on); if (on && !document.querySelector('.st-tabs4 .on')) { const t = document.querySelector('.st-tabs4 [data-pan=ov]'); if (t) t.click(); } /* fill the room under the stream */ $('#stFs b').textContent = on ? 'Exit full screen' : 'Full screen'; scrollTo(0, 0); setTimeout(fit, 60); setTimeout(fit, 400); };
