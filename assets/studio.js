@@ -3,10 +3,10 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=13';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=14';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=5';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=6';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -47,13 +47,13 @@ const ui = () => {
           ${[2, 3, 4].map(n => `<div class="st-sc st-r" id="stScS${n}" ${n > 2 ? 'hidden' : ''}><div class="st-th"><video id="stThScr${n}" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
             <div class="st-rb"><small>Screen ${n}</small><button type="button" class="st-ib" data-scr="screen${n}">Share screen ${n}</button></div><button type="button" class="st-snd" data-snd="screen${n}" title="Sound from this screen on or off">🔊</button></div>`).join('')}
           <div id="stLayW" hidden><div class="st-sub">Layout</div><div id="stLay"></div></div></section>
+        <section class="st-grp st-anc"><div class="st-gh"><b>Animations</b><small class="note">play once on the stream</small></div><div id="stAn"></div></section>
         <section class="st-grp st-people" id="stPeople" hidden><div class="st-gh"><b>On stream</b></div><div id="stPl"></div></section>
       </aside>
       <div class="st-main"><div id="stStage"></div>
         <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card. Keys 1-3 switch scenes, M mutes.</p>
         <div class="st-below st-below4">
         <section class="st-card st-dsec st-ovc"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
-        <section class="st-card st-dsec st-anc"><div class="st-dh">ANIMATIONS <small>play once on the stream</small></div><div id="stAn"></div></section>
         <section class="st-card st-dsec"><div class="st-dh">MIC SOUND</div>
           <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
           <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>

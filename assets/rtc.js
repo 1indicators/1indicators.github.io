@@ -119,14 +119,17 @@ export const CORNER_NAMES = { tl: '↖', tr: '↗', bl: '↙', br: '↘' };
 // THE STAGE: what members see. Scenes are drawn on each viewer's screen from the tracks the people on stream send,
 // so switching scenes is instant and never depends on the host's tab staying in front.
 // set({ screen: MediaStream|null, cams: [{ id, stream, corner: tl|tr|bl|br, show, name }] })
+// Be right back / Starting soon backdrop: a row of slow breathing candles (J 10:29pm ET 17 Dec "make them cooler")
+const CANDLES = (() => { let v = 30, out = ''; for (let i = 0; i < 34; i++) { const up = (Math.sin(i * 1.7) + Math.sin(i * .63) * .8 + .35) > 0; v = Math.max(12, Math.min(88, v + (up ? 4 : -3) + ((i * 37) % 7) - 3));
+  out += `<i class="${up ? 'u' : 'd'}" style="--h:${v}%;--t:${((i * 0.29) % 3).toFixed(2)}s"></i>`; } return out; })();
 export function stage(box) {
   box.classList.add('lr-stage');
   box.innerHTML = `<div class="lr-scrs"><video class="lr-scr" autoplay playsinline muted></video></div><div class="lr-cams"></div>
-    <div class="lr-card"><img src="/assets/emblem-green.png" alt=""><b class="lr-ct"></b><span class="lr-cs"></span></div>
+    <div class="lr-card"><div class="lr-cbg">${CANDLES}</div><div class="lr-cscan"></div><div class="lr-ctop"><span class="lr-cpill"><i></i><em>#1INDICATORS</em></span><span class="lr-cclk"></span></div><div class="lr-cmid"><div class="lr-cring"><img src="/assets/emblem-green.png" alt=""></div><b class="lr-ct"></b><span class="lr-cs"></span><div class="lr-cbar"><i></i></div></div><div class="lr-cfoot"><span>1INDICATORS.COM</span><span class="lr-cchat">💬 Chat is open</span></div></div>
     <div class="lr-ovs"><img class="lr-logo" src="/assets/emblem-green.png" alt=""><div class="lr-tmr"><small></small><b></b></div>
       <div class="lr-msg"><b></b><span></span></div><div class="lr-ban"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><div><b></b><span></span></div></div><div class="lr-tick"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><span></span></div><div class="lr-anim"></div></div>`;
   const scr = box.querySelector('.lr-scr'), scrsEl = box.querySelector('.lr-scrs'), camsEl = box.querySelector('.lr-cams'), vids = new Map();
-  let cur = { screen: null, screens: [], cams: [] };
+  let cur = { screen: null, screens: [], cams: [] }; let clkT = 0;
   // two or more screens side by side (J 8:24pm ET 17 Dec "an option to share both screens")
   const drawScreens = () => { const list = cur.screens.filter(x => x.stream); scrsEl.dataset.n = Math.max(1, list.length);
     const vs = [...scrsEl.querySelectorAll('video')];
@@ -197,7 +200,7 @@ export function stage(box) {
   return {
     overlay,
     set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', spos: o.spos || null, tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
-    scene(s, title, sub) { box.dataset.scene = s; box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; draw(); },
+    scene(s, title, sub) { box.dataset.scene = s; clearInterval(clkT); if (s === 'brb' || s === 'soon') { const c = box.querySelector('.lr-cclk'), f = () => { c.textContent = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET'; }; f(); clkT = setInterval(f, 15000); } box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; draw(); },
   };
 }
 

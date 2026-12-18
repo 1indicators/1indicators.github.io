@@ -60,13 +60,18 @@ export function painter(box) {
     box.querySelectorAll('.lr-cb > span').forEach(text);
     // overlays: banner, ticker, chat message, countdown, logo (J 9:07pm ET 17 Dec)
     // animations: paint every piece (backgrounds, pictures, words) at its current spot, size and fade
-    const an = box.querySelector('.lr-anim.on');
-    if (an) an.querySelectorAll('*').forEach(e => { let op = 1; for (let p = e; p && p !== box; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (op < 0.03) return; const b = at(e), cs = getComputedStyle(e); if (!b.w || !b.h) return;
+    const all = root => root.querySelectorAll('*').forEach(e => { let op = 1; for (let p = e; p && p !== box; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (op < 0.03) return; const b = at(e), cs = getComputedStyle(e); if (!b.w || !b.h) return;
       ctx.save(); ctx.globalAlpha = Math.min(1, op);
       if (e.tagName === 'IMG') { if (e.complete && e.naturalWidth) ctx.drawImage(e, b.x, b.y, b.w, b.h); }
       else { if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) clip(b, rad(e), () => { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); });
-        if (!e.children.length && e.textContent.trim()) { ctx.fillStyle = cs.color; ctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(e.textContent.trim(), b.x + b.w / 2, b.y + b.h / 2, b.w); } }
+        if (!e.children.length && e.textContent.trim()) { const tx = cs.textTransform === 'uppercase' ? e.textContent.trim().toUpperCase() : e.textContent.trim(); ctx.fillStyle = cs.color; ctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(tx, b.x + b.w / 2, b.y + b.h / 2, b.w); } }
       ctx.restore(); });
+    const card = box.querySelector('.lr-card');
+    if (card && shown(card)) { const b = at(card), cs = getComputedStyle(card);
+      clip(b, rad(card), () => { ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#030504' : cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h);
+        const g = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 0, b.x + b.w / 2, b.y + b.h / 2, b.w / 2); g.addColorStop(0, '#39ff1418'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); });
+      all(card); }
+    const an = box.querySelector('.lr-anim.on'); if (an) all(an);
     box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o) || o.classList.contains('lr-anim')) return; const b = at(o), cs = getComputedStyle(o);
       if (o.tagName === 'IMG') { if (o.complete && o.naturalWidth) ctx.drawImage(o, b.x, b.y, b.w, b.h); return; }
       clip(b, rad(o), () => {
@@ -79,12 +84,6 @@ export function painter(box) {
           ctx.fillStyle = ts.color; ctx.font = `${ts.fontWeight} ${parseFloat(ts.fontSize) * k}px ${ts.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
           ctx.fillText(t.textContent.replace(/\s+$/,''), tb.x + (parseFloat(ts.paddingLeft) || 0) * k, tb.y + tb.h / 2); });
       }); });
-    const card = box.querySelector('.lr-card');
-    if (card && shown(card)) { const b = at(card), cs = getComputedStyle(card);
-      clip(b, rad(card), () => { ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#030504' : cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h);
-        const g = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 0, b.x + b.w / 2, b.y + b.h / 2, b.w / 2); g.addColorStop(0, '#39ff1418'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); });
-      const img = card.querySelector('img'); if (img && img.complete && img.naturalWidth && shown(img)) { const ib = at(img); ctx.drawImage(img, ib.x, ib.y, ib.w, ib.h); }
-      card.querySelectorAll('b, span').forEach(text); }
     return cv;
   };
   return paint;
