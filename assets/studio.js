@@ -3,10 +3,10 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=10';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=11';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=4';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=5';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -27,42 +27,44 @@ const ui = () => {
       <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button></div>
     <p class="st-banner" id="stBan" hidden></p>
     <p class="lvmsg" id="stMsg" hidden></p>
-    <div class="st-grid st-v3" id="stGrid">
+    <div class="st-grid st-v3 st-v4" id="stGrid">
       <aside class="st-dock">
-        <div class="st-dh">SOURCES</div>
+        <div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ screen: 'Screen', cam: 'Camera', brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div>
+        <label class="st-chk st-autom"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
         <div class="st-sc" id="stScCam"><div class="st-th"><video id="stThCam" muted playsinline autoplay></video><span class="st-thx">📷</span></div>
-          <div class="st-scb"><b>Camera</b><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div></div>
+          <div class="st-scb"><b>Camera <label class="st-sw" title="Camera on or off"><input type="checkbox" id="stCamOn"><i></i></label></b><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div></div>
         <div class="st-sc" id="stScMic"><div class="st-th st-thm"><div class="st-meter"><i id="stLvl"></i></div><span class="st-thx">🎙️</span></div>
           <div class="st-scb"><b>Microphone <small class="note" id="stMicInfo"></small></b><select id="stMicSel" aria-label="Microphone"><option value="">Off</option></select>
-            <div class="st-row"><button type="button" class="st-ib" id="stMute" title="Mute">Mute</button><button type="button" class="st-ib" id="stHear" title="Hear yourself as members do">🎧 Hear</button></div></div></div>
+            <div class="st-row"><button type="button" class="st-ib" id="stMute" title="Mute (M)">Mute</button><button type="button" class="st-ib" id="stHear" title="Hear yourself as members do">🎧 Hear</button></div></div></div>
+        <div class="st-tgls"><label class="st-tg"><span>🔴 Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label>
+          <label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div>
+        <section class="st-dsec" id="stCamsC" hidden><div class="st-dh">CAMERA SIZE &amp; SPOT <small>or drag it on the stream</small></div><div id="stCams"></div></section>
+        <div class="st-dh">SCREENS</div>
         <div class="st-sc" id="stScS1"><div class="st-th"><video id="stThScr" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
-          <div class="st-scb"><b>Screen 1 <small>with sound</small></b><button type="button" class="st-ib wide" id="stScr">Share screen</button></div></div>
+          <div class="st-scb"><b>Screen 1 <button type="button" class="st-snd" data-snd="screen" title="Sound from this screen on or off">🔊</button></b><button type="button" class="st-ib wide" id="stScr">Share screen</button></div></div>
         ${[2, 3, 4].map(n => `<div class="st-sc" id="stScS${n}" ${n > 2 ? 'hidden' : ''}><div class="st-th"><video id="stThScr${n}" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
-          <div class="st-scb"><b>Screen ${n}</b><button type="button" class="st-ib wide" data-scr="screen${n}">Share screen ${n}</button></div></div>`).join('')}
+          <div class="st-scb"><b>Screen ${n} <button type="button" class="st-snd" data-snd="screen${n}" title="Sound from this screen on or off">🔊</button></b><button type="button" class="st-ib wide" data-scr="screen${n}">Share screen ${n}</button></div></div>`).join('')}
         <button type="button" class="st-add" id="stAddScr">+ Add another screen (up to 4)</button>
-        <div class="st-dh">SCENES</div>
-        <div class="st-scenes" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n]) => `<button type="button" data-sc="${k}"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i>${n}</button>`).join('')}</div>
-        <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
-        <div id="stLayW" hidden><div class="st-dh">LAYOUT</div><div id="stLay"></div></div>
+        <div id="stLayW" hidden><div class="st-dh">SCREEN LAYOUT</div><div id="stLay"></div></div>
+        <section class="st-dsec st-ovc"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
+        <section class="st-dsec st-anc"><div class="st-dh">ANIMATIONS <small>play once on the stream</small></div><div id="stAn"></div></section>
+        <section class="st-dsec"><div class="st-dh">MIC SOUND</div>
+          <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+          <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
+          <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
+          <div id="stEq"></div></section>
+        <section class="st-dsec st-people" id="stPeople" hidden><div class="st-dh">ON STREAM</div><div id="stPl"></div></section>
       </aside>
       <div class="st-main"><div id="stStage"></div>
-        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card.</p>
+        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card. Keys 1-5 switch scenes, M mutes.</p>
         <div class="st-below">
-          <div class="st-card st-people" id="stPeople" hidden><h4>On stream</h4><div id="stPl"></div>
-            <p class="note">Move, resize and shape cameras in the Cameras box. The big picture is the screen of whoever shared last, unless you pin one.</p></div>
-          <div class="st-card st-camc" id="stCamsC" hidden><h4>Cameras <small class="note">drag a camera on the preview to move it, drag its corner to resize</small></h4><div id="stCams"></div></div>
-          <div class="st-card st-ovc"><h4>Banners &amp; overlays <small class="note">saved between streams</small></h4><div id="stOv"></div></div>
-          <div class="st-card"><h4>Sound</h4>
-            <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
-            <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
-            <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label></div>
-          <div class="st-card"><h4>Voice room <small id="stVn"></small></h4>
-            <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
-            <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both. Members on the stream page hear you once either way.</p>
-            <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div></div>
           <div class="st-card" id="stYtG" hidden><h4>YouTube</h4><div id="stYt"></div></div>
         </div></div>
-      <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div></aside>
+      <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
+        <div class="st-card st-vcard"><h4>Voice room <small id="stVn"></small></h4>
+          <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
+          <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
+          <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both.</p></div></aside>
     </div>`;
 };
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
@@ -133,33 +135,85 @@ const trackNames = () => Object.fromEntries(Object.keys(S).map(k => [k, S[k] && 
 async function setCam() {
   const id = $('#stCamSel').value; if (S.cam) S.cam.stop(); S.cam = null;
   if (id) try { S.cam = (await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } })).getVideoTracks()[0]; } catch { say('That camera could not start. Is another app using it?', true); }
+  if (id) lastCam = id; const sw = $('#stCamOn'); if (sw) sw.checked = !!S.cam;
   preview(); await send('cam', S.cam).catch(e => say('Camera: ' + e.message, true));
 }
+let lastCam = '';
 let lvl = null, micStop = null;
+// MIC EQUALIZER (J 10:07pm ET 17 Dec sketch "sound equalizers for mic"): 4 bands + volume after the cleanup, with presets and a live graph
+const EQB = [['low', 'lowshelf', 120, 'Bass'], ['mud', 'peaking', 350, 'Mud'], ['pres', 'peaking', 3000, 'Presence'], ['air', 'highshelf', 9000, 'Air'], ['vol', 'gain', 0, 'Volume']];
+const EQP = { flat: ['Flat', [0, 0, 0, 0, 0]], radio: ['Radio voice', [4, -3, 3, 2, 0]], podcast: ['Podcast', [2, -4, 3, 1, 1]], warm: ['Warm', [3, 0, -1, -2, 0]], bright: ['Bright', [-2, -2, 4, 4, 0]], boom: ['Cut the boom', [-6, -2, 1, 0, 0]], quiet: ['Quiet mic boost', [1, -2, 2, 1, 6]] };
+let eqV = (() => { try { const v = JSON.parse(localStorage.getItem('oneind_studio_eq') || 'null'); if (v && Array.isArray(v.g) && v.g.length === 5) return v; } catch { /* none */ } return { p: 'flat', g: [0, 0, 0, 0, 0] }; })();
+let eqN = null, eqC = null;
+function eqWrap(track) {
+  try {
+    if (!eqC) eqC = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); eqC.resume().catch(() => {});
+    const src = eqC.createMediaStreamSource(new MediaStream([track])), fs = EQB.slice(0, 4).map(([, type, f]) => { const n = eqC.createBiquadFilter(); n.type = type; n.frequency.value = f; if (type === 'peaking') n.Q.value = 1; return n; });
+    const g = eqC.createGain(), an = eqC.createAnalyser(), out = eqC.createMediaStreamDestination(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8;
+    [src, ...fs, g, out].reduce((x, y) => x.connect(y)); g.connect(an);
+    eqN = { fs, g, an }; eqSet();
+    const t = out.stream.getAudioTracks()[0]; t.contentHint = 'speech';
+    return { track: t, stream: out.stream, stop: () => { try { src.disconnect(); fs.forEach(f => f.disconnect()); g.disconnect(); } catch { /* gone */ } if (eqN && eqN.g === g) eqN = null; } };
+  } catch (e) { console.warn('eq off', e); return { track, stream: new MediaStream([track]), stop: () => {} }; }
+}
+function eqSet() { if (!eqN) return; eqN.fs.forEach((f, i) => f.gain.setTargetAtTime(eqV.g[i], eqC.currentTime, 0.02)); eqN.g.gain.setTargetAtTime(Math.pow(10, eqV.g[4] / 20), eqC.currentTime, 0.02); }
+const eqSave = () => { try { localStorage.setItem('oneind_studio_eq', JSON.stringify(eqV)); } catch { /* private */ } };
+function eqBox() {
+  const el = $('#stEq'); if (!el) return;
+  el.innerHTML = `<div class="st-eqh"><b>Equalizer</b><select id="stEqP" aria-label="Equalizer preset">${Object.entries(EQP).map(([k, [n]]) => `<option value="${k}" ${eqV.p === k ? 'selected' : ''}>${n}</option>`).join('')}<option value="custom" ${eqV.p === 'custom' ? 'selected' : ''}>Custom</option></select></div>
+    <canvas class="st-eqc" id="stEqC" width="560" height="120" aria-label="What your mic sounds like right now, low notes on the left"></canvas>
+    <div class="st-eqs">${EQB.map(([k, , f, n], i) => `<label class="st-eqb"><span>${n}<small>${f ? (f >= 1000 ? f / 1000 + ' kHz' : f + ' Hz') : ''}</small></span><input type="range" min="${k === 'vol' ? -6 : -12}" max="12" step="1" value="${eqV.g[i]}" data-i="${i}"><output>${eqV.g[i] > 0 ? '+' : ''}${eqV.g[i]} dB</output></label>`).join('')}</div>`;
+  el.querySelector('#stEqP').onchange = e => { const p = EQP[e.target.value]; if (!p) return; eqV = { p: e.target.value, g: [...p[1]] }; eqSave(); eqSet(); eqBox(); };
+  el.querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { eqV.g[+r.dataset.i] = +r.value; eqV.p = 'custom'; el.querySelector('#stEqP').value = 'custom'; r.nextElementSibling.textContent = `${+r.value > 0 ? '+' : ''}${r.value} dB`; eqSet(); eqSave(); });
+  eqDraw();
+}
+let eqRaf = 0;
+function eqDraw() {
+  cancelAnimationFrame(eqRaf); const cv = $('#stEqC'); if (!cv) return; const x = cv.getContext('2d'), W = cv.width, H = cv.height; let buf = null;
+  const fr = () => { eqRaf = requestAnimationFrame(fr); if (document.hidden || !cv.isConnected) return; x.clearRect(0, 0, W, H);
+    x.strokeStyle = '#ffffff10'; x.lineWidth = 1; [100, 1000, 10000].forEach(f => { const px = Math.log10(f / 40) / Math.log10(16000 / 40) * W; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); });
+    if (eqN && eqC) { const an = eqN.an; if (!buf || buf.length !== an.frequencyBinCount) buf = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(buf);
+      const bars = 56, g = x.createLinearGradient(0, H, 0, 0); g.addColorStop(0, '#39ff1433'); g.addColorStop(1, '#39ff14'); x.fillStyle = g;
+      for (let i = 0; i < bars; i++) { const f0 = 40 * Math.pow(16000 / 40, i / bars), f1 = 40 * Math.pow(16000 / 40, (i + 1) / bars), b0 = Math.floor(f0 / 24000 * buf.length), b1 = Math.max(b0 + 1, Math.floor(f1 / 24000 * buf.length));
+        let m = 0; for (let j = b0; j < b1; j++) m = Math.max(m, buf[j]); const h = m / 255 * (H - 6); x.fillRect(i * W / bars + 1, H - h, W / bars - 2, h); } }
+    // the curve the sliders make
+    if (eqN) { const N = 120, fq = new Float32Array(N), mg = new Float32Array(N), ph = new Float32Array(N), tot = new Float32Array(N).fill(1); for (let i = 0; i < N; i++) fq[i] = 40 * Math.pow(16000 / 40, i / (N - 1));
+      eqN.fs.forEach(f => { f.getFrequencyResponse(fq, mg, ph); for (let i = 0; i < N; i++) tot[i] *= mg[i]; });
+      x.strokeStyle = '#ffd166'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < N; i++) { const db = 20 * Math.log10(tot[i]) + eqV.g[4], py = H / 2 - db / 18 * (H / 2); i ? x.lineTo(i / (N - 1) * W, py) : x.moveTo(0, py); } x.stroke(); } };
+  fr();
+}
+
 async function setMic() {
   const id = $('#stMicSel').value; if (micStop) micStop(); micStop = null; S.mic = null; lvl = null;
   if (id) try { const raw = await navigator.mediaDevices.getUserMedia({ audio: micOpts(id, snd, phones) }); const st = raw.getAudioTracks()[0].getSettings();
     const info = $('#stMicInfo'); if (info) info.textContent = st.sampleRate ? `${Math.round(st.sampleRate / 1000)} kHz${st.sampleRate < 32000 ? ' · this mic is low quality (phone-call sound). A USB or 3.5mm headset/mic will sound much better.' : ''}` : '';
-    const cm = await cleanMic(raw, snd, gateDb); S.mic = cm.track; micStop = cm.stop; micSens = cm.setSens; lvl = meter(cm.stream); if (hearA) hearA.srcObject = new MediaStream([S.mic]); } catch { say('That microphone could not start.', true); }
+    const cm = await cleanMic(raw, snd, gateDb), q = eqWrap(cm.track); S.mic = q.track; micStop = () => { q.stop(); cm.stop(); }; micSens = cm.setSens; lvl = meter(q.stream); if (hearA) hearA.srcObject = new MediaStream([S.mic]); } catch { say('That microphone could not start.', true); }
   applyMute(); await send('mic', S.mic).catch(e => say('Mic: ' + e.message, true));
 }
 const applyMute = () => { const s = curScene(), off = muted || (autoMute && (s === 'brb' || s === 'soon')); if (S.mic) S.mic.enabled = !off; const b = $('#stMute'); b.textContent = muted ? 'Unmute' : 'Mute'; b.classList.toggle('on', muted); };
-async function toggleScreen() {
-  if (S.screen) { S.screen.stop(); S.screen = null; if (S.sys) { S.sys.stop(); S.sys = null; } }
-  else try {
-    const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 } }, audio: true });
-    S.screen = st.getVideoTracks()[0]; S.screen.contentHint = 'detail'; S.sys = st.getAudioTracks()[0] || null;
-    S.screen.onended = () => { if (S.screen) toggleScreen(); };
-  } catch { return; }
-  $('#stScr').textContent = S.screen ? 'Stop sharing' : 'Share screen'; $('#stScr').classList.toggle('on', !!S.screen);
-  preview(); await send('screen', S.screen).catch(e => say('Screen: ' + e.message, true)); if (live()) await send('sys', S.sys).catch(() => {});
+// SCREEN SOUND (J 10:07pm ET 17 Dec sketch "toggle on/off sound for each"): every shared screen's sound goes through one mixer,
+// each with its own on/off, and members get the mix as one "screen sound" track.
+const SA = {}, sndOn = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_scrsnd') || '{}'); } catch { return {}; } })(); let mixC = null, mixD = null; const mixN = {};
+function sysMix() {
+  const keys = Object.keys(SA).filter(k => SA[k]);
+  if (!keys.length) { const was = S.sys; S.sys = null; return was !== null; }
+  if (!mixC) { mixC = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); mixD = mixC.createMediaStreamDestination(); }
+  mixC.resume().catch(() => {});
+  SCR_KEYS.forEach(k => { const n = mixN[k];
+    if (n && n.t !== SA[k]) { try { n.src.disconnect(); n.g.disconnect(); } catch { /* gone */ } delete mixN[k]; }
+    if (SA[k] && !mixN[k]) { const src = mixC.createMediaStreamSource(new MediaStream([SA[k]])), g = mixC.createGain(); src.connect(g).connect(mixD); mixN[k] = { src, g, t: SA[k] }; }
+    if (mixN[k]) mixN[k].g.gain.setTargetAtTime(sndOn[k] === false ? 0 : 1, mixC.currentTime, 0.03); });
+  const t = mixD.stream.getAudioTracks()[0], was = S.sys; S.sys = t; return was !== t;
 }
+const sndPaint = () => box.querySelectorAll('[data-snd]').forEach(b => { const k = b.dataset.snd, off = sndOn[k] === false; b.textContent = off ? '🔇' : '🔊'; b.classList.toggle('off', off); b.title = SA[k] ? (off ? 'This screen\'s sound is off for members. Press to turn it on.' : 'Members hear this screen. Press to turn its sound off.') : 'This screen shares no sound (tick "Share audio" when you pick it). Press to switch it off ahead of time.'; b.classList.toggle('none', !SA[k]); });
+async function sysSync() { const ch = sysMix(); sndPaint(); if (ch && live()) await send('sys', S.sys).catch(() => {}); }
+async function toggleScreen() { return toggleScreenN('screen'); }
 
-async function toggleScreenN(k) { // J 8:52pm "share 2 screens", 9:08pm "make it possible to share 4 screen"
-  if (S[k]) { S[k].stop(); S[k] = null; }
-  else try { const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 } }, audio: false });
-    S[k] = st.getVideoTracks()[0]; S[k].contentHint = 'detail'; S[k].onended = () => { if (S[k]) toggleScreenN(k); }; } catch { return; }
-  preview(); await send(k, S[k]).catch(e => say('Screen: ' + e.message, true));
+async function toggleScreenN(k) { // J 8:52pm "share 2 screens", 9:08pm "make it possible to share 4 screen"; every screen can bring its sound
+  if (S[k]) { S[k].stop(); S[k] = null; if (SA[k]) { SA[k].stop(); SA[k] = null; } }
+  else try { const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 } }, audio: true });
+    S[k] = st.getVideoTracks()[0]; S[k].contentHint = 'detail'; SA[k] = st.getAudioTracks()[0] || null; S[k].onended = () => { if (S[k]) toggleScreenN(k); }; } catch { return; }
+  thumbs(); preview(); await send(k, S[k]).catch(e => say('Screen: ' + e.message, true)); await sysSync();
 }
 // the little live pictures on each source
 function thumbs() {
@@ -215,7 +269,7 @@ function stopAll(msg) {
   role = null; clearInterval(beatT); if (peer) peer.end(); peer = null; prog.stop(); Object.keys(mids).forEach(k => delete mids[k]);
   voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); if (msg) say(msg); paint(); preview(); people();
 }
-function vPaint() { const on = vIn(), b = $('#stVJoin'); b.textContent = on ? 'Leave the voice room' : '🎙️ Talk in the voice room'; b.classList.toggle('on', on); $('#stVMute').hidden = !on;
+function vPaint() { const on = vIn(), b = $('#stVJoin'); if ($('#stVoiceSw')) $('#stVoiceSw').checked = on; b.textContent = on ? 'Leave the voice room' : '🎙️ Talk in the voice room'; b.classList.toggle('on', on); $('#stVMute').hidden = !on;
   $('#stVMute').textContent = (window.__vc && window.__vc.myMuted) ? 'Unmute in voice' : 'Mute in voice'; }
 function paint() {
   const other = !role && lastLive; // someone else is live
@@ -233,6 +287,7 @@ function paint() {
     : other ? `${lastLive.host || 'Someone'} is live right now. Press Join the stream to be on it with your camera, mic or screen.` : '';
   box.querySelectorAll('[data-sc]').forEach(b => { b.disabled = role === 'guest'; b.classList.toggle('on', b.dataset.sc === curScene()); });
   $('#stTitle').disabled = role === 'guest';
+  const ls = $('#stLiveSw'); if (ls) { ls.checked = !!role; ls.disabled = !isStaff && !role && !other; }
 }
 
 // "On stream": everyone's camera corner, hide, and whose screen is the big picture (the lead and the head admin can change it)
@@ -249,12 +304,15 @@ function people() {
       return `<div class="st-prow" data-u="${esc(p.uid)}"><b>${esc(p.uid === me ? p.name + ' (you)' : p.name)}</b>${p.lead ? '<small class="lr-hostt">LEAD</small>' : ''}
         <span class="st-icons">${t.cam ? '📷' : ''}${t.mic ? '🎙️' : ''}${SCR_KEYS.filter(k => t[k]).length ? '🖥️×' + SCR_KEYS.filter(k => t[k]).length : ''}</span>
         <span class="st-icons"></span>
-        ${can && !p.lead && p.uid !== me ? '<button type="button" class="btn ghost sm" data-kick>Remove</button>' : ''}</div>`; }).join('');
+        ${(L.mutes || []).includes(p.uid) ? '<small class="st-mutedt">MUTED</small>' : ''}
+        ${can && p.uid !== me && t.mic ? `<button type="button" class="st-ib st-mbtn ${(L.mutes || []).includes(p.uid) ? 'on' : ''}" data-mute title="Mute or unmute their mic for everyone watching">${(L.mutes || []).includes(p.uid) ? '🔇 Unmute' : '🔈 Mute'}</button>` : ''}
+        ${can && !p.lead && p.uid !== me ? '<button type="button" class="st-ib" data-kick>Remove</button>' : ''}</div>`; }).join('');
   if (!can) return;
   const act = async body => { try { const r = await api('layout', body); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } };
   $('#stPl').querySelectorAll('[data-pin]').forEach(b => b.onclick = () => act({ pin: b.dataset.pin || null }));
     $('#stPl').querySelectorAll('[data-cn]').forEach(b => b.onclick = () => act({ cam: { uid: b.closest('[data-u]').dataset.u, corner: b.dataset.cn, show: true } }));
   $('#stPl').querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const u = b.closest('[data-u]').dataset.u, c = cams[u]; act({ cam: { uid: u, show: !(c && c.show) } }); });
+  $('#stPl').querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { const u = b.closest('[data-u]').dataset.u; act({ mute: { uid: u, on: !(L.mutes || []).includes(u) } }); });
   $('#stPl').querySelectorAll('[data-kick]').forEach(b => b.onclick = async () => { if (!confirm('Take them off the stream?')) return; try { const r = await api('guest_kick', { uid: b.closest('[data-u]').dataset.u }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
 }
 
@@ -295,7 +353,7 @@ async function poll() {
 
 // ---- SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube"): assets/ytsend.js, functions/api/ytpush.js ----
 let ytHas = false, ytWant = false, ytS = null, ytSt = { status: 'off', msg: '' }, ytEdit = false;
-const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.values()].map(a => a && a.srcObject && a.srcObject.getAudioTracks()[0])].filter(Boolean);
+const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.entries()].filter(([k]) => !prog.hushed(k)).map(([, a]) => a && a.srcObject && a.srcObject.getAudioTracks()[0])].filter(Boolean);
 async function ytGo() {
   if (ytS || role !== 'lead') return;
   const sp = await ytSupport(); if (!sp.ok) { ytWant = false; ytSt = { status: 'error', msg: sp.why }; ytPaint(); return; }
@@ -327,7 +385,7 @@ function ytPaint() {
 const camAct = async cam => { try { const r = await api('layout', { cam }); lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
 function camsBox() {
   const wrap = $('#stCamsC'); if (!wrap) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
-  wrap.hidden = !L || !(L.cams || []).length; if (wrap.hidden) return;
+  wrap.hidden = !isStaff && !L; if (!L || !(L.cams || []).length) { $('#stCams').innerHTML = '<p class="note">Once you\'re live with a camera on, pick its corner, shape and size here, or drag it on the stream.</p>'; return; }
   const nm = Object.fromEntries((L.people || []).map(p => [p.uid, p.uid === me ? p.name + ' (you)' : p.name])), dis = can ? '' : 'disabled';
   const html = (L.cams || []).map(c => `<div class="st-camr" data-u="${esc(c.uid)}"><b>${esc(nm[c.uid] || 'Camera')}</b>
     <span class="st-seg2">${Object.entries(CORNER_NAMES).map(([k, n]) => `<button type="button" data-cn="${k}" class="${!c.free && c.corner === k ? 'on' : ''}" title="Corner" ${dis}>${n}</button>`).join('')}<button type="button" class="${c.free ? 'on' : ''}" disabled title="Drag it on the preview">Free</button></span>
@@ -401,6 +459,16 @@ function ovBox() {
   if (v('#ovTStop')) v('#ovTStop').onclick = () => ovSave({ timer: null });
   if (v('#ovMsgOff')) v('#ovMsgOff').onclick = () => ovSave({ msg: null });
 }
+// ---- ANIMATIONS (J 10:07pm ET 17 Dec): one press plays it on every viewer's screen, on YouTube and in recordings
+const ANIMS = [['intro', '🐂', 'Bull intro', "We're live sting with the bull and #1 INDICATORS"], ['open', '🔔', 'Market open', 'Bull + "Market is open"'], ['charge', '💨', 'Bull charge', 'The bull charges across the screen'],
+  ['target', '🎯', 'Target hit', 'Green flash, bull, TARGET HIT'], ['aplus', '🏆', 'A+ setup', 'Gold bull with an A+ SETUP stamp'], ['stop', '🛑', 'Stopped out', 'Red flash: Risk managed. Next one.'],
+  ['rain', '🌧️', 'Bull rain', 'Bulls fall down the screen'], ['cta', '🌐', 'Website card', 'Slides in: Join the Member Zone · 1INDICATORS.COM']];
+function anBox() {
+  const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; return; }
+  el.innerHTML = `<div class="st-ang">${ANIMS.map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(d)}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>
+    <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation">`;
+  el.querySelectorAll('[data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
+}
 // ---- RECORD what members see to a file (like StreamYard's recordings), using the same mix as Send to YouTube ----
 let rec = null;
 async function toggleRec() {
@@ -433,6 +501,11 @@ export async function start() {
   $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
+  $('#stCamOn').onchange = e => { const sel = $('#stCamSel'); if (e.target.checked) { sel.value = lastCam && [...sel.options].some(o => o.value === lastCam) ? lastCam : (sel.options[1] ? sel.options[1].value : ''); } else sel.value = ''; setCam(); };
+  $('#stLiveSw').onchange = e => { e.target.checked = !!role; $('#stGo').click(); };
+  $('#stVoiceSw').onchange = e => { e.target.checked = vIn(); $('#stVJoin').click(); };
+  box.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { const k = b.dataset.snd; sndOn[k] = sndOn[k] === false; try { localStorage.setItem('oneind_studio_scrsnd', JSON.stringify(sndOn)); } catch { /* private */ } sysSync(); });
+  sndPaint(); eqBox(); anBox();
   $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen; box.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => toggleScreenN(b.dataset.scr));
   $('#stAddScr').onclick = () => { const h = ['#stScS3', '#stScS4'].map(q => $(q)).find(e => e.hidden); if (h) h.hidden = false; thumbs(); };
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };

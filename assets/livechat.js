@@ -1,7 +1,7 @@
 // SITE LIVE CHAT (J 8:22pm ET 17 Dec "a live chat on the right", 8:24pm "a toggle between discord chat and live chat thats only for the site").
 // One chat for the whole site: the Studio (right column), the Livestream page and the Dashboard chat box. Messages stay 7 days.
 // The host (head admin / employees) can delete any message.
-import { api, esc } from './rtc.js?v=10';
+import { api, esc } from './rtc.js?v=11';
 
 export function mount(el, { title = 'Live chat', page = null, onShow = null } = {}) {
   el.classList.add('lc');

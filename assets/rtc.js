@@ -124,7 +124,7 @@ export function stage(box) {
   box.innerHTML = `<div class="lr-scrs"><video class="lr-scr" autoplay playsinline muted></video></div><div class="lr-cams"></div>
     <div class="lr-card"><img src="/assets/emblem-green.png" alt=""><b class="lr-ct"></b><span class="lr-cs"></span></div>
     <div class="lr-ovs"><img class="lr-logo" src="/assets/emblem-green.png" alt=""><div class="lr-tmr"><small></small><b></b></div>
-      <div class="lr-msg"><b></b><span></span></div><div class="lr-ban"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><div><b></b><span></span></div></div><div class="lr-tick"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><span></span></div></div>`;
+      <div class="lr-msg"><b></b><span></span></div><div class="lr-ban"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><div><b></b><span></span></div></div><div class="lr-tick"><img class="lr-blg" src="/assets/emblem-green.png" alt=""><span></span></div><div class="lr-anim"></div></div>`;
   const scr = box.querySelector('.lr-scr'), scrsEl = box.querySelector('.lr-scrs'), camsEl = box.querySelector('.lr-cams'), vids = new Map();
   let cur = { screen: null, screens: [], cams: [] };
   // two or more screens side by side (J 8:24pm ET 17 Dec "an option to share both screens")
@@ -162,6 +162,23 @@ export function stage(box) {
   };
   // OVERLAYS: banner / ticker / chat message / logo / countdown (fade in and out)
   const ovEl = box.querySelector('.lr-ovs'), q = s => ovEl.querySelector(s); let tmrT = 0, ovCur = null;
+  // ANIMATIONS (J 10:07pm ET 17 Dec "custom animations that have to do with the website and the bull"): played once on every screen
+  let animAt = null, animT = 0;
+  const playAnim = an => {
+    const el = q('.lr-anim'), B = '/assets/emblem-green.png', G = '/assets/emblem-gold.png', t = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), tx = an.text ? t(an.text) : '';
+    const T = {
+      intro: [4.6, `<div class="la-bg"></div><img class="la-bull" src="${B}" alt=""><b class="la-word">#1 INDICATORS</b><span class="la-pill">● LIVE NOW${tx ? ' · ' + tx : ''}</span>`],
+      charge: [3.8, `<div class="la-trail"></div><img class="la-bull" src="${B}" alt=""><b class="la-t">${tx || 'BULLS IN CONTROL'}</b>`],
+      target: [4.2, `<div class="la-flash"></div><img class="la-bull" src="${B}" alt=""><b class="la-big">TARGET HIT</b>${tx ? `<span class="la-sub">${tx}</span>` : ''}`],
+      stop: [3.8, `<div class="la-flash"></div><b class="la-big">STOPPED OUT</b><span class="la-sub">${tx || 'Risk managed. Next one.'}</span>`],
+      aplus: [4.4, `<div class="la-rays"></div><img class="la-bull" src="${G}" alt=""><b class="la-stamp">A+ SETUP</b>${tx ? `<span class="la-sub">${tx}</span>` : ''}`],
+      rain: [5.2, Array.from({ length: 18 }, (_, i) => `<img class="la-drop" src="${i % 5 ? B : G}" alt="" style="left:${(i * 37 % 96) + 1}%;width:${4 + (i * 7 % 5)}%;animation-delay:${(i * 0.23 % 1.8).toFixed(2)}s">`).join('') + (tx ? `<b class="la-big">${tx}</b>` : '')],
+      cta: [9, `<div class="la-card"><img src="${B}" alt=""><div><b>${tx || 'Join the Member Zone'}</b><span>1INDICATORS.COM</span></div></div>`],
+      open: [4.2, `<div class="la-bg"></div><img class="la-bull" src="${B}" alt=""><b class="la-big">${tx || 'MARKET IS OPEN'}</b><span class="la-sub">9:30 ET · LET'S WORK</span>`],
+    }[an.k];
+    if (!T) return; clearTimeout(animT); el.classList.remove('on'); el.dataset.k = an.k; el.innerHTML = T[1]; el.style.setProperty('--d', T[0] + 's'); void el.offsetWidth; el.classList.add('on');
+    animT = setTimeout(() => { el.classList.remove('on'); el.innerHTML = ''; }, T[0] * 1000);
+  };
   const overlay = ov => {
     ovCur = ov || {}; const o = ovCur, col = o.color || '#39ff14';
     ovEl.style.setProperty('--brand', col); ovEl.dataset.style = o.style || 'brand'; ovEl.dataset.ban = o.banAt || 'bl'; ovEl.dataset.tick = o.tickAt || 'bottom'; ovEl.dataset.blg = o.banLogo ? '1' : '0'; box.dataset.names = o.names === false ? '0' : '1';
@@ -170,6 +187,7 @@ export function stage(box) {
     if (ban) { q('.lr-ban b').textContent = ban.text; q('.lr-ban span').textContent = ban.sub || ''; q('.lr-ban span').hidden = !ban.sub;
       const t = q('.lr-tick span'), txt = ban.text + (ban.sub ? '  ·  ' + ban.sub : ''), sp = o.speed || 5; if (t.dataset.t !== txt + sp) { t.dataset.t = txt + sp; t.textContent = (txt + '      ★      ').repeat(4); t.style.animationDuration = (Math.max(12, txt.length * 0.45) * 5 / sp).toFixed(1) + 's'; } }
     q('.lr-msg').classList.toggle('on', !!o.msg); if (o.msg) { q('.lr-msg b').textContent = o.msg.name; q('.lr-msg span').textContent = o.msg.text; }
+    if (o.anim && o.anim.at !== animAt) { const fresh = animAt !== null || Date.now() / 1000 - o.anim.at < 20; animAt = o.anim.at; if (fresh && Math.abs(Date.now() / 1000 - o.anim.at) < 30) playAnim(o.anim); } else if (!o.anim && animAt === null) animAt = 0;
     const lg = q('.lr-logo'); lg.classList.toggle('on', !!o.logo); lg.dataset.at = o.logoAt || 'tr';
     clearInterval(tmrT); const tm = q('.lr-tmr'), tick = () => { const left = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;
       tm.classList.toggle('on', left > 0); if (left > 0) { tm.querySelector('small').textContent = o.timer.label || 'Back in'; tm.querySelector('b').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; } else clearInterval(tmrT); };
@@ -192,7 +210,8 @@ export class Program {
     Object.assign(this, { stg, peer, me, local, sys, box }); this.shown = new Map(); this.audio = new Map(); this.vol = 1; this.loud = false; this.busy = null; this.L = null;
   }
   setVolume(v) { this.vol = v; this.audio.forEach(a => { a.volume = v; }); }
-  unmute() { this.loud = true; this.audio.forEach(a => { a.muted = false; a.play().catch(() => {}); }); }
+  unmute() { this.loud = true; this.audio.forEach((a, k) => { a.muted = this.hushed(k); a.play().catch(() => {}); }); }
+  hushed(k) { return !!(this.mutes && /:mic$/.test(k) && this.mutes.has(k.split(':')[0])); }
   needsTap() { return !this.loud && this.audio.size > 0; }
   async update(L) {
     this.L = L; if (this.busy) { this.again = true; return this.busy; }
@@ -222,6 +241,7 @@ export class Program {
     // sound: everyone's mic + the main screen's sound
     this.shown.forEach((v, k) => { if (!/:(mic|sys)$/.test(k) || this.audio.has(k)) return;
       const a = new Audio(); a.autoplay = true; a.muted = !this.loud; a.volume = this.vol; a.srcObject = new MediaStream([v.track]); this.box.append(a); a.play().catch(() => {}); this.audio.set(k, a); });
+    this.mutes = new Set(L.mutes || []); this.audio.forEach((a, k) => { a.muted = !this.loud || this.hushed(k); });
     const loc = this.local() || {}, ms = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
     const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
     const names = Object.fromEntries(people.map(p => [p.uid, p.name]));

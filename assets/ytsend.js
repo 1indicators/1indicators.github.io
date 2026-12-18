@@ -59,7 +59,15 @@ export function painter(box) {
       const pl = parseFloat(cs.paddingLeft) * k || 0; ctx.fillText(el.textContent.trim(), al === 'center' ? b.x + b.w / 2 : b.x + pl, b.y + b.h / 2, b.w); };
     box.querySelectorAll('.lr-cb > span').forEach(text);
     // overlays: banner, ticker, chat message, countdown, logo (J 9:07pm ET 17 Dec)
-    box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o)) return; const b = at(o), cs = getComputedStyle(o);
+    // animations: paint every piece (backgrounds, pictures, words) at its current spot, size and fade
+    const an = box.querySelector('.lr-anim.on');
+    if (an) an.querySelectorAll('*').forEach(e => { let op = 1; for (let p = e; p && p !== box; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (op < 0.03) return; const b = at(e), cs = getComputedStyle(e); if (!b.w || !b.h) return;
+      ctx.save(); ctx.globalAlpha = Math.min(1, op);
+      if (e.tagName === 'IMG') { if (e.complete && e.naturalWidth) ctx.drawImage(e, b.x, b.y, b.w, b.h); }
+      else { if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) clip(b, rad(e), () => { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); });
+        if (!e.children.length && e.textContent.trim()) { ctx.fillStyle = cs.color; ctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(e.textContent.trim(), b.x + b.w / 2, b.y + b.h / 2, b.w); } }
+      ctx.restore(); });
+    box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o) || o.classList.contains('lr-anim')) return; const b = at(o), cs = getComputedStyle(o);
       if (o.tagName === 'IMG') { if (o.complete && o.naturalWidth) ctx.drawImage(o, b.x, b.y, b.w, b.h); return; }
       clip(b, rad(o), () => {
         if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); }

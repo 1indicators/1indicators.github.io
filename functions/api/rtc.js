@@ -72,6 +72,7 @@ const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : nul
 const SCR = ['screen', 'screen2', 'screen3', 'screen4'];
 // OVERLAYS (J 9:07pm ET 17 Dec "look at what popular services offer"; StreamYard-style): banner / scrolling ticker, a chat message
 // shown on the stream, logo, countdown, brand color. Drawn on every viewer (and in the Studio's YouTube/recording mix).
+const ANIMS = ['intro', 'charge', 'target', 'stop', 'aplus', 'rain', 'cta', 'open'];
 const BSTY = ['brand', 'dark', 'red', 'gold', 'glass', 'light', 'blue', 'purple', 'neon', 'news'], LOGOP = ['tl', 'tr', 'bl', 'br'], BANP = ['bl', 'bc', 'br', 'tl', 'tc', 'tr'];
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 function cleanOv(o) {
@@ -82,6 +83,7 @@ function cleanOv(o) {
   out.color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#39ff14';
   out.logo = !!o.logo; out.logoAt = LOGOP.includes(o.logoAt) ? o.logoAt : 'tr';
   out.names = o.names !== false;
+  out.anim = o.anim && typeof o.anim === 'object' && ANIMS.includes(o.anim.k) ? { k: o.anim.k, text: str(o.anim.text, 60), at: +o.anim.at || now() } : null; /* J 10:07pm ET 17 Dec: bull + website animations */
   out.banAt = BANP.includes(o.banAt) ? o.banAt : 'bl'; out.tickAt = o.tickAt === 'top' ? 'top' : 'bottom'; /* J 10:03pm ET 17 Dec: banner spot, ticker speed, logo on banner */
   out.speed = Math.max(1, Math.min(10, Math.round(+o.speed || 5))); out.banLogo = !!o.banLogo;
   out.msg = o.msg && typeof o.msg === 'object' && o.msg.text ? { name: str(o.msg.name, 40), text: str(o.msg.text, 300), at: +o.msg.at || now() } : null;
@@ -120,6 +122,7 @@ async function liveOut(d, live) {
   });
   const ov = await ovGet(d);
   return { ...live, ov, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4),
+    mutes: (L.mutes || []).filter(u => people.some(p => p.uid === u)),
     spos: lay === 'free' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
 }
 const L0 = live => (live.layout = live.layout || {});
@@ -277,6 +280,7 @@ export async function onRequestPost(context) {
           if (SHAPES.includes(b.cam.shape)) c.shape = b.cam.shape; if (SIZES.includes(b.cam.size)) c.size = b.cam.size; if (typeof b.cam.mirror === 'boolean') c.mirror = b.cam.mirror;
           cams[u] = c; } }
 
+        if (b.mute && typeof b.mute === 'object') { const u = String(b.mute.uid || '').slice(0, 64), m = new Set(L.mutes || []); if (u) { if (b.mute.on) m.add(u); else m.delete(u); } L.mutes = [...m].slice(-12); } /* J 10:07pm ET 17 Dec: lead mutes someone on stream */
         L.cams = Object.fromEntries(Object.entries(cams).slice(-12)); live.layout = L; live.v = now();
         await setS(d, 'rtc_live', JSON.stringify(live));
         return json({ ok: true, live: await liveOut(d, live) });
