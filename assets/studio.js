@@ -24,7 +24,7 @@ const live = () => !!role;
 const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
       <div class="st-topsc"><div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div></div>
-      <span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
+      <div class="st-anline" id="stAnTop" role="group" aria-label="Animations"></div><span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
       <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button><div class="st-tgls st-toplive"><label class="st-tg st-tg-live"><span><i class="st-tgd"></i>Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label></div></div>
     <p class="st-banner" id="stBan" hidden></p>
     <p class="lvmsg" id="stMsg" hidden></p>
@@ -48,7 +48,7 @@ const ui = () => {
           ${[2, 3, 4].map(n => `<div class="st-sc st-r" id="stScS${n}" ${n > 2 ? 'hidden' : ''}><div class="st-th"><video id="stThScr${n}" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
             <div class="st-rb"><small>Screen ${n}</small><button type="button" class="st-ib" data-scr="screen${n}">Share screen ${n}</button></div><button type="button" class="st-snd" data-snd="screen${n}" title="Sound from this screen on or off">🔊</button></div>`).join('')}
           <div id="stLayW" hidden><div class="st-sub">Layout</div><div id="stLay"></div></div></section>
-        <section class="st-grp st-anc"><div class="st-gh"><b>Animations</b><small class="note">play once on the stream</small></div><div id="stAn"></div></section>
+        <section class="st-grp st-anc"><div class="st-gh"><b>Animation text &amp; auto-play</b></div><div id="stAn"></div></section>
         <section class="st-grp st-people" id="stPeople" hidden><div class="st-gh"><b>On stream</b></div><div id="stPl"></div></section>
       </aside>
       <div class="st-main"><div id="stStage"></div>
@@ -109,18 +109,13 @@ const withMe = L => { const r = withMe0(L), shares = [];
 function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are sharing have layouts"
   const w = $('#stLayW'); if (!w) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
   const pre = !L, nLoc = [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).length; /* J 10:38pm ET 17 Dec: pick the screen layout before going live too */
-  w.hidden = pre && !nLoc;
-  if (pre && !nLoc) return;
+  w.hidden = false; /* J 10:59pm ET 17 Dec: layouts always showing, even before a screen is shared */
   const LL = pre ? { lay: layPref, nShares: nLoc } : L;
   const n = LL.nShares || 0, srcs = pre ? nLoc + (S.cam ? 1 : 0) : (L.people || []).reduce((t, p) => t + ['screen', 'screen2', 'cam'].filter(k => p.tracks && p.tracks[k]).length, 0);
   const ic = k => k === 'free' ? '<span class="st-li st-li-free"><i></i><i></i></span>' : `<span class="st-li st-li-${k}" data-n="${Math.min(4, Math.max(2, n))}">${'<i></i>'.repeat(k === 'auto' ? 1 : k === 'grid' ? 4 : Math.min(4, Math.max(2, n)))}</span>`;
-  const opts = [['auto', n > 1 ? 'One big' : 'Full screen']];
-  if (n === 2) opts.push(['split', 'Side by side'], ['focus', 'Big + small'], ['pip', 'Picture in picture'], ['stack', 'Top + bottom']);
-  if (n >= 3) opts.push(['split', n === 3 ? 'Row of 3' : 'Grid of 4'], ['focus', `Big + ${Math.min(3, n - 1)}`], ['pip', 'Big + small corners']);
-  if (srcs >= 2) opts.push(['grid', '2x2 with cameras']);
-  if (n >= 1) opts.push(['free', 'Free: drag + resize']);
+  const opts = [['auto', n > 1 ? 'One big' : 'Full screen', 1], ['split', n >= 4 ? 'Grid of 4' : n === 3 ? 'Row of 3' : 'Side by side', 2], ['focus', n >= 3 ? `Big + ${Math.min(3, n - 1)}` : 'Big + small', 2], ['pip', 'Picture in picture', 2], ['stack', 'Top + bottom', 2], ['grid', '2x2 with cameras', 2], ['free', 'Free: drag + resize', 1]];
   const dis = can || pre ? '' : 'disabled';
-  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t]) => `<button type="button" data-lay="${k}" class="${(LL.lay || 'auto') === k ? 'on' : ''}" title="${t}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>' + ((LL.lay || 'auto') === 'free' ? '<small class="note st-lhint">Drag a screen or your camera on the stream to move it. Drag its bottom-right corner to resize.</small>' : '<small class="note st-lhint">Pick Free to drag and resize screens yourself. Drag your camera anytime.</small>');
+  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t, need]) => `<button type="button" data-lay="${k}" class="${(LL.lay || 'auto') === k ? 'on' : ''} ${(k === 'grid' ? srcs : n) < need ? 'st-lneed' : ''}" title="${t}${(k === 'grid' ? srcs : n) < need ? (k === 'grid' ? ' (needs 2 sources, like a screen + your camera)' : ' (share 2 screens to see it)') : ''}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>' + ((LL.lay || 'auto') === 'free' ? '<small class="note st-lhint">Drag a screen or your camera on the stream to move it. Drag its bottom-right corner to resize.</small>' : (n ? '<small class="note st-lhint">Pick Free to drag and resize screens yourself. Drag your camera anytime.</small>' : '<small class="note st-lhint">Pick a layout now. It kicks in as soon as you share screens.</small>'));
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
   el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
     layPref = b.dataset.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ }
@@ -498,11 +493,14 @@ const ANIMS = [['intro', '🐂', 'Intro', 'Full-screen title: the bull, #1 INDIC
   ['green', '💚', 'Green day', 'Full screen close: SESSION CLOSED · GREEN DAY']];
 const ANGRP = [['Show', ['intro', 'welive', 'grid', 'onair', 'bulllive', 'soaw', 'open', 'cta']], ['Trades', ['long', 'short', 'target', 'be', 'aplus', 'stop', 'levels', 'news']], ['Moments', ['charge', 'run', 'locked', 'rain', 'green']]];
 function anBox() {
-  const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; return; }
+  const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; if ($('#stAnTop')) $('#stAnTop').hidden = true; return; }
   const AN = Object.fromEntries(ANIMS.map(a => [a[0], a]));
-  el.innerHTML = ANGRP.map(([g, ks]) => `<div class="st-ant">${g}</div><div class="st-ang">${ks.map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(d)}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>`).join('') + `
+  const top = $('#stAnTop'); /* J 10:59pm ET 17 Dec: animations in a single line, top middle */
+  if (top && !top.dataset.w) { top.dataset.w = 1; top.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { top.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); } /* mouse wheel scrolls the line sideways */
+  if (top) top.innerHTML = ANGRP.map(([g, ks], gi) => (gi ? '<i class="st-ansep"></i>' : '') + ks.map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(n + ': ' + d)}"><i>${ic}</i><span>${n}</span></button>`).join('')).join('');
+  el.innerHTML = `<p class="note st-anhint">Animations are in the bar above the stream. Text here goes on the next one you play.</p>` + `
     <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation"><div id="stAuto2" class="st-auto"></div>`;
-  el.querySelectorAll('[data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
+  document.querySelectorAll('#stAnTop [data-an], #stAn [data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
 }
 // ---- AUTO-PLAY: animations on a timer (J 10:37pm ET 17 Dec). Rules are saved with the overlays; the lead's Studio plays them while live. ----
 const etNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));

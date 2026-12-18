@@ -6030,3 +6030,20 @@ body[data-page=studio] .ab-tip{display:none!important}
 @media (max-width:1100px){.st-top{flex-wrap:wrap}.st-topsc{order:5;flex-basis:100%;justify-content:center}}
 .st-topsc .st-strip button i{font-style:normal;margin-right:2px}
 @media (min-width:1101px){.st-top{position:relative}.st-topsc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0}.st-top #stRec{margin-left:auto}}
+/* top bar v2 (J 10:59pm ET 17 Dec): scenes right after the title, animations in one line in the middle */
+@media (min-width:1101px){.st-topsc{position:static;transform:none;margin:0}}
+.st-top{gap:10px}
+.st-anline{flex:1 1 auto;min-width:0;display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px 4px;mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.st-anline::-webkit-scrollbar{display:none}
+.st-anline .st-anb{flex:0 0 auto;flex-direction:row;gap:5px;padding:7px 10px;border-radius:99px;font-size:11.5px;white-space:nowrap}
+.st-anline .st-anb i{font-size:14px}
+.st-ansep{flex:0 0 1px;align-self:stretch;margin:4px 4px;background:#ffffff1f}
+.st-anhint{font-size:11px;margin:0 0 6px}
+.st-top #stRec{margin-left:0}
+@media (min-width:1101px){.st-top.st-top{flex-wrap:nowrap}.st-top.st-top #stTitle{flex:0 1 240px;width:auto;min-width:110px}.st-top .st-topsc{flex:0 0 auto}}
+@media (min-width:1101px){#studio .st-top{flex-wrap:nowrap}#studio .st-top #stTitle{flex:0 1 240px;min-width:110px}}
+@media (min-width:1101px){#studio .st-top #stTitle{field-sizing:content;flex:0 0 auto;min-width:80px;max-width:300px}}
+.st-lays button.st-lneed{opacity:.55}
+.st-lays button.st-lneed.on{opacity:1}
+.st-dock5 .st-lays{grid-template-columns:repeat(4,1fr)}
+.st-dock5 .st-lays button b{font-size:9.5px}
