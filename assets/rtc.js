@@ -77,26 +77,41 @@ function opusHi(sdp) {
 async function audioHi(sender) { try { const p = sender.getParameters(); p.encodings = p.encodings && p.encodings.length ? p.encodings : [{}]; p.encodings[0].maxBitrate = 128000; p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high'; await sender.setParameters(p); } catch { /* browser keeps its own */ } }
 const AC48 = () => { const C = window.__rtcAC48 || (window.__rtcAC48 = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }));
   if (C.state !== 'running' && !C._wk) { C._wk = 1; const go = () => C.resume().catch(() => {}); go(); ['pointerdown', 'keydown'].forEach(e => addEventListener(e, go, { passive: true })); } return C; };
-const nsLoad = C => C.__ns || (C.__ns = (async () => { const m = await import('/assets/ns/index.js');
-  const bin = await m.loadRnnoise({ url: '/assets/ns/rnnoise.wasm', simdUrl: '/assets/ns/rnnoise_simd.wasm' }); await C.audioWorklet.addModule('/assets/ns/rnnoise-worklet.js'); return { m, bin }; })());
-// mic options to ask the browser for: its echo cancelling + auto level stay on; its own noise suppression only when ours is off
-// J 8:12pm "still muffled": the browser's echo cancelling is what muffles a voice most, so with headphones it goes off (nothing to echo),
-// and the browser's auto level only stays on in Clean mode. phones = wearing headphones.
-export const micOpts = (deviceId, clean, phones = false) => ({ ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: !phones, autoGainControl: !!clean && !phones, noiseSuppression: false, channelCount: 1, sampleRate: 48000, sampleSize: 16 });
-// raw mic stream -> { track (cleaned), stream, stop() }. Falls back to the raw track if the browser can't run it.
-export async function cleanMic(raw, clean = true) {
-  const rawT = raw.getAudioTracks()[0];
-  if (!clean) return { track: rawT, stream: raw, stop: () => raw.getTracks().forEach(t => t.stop()) };
+const nsMod = () => import('/assets/ns/index.js');
+const nsLoad = (C, kind) => { C.__ns = C.__ns || {}; return C.__ns[kind] || (C.__ns[kind] = (async () => { const m = await nsMod();
+  if (kind === 'rnnoise') { const bin = await m.loadRnnoise({ url: '/assets/ns/rnnoise.wasm', simdUrl: '/assets/ns/rnnoise_simd.wasm' }); await C.audioWorklet.addModule('/assets/ns/rnnoise-worklet.js'); return { m, bin }; }
+  if (kind === 'gtcrn') { const bin = await m.loadGtcrn({ url: '/assets/ns/gtcrn.wasm' }); await C.audioWorklet.addModule('/assets/ns/gtcrn-worklet.js'); return { m, bin }; }
+  await C.audioWorklet.addModule('/assets/ns/autogate.js'); return { m }; })()); };
+// SOUND MODES (J 8:19pm ET 17 Dec "better on natural but we can hear background"):
+//   natural = the mic untouched · gate = untouched voice, background cut in the gaps between words (recommended)
+//   light = the browser's own light noise suppression · ai = GTCRN, a newer AI cleanup that keeps more of the voice than RNNoise
+//   rnnoise = Discord-style strong cleanup (used for members in the voice room)
+// J 8:22pm "can we do it EXACTLY like discord": discord = Discord's chain as close as open tools get: noise removal (RNNoise; Discord's Krisp is
+// their own licensed tech) + "automatically determine input sensitivity" (the self-learning gate) + gentle levelling.
+export const SOUND_MODES = { discord: 'Like Discord: noise removal + auto sensitivity (recommended)', gate: 'Natural voice + auto sensitivity', natural: 'Natural: no processing', ai: 'AI cleanup (keeps more voice)', light: 'Light cleanup (browser)' };
+// mic options to ask the browser for. The browser's echo cancelling is what muffles a voice most, so with headphones it goes off.
+export const micOpts = (deviceId, mode, phones = false) => { mode = mode === true ? 'rnnoise' : mode === false ? 'natural' : mode;
+  return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: !phones, autoGainControl: mode === 'rnnoise' || mode === 'discord', noiseSuppression: mode === 'light', channelCount: 1, sampleRate: 48000, sampleSize: 16 }; };
+// raw mic stream -> { track (processed), stream, stop() }. Falls back to the raw track if the browser can't run it.
+// sens = how far above the room's noise a sound must be to pass (dB, 6-20) for the auto sensitivity modes
+export async function cleanMic(raw, mode = 'rnnoise', gateDb = 10) {
+  mode = mode === true ? 'rnnoise' : mode === false ? 'natural' : mode;
+  const rawT = raw.getAudioTracks()[0], plain = { track: rawT, stream: raw, stop: () => raw.getTracks().forEach(t => t.stop()) };
+  if (mode === 'natural' || mode === 'light') return plain;
   try {
-    const C = AC48(), { m, bin } = await nsLoad(C);
-    const src = C.createMediaStreamSource(raw), hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85; hp.channelCount = 1; hp.channelCountMode = 'explicit';
-    const ns = new m.RnnoiseWorkletNode(C, { maxChannels: 1, wasmBinary: bin });
-    const comp = C.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.006; comp.release.value = 0.2;
-    const gain = C.createGain(); gain.gain.value = 1.1; hp.frequency.value = 70; const out = C.createMediaStreamDestination(); out.channelCount = 1;
-    src.connect(hp); hp.connect(ns); ns.connect(comp); comp.connect(gain); gain.connect(out);
+    const C = AC48(), kind = mode === 'gate' ? 'gate' : mode === 'ai' ? 'gtcrn' : 'rnnoise', { m, bin } = await nsLoad(C, kind);
+    const auto = (mode === 'gate' || mode === 'discord') ? (await nsLoad(C, 'gate'), new AudioWorkletNode(C, 'oneind-autogate', { channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1] })) : null;
+    if (auto) auto.port.postMessage({ sens: gateDb });
+    const src = C.createMediaStreamSource(raw), hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70; hp.channelCount = 1; hp.channelCountMode = 'explicit';
+    const out = C.createMediaStreamDestination(); out.channelCount = 1;
+    const ns = kind === 'gate' ? auto
+      : kind === 'gtcrn' ? new m.GtcrnWorkletNode(C, { maxChannels: 1, wasmBinary: bin }) : new m.RnnoiseWorkletNode(C, { maxChannels: 1, wasmBinary: bin });
+    const nodes = [src, hp, ns]; if (auto && ns !== auto) nodes.push(auto);
+    if (kind === 'rnnoise') { const comp = C.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.006; comp.release.value = 0.2; const g = C.createGain(); g.gain.value = 1.1; nodes.push(comp, g); }
+    nodes.push(out); for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]);
     const track = out.stream.getAudioTracks()[0]; track.contentHint = 'speech';
-    return { track, stream: out.stream, stop: () => { try { src.disconnect(); ns.disconnect(); ns.destroy(); gain.disconnect(); } catch { /* gone */ } raw.getTracks().forEach(t => t.stop()); } };
-  } catch (e) { console.warn('noise cleanup off:', e); return { track: rawT, stream: raw, stop: () => raw.getTracks().forEach(t => t.stop()) }; }
+    return { track, stream: out.stream, setSens: v => auto && auto.port.postMessage({ sens: v }), stop: () => { try { nodes.forEach(n => n.disconnect && n.disconnect()); ns.destroy && ns.destroy(); } catch { /* gone */ } raw.getTracks().forEach(t => t.stop()); } };
+  } catch (e) { console.warn('sound processing off:', e); return plain; }
 }
 
 export const SCENE_NAMES = { live: 'Live', screen: 'Screen only', cam: 'Camera only', brb: 'Be right back', soon: 'Starting soon' };

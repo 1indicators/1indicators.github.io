@@ -1,6 +1,6 @@
 // LIVE ROOM, member side (J 7:29pm ET 17 Dec): our own stream (under a second of delay) + a voice room, on the Livestream page.
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
-import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts } from './rtc.js?v=3';
+import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts } from './rtc.js?v=5';
 
 export function mount(el, first, onEnd, opt = {}) {
   const PAGE = opt.page || 'live', MINI = !!opt.mini; // mini = stream only, inside the Dashboard's stream box (J 7:58pm ET 17 Dec)
@@ -66,7 +66,7 @@ export function mount(el, first, onEnd, opt = {}) {
   async function join() {
     vmsg(''); q('.lr-join').disabled = true;
     try {
-      const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: micOpts('', true) }), true); /* Discord-style noise cleanup */
+      const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: micOpts('', 'rnnoise') }), 'rnnoise'); /* Discord-style noise cleanup */
       mic = cm.track; mic._stop = cm.stop; myLvl = meter(cm.stream);
       const name = 'v-' + uid8(); [micMid] = await ensurePeer().push([{ track: mic, name }]);
       const r = await api('voice_join', { session: peer.session, track: name, mid: micMid, muted: myMuted });
