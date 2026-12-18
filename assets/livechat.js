@@ -15,23 +15,33 @@ export function mount(el, { title = 'Live chat', page = null, onShow = null } = 
     <p class="lc-msg note" hidden></p><div class="lc-pk" hidden role="dialog" aria-label="Pick a reaction">${REACTS.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>`;
   const list = el.querySelector('.lc-list'), inp = el.querySelector('textarea'), msg = el.querySelector('.lc-msg');
   const pk = el.querySelector('.lc-pk'); let pkFor = 0, rxLast = {};
-  let since = 0, host = false, dead = false, n = 0, first = true;
+  let since = 0, host = false, dead = false, n = 0;
+  // ALWAYS AT THE NEWEST (J 12:41am ET 18 Dec "have the chat always be at the most recent"): the list stays pinned to the bottom through loads,
+  // pictures, reactions, resizes and hidden tabs. Only when someone scrolls up to read does it let go; a "New messages" button brings them back.
+  let stick = true; const jump = document.createElement('button'); jump.type = 'button'; jump.className = 'lc-jump'; jump.hidden = true; jump.textContent = '↓ New messages';
+  list.after(jump);
+  const toEnd = () => { list.scrollTop = list.scrollHeight; };
+  const pin = () => { stick = true; jump.hidden = true; toEnd(); };
+  jump.onclick = pin;
+  list.addEventListener('scroll', () => { const d = list.scrollHeight - list.scrollTop - list.clientHeight; if (d < 40) { stick = true; jump.hidden = true; } else if (d > 80) stick = false; }, { passive: true });
+  list.addEventListener('load', () => { if (stick) toEnd(); }, true);
+  if (window.ResizeObserver) new ResizeObserver(() => { if (stick) toEnd(); }).observe(list);
   const say = t => { msg.hidden = !t; msg.textContent = t || ''; if (t) setTimeout(() => { if (msg.textContent === t) say(''); }, 4000); };
   const time = t => new Date(t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
   const row = m => `<span class="lc-qr">${QUICK.map(e => `<button type="button" class="lc-q" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}<button type="button" class="lc-add" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button></span><span class="lr-av">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || '?')[0])}</span><div class="lc-b"><div class="lc-t"><b>${esc(m.name)}</b>${m.host ? '<small class="lr-hostt">HOST</small>' : ''}<time>${time(m.at)}</time>${onShow ? '<button type="button" class="lc-show" title="Show this message on the stream" aria-label="Show on stream">📺</button>' : ''}${host ? '<button type="button" class="lc-del" title="Delete this message" aria-label="Delete">✕</button>' : ''}</div><p>${esc(m.text)}</p><div class="lc-rx"></div></div>`;
   const add = rows => {
-    const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+    let fresh = false;
     rows.forEach(m => { since = Math.max(since, m.id); if (list.querySelector(`[data-id="${m.id}"]`)) return;
-      const d = document.createElement('div'); d.className = 'lc-m' + (m.host ? ' host' : ''); d.dataset.id = m.id; d.innerHTML = row(m); list.append(d); });
+      fresh = true; const d = document.createElement('div'); d.className = 'lc-m' + (m.host ? ' host' : ''); d.dataset.id = m.id; d.innerHTML = row(m); list.append(d); });
     const e = list.querySelector('.lc-empty'); const has = !!list.querySelector('.lc-m');
     if (has && e) e.remove(); else if (!has && e) e.textContent = 'No messages yet. Say hi 👋';
     while (list.querySelectorAll('.lc-m').length > 200) list.querySelector('.lc-m').remove();
-    if (near || first) list.scrollTop = list.scrollHeight; first = false;
+    if (stick) toEnd(); else if (fresh) jump.hidden = false;
   };
   const chips = a => a.map(r => `<button type="button" class="lc-rc${r.me ? ' on' : ''}" data-e="${r.e}" title="${esc(r.who)}">${r.e}<b>${r.n}</b></button>`).join('') + (a.length ? '<button type="button" class="lc-rc lc-add2" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button>' : '');
   const paint = rx => { if (!rx || !rx.list) return; const by = {}; rx.list.forEach(r => (by[r.id] = by[r.id] || []).push(r));
     list.querySelectorAll('.lc-m').forEach(d => { const id = +d.dataset.id; if (id <= rx.from) return; const h = chips(by[id] || []);
-      if (rxLast[id] !== h) { rxLast[id] = h; const box = d.querySelector('.lc-rx'); const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60; box.innerHTML = h; if (near) list.scrollTop = list.scrollHeight; } }); };
+      if (rxLast[id] !== h) { rxLast[id] = h; const box = d.querySelector('.lc-rx'); box.innerHTML = h; if (stick) toEnd(); } }); };
   const react = async (id, e) => { try { paint((await api('chat_react', { id, e })).rx); } catch (x) { say(x.code === 'many' ? 'That\'s enough reactions on one message.' : x.code === 'kicked' ? 'The host paused your chat for now.' : 'Reaction not sent.'); } };
   const pkClose = () => { pk.hidden = true; pkFor = 0; };
   const pkOpen = (btn, id) => { if (pkFor === id && !pk.hidden) { pkClose(); return; } pkFor = id; pk.hidden = false;
@@ -61,9 +71,10 @@ export function mount(el, { title = 'Live chat', page = null, onShow = null } = 
   inp.addEventListener('input', fit);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); el.querySelector('form').requestSubmit(); } });
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const text = inp.value.trim(); if (!text) return;
-    inp.value = ''; fit(); try { const r = await api('chat_send', { text, since }); add(r.chat || []); paint(r.rx); list.scrollTop = list.scrollHeight; }
+    inp.value = ''; fit(); try { const r = await api('chat_send', { text, since }); add(r.chat || []); paint(r.rx); pin(); }
     catch (x) { inp.value = text; fit(); say(x.code === 'slow' ? 'Easy, one message a second.' : x.code === 'kicked' ? 'The host paused your chat for now.' : 'Not sent. Try again.'); } };
-  const t = setInterval(() => { if (!el.isConnected || (page && document.body.dataset.page !== page)) { stop(); return; } if (document.hidden) return; n++; poll(n % 12 === 0); }, 2500);
+  const t = setInterval(() => { if (!el.isConnected || (page && document.body.dataset.page !== page)) { stop(); return; } if (document.hidden) return; if (stick) toEnd(); n++; poll(n % 12 === 0); }, 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && stick) toEnd(); });
   poll();
   function stop() { dead = true; clearInterval(t); }
   return stop;

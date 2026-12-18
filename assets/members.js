@@ -798,7 +798,7 @@
     if (t2) { const CK = 'oneind_dash_chat'; let cm = 'dc'; try { cm = localStorage.getItem(CK) === 'live' ? 'live' : 'dc'; } catch { /* default */ }
       let lcOn = false; const setC = m => { cm = m; el.querySelectorAll('.hxcsw button').forEach(b => { b.classList.toggle('on', b.dataset.c === m); b.setAttribute('aria-selected', b.dataset.c === m); });
         $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
-        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=5').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
+        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=6').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
       el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
       import('/assets/voice.js?v=4').then(V => V.mountVoice($('hxvc'), { compact: true })).catch(() => {}); }
     if (t2) J('/api/daily').then(async r => { const w = r.web;
