@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=11';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=12';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=5';
@@ -28,28 +28,29 @@ const ui = () => {
     <p class="st-banner" id="stBan" hidden></p>
     <p class="lvmsg" id="stMsg" hidden></p>
     <div class="st-grid st-v3 st-v4" id="stGrid">
-      <aside class="st-dock">
-        <div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ screen: 'Screen', cam: 'Camera', brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div>
-        <label class="st-chk st-autom"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
-        <div class="st-sc" id="stScCam"><div class="st-th"><video id="stThCam" muted playsinline autoplay></video><span class="st-thx">📷</span></div>
-          <div class="st-scb"><b>Camera <label class="st-sw" title="Camera on or off"><input type="checkbox" id="stCamOn"><i></i></label></b><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div></div>
-        <div class="st-sc" id="stScMic"><div class="st-th st-thm"><div class="st-meter"><i id="stLvl"></i></div><span class="st-thx">🎙️</span></div>
-          <div class="st-scb"><b>Microphone <small class="note" id="stMicInfo"></small></b><select id="stMicSel" aria-label="Microphone"><option value="">Off</option></select>
-            <div class="st-row"><button type="button" class="st-ib" id="stMute" title="Mute (M)">Mute</button><button type="button" class="st-ib" id="stHear" title="Hear yourself as members do">🎧 Hear</button></div></div></div>
-        <div class="st-tgls"><label class="st-tg"><span>🔴 Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label>
-          <label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div>
-        <section class="st-dsec" id="stCamsC" hidden><div class="st-dh">CAMERA SIZE &amp; SPOT <small>or drag it on the stream</small></div><div id="stCams"></div></section>
-        <div class="st-dh">SCREENS</div>
-        <div class="st-sc" id="stScS1"><div class="st-th"><video id="stThScr" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
-          <div class="st-scb"><b>Screen 1 <button type="button" class="st-snd" data-snd="screen" title="Sound from this screen on or off">🔊</button></b><button type="button" class="st-ib wide" id="stScr">Share screen</button></div></div>
-        ${[2, 3, 4].map(n => `<div class="st-sc" id="stScS${n}" ${n > 2 ? 'hidden' : ''}><div class="st-th"><video id="stThScr${n}" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
-          <div class="st-scb"><b>Screen ${n} <button type="button" class="st-snd" data-snd="screen${n}" title="Sound from this screen on or off">🔊</button></b><button type="button" class="st-ib wide" data-scr="screen${n}">Share screen ${n}</button></div></div>`).join('')}
-        <button type="button" class="st-add" id="stAddScr">+ Add another screen (up to 4)</button>
-        <div id="stLayW" hidden><div class="st-dh">SCREEN LAYOUT</div><div id="stLay"></div></div>
-        <section class="st-dsec st-people" id="stPeople" hidden><div class="st-dh">ON STREAM</div><div id="stPl"></div></section>
+      <aside class="st-dock st-dock5">
+        <section class="st-grp"><div class="st-gh"><b>Scene</b><label class="st-chk st-autom" title="Mute my mic on Be right back and Starting soon"><input type="checkbox" id="stAuto" checked> auto-mute on breaks</label></div>
+          <div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div>
+          <div class="st-tgls"><label class="st-tg st-tg-live"><span><i class="st-tgd"></i>Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label>
+            <label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></section>
+        <section class="st-grp"><div class="st-gh"><b>Camera &amp; mic</b></div>
+          <div class="st-sc st-r" id="stScCam"><div class="st-th"><video id="stThCam" muted playsinline autoplay></video><span class="st-thx">📷</span></div>
+            <div class="st-rb"><small>Camera</small><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div>
+            <label class="st-sw" title="Camera on or off"><input type="checkbox" id="stCamOn"><i></i></label></div>
+          <div class="st-sc st-r" id="stScMic"><div class="st-th st-thm"><div class="st-meter"><i id="stLvl"></i></div><span class="st-thx">🎙️</span></div>
+            <div class="st-rb"><small>Microphone <span id="stMicInfo"></span></small><select id="stMicSel" aria-label="Microphone"><option value="">Off</option></select></div>
+            <div class="st-rbtn"><button type="button" class="st-ic" id="stMute" title="Mute (M)">Mute</button><button type="button" class="st-ic" id="stHear" title="Hear yourself as members do">🎧</button></div></div>
+          <div id="stCamsC" class="st-camsw" hidden><div class="st-sub">Camera size &amp; spot <small>or drag it on the stream</small></div><div id="stCams"></div></div></section>
+        <section class="st-grp"><div class="st-gh"><b>Screens</b><button type="button" class="st-add" id="stAddScr" title="Share up to 4 screens">+ Add screen</button></div>
+          <div class="st-sc st-r" id="stScS1"><div class="st-th"><video id="stThScr" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
+            <div class="st-rb"><small>Screen 1</small><button type="button" class="st-ib" id="stScr">Share screen</button></div><button type="button" class="st-snd" data-snd="screen" title="Sound from this screen on or off">🔊</button></div>
+          ${[2, 3, 4].map(n => `<div class="st-sc st-r" id="stScS${n}" ${n > 2 ? 'hidden' : ''}><div class="st-th"><video id="stThScr${n}" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
+            <div class="st-rb"><small>Screen ${n}</small><button type="button" class="st-ib" data-scr="screen${n}">Share screen ${n}</button></div><button type="button" class="st-snd" data-snd="screen${n}" title="Sound from this screen on or off">🔊</button></div>`).join('')}
+          <div id="stLayW" hidden><div class="st-sub">Layout</div><div id="stLay"></div></div></section>
+        <section class="st-grp st-people" id="stPeople" hidden><div class="st-gh"><b>On stream</b></div><div id="stPl"></div></section>
       </aside>
       <div class="st-main"><div id="stStage"></div>
-        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card. Keys 1-5 switch scenes, M mutes.</p>
+        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card. Keys 1-3 switch scenes, M mutes.</p>
         <div class="st-below st-below4">
         <section class="st-card st-dsec st-ovc"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
         <section class="st-card st-dsec st-anc"><div class="st-dh">ANIMATIONS <small>play once on the stream</small></div><div id="stAn"></div></section>
@@ -218,9 +219,9 @@ async function toggleScreenN(k) { // J 8:52pm "share 2 screens", 9:08pm "make it
 // the little live pictures on each source
 function thumbs() {
   [['#stThCam', S.cam], ['#stThScr', S.screen], ['#stThScr2', S.screen2], ['#stThScr3', S.screen3], ['#stThScr4', S.screen4]].forEach(([q, t]) => { const v = $(q); if (!v) return; const ms = msOf(t); if (v.srcObject !== ms) { v.srcObject = ms; if (ms) v.play().catch(() => {}); } v.closest('.st-sc').classList.toggle('on', !!t); });
-  const b1 = $('#stScr'); b1.textContent = S.screen ? 'Stop sharing' : 'Share screen'; b1.classList.toggle('on', !!S.screen);
-  box.querySelectorAll('[data-scr]').forEach(b => { const k = b.dataset.scr, n = k.slice(6); b.textContent = S[k] ? 'Stop sharing' : `Share screen ${n}`; b.classList.toggle('on', !!S[k]); if (S[k]) $('#stScS' + n).hidden = false; });
-  $('#stAddScr').hidden = !$('#stScS3').hidden && !$('#stScS4').hidden;
+  const b1 = $('#stScr'); b1.textContent = S.screen ? 'Stop sharing' : 'Share'; b1.classList.toggle('on', !!S.screen);
+  box.querySelectorAll('[data-scr]').forEach(b => { const k = b.dataset.scr, n = k.slice(6); b.textContent = S[k] ? 'Stop sharing' : 'Share'; b.classList.toggle('on', !!S[k]); if (S[k]) $('#stScS' + n).hidden = false; });
+  $('#stAddScr').disabled = !$('#stScS3').hidden && !$('#stScS4').hidden;
   $('#stScMic').classList.toggle('on', !!S.mic && !muted);
 }
 async function pickScene(s) {
@@ -460,9 +461,9 @@ function ovBox() {
   if (v('#ovMsgOff')) v('#ovMsgOff').onclick = () => ovSave({ msg: null });
 }
 // ---- ANIMATIONS (J 10:07pm ET 17 Dec): one press plays it on every viewer's screen, on YouTube and in recordings
-const ANIMS = [['intro', '🐂', 'Bull intro', "We're live sting with the bull and #1 INDICATORS"], ['open', '🔔', 'Market open', 'Bull + "Market is open"'], ['charge', '💨', 'Bull charge', 'The bull charges across the screen'],
-  ['target', '🎯', 'Target hit', 'Green flash, bull, TARGET HIT'], ['aplus', '🏆', 'A+ setup', 'Gold bull with an A+ SETUP stamp'], ['stop', '🛑', 'Stopped out', 'Red flash: Risk managed. Next one.'],
-  ['rain', '🌧️', 'Bull rain', 'Bulls fall down the screen'], ['cta', '🌐', 'Website card', 'Slides in: Join the Member Zone · 1INDICATORS.COM']];
+const ANIMS = [['intro', '🐂', 'Intro', 'Full-screen title: the bull, #1 INDICATORS, LIVE, then a wipe to the stream'], ['open', '🔔', 'Market open', 'Lower third: 9:30 ET · MARKET IS OPEN'], ['charge', '⚡', 'Stinger', 'A quick green wipe with the bull, to cover a scene change'],
+  ['target', '🎯', 'Target hit', 'Lower third: TRADE UPDATE · TARGET HIT + your text'], ['aplus', '🏆', 'A+ setup', 'Gold lower third: SETUP ALERT · A+ SETUP + your text'], ['stop', '🛑', 'Stopped out', 'Red lower third: STOPPED OUT · Risk managed. Next one.'],
+  ['rain', '🎉', 'Celebrate', 'The bull pops with a burst of green sparks'], ['cta', '🌐', 'Website', 'Lower third on the right: 1INDICATORS.COM · Join the Member Zone']];
 function anBox() {
   const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; return; }
   el.innerHTML = `<div class="st-ang">${ANIMS.map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(d)}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>
@@ -491,7 +492,7 @@ export async function start() {
   mountChat($('#stChat'), { title: 'Live chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
   dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
   // keyboard: 1-5 scenes, M mute (not while typing)
-  addEventListener('keydown', e => { if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return; const sc = Object.keys(SCENE_NAMES)[+e.key - 1]; if (sc && isStaff) { pickScene(sc); e.preventDefault(); } else if (e.key === 'm' || e.key === 'M') { muted = !muted; applyMute(); thumbs(); } });
+  addEventListener('keydown', e => { if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return; const sc = ['live', 'brb', 'soon'][+e.key - 1]; if (sc && isStaff) { pickScene(sc); e.preventDefault(); } else if (e.key === 'm' || e.key === 'M') { muted = !muted; applyMute(); thumbs(); } });
   // J 8:46pm ET 17 Dec "stream as big as it can be ... settings below ... a collapsable live chat on the right"
   const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
@@ -520,8 +521,8 @@ export async function start() {
   $('#stGate').onchange = () => { try { localStorage.setItem('oneind_studio_snd3', JSON.stringify({ mode: snd, phones, sens: gateDb })); } catch { /* private */ } };
   $('#stPhones').onchange = e => { phones = e.target.checked; saveSnd(); };
   // hear yourself exactly as members will (wear headphones for this)
-  $('#stHear').onclick = () => { if (hearA) { hearA.remove(); hearA = null; $('#stHear').classList.remove('on'); $('#stHear').textContent = '🎧 Hear my mic'; return; }
-    if (!S.mic) return; hearA = new Audio(); hearA.srcObject = new MediaStream([S.mic]); hearA.play().catch(() => {}); document.body.append(hearA); $('#stHear').classList.add('on'); $('#stHear').textContent = 'Stop hearing'; };
+  $('#stHear').onclick = () => { if (hearA) { hearA.remove(); hearA = null; $('#stHear').classList.remove('on'); $('#stHear').textContent = '🎧'; $('#stHear').title = 'Hear yourself as members do'; return; }
+    if (!S.mic) return; hearA = new Audio(); hearA.srcObject = new MediaStream([S.mic]); hearA.play().catch(() => {}); document.body.append(hearA); $('#stHear').classList.add('on'); $('#stHear').textContent = '🎧 Stop'; $('#stHear').title = 'Stop hearing yourself'; };
   box.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => pickScene(b.dataset.sc));
   $('#stGo').onclick = goLive; $('#stJoin').onclick = joinStream;
   $('#stTitle').onchange = () => role === 'lead' && api('scene', { title: $('#stTitle').value }).catch(() => {});

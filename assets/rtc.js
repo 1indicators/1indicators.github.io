@@ -166,15 +166,16 @@ export function stage(box) {
   let animAt = null, animT = 0;
   const playAnim = an => {
     const el = q('.lr-anim'), B = '/assets/emblem-green.png', G = '/assets/emblem-gold.png', t = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), tx = an.text ? t(an.text) : '';
+    const lt = (tone, kick, title, sub, img = B) => `<div class="l3 ${tone.split(' ').map(x => 'l3-' + x).join(' ')}"><i class="l3-bar"></i><div class="l3-p"><span class="l3-ic"><i class="l3-ring"></i><img src="${img}" alt=""></span><div class="l3-tx"><small>${kick}</small><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div><i class="l3-shine"></i></div></div>`;
     const T = {
-      intro: [4.6, `<div class="la-bg"></div><img class="la-bull" src="${B}" alt=""><b class="la-word">#1 INDICATORS</b><span class="la-pill">● LIVE NOW${tx ? ' · ' + tx : ''}</span>`],
-      charge: [3.8, `<div class="la-trail"></div><img class="la-bull" src="${B}" alt=""><b class="la-t">${tx || 'BULLS IN CONTROL'}</b>`],
-      target: [4.2, `<div class="la-flash"></div><img class="la-bull" src="${B}" alt=""><b class="la-big">TARGET HIT</b>${tx ? `<span class="la-sub">${tx}</span>` : ''}`],
-      stop: [3.8, `<div class="la-flash"></div><b class="la-big">STOPPED OUT</b><span class="la-sub">${tx || 'Risk managed. Next one.'}</span>`],
-      aplus: [4.4, `<div class="la-rays"></div><img class="la-bull" src="${G}" alt=""><b class="la-stamp">A+ SETUP</b>${tx ? `<span class="la-sub">${tx}</span>` : ''}`],
-      rain: [5.2, Array.from({ length: 18 }, (_, i) => `<img class="la-drop" src="${i % 5 ? B : G}" alt="" style="left:${(i * 37 % 96) + 1}%;width:${4 + (i * 7 % 5)}%;animation-delay:${(i * 0.23 % 1.8).toFixed(2)}s">`).join('') + (tx ? `<b class="la-big">${tx}</b>` : '')],
-      cta: [9, `<div class="la-card"><img src="${B}" alt=""><div><b>${tx || 'Join the Member Zone'}</b><span>1INDICATORS.COM</span></div></div>`],
-      open: [4.2, `<div class="la-bg"></div><img class="la-bull" src="${B}" alt=""><b class="la-big">${tx || 'MARKET IS OPEN'}</b><span class="la-sub">9:30 ET · LET'S WORK</span>`],
+      intro: [5.2, `<div class="ti"><i class="ti-grid"></i><i class="ti-line"></i><img class="ti-bull" src="${B}" alt=""><b class="ti-word"><span>#1</span> INDICATORS</b><span class="ti-live"><i></i>LIVE${tx ? ' · ' + tx : ''}</span></div><div class="sg sg-out"><i></i><i></i><i></i></div>`],
+      open: [5, `<i class="la-edge"></i>` + lt('green', '9:30 ET · NEW YORK', 'MARKET IS OPEN', tx || "Let's work.")],
+      charge: [1.9, `<div class="sg"><i></i><i></i><i></i><img src="${B}" alt=""></div>`],
+      target: [5, `<i class="la-edge"></i>` + lt('green', 'TRADE UPDATE', 'TARGET HIT', tx)],
+      stop: [5, `<i class="la-edge la-red"></i>` + lt('red', 'TRADE UPDATE', 'STOPPED OUT', tx || 'Risk managed. Next one.')],
+      aplus: [5.4, `<i class="la-edge la-gold"></i>` + lt('gold', 'SETUP ALERT', 'A+ SETUP', tx, G)],
+      rain: [3.6, `<div class="cb"><span class="cb-ic"><i class="l3-ring"></i><i class="l3-ring r2"></i><img src="${B}" alt=""></span>${Array.from({ length: 26 }, (_, i) => `<i class="cb-p" style="--a:${(i * 360 / 26 + (i % 3) * 5).toFixed(0)}deg;--r:${(26 + (i * 17) % 16)}cqw;--s:${(0.5 + (i % 4) * 0.25).toFixed(2)};--dl:${((i % 5) * 0.03).toFixed(2)}s"></i>`).join('')}${tx ? `<b class="cb-t">${tx}</b>` : ''}</div>`],
+      cta: [9, lt('green cta', 'MEMBERS GET MORE', '1INDICATORS.COM', tx || 'Join the Member Zone')],
     }[an.k];
     if (!T) return; clearTimeout(animT); el.classList.remove('on'); el.dataset.k = an.k; el.innerHTML = T[1]; el.style.setProperty('--d', T[0] + 's'); void el.offsetWidth; el.classList.add('on');
     animT = setTimeout(() => { el.classList.remove('on'); el.innerHTML = ''; }, T[0] * 1000);
