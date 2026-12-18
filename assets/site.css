@@ -5368,3 +5368,6 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .lvs-slot input.lvs-st,.lvs-slot input.lvs-en{width:140px!important;min-width:0;flex:none}
 .lvs-slot .lvs-nm{min-width:0!important;width:100%!important}
 @media (max-width:700px){.lvs-slot{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 28px}.lvs-slot .lvs-nm{grid-column:1/-1}.lvs-slot input.lvs-st,.lvs-slot input.lvs-en{width:100%!important}.lvs-slot{padding-bottom:8px;border-bottom:1px solid #ffffff0d}}
+.lvs-dc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lvs-dc select{min-width:0;max-width:100%}.lvs-dc select[name=ch]{flex:1;min-width:200px}
+.lvs-box .note.bad{color:#ff6b6b}
+.lvs-dc select{padding:10px 12px;border-radius:10px;background:#000;border:1px solid #ffffff22;color:#fff;font:500 14px Inter,sans-serif}

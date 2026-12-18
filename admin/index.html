@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=640">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=641">
 </head>
 <body>
 <div class="tkr" data-ph></div>
@@ -117,7 +117,7 @@
     ${d.mode === 'test' ? `<form id="sample" class="assign"><b>Test mode: fill an account with sample earnings (to preview the member bank)</b><input name="email" type="email" placeholder="Account email" required><button class="btn sm" type="submit" data-a="sample_fill">Fill sample data</button><button class="btn ghost sm" type="submit" data-a="sample_clear">Remove</button></form>` : ''}
     </div>
     <p class="note">Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
-  import('/assets/live-admin.js?v=1').then(m => m.mount(document.getElementById('lvadm'))).catch(() => { document.getElementById('lvadm').innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; });
+  import('/assets/live-admin.js?v=2').then(m => m.mount(document.getElementById('lvadm'))).catch(() => { document.getElementById('lvadm').innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; });
   el.querySelectorAll('[data-pg-go]').forEach(x => x.onclick = () => { el.dataset.pg = x.dataset.pgGo; try { localStorage.setItem('oneind_ad_tab', x.dataset.pgGo); } catch { /* */ }
     el.querySelectorAll('[data-pg-go]').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-selected', y === x); }); });
 

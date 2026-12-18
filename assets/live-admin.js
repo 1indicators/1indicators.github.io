@@ -37,6 +37,13 @@ export async function mount(box) {
       <form class="lv2-row lvs-def"><label for="lvdef">Default <small>(when we're not live)</small></label><div class="lv2-in"><input id="lvdef" name="prim" placeholder="YouTube link, e.g. Bloomberg live" value="${dflt ? 'https://youtu.be/' + dflt : ''}"><button class="btn sm" type="submit">Save</button></div>
         <small class="note">Change it any time to show something else.</small></form>
     </section>
+    <section class="lvs-box"><h4>Discord "We're live" post</h4>
+      <p class="note">When our stream goes live, the site posts once in this channel. Public stream: the YouTube link. Members stream: only the website link, so the Unlisted link stays private.</p>
+      <form class="lvs-dc"><select name="ch" aria-label="Discord channel"><option value="">Off</option>${((L.dc || {}).chans || []).map(c => `<option value="${c.id}"${(L.dc || {}).ch === c.id ? ' selected' : ''}># ${esc(c.name)}</option>`).join('')}${(L.dc || {}).ch && !((L.dc || {}).chans || []).some(c => c.id === L.dc.ch) ? `<option value="${esc(L.dc.ch)}" selected>Channel ${esc(L.dc.ch)}</option>` : ''}</select>
+        <select name="ping" aria-label="Ping"><option value="">No ping</option><option value="here"${(L.dc || {}).ping === 'here' ? ' selected' : ''}>@here</option><option value="everyone"${(L.dc || {}).ping === 'everyone' ? ' selected' : ''}>@everyone</option></select>
+        <button class="btn sm" type="submit">Save</button><button class="btn ghost sm" type="button" data-dctest>Save and send a test</button></form>
+      ${(L.dc || {}).err ? `<small class="note bad">Last post failed (${esc(L.dc.err)}). The site's bot needs "Manage Webhooks" in that channel.</small>` : ''}
+    </section>
     <p class="lvmsg" hidden></p><small class="note">Changes reach every ALL-ACCESS member within a minute.</small></div>`;
 
   const say = (txt, bad) => { const m = box.querySelector('.lvmsg'); m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); };
@@ -59,6 +66,12 @@ export async function mount(box) {
     const r = await post({ sched: S }); if (r.error) { fail(r); return; }
     box.querySelector('.lvs-next').innerHTML = nextTxt(r.next); say('✓ Stream times saved. The countdown uses them within a minute.'); };
 
+  const dcf = box.querySelector('.lvs-dc');
+  const dcSave = async test => { const r = await post({ dc: { ch: dcf.ch.value, ping: dcf.ping.value, test } });
+    if (r.error) { say(r.error === 'dcpost' ? 'Saved, but the test post failed. The site\'s bot needs "Manage Webhooks" in that channel.' : 'It did not save. Try again.', true); return; }
+    say(!dcf.ch.value ? '✓ Discord post switched off.' : test ? '✓ Saved. A test message was posted in that channel.' : '✓ Saved. The next stream gets posted there.'); };
+  dcf.onsubmit = e => { e.preventDefault(); dcSave(false); };
+  dcf.querySelector('[data-dctest]').onclick = () => { if (!dcf.ch.value) { say('Pick a channel first.', true); return; } dcSave(true); };
   const sf = box.querySelector('.lvs-set');
   sf.onsubmit = async e => { e.preventDefault(); const v = sf.v.value.trim(); if (!v) { say('Paste the members stream link first.', true); return; } const r = await post({ video: v, mode: 'backup' }); r.error ? fail(r) : again("✓ Members stream saved. It plays whenever the public stream isn't live."); };
   sf.querySelector('[data-clear]')?.addEventListener('click', async () => { const r = await post({ video: '' }); r.error ? fail(r) : again('✓ Members stream cleared.'); });

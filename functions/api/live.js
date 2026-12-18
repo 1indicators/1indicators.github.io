@@ -7,6 +7,8 @@ import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 import { staffOf } from '../_staff.js';
 import { ytLive, ytInfo } from '../_yt.js';
+import { announceLive, postToChannel, liveMessage } from '../_announce.js';
+import { guildChannels } from '../_chat.js';
 // Head admin and employees (Team tab) both get the livestream options (J 5:56pm ET 17 Dec)
 const canLive = async (env, user) => isAdmin(env, user) || !!(await staffOf(env, user));
 
@@ -122,9 +124,13 @@ export async function onRequestGet(context) {
   const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL;
   const [own, setStatus, primaryStatus, ...sts] = await Promise.all([channelLive(env), set ? videoStatus(set) : null, primary ? videoStatus(primary) : null, ...ids.map(id => (id ? videoStatus(id) : null))]);
   const list = ids.map((id, i) => ({ id, status: sts[i] }));
+  if (own && own.live && context.waitUntil) context.waitUntil(announceLive(env, own).catch(() => {}));
   let sched = null; try { sched = cleanSched(JSON.parse(await get('live_sched') || 'null')); } catch { /* default */ }
   sched = sched || DEF_SCHED;
-  const extra = adm ? { set, mode, setStatus, list, primary, primaryStatus, ownLive: !!own.live, yt: { ...(await ytInfo(env).catch(() => ({ connected: false }))), error: (await get('yt_error')) || '', head: isAdmin(env, user) } } : {};
+  let dc = null;
+  if (adm) { dc = { ch: await get('live_dc_ch'), ping: (await get('live_dc_ping')) || '', err: (await get('live_dc_err')) || '', chans: [] };
+    try { dc.chans = (await guildChannels(env)).filter(c => c.type === 0 || c.type === 5).sort((a, b) => (a.position || 0) - (b.position || 0)).map(c => ({ id: c.id, name: c.name })); } catch { /* list is extra */ } }
+  const extra = adm ? { dc, set, mode, setStatus, list, primary, primaryStatus, ownLive: !!own.live, yt: { ...(await ytInfo(env).catch(() => ({ connected: false }))), error: (await get('yt_error')) || '', head: isAdmin(env, user) } } : {};
   return json({ ...pick({ set, mode, own, setStatus, list, primary, primaryStatus }), admin: adm, channel: ch, next: nextSlot(sched), sched, ...extra });
 }
 
@@ -135,6 +141,18 @@ export async function onRequestPost(context) {
   if (!user || !(await canLive(env, user))) return json({ error: 'admin' }, 403);
   const body = await request.json().catch(() => ({}));
   const d = await db(env);
+  if (body.dc && typeof body.dc === 'object') { // Discord "We're live" channel (J 7:17pm ET 17 Dec)
+    const ch = String(body.dc.ch || ''), ping = ['here', 'everyone'].includes(body.dc.ping) ? body.dc.ping : '';
+    if (ch && !/^\d{15,22}$/.test(ch)) return json({ error: 'badch' }, 400);
+    if (ch) { await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_dc_ch', ch).run();
+      // a stream already running when the channel is picked is not announced late; the next one is
+      const now = await channelLive(env).catch(() => null);
+      if (now && now.live && now.video) await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_dc_last', now.video).run(); }
+    else await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_dc_ch').run();
+    await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_dc_ping', ping).run();
+    if (body.dc.test && ch) { try { await postToChannel(env, ch, liveMessage(env, {}, '', true)); } catch (e) { return json({ error: 'dcpost', detail: String(e.message || e) }, 502); } }
+    return json({ ok: true });
+  }
   if ('sched' in body) {
     const sc = cleanSched(body.sched); if (!sc) return json({ error: 'badsched' }, 400);
     await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_sched', JSON.stringify(sc)).run();
