@@ -5,7 +5,9 @@
 import { db } from './_lib.js';
 
 export const ytClient = env => ({ id: env.YT_CLIENT_ID || env.GOOGLE_CLIENT_ID, secret: env.YT_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET });
-export const YT_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
+// J 1:39am ET 18 Dec "add a title and description of the youtube from our site to push to it": full youtube scope (manage the channel's
+// broadcasts), so the Studio can set the live stream's title and description. A token from before this still reads; pushing needs Reconnect.
+export const YT_SCOPE = 'https://www.googleapis.com/auth/youtube';
 const get = async (env, k) => ((await (await db(env)).prepare('SELECT v FROM settings WHERE k = ?').bind(k).first()) || {}).v || null;
 export const ytSet = async (env, k, v) => (await db(env)).prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, v).run();
 export const ytInfo = async env => { const r = await get(env, 'yt_refresh'); return r ? { connected: true, channel: await get(env, 'yt_channel_title') } : { connected: false }; };
@@ -29,4 +31,36 @@ export async function ytLive(env) {
   const best = items.find(x => x.status.privacyStatus === 'public') || items[0];
   if (best) return { live: true, video: best.id, upcoming: false, privacy: best.status.privacyStatus };
   return { live: false, video: null, upcoming: false };
+}
+
+// Set the title / description of the channel's live (or next upcoming) broadcast. Returns { ok, video } or { error }.
+// error 'scope' = the saved sign-in is read-only (connect YouTube again), 'none' = no live or upcoming broadcast, 'conn' = not connected.
+export async function ytSetMeta(env, { title, description }) {
+  const tok = await accessToken(env); if (!tok) return { error: 'conn' };
+  const H = { Authorization: 'Bearer ' + tok };
+  let pick = null;
+  for (const st of ['active', 'upcoming']) {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=id,snippet,status&maxResults=10&broadcastType=all&broadcastStatus=' + st, { headers: H });
+    if (!r.ok) return { error: r.status === 403 ? 'scope' : 'yt' };
+    const items = (await r.json()).items || []; pick = items.find(x => x.status && x.status.lifeCycleStatus === 'live') || items[0]; if (pick) break;
+  }
+  if (!pick) return { error: 'none' };
+  const v = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet&id=' + pick.id, { headers: H });
+  if (!v.ok) return { error: v.status === 403 ? 'scope' : 'yt' };
+  const sn = (((await v.json()).items || [])[0] || {}).snippet; if (!sn) return { error: 'none' };
+  const body = { id: pick.id, snippet: { title: (title || sn.title).slice(0, 100), description: description != null ? description.slice(0, 5000) : (sn.description || ''), categoryId: sn.categoryId || '22', tags: sn.tags, defaultLanguage: sn.defaultLanguage } };
+  const u = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet', { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!u.ok) { const t = await u.text(); return { error: u.status === 403 && /scope|insufficient/i.test(t) ? 'scope' : 'yt', why: t.slice(0, 200) }; }
+  return { ok: true, video: pick.id, title: body.snippet.title };
+}
+
+// YouTube viewers right now (J 1:43am ET 18 Dec "can you add youtube viewers too"): { live, viewers, video } or null. Read-only, 2 quota units.
+export async function ytViewers(env) {
+  const tok = await accessToken(env); if (!tok) return null;
+  const H = { Authorization: 'Bearer ' + tok };
+  const r = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=id,status&maxResults=10&broadcastType=all&broadcastStatus=active', { headers: H }); if (!r.ok) return null;
+  const items = ((await r.json()).items || []).filter(x => x.status && x.status.lifeCycleStatus === 'live'); if (!items.length) return { live: false, viewers: 0 };
+  const v = await fetch('https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=' + items.map(x => x.id).join(','), { headers: H }); if (!v.ok) return null;
+  const n = ((await v.json()).items || []).reduce((a, x) => a + (+((x.liveStreamingDetails || {}).concurrentViewers) || 0), 0);
+  return { live: true, viewers: n, video: items[0].id };
 }

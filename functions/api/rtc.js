@@ -10,6 +10,7 @@ import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 import { staffOf } from '../_staff.js';
 import { announceLive } from '../_announce.js';
+import { ytSetMeta, ytViewers } from '../_yt.js';
 
 const SFU = 'https://rtc.live.cloudflare.com/v1/apps/';
 const VOICE_MAX = 25, STALE = 25; // seconds without a heartbeat = left the room
@@ -183,6 +184,11 @@ export async function onRequestGet(context) {
   if (q.has('export')) { if (!w.host) return json({ error: 'host' }, 403); const sid = parseInt(q.get('export'), 10) || 0; const st = await d.prepare('SELECT started, last FROM rtc_stats WHERE sid = ?').bind(sid).first();
     const rows = st ? ((await d.prepare('SELECT name, text, host, at FROM rtc_chat WHERE at >= ? AND at <= ? ORDER BY id').bind(st.started - 600, st.last + 600).all()).results || []) : [];
     return json({ chat: rows }); }
+  if (q.has('ytv')) { /* YouTube viewers for the Studio (hosts), asked of YouTube at most every 30 seconds */
+    if (!w.host) return json({ error: 'host' }, 403);
+    let c = null; try { c = JSON.parse(await S(d, 'rtc_ytv') || 'null'); } catch { /* none */ }
+    if (!c || now() - c.at > 30) { const v = await ytViewers(env).catch(() => null); c = { at: now(), ...(v || { live: false, viewers: 0, off: true }) }; await setS(d, 'rtc_ytv', JSON.stringify(c)); }
+    return json(c); }
   if (q.has('viewers')) { /* J 11:44pm ET 17 Dec: click "watching" to see who is watching (hosts only) */
     if (!w.host) return json({ error: 'host' }, 403); const raw = await liveState(d); if (!raw || !raw.started) return json({ viewers: [] });
     const rows = (await d.prepare('SELECT v.uid, v.first, v.secs, u.web_name, u.discord_name, u.first_name, u.last_name, u.discord_id, u.discord_avatar FROM rtc_view v LEFT JOIN users u ON u.id = v.uid WHERE v.sid = ? AND v.last > ? ORDER BY v.first').bind(raw.started, now() - 45).all().catch(() => ({ results: [] }))).results || [];
@@ -190,10 +196,10 @@ export async function onRequestGet(context) {
   if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), rx: await rxList(d, w.user.id), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
-  const raw = await liveState(d), live = await liveOut(d, raw);
+  const raw = await liveState(d), live = await liveOut(d, raw), ytmRaw = w.host ? await S(d, 'rtc_yt_meta') : null;
   if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
   const watching = w.host && live && raw.started ? ((await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null)) || {}).n || 0 : undefined;
-  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -363,6 +369,15 @@ export async function onRequestPost(context) {
         let cid = raw; try { if (/^https?:/i.test(raw)) cid = new URL(raw).searchParams.get('cid') || ''; } catch { cid = ''; }
         if (!/^[A-Za-z0-9_-]{8,80}$/.test(cid)) return json({ error: 'ytkey' }, 400);
         await setS(d, 'rtc_yt_cid', cid); return json({ ok: true, yt: true });
+      }
+      case 'yt_meta': { // the YouTube stream's title + description, typed in the Studio (J 1:39am ET 18 Dec). push = send to YouTube now.
+        if (!w.host) return json({ error: 'host' }, 403);
+        const meta = { title: String(b.title || '').replace(/[<>]/g, '').trim().slice(0, 100), description: String(b.description || '').replace(/[<>]/g, '').slice(0, 5000) };
+        await setS(d, 'rtc_yt_meta', JSON.stringify(meta));
+        if (!b.push) return json({ ok: true, meta });
+        if (!meta.title) return json({ error: 'title' }, 400);
+        const r = await ytSetMeta(env, meta).catch(e => ({ error: 'yt', why: String(e && e.message || e) }));
+        return json(r.ok ? { ok: true, meta, video: r.video } : { error: r.error, why: r.why || '' }, r.ok ? 200 : 409);
       }
       case 'overlay': { // banners, ticker, shown chat message, logo, countdown, brand color. Saved between streams.
         if (!w.host) return json({ error: 'host' }, 403);

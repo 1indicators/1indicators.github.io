@@ -57,9 +57,9 @@ const ui = () => {
           <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
           <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
           <div id="stEq"></div></section>
-          <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div></div>
+          <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div><div id="stYtX"></div></div>
         </div></div>
-      <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
+      <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Live chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
         <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice room</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Voice room on or off (J 11:17pm ET 17 Dec: switch on top of the voice room)"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
           <label class="st-vsall" title="Everyone in the voice room goes into the stream sound (YouTube and the recording). Members on the site always hear the voice room."><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
@@ -335,12 +335,13 @@ async function poll() {
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null;
   if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { const au = JSON.stringify((ovNow || {}).auto || []) !== JSON.stringify(r.ov.auto || []); ovNow = r.ov; if (isStaff) { ovBox(); if (au) autoBox(); } preview(); }
-  { const k = $('#stKpi'); k.hidden = !(role && typeof r.watching === 'number'); if (!k.hidden) k.textContent = `👁 ${r.watching} watching`; }
+  { const k = $('#stKpi'); k.hidden = !(role && typeof r.watching === 'number'); if (!k.hidden) k.innerHTML = `👁 ${r.watching} watching${ytv && ytv.live ? ` <span class="st-ytv">▶ ${ytv.viewers} on YouTube</span>` : ''}`; }
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
   if (role === 'guest' && !lastLive) { stopAll('The stream ended.'); return; }
   if (role === 'guest' && !(lastLive.people || []).some(p => p.uid === me)) { stopAll('The lead took you off the stream.'); return; }
   if (role && was !== sig(lastLive)) { preview(); people(); applyMute(); }
   paint();
+  if (r.ytm && !ytMeta.loaded) { ytMeta = { ...r.ytm, loaded: 1 }; const t = $('#stYmT'), dd = $('#stYmD'); if (t && !t.value) t.value = r.ytm.title || ''; if (dd && !dd.value) dd.value = r.ytm.description || ''; }
   const list = (r.voice || []).filter(v => !v.me); vsNow = r.vs || vsNow; voiceNow = list;
   if ($('#stVsAll')) $('#stVsAll').checked = !!vsNow.all;
   $('#stVn').textContent = String(list.length); $('#stVn').classList.toggle('on', list.length > 0);
@@ -375,6 +376,8 @@ async function poll() {
 let ytHas = false, ytWant = false, ytS = null, ytSt = { status: 'off', msg: '' }, ytEdit = false;
 // VOICE ON STREAM (J 12:53am ET 18 Dec): the voices put on the stream go into the YouTube / recording mix too
 let vsNow = { all: false, on: [] }, voiceNow = [];
+// YOUTUBE VIEWERS (J 1:43am ET 18 Dec): next to "watching", from YouTube every 30 seconds while we're live
+let ytv = null; setInterval(async () => { if (!role || !isStaff) { ytv = null; return; } try { ytv = await (await fetch('/api/rtc?ytv=1', { credentials: 'same-origin' })).json(); } catch { /* keep */ } }, 30000);
 // WE HEAR THEM (J 12:55am ET 18 Dec "toggle for us to hear them but another toggle for the stream to hear"): only this computer, saved in the browser
 const hearOff = new Set((() => { try { return JSON.parse(localStorage.getItem('oneind_studio_hear') || '[]'); } catch { return []; } })());
 const hearSave = () => { try { localStorage.setItem('oneind_studio_hear', JSON.stringify([...hearOff])); } catch { /* private */ } };
@@ -405,9 +408,96 @@ function ytPaint() {
   el.innerHTML = `<div class="st-vbtns"><button type="button" class="btn ${on || ytWant ? '' : 'ghost'} sm" id="stYtGo">${on ? '■ Stop YouTube' : ytWant ? 'Cancel' : role === 'lead' ? '▶ Send to YouTube' : '▶ Send to YouTube when live'}</button>${isHead ? '<button type="button" class="btn ghost sm" id="stYtKey">Change key</button>' : ''}</div>
     <p class="note st-yts ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</p>${ytSt.msg ? `<p class="note ${st === 'error' ? 'bad' : ''}">${esc(ytSt.msg)}</p>` : ''}
     <p class="note">This tab mixes what members see (with everyone's sound, not the voice room) and sends it to YouTube. YouTube runs about 10 to 20 seconds behind. Keep this window open; it can sit behind other windows.</p>`;
-  $('#stYtGo').onclick = () => { if (ytS || ytWant) { ytStop(); return; } ytWant = true; ytSt = { status: 'off', msg: '' }; if (role === 'lead') ytGo(); else ytPaint(); };
+  $('#stYtGo').onclick = () => { if (ytS || ytWant) { ytStop(); return; } ytWant = true; ytSt = { status: 'off', msg: '' }; if (ytMetaPush && $('#stYmT') && $('#stYmT').value.trim()) setTimeout(() => ytMetaSave(true), 20000); if (role === 'lead') ytGo(); else ytPaint(); };
   const k = $('#stYtKey'); if (k) k.onclick = () => { ytEdit = true; ytPaint(); };
 }
+
+// ---- LIVE CHAT / YOUTUBE CHAT switch (J 1:39am ET 18 Dec "a toggle between live chat and youtube chat on the right") ----
+function ytChatTabs() {
+  const tabs = document.querySelectorAll('.st-ctabs [data-ct]'), box = $('#stYtChat'), site = $('#stChat'); if (!tabs.length || !box) return;
+  let vid = null, t = 0;
+  const load = async () => { let L = null; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { /* keep */ }
+    const v = L && L.live && L.video && (L.source === 'youtube' || L.ownLive) ? L.video : null;
+    if (v === vid && box.dataset.done) return; vid = v; box.dataset.done = '1';
+    box.innerHTML = v ? `<iframe src="https://www.youtube.com/live_chat?v=${encodeURIComponent(v)}&dark_theme=1&embed_domain=${encodeURIComponent(location.hostname)}" title="YouTube chat" allow="clipboard-write"></iframe>`
+      : '<p class="note">YouTube chat shows here once your YouTube stream is live (it checks every 30 seconds). To type in it, be signed in to YouTube in this browser.</p>'; };
+  const set = k => { tabs.forEach(b => b.classList.toggle('on', b.dataset.ct === k)); site.hidden = k !== 'site'; box.hidden = k !== 'yt'; clearInterval(t);
+    if (k === 'yt') { load(); t = setInterval(load, 30000); } try { localStorage.setItem('oneind_studio_ctab', k); } catch { /* */ } };
+  tabs.forEach(b => b.onclick = () => set(b.dataset.ct));
+  let k0 = 'site'; try { k0 = localStorage.getItem('oneind_studio_ctab') === 'yt' ? 'yt' : 'site'; } catch { /* */ } set(k0);
+}
+
+// ---- YOUTUBE TITLE + DESCRIPTION and AUTO STOP (J 1:39am ET 18 Dec "set a time that it automatically turns off" + "add a title and description of the youtube from our site") ----
+const AS_K = 'oneind_studio_autostop';
+const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true };
+let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.getItem(AS_K) || '{}') }; } catch { return { ...AS_DEF }; } })();
+// END CARD (J 1:41am ET 18 Dec "if we have it end can we have something on the end like we are streaming on our website join at 1indicators.com"):
+// drawn only in this Studio's preview, so it goes to YouTube (and the recording) while members on the site keep watching the stream.
+function endCard(on) { const st = $('#stStage'); if (!st) return; let c = st.querySelector('.lr-yte');
+  if (on && !c) { c = document.createElement('div'); c.className = 'lr-yte';
+    const bars = Array.from({ length: 34 }, (_, i) => { const h = 18 + Math.round(Math.abs(Math.sin(i * 1.7) * 46) + (i / 34) * 30), u = (i * 7) % 5 !== 0;
+      return `<span class="${u ? 'u' : 'd'}" style="--h:${h}%;--d:${(i * 0.09).toFixed(2)}s"></span>`; }).join('');
+    const dots = Array.from({ length: 14 }, (_, i) => `<span style="--x:${(i * 71) % 100}%;--d:${(i * 0.37).toFixed(2)}s;--t:${(4 + (i % 4)).toFixed(1)}s"></span>`).join('');
+    const words = (t, k) => t.split(' ').map((w, i) => `<span style="--d:${(k + i * 0.12).toFixed(2)}s">${w}</span>`).join(' ');
+    c.innerHTML = `<div class="yte-bars">${bars}</div><div class="yte-dots">${dots}</div><div class="yte-sweep"></div>
+      <div class="yte-top"><span class="yte-pill"><span class="yte-led"></span>#1INDICATORS</span><span class="yte-cd">YouTube ends in <span class="yte-n">1:00</span></span></div>
+      <div class="yte-mid"><div class="yte-ring"><img src="/assets/emblem-green.png" alt=""></div>
+        <div class="yte-kick">${words('THE STREAM KEEPS GOING', .25)}</div>
+        <div class="yte-t">${words('LIVE ON OUR WEBSITE', .55)}</div>
+        <div class="yte-go"><span class="yte-arw">➜</span><span class="yte-url">JOIN AT 1INDICATORS.COM<span class="yte-shine"></span></span><span class="yte-arw r">➜</span></div>
+        <div class="yte-sub">Live levels · trade calls · voice room · members chat</div></div>
+      <div class="yte-foot"><span>1INDICATORS.COM</span><span>See you there 👋</span></div>`;
+    st.append(c); }
+  if (c) { c.hidden = !on; if (on && !c._t) { const t0 = Date.now(), w = stopWhen(), end = w && w > t0 ? w : t0 + 60000, b = c.querySelector('.yte-n');
+      const f = () => { const s2 = Math.max(0, Math.ceil((end - Date.now()) / 1000)); b.textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; }; f(); c._t = setInterval(f, 250); }
+    if (!on && c._t) { clearInterval(c._t); c._t = 0; c.remove(); } }
+  st.classList.toggle('ytend', !!on); }
+const etAt = (hm, from) => { const [h, m] = hm.split(':').map(Number), f = new Date(from);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(f).map(x => [x.type, +x.value || x.value]));
+  const off = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(f.getTime() / 1000) * 1000;
+  let t = Date.UTC(p.year, p.month - 1, p.day, h, m) - off; if (t <= f.getTime()) t += 86400000; return t; };
+const stopWhen = () => { if (role !== 'lead' || autoStop.mode === 'off' || !started) return 0; return autoStop.mode === 'after' ? started + Math.max(1, autoStop.mins) * 60000 : etAt(autoStop.at, started); };
+let ytMeta = { title: '', description: '' }, ytMetaPush = (() => { try { return localStorage.getItem('oneind_studio_ytpush') !== '0'; } catch { return true; } })();
+const metaErr = e => ({ scope: 'YouTube needs one more permission to change titles. In the Admin Portal > Livestream tab, press Reconnect next to YouTube, then try again.', none: 'No live or upcoming YouTube stream found yet. Press it again once YouTube shows your stream (after you press Send).', conn: 'YouTube isn\'t connected. Connect it in the Admin Portal > Livestream tab.', title: 'Type a title first.' }[e] || 'YouTube didn\'t take it. Try again in a minute.');
+async function ytMetaSave(push) { const t = $('#stYmT'), dsc = $('#stYmD'); if (!t) return; ytMeta = { title: t.value.trim(), description: dsc.value };
+  const m = $('#stYmMsg'); m.textContent = push ? 'Sending to YouTube…' : 'Saving…'; m.className = 'note';
+  try { await api('yt_meta', { ...ytMeta, push }); m.textContent = push ? '✓ Title and description are on YouTube.' : '✓ Saved.'; m.className = 'note ok'; }
+  catch (e) { m.textContent = push ? metaErr(e.code) : e.message; m.className = 'note bad'; } }
+function ytExtras() {
+  const el = $('#stYtX'); if (!el) return;
+  el.innerHTML = `<div class="st-ytx"><h5>Stream title &amp; description</h5>
+      <input id="stYmT" maxlength="100" placeholder="YouTube title, like: The Morning Breakdown | ES live levels" aria-label="YouTube title">
+      <textarea id="stYmD" rows="4" maxlength="5000" placeholder="YouTube description" aria-label="YouTube description"></textarea>
+      <div class="st-vbtns"><button type="button" class="btn sm" id="stYmP">Push to YouTube now</button><button type="button" class="btn ghost sm" id="stYmS">Save</button></div>
+      <label class="st-chk"><input type="checkbox" id="stYmA"${ytMetaPush ? ' checked' : ''}> Push it automatically when I press Send</label>
+      <p class="note" id="stYmMsg"></p></div>
+    <div class="st-ytx"><h5>⏱ Auto stop</h5>
+      <div class="st-asr"><select id="stAsM" aria-label="Auto stop"><option value="off">Off</option><option value="at">At a time (New York)</option><option value="after">After a length</option></select>
+      <input type="time" id="stAsAt" aria-label="Stop at"><span class="st-asmin"><input type="number" id="stAsMin" min="5" max="600" step="5" aria-label="Minutes"> min</span></div>
+      <div class="st-asr"><select id="stAsW" aria-label="What stops"><option value="yt">Stop YouTube only (the site stream keeps going)</option><option value="all">End the whole stream</option></select></div>
+      <label class="st-chk"><input type="checkbox" id="stAsC"> Show the "Still live on our website, join at 1INDICATORS.COM" card on YouTube for the last minute</label>
+      <button type="button" class="btn ghost sm" id="stAsP">Preview the end card</button>
+      <p class="note" id="stAsMsg"></p><p class="note">Kept in this browser.</p></div>`;
+  $('#stYmT').value = ytMeta.title; $('#stYmD').value = ytMeta.description;
+  $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
+  $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
+  const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC');
+  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
+  const save = () => { autoStop = { mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
+  M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = save; sync();
+  let pv = 0; $('#stAsP').onclick = () => { clearTimeout(pv); endCard(true); pv = setTimeout(() => endCard(false), 8000); };
+}
+function asPaint() { const m = $('#stAsMsg'); if (!m) return; const w = stopWhen();
+  const fmt = t => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET';
+  const what = autoStop.what === 'all' ? 'The stream ends' : 'YouTube stops';
+  m.textContent = autoStop.mode === 'off' ? 'Off.' : !w ? (autoStop.mode === 'at' ? `${what} at ${fmt(etAt(autoStop.at, Date.now()))} once you're live.` : `${what} ${autoStop.mins} min after you go live.`) : `${what} at ${fmt(w)} (in ${Math.max(0, Math.round((w - Date.now()) / 60000))} min).`; }
+setInterval(async () => { asPaint(); const w = stopWhen(); if (!w) { endCard(false); return; }
+  if (autoStop.card && (ytS || autoStop.what === 'all') && Date.now() >= w - 60000 && Date.now() < w) endCard(true);
+  if (Date.now() < w) return;
+  autoStop = { ...autoStop, mode: 'off' }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const M = $('#stAsM'); if (M) M.value = 'off';
+  ytStop(); endCard(false);
+  if (autoStop.what === 'all') { await api('end').catch(() => {}); stopAll('Auto stop: the stream ended at its set time.'); } else say('Auto stop: YouTube stopped. The site stream is still live.');
+  asPaint(); }, 5000);
 
 // ---- CAMERAS card (J 9:07pm ET 17 Dec "add a section where we can move our cameras"): corner / free, shape, size, mirror, hide ----
 const camAct = async cam => { try { const r = await api('layout', { cam }); lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
@@ -592,6 +682,7 @@ export async function start() {
   if (!r.me || !(r.me.host || r.me.invited)) { box.innerHTML = '<p class="note">The studio is for the head admin and employees, and for members the host invites on stream.</p>'; return; }
   me = r.me.uid; isHead = !!r.me.head || !!r.me.host; /* J 11:39pm ET 17 Dec: employees get every Studio control */ isStaff = !!r.me.host; lastLive = r.live || null;
   ui(); stg = stage($('#stStage')); ovNow = r.ov || null;
+  ytChatTabs(); ytExtras();
   mountChat($('#stChat'), { title: 'Live chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
   dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
   // keyboard: 1-5 scenes, M mute (not while typing)
