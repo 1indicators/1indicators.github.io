@@ -3,9 +3,9 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=7';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=2';
-import { mount as mountChat } from './livechat.js?v=2';
+import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=8';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=3';
+import { mount as mountChat } from './livechat.js?v=3';
 import { start as ytStart, support as ytSupport } from './ytsend.js?v=1';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
@@ -42,7 +42,7 @@ const ui = () => {
         <div class="st-dh">SCENES</div>
         <div class="st-scenes" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n]) => `<button type="button" data-sc="${k}"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i>${n}</button>`).join('')}</div>
         <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
-        <div id="stLayW" hidden><div class="st-dh">LAYOUT</div><div class="st-seg" id="stLay"></div></div>
+        <div id="stLayW" hidden><div class="st-dh">LAYOUT</div><div id="stLay"></div></div>
       </aside>
       <div class="st-main"><div id="stStage"></div>
         <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card.</p>
@@ -77,20 +77,31 @@ let stg, prog;
 const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
 const localOnly = () => stg.set({ screens: [S.screen, S.screen2].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) })), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: 'br' }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
+const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid'];
 const withMe = L => { const r = withMe0(L), shares = [];
   (r.people || []).forEach(p => { const t = p.tracks || {}; if (t.screen) shares.push(p.uid); if (t.screen2) shares.push(p.uid + '#2'); });
   let main = r.pin && shares.includes(r.pin) ? r.pin : r.main; if (main && !shares.includes(main)) main = null; if (!main) main = shares[0] || null;
-  const tiles = []; if (r.grid) (r.people || []).forEach(p => ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks && p.tracks[k]) tiles.push({ uid: p.uid, k }); }));
-  r.main = main; r.tiles = r.grid && tiles.length > 1 ? tiles.slice(0, 4) : null; r.screens = r.split && shares.length > 1 ? shares : main ? [main] : []; return r; };
+  const raw = r.layout || {}; let lay = LAYS.includes(r.lay) ? r.lay : LAYS.includes(raw.lay) ? raw.lay : r.grid ? 'grid' : r.split ? 'split' : 'auto';
+  if (lay !== 'grid' && shares.length < 2) lay = 'auto';
+  const tiles = []; if (lay === 'grid') (r.people || []).forEach(p => ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks && p.tracks[k]) tiles.push({ uid: p.uid, k }); }));
+  const ordered = main ? [main, ...shares.filter(x => x !== main)] : shares;
+  r.main = main; r.lay = lay; r.split = lay === 'split'; r.grid = lay === 'grid'; r.tiles = lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null;
+  r.screens = lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4); r.nShares = shares.length; return r; };
 // LAYOUT in the dock: Auto (one big screen) / Side by side (every screen) / 2x2 grid (screens + cameras as 4 tiles)
-function layoutBox() {
+function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are sharing have layouts"
   const w = $('#stLayW'); if (!w) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
   w.hidden = !L; if (!L) return;
-  const mode = L.grid ? 'grid' : L.split ? 'split' : 'auto', dis = can ? '' : 'disabled';
-  const html = [['auto', 'Auto', 'One big screen'], ['split', 'Side by side', 'Every shared screen'], ['grid', '2x2 grid', 'Screens and cameras, 4 tiles']].map(([k, n, t]) => `<button type="button" data-lay="${k}" class="${mode === k ? 'on' : ''}" title="${t}" ${dis}>${n}</button>`).join('');
+  const n = L.nShares || 0, srcs = (L.people || []).reduce((t, p) => t + ['screen', 'screen2', 'cam'].filter(k => p.tracks && p.tracks[k]).length, 0);
+  const ic = k => `<span class="st-li st-li-${k}" data-n="${Math.min(4, Math.max(2, n))}">${'<i></i>'.repeat(k === 'auto' ? 1 : k === 'grid' ? 4 : Math.min(4, Math.max(2, n)))}</span>`;
+  const opts = [['auto', n > 1 ? 'One big' : 'Full screen']];
+  if (n === 2) opts.push(['split', 'Side by side'], ['focus', 'Big + small'], ['pip', 'Picture in picture'], ['stack', 'Top + bottom']);
+  if (n >= 3) opts.push(['split', n === 3 ? 'Row of 3' : 'Grid of 4'], ['focus', `Big + ${Math.min(3, n - 1)}`], ['pip', 'Big + small corners']);
+  if (srcs >= 2) opts.push(['grid', '2x2 with cameras']);
+  const dis = can ? '' : 'disabled';
+  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t]) => `<button type="button" data-lay="${k}" class="${L.lay === k ? 'on' : ''}" title="${t}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>';
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
-  el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => { const k = b.dataset.lay;
-    try { const r = await api('layout', k === 'grid' ? { grid: true } : k === 'split' ? { split: true } : { split: false, grid: false }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
+  el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
+    try { const r = await api('layout', { lay: b.dataset.lay }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
 }
 const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: { ...trackNames() } } : p));
   let main = L.main; const mine = people.find(p => p.uid === me);
@@ -225,7 +236,7 @@ function people() {
   const dis = can ? '' : 'disabled', nm = Object.fromEntries((L.people || []).map(p => [p.uid, p.uid === me ? 'My' : p.name + "'s"]));
   const shares = []; (L.people || []).forEach(p => { const t = p.tracks || {}; if (t.screen) shares.push(p.uid); if (t.screen2) shares.push(p.uid + '#2'); });
   const lbl = k => { const [u, two] = k.split('#'); return `${nm[u] || ''} ${two ? '2nd screen' : 'screen'}`; };
-  $('#stPl').innerHTML = (shares.length > 1 && !L.split && !L.tiles ? `<div class="st-pin">Big picture: <button type="button" data-pin="" class="${!L.pin ? 'on' : ''}" ${dis}>Last to share</button>${shares.map(k => `<button type="button" data-pin="${esc(k)}" class="${L.pin === k ? 'on' : ''}" ${dis}>${esc(lbl(k))}</button>`).join('')}</div>` : '')
+  $('#stPl').innerHTML = (shares.length > 1 && !['split', 'stack', 'grid'].includes(L.lay) ? `<div class="st-pin">Big picture: <button type="button" data-pin="" class="${!L.pin ? 'on' : ''}" ${dis}>Last to share</button>${shares.map(k => `<button type="button" data-pin="${esc(k)}" class="${L.pin === k ? 'on' : ''}" ${dis}>${esc(lbl(k))}</button>`).join('')}</div>` : '')
     + (L.people || []).map(p => { const c = cams[p.uid], t = p.tracks || {};
       return `<div class="st-prow" data-u="${esc(p.uid)}"><b>${esc(p.uid === me ? p.name + ' (you)' : p.name)}</b>${p.lead ? '<small class="lr-hostt">LEAD</small>' : ''}
         <span class="st-icons">${t.cam ? '📷' : ''}${t.mic ? '🎙️' : ''}${t.screen ? `🖥️${L.main === p.uid && !L.split && !L.tiles ? '<em>big</em>' : ''}` : ''}${t.screen2 ? `🖥️²${L.main === p.uid + '#2' && !L.split && !L.tiles ? '<em>big</em>' : ''}` : ''}</span>

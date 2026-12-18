@@ -129,7 +129,7 @@ export function stage(box) {
   const drawScreens = () => { const list = cur.screens.filter(x => x.stream); scrsEl.dataset.n = Math.max(1, list.length);
     const vs = [...scrsEl.querySelectorAll('video')];
     while (vs.length < Math.max(1, list.length)) { const v = document.createElement('video'); v.className = 'lr-scr'; v.autoplay = v.playsInline = v.muted = true; scrsEl.append(v); vs.push(v); }
-    scrsEl.classList.toggle('tiles', !!cur.tiles);
+    scrsEl.classList.toggle('tiles', !!cur.tiles); scrsEl.dataset.lay = cur.tiles ? 'grid' : cur.lay || 'auto';
     vs.forEach((v, i) => { if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; } const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
   const draw = () => {
     const sc = box.dataset.scene || 'live', hasScr = !!cur.screen;
@@ -152,7 +152,7 @@ export function stage(box) {
     });
   };
   return {
-    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
+    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
     scene(s, title, sub) { box.dataset.scene = s; box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; draw(); },
   };
 }
@@ -199,7 +199,7 @@ export class Program {
     const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
     const names = Object.fromEntries(people.map(p => [p.uid, p.name]));
     if (L.tiles) { this.stg.set({ tiles: true, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
-    this.stg.set({ screens: (L.screens || (L.main ? [L.main] : [])).map(u => { const [id, two] = u.split('#'); return { id: u, stream: pick(id, two ? 'screen2' : 'screen') }; }), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
+    this.stg.set({ lay: L.lay || (L.split ? 'split' : 'auto'), screens: (L.screens || (L.main ? [L.main] : [])).map(u => { const [id, two] = u.split('#'); return { id: u, stream: pick(id, two ? 'screen2' : 'screen') }; }), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
   }
   has(kind) { return [...this.shown.keys()].some(k => k.endsWith(':' + kind)) || (kind === 'video' && !!(this.L && this.me && (this.local().screen || this.local().cam))); }
   stop() { this.audio.forEach(a => a.remove()); this.audio.clear(); this.shown.clear(); }

@@ -56,6 +56,7 @@ const fresh = l => !!(l && l.on && now() - (l.beat || l.v || 0) < 60);
 // MULTISTREAM (J 7:59pm ET 17 Dec "give employees access to join the stream ... camera ... pick the corner ... if they stream it would show theirs"):
 // the lead (who pressed Go live) + employees who joined as guests. Guests live in their own table so the lead's writes never wipe them.
 // Whose screen is the big picture: the lead's pick (layout.pin), else whoever started sharing last. Camera corners: the lead's pick, else the next free corner.
+const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid'];
 const CORNERS = ['br', 'bl', 'tr', 'tl'], GUEST_STALE = 45, GUEST_MAX = 4; // J 8:24pm "up to 4 guests"
 const invitedOf = async (d, uid) => !!(await d.prepare('SELECT 1 FROM rtc_invite WHERE uid = ? AND at > ?').bind(uid, now() - 3 * 3600).first());
 // SITE LIVE CHAT (J 8:22pm "live chat on the right", 8:24pm "a toggle between discord chat and live chat thats only for the site")
@@ -80,14 +81,20 @@ async function liveOut(d, live) {
   const pinOk = L.pin && shares.includes(L.pin) ? L.pin : null;
   const main = pinOk || (sharing.length ? sharing.reduce((a, b) => (b.scrAt > a.scrAt ? b : a)).uid : shares[0] || null);
   const pin = pinOk ? { uid: pinOk } : null;
-  const tiles = []; if (grid) people.forEach(p => { ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks[k]) tiles.push({ uid: p.uid, k }); }); });
+  // LAYOUTS by how many screens are shared (J 9:01pm ET 17 Dec "have it so how many screen we are sharing have layouts"):
+  // auto = one big screen, split = all side by side (3 = row, 4 = 2x2), focus = one big + the rest in a column, pip = one big + the rest small,
+  // stack = one above the other, grid = screens and cameras as 4 equal tiles
+  let lay = LAYS.includes(L.lay) ? L.lay : grid ? 'grid' : split ? 'split' : 'auto';
+  if (lay !== 'grid' && shares.length < 2) lay = 'auto';
+  const ordered = main ? [main, ...shares.filter(x => x !== main)] : shares;
+  const tiles = []; if (lay === 'grid') people.forEach(p => { ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks[k]) tiles.push({ uid: p.uid, k }); }); });
   const used = new Set(people.map(p => lc[p.uid] && lc[p.uid].corner).filter(Boolean));
   const cams = people.filter(p => p.tracks.cam).map(p => {
     let c = lc[p.uid] && CORNERS.includes(lc[p.uid].corner) ? lc[p.uid].corner : null;
     if (!c) { c = CORNERS.find(x => !used.has(x)) || 'br'; used.add(c); }
     return { uid: p.uid, corner: c, show: !(lc[p.uid] && lc[p.uid].show === false) };
   });
-  return { ...live, people, main, pin: pin ? pin.uid : null, cams, split, grid, tiles: grid && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: split && shares.length > 1 ? shares : main ? [main] : [] };
+  return { ...live, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4) };
 }
 const L0 = live => (live.layout = live.layout || {});
 async function voiceList(d, uid) {
@@ -228,6 +235,8 @@ export async function onRequestPost(context) {
         if (b.a === 'guest_kick') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(t).run(); return json({ ok: true, live: await liveOut(d, live) }); }
         if (typeof b.split === 'boolean') { L0(live).split = b.split; if (b.split) live.layout.grid = false; }
         if (typeof b.grid === 'boolean') { L0(live).grid = b.grid; if (b.grid) live.layout.split = false; }
+        if (LAYS.includes(b.lay)) { const l = L0(live); l.lay = b.lay; l.split = b.lay === 'split'; l.grid = b.lay === 'grid'; }
+        else if (typeof b.split === 'boolean' || typeof b.grid === 'boolean') L0(live).lay = live.layout.grid ? 'grid' : live.layout.split ? 'split' : 'auto';
         const L = L0(live), cams = { ...(L.cams || {}) };
         if ('pin' in b) L.pin = b.pin ? String(b.pin).slice(0, 64) : null;
         if (b.cam && typeof b.cam === 'object') { const u = String(b.cam.uid || '').slice(0, 64); if (u) { const c = { ...(cams[u] || {}) }; if (CORNERS.includes(b.cam.corner)) c.corner = b.cam.corner; if (typeof b.cam.show === 'boolean') c.show = b.cam.show; cams[u] = c; } }
