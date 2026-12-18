@@ -366,7 +366,7 @@ PGI.forEach(f => f());
   const pin = () => { document.querySelectorAll('head link[href]').forEach(l => l.setAttribute('href', l.href)); document.querySelectorAll('header.top a[href], header.top img[src]').forEach(x => { if (x.tagName === 'A') { const h = x.getAttribute('href'); if (h != null && !/^(#|[a-z]+:)/i.test(h)) x.setAttribute('href', x.href); } else x.setAttribute('src', x.src); }); };
   const mark = () => { pin(); [...document.body.children].forEach(x => { if (!KEEP(x)) x.dataset.pgn = '1'; }); };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', mark) : mark();
-  const SKIP = /^\/(api|auth|admin|checkout|control|email-designs|pricing-designs|zone-layouts)(\/|$)/;
+  const SKIP = /^\/(api|auth|admin|studio|checkout|control|email-designs|pricing-designs|zone-layouts)(\/|$)/;
   const ok = a => a && a.href && a.origin === location.origin && !a.target && !a.hasAttribute('download') && !a.dataset.full && !SKIP.test(a.pathname)
     && !/\.[a-z0-9]{2,5}$/i.test(a.pathname) && !(a.pathname === location.pathname && a.search === location.search);
   let busy = 0, count = 0;

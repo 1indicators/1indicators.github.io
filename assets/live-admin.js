@@ -18,7 +18,7 @@ export async function mount(box) {
   const slotRow = (z, i) => `<div class="lvs-slot" data-i="${i}"><input class="lvs-nm" value="${esc(z.name)}" maxlength="40" placeholder="Name, like Public stream" aria-label="Stream name"><input type="time" class="lvs-st" value="${z.start}" aria-label="Starts"><span>to</span><input type="time" class="lvs-en" value="${z.end}" aria-label="Ends"><button type="button" class="lvs-x" title="Remove this time" aria-label="Remove this time">✕</button></div>`;
   const nextTxt = n => n ? (n.on ? `On now: <b>${esc(n.name)}</b> until ${whenET(n.end).replace(/^.*?, .*?, /, '')}` : `Next: <b>${esc(n.name)}</b>, ${whenET(n.at)}`) : 'No upcoming streams on this schedule.';
   box.innerHTML = `<div class="lvadmin lv2 lvs">
-    <div class="lv2-h"><b>Livestream</b><span class="lv2-now">Playing now: <i class="lvst ${NOW[1]}">${NOW[0]}</i></span></div>
+    <div class="lv2-h"><b>Livestream</b><a class="btn sm" href="/studio/">🎥 Open the Studio (go live from the browser)</a><span class="lv2-now">Playing now: <i class="lvst ${NOW[1]}">${NOW[0]}</i></span></div>
     <div class="lv2-yt ${yOk ? 'on' : ''}"><span>${yOk ? '✓ YouTube connected' + (Y.channel ? ' · ' + esc(Y.channel) : '') + '. Public and Unlisted streams switch on by themselves.' : Y.error ? esc(Y.error) : 'YouTube not connected: only Public streams are found on their own.'}</span>${Y.head ? `<a class="btn ${yOk ? 'ghost ' : ''}sm" href="/auth/youtube">${yOk ? 'Reconnect' : 'Connect YouTube'}</a>` : ''}${q && QM[q] ? `<em class="${q === 'ok' ? '' : 'bad'}">${QM[q]}</em>` : ''}</div>
 
     <section class="lvs-box"><h4>Stream times <small>(New York time)</small></h4>

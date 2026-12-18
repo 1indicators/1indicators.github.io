@@ -479,6 +479,13 @@
   const cdBar = n => n ? `<div class="lvcd" data-cd="${esc(n.at)}" data-on="${n.on ? 1 : 0}"><span class="lvcd-k">${n.on ? 'Starting soon' : 'Next live'}</span><b>${esc(n.name)}</b><span class="lvcd-w">${cdWhen(n)}</span><span class="lvcd-t">${cdLeft(n)}</span></div>` : '';
   if (!window.__cdT) window.__cdT = setInterval(() => cdTick(), 1000);
   const liveTab = async el => {
+    // OUR OWN LIVE ROOM (J 7:29pm ET 17 Dec): while the host is live from the Studio, it replaces the YouTube player here
+    if (!GUEST) { let R = null; try { R = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* YouTube as before */ }
+      if (el._lr) { el._lr(); el._lr = null; }
+      clearInterval(el._rt);
+      if (R && R.live) { clearTimeout(el._t); if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
+        try { const m = await import('/assets/liveroom.js?v=1'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); return; } catch (e) { console.error(e); } }
+      el._rt = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) return; let n = null; try { n = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* */ } if (n && n.live) liveTab(el); }, 15000); }
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
       el.innerHTML = `<div class="lkd lkg"><div class="lkd-row"><div class="lkd-card w12"><h2 class="lkt">Livestream</h2>${S(1)}</div></div><div class="lkd-row"><div class="lkd-card w8"><h3 class="lkt">Live now: The Morning Breakdown</h3><div class="lkg-vid"></div></div><div class="lkd-card w4"><h3 class="lkt">Live chat</h3>${S(9)}</div></div><div class="lkd-row"><div class="lkd-card w12"><h3 class="lkt">Past streams</h3><div class="lkg-thumbs"><i></i><i></i><i></i></div></div></div></div>`;
@@ -486,7 +493,7 @@
     if (L.error) { el.innerHTML = '<p class="note">The live stream didn\'t load. Refresh to try again.</p>'; return; }
     const host = location.hostname, v = L.video;
     // Livestream settings moved to the Admin Portal > Livestream tab (J 7:04pm ET 17 Dec)
-    const admin = L.admin ? '<p class="note lvadm-link">Stream times, links and YouTube are in the <a href="/admin/?tab=live">Admin Portal › Livestream</a>.</p>' : '';
+    const admin = L.admin ? '<p class="note lvadm-link">Stream times, links and YouTube are in the <a href="/admin/?tab=live">Admin Portal › Livestream</a>. Go live from the browser in the <a href="/studio/">Studio</a>.</p>' : '';
     const cd = OURS(L) ? '' : cdBar(L.next);
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
@@ -802,15 +809,17 @@
         box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
-    let LIVE = null;
+    let LIVE = null, ROOM = false;
     const dashLive = () => { const box = $('hxlv'), L = LIVE; if (!box || !L) return;
+      if (ROOM) { $('hxlvs').innerHTML = '<span class="hxlive"><i></i>LIVE NOW</span>'; if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
+        box.innerHTML = '<a class="hxvid hxroom" href="/members/live/"><span><b>🔴 We\'re live in the Live room</b><br>Under a second of delay, with a voice room. Tap to join ›</span></a>'; return; }
       const N = !OURS(L) && L.next; /* countdown in the stream box header while the default plays (J 7:04pm ET 17 Dec) */
       if (L.video) { $('hxlvs').innerHTML = N ? `<span class="hxcd" data-cd="${esc(N.at)}" data-on="${N.on ? 1 : 0}" title="${esc(N.name)}, ${cdWhen(N)}">${N.on ? 'Starting soon' : 'Next stream'} <span class="lvcd-t">${cdLeft(N)}</span></span>` : L.live ? '<span class="hxlive"><i></i>LIVE NOW</span>' : 'Starting soon';
         if (!box.querySelector('.hxslot')) box.innerHTML = '<div class="hxvid hxslot"></div>';
         if (document.body.dataset.page === 'home' || (FL && FL.dataset.v)) floatPlayer(L.video, box.querySelector('.hxslot'), 'home'); }
       else { $('hxlvs').innerHTML = N ? `<span class="hxcd" data-cd="${esc(N.at)}" data-on="${N.on ? 1 : 0}" title="${esc(N.name)}, ${cdWhen(N)}">${N.on ? 'Starting soon' : 'Next stream'} <span class="lvcd-t">${cdLeft(N)}</span></span>` : 'Offline'; box.innerHTML = '<div class="hxvid off"><span>No stream right now.<br>It switches on here by itself when one starts.</span></div>'; } };
     if (t2) {
-      const poll = () => J('/api/live').then(L => { if (!L || L.error) return; const was = LIVE && LIVE.video; LIVE = L; dashLive();
+      const poll = () => J('/api/live').then(async L => { if (!L || L.error) return; try { const R = await J('/api/rtc'); ROOM = !!(R && R.live); } catch { ROOM = false; } const was = LIVE && LIVE.video; LIVE = L; dashLive();
         if (!L.video && FL && FL.dataset.v && was) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; } });
       poll(); setInterval(() => { if (!document.hidden) poll(); }, 60000);
       addEventListener('livechanged', poll);
