@@ -6178,3 +6178,8 @@ button.st-kpi{cursor:pointer}button.st-kpi:hover{border-color:#39ff1466;color:#f
 .lc-f textarea:focus{border-color:#39ff1488;outline:none}
 .lc-list+.lc-jump{align-self:center;margin:-34px 0 2px;position:relative;z-index:4;padding:5px 12px;border-radius:999px;border:1px solid #39ff1488;background:#0f1a10;color:#c9ffbd;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px #000a}
 .lc-jump[hidden]{display:none}.lc-jump:hover{background:#163016}
+/* side panels border the stream (J 12:43am ET 18 Dec): same top and bottom as the stream frame */
+@media (min-width:1200px){
+  .st-grid.st-v4.st-v4.st-edge{grid-template-columns:minmax(300px,1fr) minmax(0,var(--stw)) minmax(300px,1fr)}
+  .st-grid.st-v4.st-edge>.st-dock5.st-dock,.st-grid.st-v4.st-v4.st-edge>.st-chatw{align-self:start;margin-top:var(--sct,0);height:var(--sch);max-height:var(--sch)}
+}

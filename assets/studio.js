@@ -601,8 +601,12 @@ export async function start() {
     document.querySelectorAll('.st-below4 > [data-pan]').forEach(x => x.classList.toggle('pan-open', on && x.dataset.pan === k));
     if (on) setTimeout(() => { const p = document.querySelector(`.st-below4 > [data-pan="${k}"]`); if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); fit(); });
   const fit = () => { const g = $('#stGrid'); if (!g) return; const top = g.getBoundingClientRect().top + scrollY, h = Math.max(520, innerHeight - top - 14);
-    g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const w = m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
+    g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const gap = parseFloat(getComputedStyle(g).columnGap) || 0; const w = innerWidth >= 1200 && g.classList.contains('st-v4') ? g.clientWidth - 600 - 2 * gap : m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
   addEventListener('resize', fit);
+  // the side panels BORDER THE STREAM (J 12:43am ET 18 Dec "make sure the boxes border the livestream"): their top and bottom match the stream frame
+  { const st = $('#stStage'), g = $('#stGrid'); if (st && g && window.ResizeObserver) { const edge = () => { const r = st.getBoundingClientRect(), gr = g.getBoundingClientRect();
+      if (r.height > 100) { g.style.setProperty('--sch', Math.round(r.height) + 'px'); g.style.setProperty('--sct', Math.max(0, Math.round(r.top - gr.top)) + 'px'); g.classList.add('st-edge'); } };
+    new ResizeObserver(edge).observe(st); new ResizeObserver(edge).observe(g); } }
   { const k = $('#stKpi'), p = $('#stVwP'); let t = 0; /* J 11:44pm ET 17 Dec: click "watching" to see who */
     const load = async () => { try { const r = await (await fetch('/api/rtc?viewers=1', { credentials: 'same-origin' })).json(); const v = r.viewers || [];
       p.innerHTML = `<div class="st-vwh"><b>Watching now</b><small>${v.length}</small></div>` + (v.length ? v.map(x => `<div class="st-vwr">${x.avatar ? `<img src="${esc(x.avatar)}" alt="">` : '<i>👤</i>'}<span>${esc(x.name)}</span><small>${Math.max(1, Math.round((Date.now() / 1000 - x.since) / 60))}m</small></div>`).join('') : '<p class="note">Nobody is watching on the site yet.</p>') + '<p class="note st-vwn">Signed-in members on the Livestream page and Dashboard. YouTube viewers are not listed.</p>'; } catch { p.innerHTML = '<p class="note">Could not load the list.</p>'; } };
