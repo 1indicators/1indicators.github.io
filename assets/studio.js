@@ -37,7 +37,7 @@ const ui = () => {
           <div class="st-sc st-r" id="stScMic"><div class="st-th st-thm"><div class="st-meter"><i id="stLvl"></i></div><span class="st-thx">🎙️</span></div>
             <div class="st-rb"><small>Microphone <span id="stMicInfo"></span></small><select id="stMicSel" aria-label="Microphone"><option value="">Off</option></select></div>
             <div class="st-rbtn"><button type="button" class="st-ic" id="stMute" title="Mute (M)">Mute</button><button type="button" class="st-ic" id="stHear" title="Hear yourself as members do">🎧</button></div></div>
-          <div id="stCamsC" class="st-camsw" hidden><div class="st-sub">Camera size &amp; spot <small>or drag it on the stream</small></div><div id="stCams"></div></div></section>
+          <div id="stCamsC" class="st-camsw" hidden><details class="st-camd" id="stCamD"><summary>📷 Camera size &amp; spot</summary><div id="stCams"></div></details></div></section>
         <section class="st-grp"><div class="st-gh"><b>Screens</b><button type="button" class="st-add" id="stAddScr" title="Share up to 4 screens">+ Add screen</button></div>
           <div class="st-sc st-r" id="stScS1"><div class="st-th"><video id="stThScr" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
             <div class="st-rb"><small>Screen 1</small><button type="button" class="st-ib" id="stScr">Share screen</button></div><button type="button" class="st-snd" data-snd="screen" title="Sound from this screen on or off">🔊</button></div>
@@ -598,7 +598,8 @@ export async function start() {
     if (on) setTimeout(() => { const p = document.querySelector(`.st-below4 > [data-pan="${k}"]`); if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); fit(); });
   const fit = () => { const g = $('#stGrid'); if (!g) return; const top = g.getBoundingClientRect().top + scrollY, h = Math.max(520, innerHeight - top - 14);
     g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const w = m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
-  addEventListener('resize', fit); fit(); setTimeout(fit, 300);
+  addEventListener('resize', fit);
+  { const d = $('#stCamD'); if (d) { try { d.open = localStorage.getItem('oneind_studio_camd') === '1'; } catch { /* */ } d.ontoggle = () => { try { localStorage.setItem('oneind_studio_camd', d.open ? '1' : '0'); } catch { /* */ } }; } } /* J 11:29pm ET 17 Dec: camera size as a dropdown */ fit(); setTimeout(fit, 300);
   // FULL SCREEN MODE (J 11:06pm ET 17 Dec): no site menu or footer, the Studio takes the whole screen
   const fsOn = on => { document.body.classList.toggle('st-fs', on); if (on && !document.querySelector('.st-tabs4 .on')) { const t = document.querySelector('.st-tabs4 [data-pan=ov]'); if (t) t.click(); } /* fill the room under the stream */ $('#stFs b').textContent = on ? 'Exit full screen' : 'Full screen'; scrollTo(0, 0); setTimeout(fit, 60); setTimeout(fit, 400); };
   $('#stFs').onclick = async () => { const on = !document.body.classList.contains('st-fs');

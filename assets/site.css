@@ -6117,3 +6117,12 @@ body.st-fs{overflow:hidden}
 .lr-ovs[data-bpulse="1"] .lr-ban.on{animation:banPulse 2.4s ease-in-out infinite}
 @keyframes banPulse{50%{filter:brightness(1.18)}}
 .st-ovh .st-bdd{margin-top:6px}
+/* J 11:29pm ET 17 Dec: scenes top middle, Record + Livestream top right, longer chat */
+@media (min-width:1300px){#studio .st-top{position:relative}#studio .st-top .st-topsc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0}}
+#studio .st-top .st-topsc+.st-kpi,#studio .st-top .st-topsc+.st-kpi[hidden]+#stFs{margin-left:auto}#studio .st-top #stRec{margin-left:0}
+.st-anbox{max-height:30%}
+.st-v4 .st-vcard{max-height:26%}
+.st-v4>.st-chatw .st-chat{min-height:340px}
+.st-camd{margin-top:6px;border:1px solid #ffffff12;border-radius:10px;background:#ffffff04}.st-camd>summary{cursor:pointer;list-style:none;padding:8px 10px;font-size:12.5px;font-weight:700;color:#cfe9d4;display:flex;align-items:center;gap:6px}
+.st-camd>summary::-webkit-details-marker{display:none}.st-camd>summary small{font-weight:500;color:#6f8576;font-size:10.5px}.st-camd>summary::after{content:'▾';margin-left:auto;color:#6f8576}.st-camd[open]>summary::after{content:'▴'}
+.st-camd>#stCams{padding:0 10px 10px}
