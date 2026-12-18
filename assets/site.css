@@ -6059,9 +6059,6 @@ body.st-fs .st-page{padding:8px 10px 0!important;margin:0!important;max-width:no
 body.st-fs #studio .st-top{margin-bottom:8px;padding:6px 10px}
 body.st-fs{overflow:hidden}
 @media (min-width:1200px){body.st-fs .st-grid.st-v4.st-v4{grid-template-columns:330px minmax(0,1fr) 300px;gap:10px}}
-/* J 11:14pm ET 17 Dec "put the animations in the bottom right": big animations play in a corner box, lower thirds slide in on the right */
-.lr-anim.lr-anbox{inset:3% 2% auto auto;width:42%;aspect-ratio:16/9;container-type:size;border-radius:12px}
-.lr-anim .l3{left:auto;right:4%;align-items:flex-end}.lr-anim .l3 .l3-bar{transform-origin:right;align-self:stretch}
 /* banner design controls (J 11:15pm ET 17 Dec): width, text size, thickness, corners, font, colors, alignment */
 .lr-ovs .lr-ban{padding:calc(1.1% * var(--bpd,1)) 1.8%;border-radius:var(--brd,10px)}
 .lr-ovs[data-bw="1"] .lr-ban{width:var(--bw);max-width:96%;box-sizing:border-box}
@@ -6102,6 +6099,11 @@ body.st-fs{overflow:hidden}
 .st-bdes .st-bdr:has(input[type=range]){flex-wrap:nowrap}.st-bdes .st-bdr input[type=range]{flex:1;min-width:60px}
 .st-ban{flex-wrap:wrap}.st-ban>div{flex:1 1 120px;min-width:0}.st-ban .st-ib{padding:4px 7px}
 .st-vhead .st-tgls{display:block}.st-vcard #stVJoin{display:none}
-/* J 11:21pm ET 17 Dec "put the animations top right" */
-.lr-anim .l3{bottom:auto;top:6%}
-.lr-ovs:has(.lr-logo.on[data-at=tr]) .lr-anim.lr-anbox{top:14%}.lr-ovs:has(.lr-logo.on[data-at=tr]) .lr-anim .l3{top:15%}
+/* J 11:24pm ET 17 Dec "top right is where I want the buttons": animation groups sit above the chat, wrapping */
+.st-anbox{flex:none;display:flex;flex-wrap:wrap;gap:5px;padding:8px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff04;max-height:40%;overflow:auto;scrollbar-width:none}
+.st-anbox::-webkit-scrollbar{display:none}
+.st-anbox .st-ang{flex-wrap:wrap;border-radius:10px;padding:4px;gap:4px;max-width:100%}
+.st-anbox .st-ang>small{flex-basis:100%;padding:2px 4px 1px}
+.st-anbox .st-anb{flex:0 0 auto;flex-direction:row;gap:4px;padding:5px 8px;border-radius:99px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.st-anbox .st-anb i{font-size:12px;font-style:normal}
+.st-anbox[hidden]{display:none}

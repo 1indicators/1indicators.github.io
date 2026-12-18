@@ -24,7 +24,7 @@ const live = () => !!role;
 const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
       <div class="st-topsc"><div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div></div>
-      <div class="st-anline" id="stAnTop" role="group" aria-label="Animations"></div><span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-fsb" id="stFs" title="Full screen Studio (F). Esc to leave"><i>⛶</i><b>Full screen</b></button><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
+      <span class="st-kpi" id="stKpi" hidden></span><button type="button" class="st-fsb" id="stFs" title="Full screen Studio (F). Esc to leave"><i>⛶</i><b>Full screen</b></button><button type="button" class="st-rec" id="stRec" title="Record what members see to a video file on this computer"><i></i><b>Record</b></button>
       <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button><div class="st-tgls st-toplive"><label class="st-tg st-tg-live"><span><i class="st-tgd"></i>Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label></div></div>
     <p class="st-banner" id="stBan" hidden></p>
     <p class="lvmsg" id="stMsg" hidden></p>
@@ -59,7 +59,7 @@ const ui = () => {
           <div id="stEq"></div></section>
           <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div></div>
         </div></div>
-      <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
+      <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
         <div class="st-card st-vcard"><div class="st-vhead"><h4>Voice room <small id="stVn"></small></h4><div class="st-tgls"><label class="st-tg" title="Voice room on or off (J 11:17pm ET 17 Dec: switch on top of the voice room)"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
           <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
@@ -513,10 +513,9 @@ const ANGRP = [['Going live', ['intro', 'welive', 'grid', 'onair', 'bulllive', '
 function anBox() {
   const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; if ($('#stAnTop')) $('#stAnTop').hidden = true; return; }
   const AN = Object.fromEntries(ANIMS.map(a => [a[0], a]));
-  const top = $('#stAnTop'); /* J 10:59pm ET 17 Dec: animations in a single line, top middle */
-  if (top && !top.dataset.w) { top.dataset.w = 1; top.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { top.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); } /* mouse wheel scrolls the line sideways */
+  const top = $('#stAnTop'); /* J 11:24pm ET 17 Dec: animation buttons top right, above the chat */
   if (top) top.innerHTML = ANGRP.map(([g, ks, c]) => `<div class="st-ang st-ang-${c}"><small>${g}</small>` + ks.filter(k => AN[k]).map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(n + ': ' + d)}"><i>${ic}</i><span>${n}</span></button>`).join('') + '</div>').join('');
-  el.innerHTML = `<p class="note st-anhint">Animations are in the bar above the stream. Text here goes on the next one you play.</p>` + `
+  el.innerHTML = `<p class="note st-anhint">Animation buttons are top right, above the chat. Text here goes on the next one you play.</p>` + `
     <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation"><div id="stAuto2" class="st-auto"></div>`;
   document.querySelectorAll('#stAnTop [data-an], #stAn [data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
 }
