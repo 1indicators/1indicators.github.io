@@ -46,18 +46,18 @@ const ui = () => {
           <div class="st-scb"><b>Screen ${n} <button type="button" class="st-snd" data-snd="screen${n}" title="Sound from this screen on or off">🔊</button></b><button type="button" class="st-ib wide" data-scr="screen${n}">Share screen ${n}</button></div></div>`).join('')}
         <button type="button" class="st-add" id="stAddScr">+ Add another screen (up to 4)</button>
         <div id="stLayW" hidden><div class="st-dh">SCREEN LAYOUT</div><div id="stLay"></div></div>
-        <section class="st-dsec st-ovc"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
-        <section class="st-dsec st-anc"><div class="st-dh">ANIMATIONS <small>play once on the stream</small></div><div id="stAn"></div></section>
-        <section class="st-dsec"><div class="st-dh">MIC SOUND</div>
-          <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
-          <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
-          <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
-          <div id="stEq"></div></section>
         <section class="st-dsec st-people" id="stPeople" hidden><div class="st-dh">ON STREAM</div><div id="stPl"></div></section>
       </aside>
       <div class="st-main"><div id="stStage"></div>
         <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card. Keys 1-5 switch scenes, M mutes.</p>
-        <div class="st-below">
+        <div class="st-below st-below4">
+        <section class="st-card st-dsec st-ovc"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
+        <section class="st-card st-dsec st-anc"><div class="st-dh">ANIMATIONS <small>play once on the stream</small></div><div id="stAn"></div></section>
+        <section class="st-card st-dsec"><div class="st-dh">MIC SOUND</div>
+          <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+          <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
+          <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
+          <div id="stEq"></div></section>
           <div class="st-card" id="stYtG" hidden><h4>YouTube</h4><div id="stYt"></div></div>
         </div></div>
       <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
