@@ -490,7 +490,7 @@
       if (el._lr) { el._lr(); el._lr = null; }
       clearInterval(el._rt);
       if (R && R.live) { clearTimeout(el._t); if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
-        try { const m = await import('/assets/liveroom.js?v=6'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
+        try { const m = await import('/assets/liveroom.js?v=7'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
       el._rt = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) return; let n = null; try { n = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* */ } if (n && n.live) liveTab(el); }, 15000); }
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
@@ -538,10 +538,10 @@
         <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
       <div class="hx-mid">
-        <div data-b="chat" class="hx-chat"><div id="hxchat"></div></div>
+        <div data-b="chat" class="hx-chat${t2 ? ' hx-chsw' : ''}">${t2 ? '<div class="hxseg hxcsw" role="tablist" aria-label="Chat"><button type="button" data-c="dc" role="tab">Discord</button><button type="button" data-c="live" role="tab">Live chat</button></div>' : ''}<div id="hxchat"></div><div id="hxlc" hidden></div></div>
           <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxcd" id="hxcd" hidden></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
-        <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b><small id="hxlvs"></small></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
+        <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b>${t2 ? '<span id="hxvc" class="hxvc"></span>' : ''}<small id="hxlvs"></small></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div data-b="bull" class="hmc hx-bull" aria-hidden="true"></div><div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Loading the chart…</span></div></div></div>
         <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><b>Momentum</b><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
         <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><select class="hxhmsel" aria-label="Heatmap market"><option value="SPX500">S&amp;P 500</option><option value="NASDAQ100">Nasdaq 100</option><option value="DJDJI">Dow 30</option><option value="ALL3">All three</option></select></div><div id="hxhm" class="hxhm locked"></div></div>
@@ -794,6 +794,13 @@
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const HX = { fmt: null, t: 0 };
     import('/assets/chat.js?v=20').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    // Discord chat or the site's own Live chat (J 8:24pm ET 17 Dec), remembered per browser; + a small voice room button (same night)
+    if (t2) { const CK = 'oneind_dash_chat'; let cm = 'dc'; try { cm = localStorage.getItem(CK) === 'live' ? 'live' : 'dc'; } catch { /* default */ }
+      let lcOn = false; const setC = m => { cm = m; el.querySelectorAll('.hxcsw button').forEach(b => { b.classList.toggle('on', b.dataset.c === m); b.setAttribute('aria-selected', b.dataset.c === m); });
+        $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
+        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=1').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
+      el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
+      import('/assets/voice.js?v=1').then(V => V.mountVoice($('hxvc'), { compact: true })).catch(() => {}); }
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -818,11 +825,11 @@
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
     let LIVE = null, ROOM = false;
     const dashLive = () => { const box = $('hxlv'), L = LIVE; if (!box || !L) return;
-      if (ROOM) { $('hxlvs').innerHTML = '<span class="hxlive"><i></i>LIVE NOW</span> <a class="hxjoin" href="/members/live/">🎙️ Voice room ›</a>'; if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
+      if (ROOM) { $('hxlvs').innerHTML = '<span class="hxlive"><i></i>LIVE NOW</span> <a class="hxjoin" href="/members/live/">Chat ›</a>'; if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
         /* the live room stream plays right here (J 7:58pm ET 17 Dec); voice stays on the Livestream page */
         if (box._lr && box.querySelector('.hxlr')) return;
         box.innerHTML = '<div class="hxvid hxlr"></div>'; const slot = box.querySelector('.hxlr');
-        J('/api/rtc').then(R => import('/assets/liveroom.js?v=6').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
+        J('/api/rtc').then(R => import('/assets/liveroom.js?v=7').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
           .catch(e => { console.error(e); box.innerHTML = '<a class="hxvid hxroom" href="/members/live/"><span><b>🔴 We\'re live in the Live room</b><br>Tap to watch ›</span></a>'; });
         return; }
       if (box._lr) { try { box._lr(); } catch { /* */ } box._lr = null; }

@@ -121,10 +121,15 @@ export const CORNER_NAMES = { tl: '↖', tr: '↗', bl: '↙', br: '↘' };
 // set({ screen: MediaStream|null, cams: [{ id, stream, corner: tl|tr|bl|br, show, name }] })
 export function stage(box) {
   box.classList.add('lr-stage');
-  box.innerHTML = `<video class="lr-scr" autoplay playsinline muted></video><div class="lr-cams"></div>
+  box.innerHTML = `<div class="lr-scrs"><video class="lr-scr" autoplay playsinline muted></video></div><div class="lr-cams"></div>
     <div class="lr-card"><img src="/assets/emblem-green.png" alt=""><b class="lr-ct"></b><span class="lr-cs"></span></div>`;
-  const scr = box.querySelector('.lr-scr'), camsEl = box.querySelector('.lr-cams'), vids = new Map();
-  let cur = { screen: null, cams: [] };
+  const scr = box.querySelector('.lr-scr'), scrsEl = box.querySelector('.lr-scrs'), camsEl = box.querySelector('.lr-cams'), vids = new Map();
+  let cur = { screen: null, screens: [], cams: [] };
+  // two or more screens side by side (J 8:24pm ET 17 Dec "an option to share both screens")
+  const drawScreens = () => { const list = cur.screens.filter(x => x.stream); scrsEl.dataset.n = Math.max(1, list.length);
+    const vs = [...scrsEl.querySelectorAll('video')];
+    while (vs.length < Math.max(1, list.length)) { const v = document.createElement('video'); v.className = 'lr-scr'; v.autoplay = v.playsInline = v.muted = true; scrsEl.append(v); vs.push(v); }
+    vs.forEach((v, i) => { const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
   const draw = () => {
     const sc = box.dataset.scene || 'live', hasScr = !!cur.screen;
     box.classList.toggle('has-scr', hasScr);
@@ -146,7 +151,7 @@ export function stage(box) {
     });
   };
   return {
-    set(o) { const s = o.screen || null; if (scr.srcObject !== s) { scr.srcObject = s; if (s) scr.play().catch(() => {}); } cur = { screen: s, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; draw(); },
+    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
     scene(s, title, sub) { box.dataset.scene = s; box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; draw(); },
   };
 }
@@ -169,7 +174,7 @@ export class Program {
     const L = this.L; if (!L) return;
     const people = L.people || [], want = new Map();
     people.forEach(p => { if (p.uid === this.me) return; const t = p.tracks || {};
-      if (t.screen && p.uid === L.main) want.set(p.uid + ':screen', { session: p.session, name: t.screen });
+      if (t.screen && (L.screens || [L.main]).includes(p.uid)) want.set(p.uid + ':screen', { session: p.session, name: t.screen });
       if (t.sys && p.uid === L.main && this.sys) want.set(p.uid + ':sys', { session: p.session, name: t.sys });
       if (t.cam) want.set(p.uid + ':cam', { session: p.session, name: t.cam });
       if (t.mic) want.set(p.uid + ':mic', { session: p.session, name: t.mic }); });
@@ -190,7 +195,7 @@ export class Program {
     const loc = this.local() || {}, ms = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
     const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
     const names = Object.fromEntries(people.map(p => [p.uid, p.name]));
-    this.stg.set({ screen: L.main ? pick(L.main, 'screen') : null, cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
+    this.stg.set({ screens: (L.screens || (L.main ? [L.main] : [])).map(u => ({ id: u, stream: pick(u, 'screen') })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
   }
   has(kind) { return [...this.shown.keys()].some(k => k.endsWith(':' + kind)) || (kind === 'video' && !!(this.L && this.me && (this.local().screen || this.local().cam))); }
   stop() { this.audio.forEach(a => a.remove()); this.audio.clear(); this.shown.clear(); }
