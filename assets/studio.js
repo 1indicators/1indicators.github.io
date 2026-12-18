@@ -245,7 +245,9 @@ async function startPeer() {
 async function catchUp() { for (const k of Object.keys(S)) if (live() && (S[k] ? !mids[k] : mids[k])) await send(k, S[k]).catch(() => {}); }
 async function goLive() {
   if (role === 'guest') { await api('guest_leave').catch(() => {}); stopAll('You left the stream.'); return; }
-  if (role === 'lead') { if (!confirm('End the stream for everyone?')) return; await api('end').catch(() => {}); stopAll(); return; }
+  if (role === 'lead') { const card = ytS && autoStop.card;
+    if (!confirm(card ? `End the stream for everyone? YouTube stays on the end card for ${cardMins()} min, then stops.` : 'End the stream for everyone?')) return;
+    await api('end').catch(() => {}); stopAll(card ? 'Stream ended. YouTube is showing the end card, then it stops.' : undefined, card); if (card) cardStart(); return; }
   if (!S.cam && !S.screen) { say('Turn on a camera or share your screen first.', true); return; }
   if (lastLive && !confirm(`${lastLive.host || 'Someone'} is live right now. Take over as the lead? (To be on their stream instead, press Join the stream.)`)) return;
   say('Going live…'); $('#stGo').disabled = true;
@@ -276,8 +278,8 @@ async function joinStream() {
   } catch (e) { say(e.code === 'full' ? 'The stream already has 4 guests.' : 'Could not join: ' + e.message, true); stopAll(); }
   $('#stJoin').disabled = false; paint(); preview(); people();
 }
-function stopAll(msg) {
-  if (ytS) { ytS.stop(); ytS = null; }
+function stopAll(msg, keepYt) {
+  if (ytS && !keepYt) { ytS.stop(); ytS = null; }
   role = null; clearInterval(beatT); if (peer) peer.end(); peer = null; prog.stop(); Object.keys(mids).forEach(k => delete mids[k]);
   voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); if (msg) say(msg); paint(); preview(); people();
 }
@@ -391,7 +393,7 @@ async function ytGo() {
   ytS = ytStart({ box: $('#stStage'), tracks: ytTracks, on: st => { ytSt = st; if (st.status === 'off' || st.status === 'error') { ytS = null; if (st.status === 'error') ytWant = false; } ytPaint(); } });
   ytPaint();
 }
-function ytStop() { ytWant = false; if (ytS) ytS.stop(); ytS = null; ytPaint(); }
+function ytStop() { ytWant = false; if (ytS) ytS.stop(); ytS = null; if (cardUntil) { cardUntil = 0; endCard(false); } ytPaint(); }
 function ytPaint() {
   const el = $('#stYt'); if (!el) return;
   const help = '<p class="note">In YouTube: Go live, then Stream, then Select stream key, then <b>Create new stream key</b> and pick <b>HLS</b>. Copy the <b>Stream URL</b> (it starts with https) and paste it here. It is saved on the site only and never shown again.</p>';
@@ -405,10 +407,11 @@ function ytPaint() {
   }
   const on = !!ytS, st = ytSt.status;
   const line = on ? (st === 'live' ? `● Sending to YouTube${ytSt.kbps ? ` · ${(ytSt.kbps / 1000).toFixed(1)} Mbps` : ''}${ytSt.behind > 1 ? ` · ${ytSt.behind} pieces waiting (slow upload)` : ''}` : 'Starting…') : ytWant ? 'Starts when you go live.' : 'Off';
-  el.innerHTML = `<div class="st-vbtns"><button type="button" class="btn ${on || ytWant ? '' : 'ghost'} sm" id="stYtGo">${on ? '■ Stop YouTube' : ytWant ? 'Cancel' : role === 'lead' ? '▶ Send to YouTube' : '▶ Send to YouTube when live'}</button>${isHead ? '<button type="button" class="btn ghost sm" id="stYtKey">Change key</button>' : ''}</div>
+  el.innerHTML = `<div class="st-vbtns"><button type="button" class="btn ${on || ytWant ? '' : 'ghost'} sm" id="stYtGo">${cardUntil && on ? '■ Stop now (skip the card)' : on ? '■ Stop YouTube now' : ytWant ? 'Cancel' : role === 'lead' ? '▶ Send to YouTube' : '▶ Send to YouTube when live'}</button>${on && !cardUntil && autoStop.card ? `<button type="button" class="btn ghost sm" id="stYtCard">🎬 End YouTube with the card (${cardMins()} min)</button>` : ''}${isHead ? '<button type="button" class="btn ghost sm" id="stYtKey">Change key</button>' : ''}</div>
     <p class="note st-yts ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</p>${ytSt.msg ? `<p class="note ${st === 'error' ? 'bad' : ''}">${esc(ytSt.msg)}</p>` : ''}
     <p class="note">This tab mixes what members see (with everyone's sound, not the voice room) and sends it to YouTube. YouTube runs about 10 to 20 seconds behind. Keep this window open; it can sit behind other windows.</p>`;
   $('#stYtGo').onclick = () => { if (ytS || ytWant) { ytStop(); return; } ytWant = true; ytSt = { status: 'off', msg: '' }; if (ytMetaPush && $('#stYmT') && $('#stYmT').value.trim()) setTimeout(() => ytMetaSave(true), 20000); if (role === 'lead') ytGo(); else ytPaint(); };
+  const yc = $('#stYtCard'); if (yc) yc.onclick = () => { cardStart(); say(`YouTube shows the end card for ${cardMins()} min, then stops. The site stream keeps going.`); };
   const k = $('#stYtKey'); if (k) k.onclick = () => { ytEdit = true; ytPaint(); };
 }
 
@@ -429,7 +432,8 @@ function ytChatTabs() {
 
 // ---- YOUTUBE TITLE + DESCRIPTION and AUTO STOP (J 1:39am ET 18 Dec "set a time that it automatically turns off" + "add a title and description of the youtube from our site") ----
 const AS_K = 'oneind_studio_autostop';
-const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, style: 'cine' };
+const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, cardMins: 5, style: 'cine' };
+let cardUntil = 0; const cardMins = () => Math.max(1, Math.min(10, +autoStop.cardMins || 5));
 let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.getItem(AS_K) || '{}') }; } catch { return { ...AS_DEF }; } })();
 // END CARD (J 1:41am ET 18 Dec "if we have it end can we have something on the end like we are streaming on our website join at 1indicators.com"):
 // drawn only in this Studio's preview, so it goes to YouTube (and the recording) while members on the site keep watching the stream.
@@ -494,7 +498,7 @@ function endCard(on, style) { const st = $('#stStage'); if (!st) return; let c =
   const k = YTE[style] ? style : YTE[autoStop.style] ? autoStop.style : 'cine';
   if (c && on && c.dataset.v !== k) { clearInterval(c._t); c.remove(); c = null; }
   if (on && !c) { c = document.createElement('div'); c.className = `lr-yte v-${k}`; c.dataset.v = k; c.innerHTML = YTE[k](); st.append(c); }
-  if (c) { c.hidden = !on; if (on && !c._t) { const t0 = Date.now(), w = stopWhen(), end = w && w > t0 ? w : t0 + 60000, b = c.querySelector('.yte-n');
+  if (c) { c.hidden = !on; if (on && !c._t) { const t0 = Date.now(), end = cardUntil > t0 ? cardUntil : t0 + 60000, b = c.querySelector('.yte-n');
       const f = () => { const s2 = Math.max(0, Math.ceil((end - Date.now()) / 1000)); b.textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; }; f(); c._t = setInterval(f, 250); }
     if (!on && c._t) { clearInterval(c._t); c._t = 0; c.remove(); } }
   st.classList.toggle('ytend', !!on); }
@@ -521,29 +525,35 @@ function ytExtras() {
       <div class="st-asr"><select id="stAsM" aria-label="Auto stop"><option value="off">Off</option><option value="at">At a time (New York)</option><option value="after">After a length</option></select>
       <input type="time" id="stAsAt" aria-label="Stop at"><span class="st-asmin"><input type="number" id="stAsMin" min="5" max="600" step="5" aria-label="Minutes"> min</span></div>
       <div class="st-asr"><select id="stAsW" aria-label="What stops"><option value="yt">Stop YouTube only (the site stream keeps going)</option><option value="all">End the whole stream</option></select></div>
-      <label class="st-chk"><input type="checkbox" id="stAsC"> Show the "Still live on our website, join at 1INDICATORS.COM" card on YouTube for the last minute</label>
+      <label class="st-chk"><input type="checkbox" id="stAsC"> When the stream ends, keep YouTube on the "join at 1INDICATORS.COM" end card for</label>
+      <div class="st-asr"><select id="stAsCm" aria-label="End card minutes">${[1, 2, 3, 5, 10].map(n => `<option value="${n}">${n} min, then YouTube stops</option>`).join('')}</select></div>
       <div class="st-asr"><select id="stAsS" aria-label="End card look">${YTE_STYLES.map(([v, t]) => `<option value="${v}">End card: ${t}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="stAsP">Preview</button></div>
       <p class="note" id="stAsMsg"></p><p class="note">Kept in this browser.</p></div>`;
   $('#stYmT').value = ytMeta.title; $('#stYmD').value = ytMeta.description;
   $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
   $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
-  const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS');
-  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'cine'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
-  const save = () => { autoStop = { mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked, style: S.value }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
-  M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = save; S.onchange = () => { save(); $('#stAsP').click(); }; sync();
+  const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS'), CM = $('#stAsCm');
+  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; CM.value = String(cardMins()); CM.disabled = !autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'cine'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
+  const save = () => { autoStop = { mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked, cardMins: +CM.value || 5, style: S.value }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
+  M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = CM.onchange = save; S.onchange = () => { save(); $('#stAsP').click(); }; sync();
   let pv = 0; $('#stAsP').onclick = () => { clearTimeout(pv); endCard(false); endCard(true, S.value); yteDemo = Date.now() + 10000; pv = setTimeout(() => { yteDemo = 0; endCard(false); }, 10000); };
 }
 function asPaint() { const m = $('#stAsMsg'); if (!m) return; const w = stopWhen();
   const fmt = t => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET';
-  const what = autoStop.what === 'all' ? 'The stream ends' : 'YouTube stops';
-  m.textContent = autoStop.mode === 'off' ? 'Off.' : !w ? (autoStop.mode === 'at' ? `${what} at ${fmt(etAt(autoStop.at, Date.now()))} once you're live.` : `${what} ${autoStop.mins} min after you go live.`) : `${what} at ${fmt(w)} (in ${Math.max(0, Math.round((w - Date.now()) / 60000))} min).`; }
+  const what = autoStop.what === 'all' ? 'The stream ends' : 'The YouTube show ends';
+  m.textContent = autoStop.mode === 'off' ? 'Off.' : !w ? (autoStop.mode === 'at' ? `${what} at ${fmt(etAt(autoStop.at, Date.now()))} once you're live.` : `${what} ${autoStop.mins} min after you go live.`) : `${what} at ${fmt(w)} (in ${Math.max(0, Math.round((w - Date.now()) / 60000))} min).`; if (autoStop.mode !== 'off' && autoStop.card) m.textContent += ` If YouTube is on, it then shows the end card for ${cardMins()} min before it stops.`; }
 let yteDemo = 0; // a Preview keeps the card up for 10s
-setInterval(async () => { asPaint(); if (yteDemo > Date.now()) return; const w = stopWhen(); if (!w) { endCard(false); return; }
-  if (autoStop.card && (ytS || autoStop.what === 'all') && Date.now() >= w - 60000 && Date.now() < w) endCard(true);
+// J 2:02am ET 18 Dec "have it run for 5 minutes after we end": when the show ends, YouTube stays on the end card for cardMins, then stops
+function cardStart() { if (!ytS) return; cardUntil = Date.now() + cardMins() * 60000; endCard(false); endCard(true); ytPaint(); }
+setInterval(async () => { asPaint();
+  if (cardUntil) { if (!ytS) { cardUntil = 0; endCard(false); ytPaint(); } else if (Date.now() >= cardUntil) { ytStop(); say('The end card finished. YouTube stopped.'); } else if (yteDemo <= Date.now()) endCard(true); return; }
+  if (yteDemo > Date.now()) return; const w = stopWhen(); if (!w) { endCard(false); return; }
   if (Date.now() < w) return;
   autoStop = { ...autoStop, mode: 'off' }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const M = $('#stAsM'); if (M) M.value = 'off';
-  ytStop(); endCard(false);
-  if (autoStop.what === 'all') { await api('end').catch(() => {}); stopAll('Auto stop: the stream ended at its set time.'); } else say('Auto stop: YouTube stopped. The site stream is still live.');
+  const card = ytS && autoStop.card;
+  if (autoStop.what === 'all') { await api('end').catch(() => {}); stopAll(card ? 'Auto stop: the stream ended. YouTube shows the end card, then stops.' : 'Auto stop: the stream ended at its set time.', card); }
+  if (card) { cardStart(); if (autoStop.what !== 'all') say(`Auto stop: YouTube shows the end card for ${cardMins()} min, then stops. The site stream is still live.`); }
+  else { ytStop(); if (autoStop.what !== 'all') say('Auto stop: YouTube stopped. The site stream is still live.'); }
   asPaint(); }, 5000);
 
 // ---- CAMERAS card (J 9:07pm ET 17 Dec "add a section where we can move our cameras"): corner / free, shape, size, mirror, hide ----
