@@ -470,6 +470,14 @@
       const sb = FL.querySelector('.lvsnd'); if (sb) sb.onclick = () => { const f = FL.querySelector('iframe'); ['unMute', 'playVideo'].forEach(fn => f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: [] }), '*')); sb.remove(); }; }
     FL._place();
   };
+  // COUNTDOWN to the next stream time (J 7:04pm ET 17 Dec): shown on top of the player whenever our own stream isn't on.
+  // Times come from the Admin Portal > Livestream schedule (/api/live → next).
+  const OURS = L => !!(L && L.live && (L.source === 'youtube' || L.source === 'backup' || L.source === 'admin'));
+  const cdLeft = n => { const ms = Date.parse(n.at) - Date.now(); if (n.on || ms <= 0) return 'any minute'; const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), x = t % 60, p = v => String(v).padStart(2, '0'); return d ? `${d}d ${h}h ${p(m)}m` : h ? `${h}h ${p(m)}m ${p(x)}s` : `${p(m)}:${p(x)}`; };
+  const cdWhen = n => new Date(n.at).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET';
+  const cdTick = () => document.querySelectorAll('[data-cd]').forEach(e => { const t = e.querySelector('.lvcd-t'); if (t) t.textContent = cdLeft({ at: e.dataset.cd, on: e.dataset.on === '1' }); });
+  const cdBar = n => n ? `<div class="lvcd" data-cd="${esc(n.at)}" data-on="${n.on ? 1 : 0}"><span class="lvcd-k">${n.on ? 'Starting soon' : 'Next live'}</span><b>${esc(n.name)}</b><span class="lvcd-w">${cdWhen(n)}</span><span class="lvcd-t">${cdLeft(n)}</span></div>` : '';
+  if (!window.__cdT) window.__cdT = setInterval(() => cdTick(), 1000);
   const liveTab = async el => {
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
@@ -477,54 +485,27 @@
       lockIt(el.firstChild, 'Livestreams', 'Watch The Morning Breakdown and every live session right here with ALL-ACCESS.'); return; }
     if (L.error) { el.innerHTML = '<p class="note">The live stream didn\'t load. Refresh to try again.</p>'; return; }
     const host = location.hostname, v = L.video;
-    // ADMIN BOX v2 (J 6:39pm ET 17 Dec "redo the livestream page to accommodate this and have one link we can change"):
-    // our public YouTube Live plays on its own (8-9) → the members stream link (Unlisted, 9-11) → the default link (Bloomberg) the rest of the time.
-    const dflt = L.primary || ((L.list || []).find(x => x.id) || {}).id || null;
-    const NOW = L.source === 'youtube' && L.live ? ['Our public YouTube stream', 'on'] : L.source === 'backup' || L.source === 'admin' ? ['Members stream', 'on'] : L.source === 'primary' || L.source === 'list' ? ['Default link', ''] : ['Nothing (offline)', 'off'];
-    const admin = L.admin ? `<form class="lvadmin lv2"><div class="lv2-h"><b>Livestream controls</b><span class="lv2-now">Playing now: <i class="lvst ${NOW[1]}">${NOW[0]}</i></span></div>
-      ${(() => { const Y = L.yt || {}, q = new URLSearchParams(location.search).get('yt'), QM = { ok: '✓ YouTube connected.', fail: 'Connecting YouTube did not finish. Try again.', norefresh: 'Google did not give a lasting sign-in. Press Connect YouTube again.', admin: 'Only the head admin can connect YouTube.', noclient: 'Google sign-in is not set up on the site yet.' };
-        return `<div class="lv2-yt ${Y.connected && !Y.error ? 'on' : ''}"><span>${Y.connected && !Y.error ? '✓ YouTube connected' + (Y.channel ? ' · ' + esc(Y.channel) : '') + '. Public and Unlisted streams switch on by themselves.' : Y.error ? esc(Y.error) : 'YouTube not connected: only Public streams are found on their own.'}</span>${Y.head ? `<a class="btn ${Y.connected && !Y.error ? 'ghost ' : ''}sm" href="/auth/youtube">${Y.connected && !Y.error ? 'Reconnect' : 'Connect YouTube'}</a>` : ''}${q && QM[q] ? `<em class="${q === 'ok' ? '' : 'bad'}">${QM[q]}</em>` : ''}</div>`; })()}
-      <ol class="lv2-order"><li><b>Our stream</b><span>${L.yt && L.yt.connected && !L.yt.error ? 'Go live on YouTube, Public or Unlisted, and it shows here by itself.' : 'Go live Public on YouTube and it shows here by itself.'}</span></li><li><b>Members stream</b><span>Your Unlisted link below. Plays whenever the public stream isn't live.</span></li><li><b>Default</b><span>Plays the rest of the time.</span></li></ol>
-      <div class="lv2-row"><label for="lvset">Members stream <small>(Unlisted link, e.g. 9-11)</small></label><div class="lv2-in"><input id="lvset" name="v" placeholder="Paste the Unlisted YouTube link" value="${L.set ? 'https://youtu.be/' + L.set : ''}"><button class="btn sm" type="submit">Save</button>${L.set ? '<button class="btn ghost sm" type="button" data-clear>Clear</button>' : ''}</div>
-        <small class="note">${L.set ? (L.setStatus === 'ended' || L.setStatus === 'bad' ? 'This stream has ended, so the default is back on. Press Clear.' : L.setStatus === 'upcoming' ? 'Scheduled, not started yet.' : L.setStatus === 'live' ? 'Live.' : 'Saved.') : 'Empty. Paste it before the members stream starts, press Clear after.'}</small></div>
-      <div class="lv2-row"><label for="lvdef">Default <small>(when we're not live)</small></label><div class="lv2-in"><input id="lvdef" name="prim" placeholder="YouTube link, e.g. Bloomberg live" value="${dflt ? 'https://youtu.be/' + dflt : ''}"><button class="btn sm" type="button" data-primsave>Save</button></div>
-        <small class="note">Change it any time to show something else.</small></div>
-      <p class="lvmsg" hidden></p><small class="note">Changes reach every ALL-ACCESS member within a minute (Livestream page, Dashboard and the corner player).</small></form>` : '';
+    // Livestream settings moved to the Admin Portal > Livestream tab (J 7:04pm ET 17 Dec)
+    const admin = L.admin ? '<p class="note lvadm-link">Stream times, links and YouTube are in the <a href="/admin/?tab=live">Admin Portal › Livestream</a>.</p>' : '';
+    const cd = OURS(L) ? '' : cdBar(L.next);
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
-      el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${L.live ? 'LIVE NOW' : 'STARTING SOON'}</span>
+      el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${!L.live ? 'STARTING SOON' : OURS(L) ? 'LIVE NOW' : 'NOW PLAYING'}</span>
         <label class="lvmini-opt"><input type="checkbox"${mini ? ' checked' : ''}> Keep playing in the corner on other tabs</label>
         <a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
-        <div class="lvgrid lvgc${(() => { try { return localStorage.getItem('oneind_live_chatc') === '1' ? ' nochat' : ''; } catch { return ''; } })()}"><div class="lvplayer lvslot"></div><aside class="lvchat"><div class="lvch"><button type="button" class="lvcc" title="Hide or show the live chat" aria-label="Hide or show the live chat"><span>⇥</span></button><b>Live chat</b><span class="hmsp"></span><a href="https://www.youtube.com/live_chat?is_popout=1&amp;v=${encodeURIComponent(v)}" target="_blank" rel="noopener">Pop out ↗</a></div><iframe src="https://www.youtube.com/live_chat?v=${encodeURIComponent(v)}&amp;embed_domain=${encodeURIComponent(host)}&amp;dark_theme=1" title="YouTube live chat" loading="lazy"></iframe></aside></div>${admin}</div>`; /* YouTube chat back on the right, in our frame (J 9:34pm ET 16 Dec; SUPERSEDES "no YouTube chat" 2:15pm ET 14 Dec) */
+        ${cd}<div class="lvgrid lvgc${(() => { try { return localStorage.getItem('oneind_live_chatc') === '1' ? ' nochat' : ''; } catch { return ''; } })()}"><div class="lvplayer lvslot"></div><aside class="lvchat"><div class="lvch"><button type="button" class="lvcc" title="Hide or show the live chat" aria-label="Hide or show the live chat"><span>⇥</span></button><b>Live chat</b><span class="hmsp"></span><a href="https://www.youtube.com/live_chat?is_popout=1&amp;v=${encodeURIComponent(v)}" target="_blank" rel="noopener">Pop out ↗</a></div><iframe src="https://www.youtube.com/live_chat?v=${encodeURIComponent(v)}&amp;embed_domain=${encodeURIComponent(host)}&amp;dark_theme=1" title="YouTube live chat" loading="lazy"></iframe></aside></div>${admin}</div>`; /* YouTube chat back on the right, in our frame (J 9:34pm ET 16 Dec; SUPERSEDES "no YouTube chat" 2:15pm ET 14 Dec) */
       floatPlayer(v, el.querySelector('.lvslot'));
       { const g = el.querySelector('.lvgc'), cb = el.querySelector('.lvcc'); if (g && cb) cb.onclick = () => { const on = !g.classList.contains('nochat'); g.classList.toggle('nochat', on); try { localStorage.setItem('oneind_live_chatc', on ? '1' : '0'); } catch { /* private */ } requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }; } /* collapse the live chat (J 12:27am ET 17 Dec) */
       el.querySelector('.lvmini-opt input').onchange = e => { try { localStorage.setItem('oneind_live_mini', e.target.checked ? '1' : '0'); } catch { /* private */ } };
       // a new stream (or the admin's "Show this" link) switches in by itself: check again every minute
-      const recheck = async () => { if (document.body.dataset.page !== 'live') { el._t = setTimeout(recheck, 60000); return; } let n; try { n = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { n = null; } if (n && !n.error && n.video !== v) liveTab(el); else el._t = setTimeout(recheck, 60000); };
+      const recheck = async () => { if (document.body.dataset.page !== 'live') { el._t = setTimeout(recheck, 60000); return; } let n; try { n = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { n = null; } if (n && !n.error && (n.video !== v || OURS(n) !== OURS(L) || (n.next && n.next.at + n.next.on) !== (L.next && L.next.at + L.next.on))) liveTab(el); else el._t = setTimeout(recheck, 60000); };
       clearTimeout(el._t); el._t = setTimeout(recheck, 60000);
     } else {
       if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
       el.innerHTML = `<div class="lvx"><div class="lvoff"><span class="lvdot off"><i></i>OFFLINE</span><h2>No stream right now</h2>
-        <p class="note">The Morning Breakdown with MikeFizz &amp; company goes live weekdays at 8:30 AM ET. This page switches on by itself when a stream starts.</p>
+        ${cd || '<p class="note">This page switches on by itself when a stream starts.</p>'}
         <a class="btn ghost" href="https://www.youtube.com/channel/${L.channel}/streams" target="_blank" rel="noopener">Past streams on YouTube</a></div>${admin}</div>`;
       clearTimeout(el._t); el._t = setTimeout(() => { if (document.body.dataset.page === 'live') liveTab(el); }, 60000);
-    }
-    const af = el.querySelector('.lvadmin');
-    if (af) {
-      const say = (txt, bad) => { const m = af.querySelector('.lvmsg'); m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); };
-      const BADV = 'That link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...).';
-      const send = async (body, ok) => { let r, bad = false;
-        try { const res = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); r = await res.json(); bad = !res.ok; } catch { bad = true; r = { error: 'net' }; }
-        if (bad || (r && r.error)) { say(r && r.error === 'badvideo' ? BADV : r && r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and try again.', true); return false; }
-        const y = scrollY; dispatchEvent(new Event('livechanged')); await liveTab(el); scrollTo(0, y);
-        const a2 = el.querySelector('.lvadmin .lvmsg'); if (a2) { a2.hidden = false; a2.textContent = ok; } return true; };
-      af.onsubmit = e => { e.preventDefault(); const val = af.v.value.trim(); if (!val) { say('Paste the members stream link first.', true); return; } send({ video: val, mode: 'backup' }, '✓ Members stream saved. It plays whenever the public stream isn\'t live.'); };
-      af.querySelector('[data-clear]')?.addEventListener('click', () => send({ video: '' }, '✓ Members stream cleared.'));
-      const ps = af.querySelector('[data-primsave]');
-      ps.onclick = async () => { const val = af.prim.value.trim(); if (!val) { say('Paste a default link first.', true); return; }
-        // the old backup slots are folded into this one default
-        await send({ primary: val, list: [] }, '✓ Default saved.'); };
-      af.prim.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ps.click(); } });
     }
   };
   // Home dashboard (J 9:26am ET 14 Dec: "make it simple": tomorrow's plan, live alerts, channels, live).
@@ -823,10 +804,11 @@
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
     let LIVE = null;
     const dashLive = () => { const box = $('hxlv'), L = LIVE; if (!box || !L) return;
-      if (L.video) { $('hxlvs').innerHTML = L.live ? '<span class="hxlive"><i></i>LIVE NOW</span>' : 'Starting soon';
+      const N = !OURS(L) && L.next; /* countdown in the stream box header while the default plays (J 7:04pm ET 17 Dec) */
+      if (L.video) { $('hxlvs').innerHTML = N ? `<span class="hxcd" data-cd="${esc(N.at)}" data-on="${N.on ? 1 : 0}" title="${esc(N.name)}, ${cdWhen(N)}">${N.on ? esc(N.name) + ' starting' : esc(N.name) + ' in'} <span class="lvcd-t">${cdLeft(N)}</span></span>` : L.live ? '<span class="hxlive"><i></i>LIVE NOW</span>' : 'Starting soon';
         if (!box.querySelector('.hxslot')) box.innerHTML = '<div class="hxvid hxslot"></div>';
         if (document.body.dataset.page === 'home' || (FL && FL.dataset.v)) floatPlayer(L.video, box.querySelector('.hxslot'), 'home'); }
-      else { $('hxlvs').textContent = 'Offline'; box.innerHTML = '<div class="hxvid off"><span>No stream right now.<br>It switches on here by itself when one starts.</span></div>'; } };
+      else { $('hxlvs').innerHTML = N ? `<span class="hxcd" data-cd="${esc(N.at)}" data-on="${N.on ? 1 : 0}">${esc(N.name)} in <span class="lvcd-t">${cdLeft(N)}</span></span>` : 'Offline'; box.innerHTML = '<div class="hxvid off"><span>No stream right now.<br>It switches on here by itself when one starts.</span></div>'; } };
     if (t2) {
       const poll = () => J('/api/live').then(L => { if (!L || L.error) return; const was = LIVE && LIVE.video; LIVE = L; dashLive();
         if (!L.video && FL && FL.dataset.v && was) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; } });

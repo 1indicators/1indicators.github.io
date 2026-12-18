@@ -77,6 +77,39 @@ export function pick({ set, mode, own, setStatus, list, primary = null, primaryS
   return bk() || { ...own, source: 'youtube' };
 }
 
+// STREAM SCHEDULE (J 7:04pm ET 17 Dec "set times where we can set it" + a countdown when we're not live).
+// Times are New York time. days: 0 = Sun ... 6 = Sat. Saved in settings live_sched; set in the Admin Portal > Livestream tab.
+export const DEF_SCHED = { days: [1, 2, 3, 4, 5], slots: [{ name: 'Public stream', start: '08:00', end: '09:00' }, { name: 'Members stream', start: '09:00', end: '11:00' }] };
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+export function cleanSched(x) {
+  if (!x || typeof x !== 'object') return null;
+  const days = [...new Set((Array.isArray(x.days) ? x.days : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
+  const slots = (Array.isArray(x.slots) ? x.slots : []).slice(0, 6).map(z => ({ name: String(z && z.name || '').trim().slice(0, 40) || 'Livestream', start: String(z && z.start || ''), end: String(z && z.end || '') }));
+  if (slots.some(z => !HM.test(z.start) || !HM.test(z.end) || z.end <= z.start)) return null;
+  const off = [...new Set((Array.isArray(x.off) ? x.off : []).map(String).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)))].sort().slice(-30);
+  return { days, slots: slots.sort((a, b) => a.start < b.start ? -1 : 1), off };
+}
+const TZ = 'America/New_York';
+const etParts = d => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d).map(p => [p.type, p.value]));
+// New York wall time -> UTC ms (two passes settle the daylight-saving offset)
+export const etToUtc = (y, mo, d, h, mi) => { const want = Date.UTC(y, mo - 1, d, h, mi); let g = want; for (let i = 0; i < 2; i++) { const p = etParts(new Date(g)); g += want - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute); } return g; };
+// the next (or current) slot: { name, at, end, on } with ISO times; on = inside the slot right now
+export function nextSlot(sc, now = Date.now()) {
+  if (!sc || !sc.slots || !sc.slots.length || !sc.days || !sc.days.length) return null;
+  const p = etParts(new Date(now)), base = Date.UTC(+p.year, +p.month - 1, +p.day);
+  for (let k = 0; k < 15; k++) {
+    const dt = new Date(base + k * 864e5), y = dt.getUTCFullYear(), mo = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+    if (!sc.days.includes(dt.getUTCDay())) continue;
+    if ((sc.off || []).includes(`${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`)) continue;
+    for (const z of sc.slots) {
+      const [sh, sm] = z.start.split(':').map(Number), [eh, em] = z.end.split(':').map(Number);
+      const s = etToUtc(y, mo, d, sh, sm), e = etToUtc(y, mo, d, eh, em);
+      if (e > now) return { name: z.name, at: new Date(s).toISOString(), end: new Date(e).toISOString(), on: s <= now };
+    }
+  }
+  return null;
+}
+
 export async function onRequestGet(context) {
   const { env } = context;
   const user = await currentUser(context);
@@ -89,8 +122,10 @@ export async function onRequestGet(context) {
   const ch = env.YOUTUBE_CHANNEL_ID || CHANNEL;
   const [own, setStatus, primaryStatus, ...sts] = await Promise.all([channelLive(env), set ? videoStatus(set) : null, primary ? videoStatus(primary) : null, ...ids.map(id => (id ? videoStatus(id) : null))]);
   const list = ids.map((id, i) => ({ id, status: sts[i] }));
+  let sched = null; try { sched = cleanSched(JSON.parse(await get('live_sched') || 'null')); } catch { /* default */ }
+  sched = sched || DEF_SCHED;
   const extra = adm ? { set, mode, setStatus, list, primary, primaryStatus, ownLive: !!own.live, yt: { ...(await ytInfo(env).catch(() => ({ connected: false }))), error: (await get('yt_error')) || '', head: isAdmin(env, user) } } : {};
-  return json({ ...pick({ set, mode, own, setStatus, list, primary, primaryStatus }), admin: adm, channel: ch, ...extra });
+  return json({ ...pick({ set, mode, own, setStatus, list, primary, primaryStatus }), admin: adm, channel: ch, next: nextSlot(sched), sched, ...extra });
 }
 
 export async function onRequestPost(context) {
@@ -100,6 +135,11 @@ export async function onRequestPost(context) {
   if (!user || !(await canLive(env, user))) return json({ error: 'admin' }, 403);
   const body = await request.json().catch(() => ({}));
   const d = await db(env);
+  if ('sched' in body) {
+    const sc = cleanSched(body.sched); if (!sc) return json({ error: 'badsched' }, 400);
+    await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_sched', JSON.stringify(sc)).run();
+    return json({ ok: true, sched: sc, next: nextSlot(sc) });
+  }
   if (body.mode === 'pin' || body.mode === 'backup') await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_mode', body.mode).run();
   if (body.primary && !videoId(body.primary)) return json({ error: 'badvideo' }, 400);
   if (Array.isArray(body.list)) { // the 5 backup slots, in order; an empty slot stays empty

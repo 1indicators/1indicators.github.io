@@ -6,7 +6,7 @@ import { ytClient, ytSet } from '../_yt.js';
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url), state = getCookie(request, 'oneind_yt');
-  const done = q => redirect('/members/live/?yt=' + q, { 'Set-Cookie': cookie('oneind_yt', '', 0) });
+  const done = q => redirect('/admin/?tab=live&yt=' + q, { 'Set-Cookie': cookie('oneind_yt', '', 0) });
   if (!isAdmin(env, await currentUser(context))) return done('admin');
   if (!url.searchParams.get('code') || !state || url.searchParams.get('state') !== state) return done('fail');
   const c = ytClient(env);

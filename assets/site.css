@@ -5334,3 +5334,37 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .lv2-yt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px dashed #ffd40055;background:#ffd4000a;font-size:12.5px;color:#e8e0b8}
 .lv2-yt.on{border:1px solid #39ff1440;background:#39ff140a;color:#c9f5bd}
 .lv2-yt>span{flex:1;min-width:200px}.lv2-yt em{font-style:normal;color:#39ff14;font-weight:700}.lv2-yt em.bad{color:#ff6b6b}
+/* ADMIN PORTAL > LIVESTREAM TAB + COUNTDOWN (J 7:04pm ET 17 Dec) */
+#adm[data-pg="live"]>.ad-p:not([data-pg="live"]){display:none}
+.lvadmin.lvs{margin-top:0}
+.lvs-box{display:grid;gap:10px;padding:14px 16px;border-radius:14px;background:#ffffff05;border:1px solid #ffffff10}
+.lvs-box h4{margin:0;font-size:15px}.lvs-box h4 small{font-weight:500;color:#8a948d;font-size:12px}
+.lvs-box>.note{margin:0}
+.lvs-days{display:inline-flex;flex-wrap:wrap;gap:6px}
+.lvs-days button{min-width:52px;padding:7px 10px;border-radius:999px;border:1px solid #ffffff22;background:#0b0f0c;color:#b9c6bd;font:700 12.5px/1 Inter,sans-serif;cursor:pointer}
+.lvs-days button.on{border-color:#39ff1466;background:#39ff1418;color:#39ff14}
+.lvs-slots{display:grid;gap:8px}
+.lvs-slot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lvs-slot .lvs-nm{flex:1;min-width:160px}.lvs-slot input[type=time]{width:128px;color-scheme:dark}
+.lvs-slot>span{color:#8a948d;font-size:12.5px}
+.lvs-x{border:0;background:none;color:#8a948d;font-size:14px;cursor:pointer;padding:6px}.lvs-x:hover{color:#ff6b6b}
+.lvs-add{justify-self:start}
+.lvs-offw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#b9c6bd}
+.lvs-offw input[type=date]{margin-left:6px;color-scheme:dark}
+.lvs-offs{display:inline-flex;flex-wrap:wrap;gap:6px}
+.lvs-offs i{font-style:normal;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid #ffd40044;color:#ffe680;background:#ffd4000c;font-size:12px}
+.lvs-offs i button{border:0;background:none;color:inherit;cursor:pointer;font-size:11px}
+.lvs-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lvs-next{font-size:12.5px;color:#b9c6bd}.lvs-next b{color:#e8f0ea}
+/* countdown bar on top of the player (Livestream page) and in the Dashboard stream header */
+.lvcd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 14px;border-radius:12px;border:1px solid #39ff1433;background:linear-gradient(90deg,#39ff1412,#2de0a608);font-size:13px;color:#d9e6dc}
+.lvcd .lvcd-k{font:800 10.5px/1 Inter,sans-serif;letter-spacing:.12em;color:#39ff14;text-transform:uppercase}
+.lvcd b{color:#fff}.lvcd .lvcd-w{color:#8a948d;font-size:12px}
+.lvcd .lvcd-t{margin-left:auto;font:800 15px/1 ui-monospace,Menlo,monospace;color:#39ff14;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.hxcd{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#b9c6bd;white-space:nowrap}
+.hxcd .lvcd-t{font:800 12px/1 ui-monospace,Menlo,monospace;color:#39ff14;font-variant-numeric:tabular-nums}
+.lvadm-link{margin-top:14px;font-size:12.5px}
+.lvs-slot{display:grid!important;grid-template-columns:minmax(0,1fr) 140px auto 140px 28px;gap:8px}
+.lvs-slot input.lvs-st,.lvs-slot input.lvs-en{width:140px!important;min-width:0;flex:none}
+.lvs-slot .lvs-nm{min-width:0!important;width:100%!important}
+@media (max-width:700px){.lvs-slot{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 28px}.lvs-slot .lvs-nm{grid-column:1/-1}.lvs-slot input.lvs-st,.lvs-slot input.lvs-en{width:100%!important}.lvs-slot{padding-bottom:8px;border-bottom:1px solid #ffffff0d}}

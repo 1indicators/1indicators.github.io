@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=639">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=640">
 </head>
 <body>
 <div class="tkr" data-ph></div>
@@ -68,7 +68,7 @@
     <td><b>${esc(w.first_name || '—')}</b><br><small>${esc(w.email || '')}${w.discord_username ? ' · @' + esc(w.discord_username) : ''}</small></td><td class="num">${money(w.amount_cents)}</td><td>${esc(w.method)}</td>
     <td class="acts"><button class="act" data-a="withdraw_paid" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Mark paid</button><button class="act" data-a="withdraw_reject" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Turn down</button></td></tr>`).join('');
   const own = d.role !== 'staff', P = d.perms || {}, can = k => own || !!P[k];
-  const AT = [['sales', 'Sales', 0, can('sales') || can('payments')], ['expenses', 'Expenses', 0, can('expenses')], ['queue', 'Waitlist and access', (d.tv || []).filter(x => x.status === 'pending').length, can('queue')], ['members', 'Memberships', (d.list || []).filter(x => x.status !== 'canceled').length + (d.others || []).length, can('members')], ['codes', 'Codes and payouts', (d.withdrawals || []).length, can('codes')], ['tools', own ? 'Bot and chat' : 'Website chat', 0, can('tools')], ['team', 'Team', (d.staff || []).length, own]].filter(t => t[3]);
+  const AT = [['sales', 'Sales', 0, can('sales') || can('payments')], ['expenses', 'Expenses', 0, can('expenses')], ['queue', 'Waitlist and access', (d.tv || []).filter(x => x.status === 'pending').length, can('queue')], ['members', 'Memberships', (d.list || []).filter(x => x.status !== 'canceled').length + (d.others || []).length, can('members')], ['codes', 'Codes and payouts', (d.withdrawals || []).length, can('codes')], ['tools', own ? 'Bot and chat' : 'Website chat', 0, can('tools')], ['live', 'Livestream', 0, true], ['team', 'Team', (d.staff || []).length, own]].filter(t => t[3]);
   if (!AT.length) { el.innerHTML = '<p class="note">Nothing is switched on for your account yet. Ask the head admin.</p>'; return; }
   el.classList.toggle('is-staff', !own);
   if (!own) { // employees: their page is the Employee Portal (J 4:21pm ET 17 Dec)
@@ -76,6 +76,7 @@
     const ph = document.querySelector('.pagehead'); if (ph) { ph.querySelector('.kicker').textContent = 'EMPLOYEE PORTAL'; ph.querySelector('h1').innerHTML = 'Employee <em>portal</em>'; }
   }
   let at = 'sales'; try { at = localStorage.getItem('oneind_ad_tab') || 'sales'; } catch { /* */ }
+  { const qt = new URLSearchParams(location.search).get('tab'); if (qt) at = qt; } /* /admin/?tab=live (Livestream page link, YouTube connect return) */
   if (!AT.some(t => t[0] === at)) at = AT[0][0];
   el.dataset.pg = at;
   el.innerHTML = `
@@ -83,6 +84,7 @@
     ${own ? '' : '<p class="note ad-ro">👀 View only. Only the head admin can make changes. You can log expenses.</p>'}
     <div id="toast" class="lock" hidden></div>
     <div class="ad-p" data-pg="team"><div id="team"></div></div>
+    <div class="ad-p" data-pg="live"><div id="lvadm"><p class="note">Loading the livestream settings…</p></div></div>
     <div class="ad-p" data-pg="queue"><div id="wlq"></div>
     <div id="tvq"></div></div>
     <div class="ad-p" data-pg="sales"><div id="sdash"><p class="note">Loading the sales dashboard…</p></div></div>
@@ -104,7 +106,7 @@
     <p class="note">Private strategy notes the members coach answers from (members only, never shown to visitors, not in the public code). Paste or edit them here.</p>
     <form id="botkb" class="assign" style="flex-direction:column;align-items:stretch"><textarea name="kb" rows="8" style="width:100%;background:#050705;color:#fff;border:1px solid #2a352a;border-radius:10px;padding:10px;font:12.5px/1.45 ui-monospace,monospace" placeholder="Loading…"></textarea><div style="display:flex;gap:10px;align-items:center"><button class="btn sm" type="submit">Save notes</button><small class="note" id="botkbn"></small></div></form>
     </div><div class="ad-p" data-pg="tools"><h3>Website chat</h3>
-    <p class="note">Stop someone posting in the Channels tab from the website (useful for members without Discord, since a Discord ban doesn't reach them). Live stream: set it on the Live tab.</p>
+    <p class="note">Stop someone posting in the Channels tab from the website (useful for members without Discord, since a Discord ban doesn't reach them). Live stream: set it on the Livestream tab here.</p>
     <form id="chatmute" class="assign"><input name="email" type="email" placeholder="Their site account email" required>
       <button class="btn sm" type="submit" data-a="chat_mute">Mute</button><button class="btn ghost sm" type="submit" data-a="chat_unmute">Unmute</button></form>
     </div><div class="ad-p" data-pg="codes"><h3>Member codes</h3>
@@ -115,6 +117,7 @@
     ${d.mode === 'test' ? `<form id="sample" class="assign"><b>Test mode: fill an account with sample earnings (to preview the member bank)</b><input name="email" type="email" placeholder="Account email" required><button class="btn sm" type="submit" data-a="sample_fill">Fill sample data</button><button class="btn ghost sm" type="submit" data-a="sample_clear">Remove</button></form>` : ''}
     </div>
     <p class="note">Full details, refunds and payouts are in your <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe dashboard</a>.</p>`;
+  import('/assets/live-admin.js?v=1').then(m => m.mount(document.getElementById('lvadm'))).catch(() => { document.getElementById('lvadm').innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; });
   el.querySelectorAll('[data-pg-go]').forEach(x => x.onclick = () => { el.dataset.pg = x.dataset.pgGo; try { localStorage.setItem('oneind_ad_tab', x.dataset.pgGo); } catch { /* */ }
     el.querySelectorAll('[data-pg-go]').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-selected', y === x); }); });
 
