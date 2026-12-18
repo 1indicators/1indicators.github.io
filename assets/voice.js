@@ -2,7 +2,7 @@
 // One voice connection for the whole visit (window.__vc): join from the Dashboard, keep talking while you move between tabs.
 // mountVoice(el) draws the full panel (Livestream page); mountVoice(el, { compact: true }) draws the small Dashboard button.
 // Everyone's sound plays from <audio> tags on <body>, so a tab switch never cuts it. Leaving the site leaves the room.
-import { api, state, esc, uid8, Peer, meter, cleanMic, micOpts } from './rtc.js?v=14';
+import { api, state, esc, uid8, Peer, meter, cleanMic, micOpts } from './rtc.js?v=15';
 
 const VC = window.__vc || (window.__vc = {
   inVoice: false, myMuted: false, ptt: false, pttDown: false, hostMuted: false, mic: null, micStop: null, micMid: null, myLvl: null, peer: null,

@@ -7,7 +7,7 @@ const t12 = hm => { const [h, m] = hm.split(':').map(Number); return `${(h % 12)
 const whenET = iso => new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
 const BADV = 'That link has no YouTube video in it. Paste the watch link (youtube.com/watch?v=..., youtu.be/... or youtube.com/live/...).';
 
-export async function mount(box) {
+export async function mount(box, opt = {}) { /* opt.stats false = no Stream stats here (J 10:51pm ET 17 Dec: stats live in the Admin Portal Livestream tab) */
   let L; try { const r = await fetch('/api/live', { credentials: 'same-origin' }); L = await r.json(); } catch { L = { error: 'net' }; }
   if (L.error || !L.admin) { box.innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; return; }
   const S = JSON.parse(JSON.stringify(L.sched || { days: [], slots: [] })); S.off = S.off || [];
@@ -22,7 +22,7 @@ export async function mount(box) {
     ${L.ytOff ? '<p class="lv2-offnote">YouTube is off: members see no YouTube player (no streams, no Members stream link, no Default). Only the Live room from the Studio plays, and the countdown shows the rest of the time.</p>' : ''}
     <div class="lv2-yt ${yOk ? 'on' : ''}"><span>${yOk ? '✓ YouTube connected' + (Y.channel ? ' · ' + esc(Y.channel) : '') + '. Public and Unlisted streams switch on by themselves.' : Y.error ? esc(Y.error) : 'YouTube not connected: only Public streams are found on their own.'}</span>${Y.head ? `<a class="btn ${yOk ? 'ghost ' : ''}sm" href="/auth/youtube">${yOk ? 'Reconnect' : 'Connect YouTube'}</a>` : ''}${q && QM[q] ? `<em class="${q === 'ok' ? '' : 'bad'}">${QM[q]}</em>` : ''}</div>
 
-    <section class="lvs-box lvst"><h4>Stream stats <small>(Studio streams)</small></h4><p class="note">Loading…</p></section>
+    ${opt.stats === false ? '' : '<section class="lvs-box lvst"><h4>Stream stats <small>(Studio streams)</small></h4><p class="note">Loading…</p></section>'}
     <section class="lvs-box"><h4>Stream times <small>(New York time)</small></h4>
       <p class="note">Members see a countdown to the next time on the Livestream page and the Dashboard whenever we're not live.</p>
       <div class="lvs-days" role="group" aria-label="Stream days">${DAYS.map((d, i) => `<button type="button" data-d="${i}" class="${S.days.includes(i) ? 'on' : ''}" aria-pressed="${S.days.includes(i)}">${d}</button>`).join('')}</div>
@@ -52,14 +52,14 @@ export async function mount(box) {
   const post = async body => { try { const r = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); return r.ok ? j : { error: j.error || 'x' }; } catch { return { error: 'net' }; } };
   const fail = r => say(r.error === 'badvideo' ? BADV : r.error === 'badsched' ? 'Check the times: every stream needs a start and an end, and the end must be after the start.' : r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and try again.', true);
   box.querySelector('.lv2-ytsw').onclick = async () => { const r = await post({ ytOff: !L.ytOff }); if (r.error) fail(r); else again(r.ytOff ? 'YouTube is off on the site.' : 'YouTube is back on.'); };
-  const again = async ok => { const y = scrollY; await mount(box); scrollTo(0, y); const m = box.querySelector('.lvmsg'); m.hidden = false; m.textContent = ok; };
+  const again = async ok => { const y = scrollY; await mount(box, opt); scrollTo(0, y); const m = box.querySelector('.lvmsg'); m.hidden = false; m.textContent = ok; };
 
   // schedule editor: edits stay in S until Save times
   const read = () => { S.slots = [...box.querySelectorAll('.lvs-slot')].map(r => ({ name: r.querySelector('.lvs-nm').value.trim(), start: r.querySelector('.lvs-st').value, end: r.querySelector('.lvs-en').value })); };
   box.querySelectorAll('.lvs-days button').forEach(b => b.onclick = () => { const d = +b.dataset.d, on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); S.days = on ? [...S.days, d] : S.days.filter(x => x !== d); });
   const wireSlots = () => box.querySelectorAll('.lvs-x').forEach(x => x.onclick = () => { x.closest('.lvs-slot').remove(); });
   wireSlots();
-  import('/assets/live-stats.js?v=2').then(m => m.mount(box.querySelector('.lvst'))).catch(() => {});
+  if (box.querySelector('.lvst')) import('/assets/live-stats.js?v=2').then(m => m.mount(box.querySelector('.lvst'))).catch(() => {});
   box.querySelector('.lvs-add').onclick = () => { read(); const last = S.slots[S.slots.length - 1]; const st = last ? last.end : '08:00', [h, m] = st.split(':').map(Number), en = `${String(Math.min(h + 1, 23)).padStart(2, '0')}:${String(h + 1 > 23 ? 59 : m).padStart(2, '0')}`;
     box.querySelector('.lvs-slots').insertAdjacentHTML('beforeend', slotRow({ name: '', start: st, end: en }, S.slots.length)); wireSlots(); box.querySelector('.lvs-slot:last-child .lvs-nm').focus(); };
   box.querySelector('.lvs-offadd').onclick = () => { const v = box.querySelector('.lvs-offd').value; if (!v) { say('Pick a date first.', true); return; } if (!S.off.includes(v)) S.off.push(v);

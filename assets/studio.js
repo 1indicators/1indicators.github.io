@@ -3,10 +3,10 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=14';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=15';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=6';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=7';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -53,14 +53,15 @@ const ui = () => {
       </aside>
       <div class="st-main"><div id="stStage"></div>
         <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card. Keys 1-3 switch scenes, M mutes.</p>
+        <div class="st-tabs4" role="tablist"><button type="button" data-pan="ov">🏷️ Banners &amp; overlays</button><button type="button" data-pan="mic">🎚️ Mic sound</button><button type="button" data-pan="yt" id="stYtTab" hidden>▶️ YouTube</button></div>
         <div class="st-below st-below4">
-        <section class="st-card st-dsec st-ovc"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
-        <section class="st-card st-dsec"><div class="st-dh">MIC SOUND</div>
+        <section class="st-card st-dsec st-ovc" data-pan="ov"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
+        <section class="st-card st-dsec" data-pan="mic"><div class="st-dh">MIC SOUND</div>
           <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
           <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
           <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
           <div id="stEq"></div></section>
-          <div class="st-card" id="stYtG" hidden><h4>YouTube</h4><div id="stYt"></div></div>
+          <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div></div>
         </div></div>
       <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
         <div class="st-card st-vcard"><h4>Voice room <small id="stVn"></small></h4>
@@ -85,7 +86,11 @@ const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
 // camera size & spot picked BEFORE going live (J 10:35pm ET 17 Dec "it should be there before i go live"); sent to the stream on Go live
 let camPref = (() => { try { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true, ...JSON.parse(localStorage.getItem('oneind_studio_cam') || '{}') }; } catch { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true }; } })();
 const setCamPref = p => { camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* private mode */ } preview(); };
-const localOnly = () => stg.set({ screens: [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) })), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show }] : [] });
+let layPref = (() => { try { return localStorage.getItem('oneind_studio_lay') || 'auto'; } catch { return 'auto'; } })();
+const localOnly = () => { const scr = [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) }));
+  if (layPref === 'grid' && scr.length + (S.cam ? 1 : 0) >= 2) return stg.set({ tiles: true, screens: [...scr, ...(S.cam ? [{ id: 'mecam', cam: true, stream: msOf(S.cam) }] : [])].slice(0, 4), cams: [] });
+  return localOnly0(scr); };
+const localOnly0 = scr => stg.set({ lay: layPref === 'grid' ? 'auto' : layPref, screens: scr, cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
 const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 let spLocal = {}, ovNow = null; // screen spots dragged here but not echoed back yet; overlays as last saved
@@ -102,18 +107,23 @@ const withMe = L => { const r = withMe0(L), shares = [];
 // LAYOUT in the dock: Auto (one big screen) / Side by side (every screen) / 2x2 grid (screens + cameras as 4 tiles)
 function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are sharing have layouts"
   const w = $('#stLayW'); if (!w) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
-  w.hidden = !L; if (!L) return;
-  const n = L.nShares || 0, srcs = (L.people || []).reduce((t, p) => t + ['screen', 'screen2', 'cam'].filter(k => p.tracks && p.tracks[k]).length, 0);
+  const pre = !L, nLoc = [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).length; /* J 10:38pm ET 17 Dec: pick the screen layout before going live too */
+  w.hidden = pre && !nLoc;
+  if (pre && !nLoc) return;
+  const LL = pre ? { lay: layPref, nShares: nLoc } : L;
+  const n = LL.nShares || 0, srcs = pre ? nLoc + (S.cam ? 1 : 0) : (L.people || []).reduce((t, p) => t + ['screen', 'screen2', 'cam'].filter(k => p.tracks && p.tracks[k]).length, 0);
   const ic = k => k === 'free' ? '<span class="st-li st-li-free"><i></i><i></i></span>' : `<span class="st-li st-li-${k}" data-n="${Math.min(4, Math.max(2, n))}">${'<i></i>'.repeat(k === 'auto' ? 1 : k === 'grid' ? 4 : Math.min(4, Math.max(2, n)))}</span>`;
   const opts = [['auto', n > 1 ? 'One big' : 'Full screen']];
   if (n === 2) opts.push(['split', 'Side by side'], ['focus', 'Big + small'], ['pip', 'Picture in picture'], ['stack', 'Top + bottom']);
   if (n >= 3) opts.push(['split', n === 3 ? 'Row of 3' : 'Grid of 4'], ['focus', `Big + ${Math.min(3, n - 1)}`], ['pip', 'Big + small corners']);
   if (srcs >= 2) opts.push(['grid', '2x2 with cameras']);
   if (n >= 1) opts.push(['free', 'Free: drag + resize']);
-  const dis = can ? '' : 'disabled';
-  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t]) => `<button type="button" data-lay="${k}" class="${L.lay === k ? 'on' : ''}" title="${t}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>';
+  const dis = can || pre ? '' : 'disabled';
+  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t]) => `<button type="button" data-lay="${k}" class="${(LL.lay || 'auto') === k ? 'on' : ''}" title="${t}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>';
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
   el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
+    layPref = b.dataset.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ }
+    if (!live() || !lastLive) { preview(); return; }
     try { const r = await api('layout', { lay: b.dataset.lay }); lastLive = r.live; spLocal = {}; preview(); people(); } catch (e) { say(e.message, true); } });
 }
 const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: { ...trackNames() } } : p));
@@ -251,7 +261,8 @@ async function goLive() {
     await startPeer();
     const r = await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value });
     role = 'lead'; started = Date.now(); lastLive = r.live; say('');
-    if (S.cam && me) { const { corner, shape, size, mirror, show } = camPref; api('layout', { cam: { uid: me, corner, shape, size, mirror, show } }).then(x => { lastLive = x.live; preview(); }).catch(() => {}); }
+    (async () => { try { if (layPref !== 'auto') lastLive = (await api('layout', { lay: layPref })).live; /* one at a time so neither overwrites the other */
+      if (S.cam && me) { const { corner, shape, size, mirror, show } = camPref; lastLive = (await api('layout', { cam: { uid: me, corner, shape, size, mirror, show } })).live; } preview(); } catch { /* keep defaults */ } })();
     beatT = setInterval(() => api('scene', {}).catch(e => { if (e.code === 'notlead') stopAll('Someone else took over the stream.'); }), 15000);
     await catchUp();
     if (ytWant) ytGo();
@@ -327,7 +338,7 @@ async function poll() {
   const r = await state(); if (!r || r.error) return;
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null;
-  if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { ovNow = r.ov; if (isStaff) ovBox(); preview(); }
+  if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { const au = JSON.stringify((ovNow || {}).auto || []) !== JSON.stringify(r.ov.auto || []); ovNow = r.ov; if (isStaff) { ovBox(); if (au) autoBox(); } preview(); }
   { const k = $('#stKpi'); k.hidden = !(role && typeof r.watching === 'number'); if (!k.hidden) k.textContent = `👁 ${r.watching} watching`; }
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
   if (role === 'guest' && !lastLive) { stopAll('The stream ended.'); return; }
@@ -436,7 +447,7 @@ function dragSetup() {
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
 }
 // ---- BANNERS & OVERLAYS (StreamYard-style) ----
-const ovSave = async patch => { try { const r = await api('overlay', { ov: patch }); ovNow = r.ov; if (lastLive) lastLive.ov = r.ov; preview(); ovBox(); } catch (e) { say(e.code === 'notlead' ? 'Only the lead can change the overlays while live.' : e.message, true); } };
+const ovSave = async patch => { try { const r = await api('overlay', { ov: patch }); ovNow = r.ov; if (lastLive) lastLive.ov = r.ov; preview(); ovBox(); if (patch.auto) autoBox(); } catch (e) { say(e.code === 'notlead' ? 'Only the lead can change the overlays while live.' : e.message, true); } };
 function ovBox() {
   const el = $('#stOv'); if (!el) return; const o = ovNow || { banners: [] };
   const tl = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;
@@ -470,14 +481,54 @@ function ovBox() {
 }
 // ---- ANIMATIONS (J 10:07pm ET 17 Dec): one press plays it on every viewer's screen, on YouTube and in recordings
 const ANIMS = [['intro', '🐂', 'Intro', 'Full-screen title: the bull, #1 INDICATORS, LIVE, then a wipe to the stream'], ['open', '🔔', 'Market open', 'Lower third: 9:30 ET · MARKET IS OPEN'], ['charge', '⚡', 'Stinger', 'A quick green wipe with the bull, to cover a scene change'],
-  ['target', '🎯', 'Target hit', 'Lower third: TRADE UPDATE · TARGET HIT + your text'], ['aplus', '🏆', 'A+ setup', 'Gold lower third: SETUP ALERT · A+ SETUP + your text'], ['stop', '🛑', 'Stopped out', 'Red lower third: STOPPED OUT · Risk managed. Next one.'],
-  ['rain', '🎉', 'Celebrate', 'The bull pops with a burst of green sparks'], ['cta', '🌐', 'Website', 'Lower third on the right: 1INDICATORS.COM · Join the Member Zone']];
+  ['target', '🎯', 'Target hit', 'Lower third: TRADE UPDATE · TARGET HIT + your text'], ['aplus', '🏆', 'A+ setup', 'Cyan lower third: SETUP ALERT · A+ SETUP + your text'], ['stop', '🛑', 'Stopped out', 'Red lower third: STOPPED OUT · Risk managed. Next one.'],
+  ['rain', '🎉', 'Celebrate', 'The bull pops with a burst of green sparks'], ['cta', '🌐', 'Website', 'Lower third on the right: 1INDICATORS.COM · Join the Member Zone'],
+  // pack 2 (J 10:33pm ET 17 Dec): looks from the live thumbnails
+  ['welive', '🔴', "We're live", "Full screen: glitch WE'RE LIVE. with the charging circuit bull + 1INDICATORS.COM"], ['grid', '🟩', 'Live grid', 'Full screen: neon grid floor, bull head, big LIVE'], ['onair', '🚨', 'On air', 'Red neon ON AIR sign flickers on + WE\'RE TRADING LIVE'],
+  ['bulllive', '🐃', 'Bull is live', 'Bottom: THE BULL IS LIVE. with the standing circuit bull'], ['soaw', '🗽', 'So are we', "MARKET'S OPEN. SO ARE WE. with the bull on the left"], ['locked', '🎯', 'Locked in', 'Target reticle on the bull: LOCKED IN. (REC · LIVE TRADING)'],
+  ['long', '🟢', 'Long', 'Trade call card: LONG with candles climbing + your text'], ['short', '🔴', 'Short', 'Trade call card: SHORT with candles falling + your text'], ['be', '🛡️', 'Breakeven', 'Cyan lower third: STOP TO BREAKEVEN · Risk off. Free trade.'],
+  ['levels', '📏', 'Levels', 'Neon level lines sweep across + #1STRAT LEVELS LOADED'], ['news', '⚠️', 'News alert', 'Hazard-striped NEWS ALERT bar on top + your text'], ['run', '🐂', 'Bull run', 'Stinger: the circuit bull charges across the screen'],
+  ['green', '💚', 'Green day', 'Full screen close: SESSION CLOSED · GREEN DAY']];
+const ANGRP = [['Show', ['intro', 'welive', 'grid', 'onair', 'bulllive', 'soaw', 'open', 'cta']], ['Trades', ['long', 'short', 'target', 'be', 'aplus', 'stop', 'levels', 'news']], ['Moments', ['charge', 'run', 'locked', 'rain', 'green']]];
 function anBox() {
   const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; return; }
-  el.innerHTML = `<div class="st-ang">${ANIMS.map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(d)}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>
-    <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation">`;
+  const AN = Object.fromEntries(ANIMS.map(a => [a[0], a]));
+  el.innerHTML = ANGRP.map(([g, ks]) => `<div class="st-ant">${g}</div><div class="st-ang">${ks.map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(d)}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>`).join('') + `
+    <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation"><div id="stAuto2" class="st-auto"></div>`;
   el.querySelectorAll('[data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
 }
+// ---- AUTO-PLAY: animations on a timer (J 10:37pm ET 17 Dec). Rules are saved with the overlays; the lead's Studio plays them while live. ----
+const etNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { hm: `${p.hour === '24' ? '00' : p.hour}:${p.minute}`, day: `${p.year}-${p.month}-${p.day}`, wk: !['Sat', 'Sun'].includes(p.weekday) }; };
+const autoLast = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_auto') || '{}'); } catch { return {}; } })();
+const autoMark = (id, v) => { autoLast[id] = v; try { localStorage.setItem('oneind_studio_auto', JSON.stringify(autoLast)); } catch { /* */ } };
+function autoBox() {
+  const el = $('#stAuto2'); if (!el) return; const rules = (ovNow && ovNow.auto) || [], AN = Object.fromEntries(ANIMS.map(a => [a[0], a]));
+  const opt = k => ANIMS.map(([a, ic, n]) => `<option value="${a}" ${a === k ? 'selected' : ''}>${ic} ${n}</option>`).join('');
+  el.innerHTML = `<div class="st-ant st-autoh">⏱ Auto-play <small>plays on its own while you're live</small></div>
+    ${rules.map(r => `<div class="st-aur ${r.on ? '' : 'off'}" data-id="${esc(r.id)}"><div class="st-aul"><b>${AN[r.k] ? AN[r.k][1] + ' ' + esc(AN[r.k][2]) : r.k}</b><small>${r.mode === 'at' ? `at ${esc(r.at)} ET · ${r.days === 'all' ? 'every day' : 'Mon-Fri'}` : `every ${r.min} min`}${r.text ? ' · ' + esc(r.text) : ''}</small></div>
+      <label class="st-sw" title="On or off"><input type="checkbox" data-aon ${r.on ? 'checked' : ''}><i></i></label><button type="button" class="st-ib" data-adel title="Delete">✕</button></div>`).join('') || '<p class="note">Nothing set yet. Example: Website every 15 min, Market open at 09:30.</p>'}
+    <form class="st-auf" id="stAuF"><select name="k" aria-label="Animation">${opt('cta')}</select>
+      <select name="mode" aria-label="When"><option value="every">Every</option><option value="at">At a time</option></select>
+      <span class="st-aue"><input name="min" type="number" min="1" max="240" value="15" aria-label="Minutes"><small>min</small></span>
+      <span class="st-aua" hidden><input name="at" type="time" value="09:30" aria-label="Time ET"><select name="days" aria-label="Days"><option value="wk">Mon-Fri</option><option value="all">Every day</option></select></span>
+      <input name="text" maxlength="60" placeholder="Text (optional)" aria-label="Text">
+      <button class="btn sm">+ Add</button></form>`;
+  const f = el.querySelector('#stAuF'); f.mode.onchange = () => { const at = f.mode.value === 'at'; f.querySelector('.st-aue').hidden = at; f.querySelector('.st-aua').hidden = !at; };
+  f.onsubmit = e => { e.preventDefault(); ovSave({ auto: [...rules, { id: uid8(), k: f.k.value, mode: f.mode.value, min: +f.min.value || 15, at: f.at.value || '09:30', days: f.days.value, text: f.text.value.trim(), on: true }] }); };
+  el.querySelectorAll('[data-aon]').forEach(c => c.onchange = () => { const id = c.closest('[data-id]').dataset.id; ovSave({ auto: rules.map(r => r.id === id ? { ...r, on: c.checked } : r) }); });
+  el.querySelectorAll('[data-adel]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ auto: rules.filter(r => r.id !== id) }); });
+}
+setInterval(() => {
+  if (!live() || role !== 'lead' || !ovNow || !(ovNow.auto || []).length) return;
+  const t = Math.floor(Date.now() / 1000), et = etNow(), st = Math.floor((started || Date.now()) / 1000);
+  for (const r of ovNow.auto) { if (!r.on) continue;
+    let go = false;
+    if (r.mode === 'every') { const last = Math.max(+autoLast[r.id] || 0, st); go = t - last >= r.min * 60; }
+    else { const [h, m] = r.at.split(':').map(Number), [h2, m2] = et.hm.split(':').map(Number), d = (h2 * 60 + m2) - (h * 60 + m); go = d >= 0 && d < 3 && autoLast[r.id] !== et.day && (r.days === 'all' || et.wk); }
+    if (go) { autoMark(r.id, r.mode === 'every' ? t : et.day); ovSave({ anim: { k: r.k, text: r.text || '', at: t } }); break; } /* one at a time */
+  }
+}, 10000);
 // ---- RECORD what members see to a file (like StreamYard's recordings), using the same mix as Send to YouTube ----
 let rec = null;
 async function toggleRec() {
@@ -505,7 +556,7 @@ export async function start() {
   const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
-  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; ytPaint(); }
+  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); }
   $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { if (!S.mic) { say('Pick a microphone first.', true); return; } await vJoin(S.mic); } vPaint(); poll(); };
   $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
@@ -514,7 +565,16 @@ export async function start() {
   $('#stLiveSw').onchange = e => { e.target.checked = !!role; $('#stGo').click(); };
   $('#stVoiceSw').onchange = e => { e.target.checked = vIn(); $('#stVJoin').click(); };
   box.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { const k = b.dataset.snd; sndOn[k] = sndOn[k] === false; try { localStorage.setItem('oneind_studio_scrsnd', JSON.stringify(sndOn)); } catch { /* private */ } sysSync(); });
-  sndPaint(); eqBox(); anBox();
+  sndPaint(); eqBox(); anBox(); autoBox();
+  // ONE SCREEN (J 10:40pm ET 17 Dec "on one screen i should be able to see everything"; 10:46pm "i dont have to see banners and youtube"):
+  // the three columns fill the window; Banners, Mic sound and YouTube open from small tabs under the stream, one at a time
+  document.querySelectorAll('.st-tabs4 [data-pan]').forEach(b => b.onclick = () => { const k = b.dataset.pan, on = !b.classList.contains('on');
+    document.querySelectorAll('.st-tabs4 [data-pan]').forEach(x => x.classList.toggle('on', on && x === b));
+    document.querySelectorAll('.st-below4 > [data-pan]').forEach(x => x.classList.toggle('pan-open', on && x.dataset.pan === k));
+    if (on) setTimeout(() => { const p = document.querySelector(`.st-below4 > [data-pan="${k}"]`); if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); fit(); });
+  const fit = () => { const g = $('#stGrid'); if (!g) return; const top = g.getBoundingClientRect().top + scrollY, h = Math.max(520, innerHeight - top - 14);
+    g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const w = m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
+  addEventListener('resize', fit); fit(); setTimeout(fit, 300);
   $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen; box.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => toggleScreenN(b.dataset.scr));
   $('#stAddScr').onclick = () => { const h = ['#stScS3', '#stScS4'].map(q => $(q)).find(e => e.hidden); if (h) h.hidden = false; thumbs(); };
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };

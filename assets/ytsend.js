@@ -64,7 +64,7 @@ export function painter(box) {
       ctx.save(); ctx.globalAlpha = Math.min(1, op);
       if (e.tagName === 'IMG') { if (e.complete && e.naturalWidth) ctx.drawImage(e, b.x, b.y, b.w, b.h); }
       else { if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) clip(b, rad(e), () => { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); });
-        if (!e.children.length && e.textContent.trim()) { const tx = cs.textTransform === 'uppercase' ? e.textContent.trim().toUpperCase() : e.textContent.trim(); ctx.fillStyle = cs.color; ctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(tx, b.x + b.w / 2, b.y + b.h / 2, b.w); } }
+        if (!e.children.length && e.textContent.trim()) { const tx = cs.textTransform === 'uppercase' ? e.textContent.trim().toUpperCase() : e.textContent.trim(); ctx.fillStyle = cs.color; ctx.font = `${cs.fontStyle === 'italic' ? 'italic ' : ''}${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(tx, b.x + b.w / 2, b.y + b.h / 2, b.w); } }
       ctx.restore(); });
     const card = box.querySelector('.lr-card');
     if (card && shown(card)) { const b = at(card), cs = getComputedStyle(card);

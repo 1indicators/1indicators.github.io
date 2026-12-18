@@ -72,7 +72,7 @@ const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : nul
 const SCR = ['screen', 'screen2', 'screen3', 'screen4'];
 // OVERLAYS (J 9:07pm ET 17 Dec "look at what popular services offer"; StreamYard-style): banner / scrolling ticker, a chat message
 // shown on the stream, logo, countdown, brand color. Drawn on every viewer (and in the Studio's YouTube/recording mix).
-const ANIMS = ['intro', 'charge', 'target', 'stop', 'aplus', 'rain', 'cta', 'open'];
+const ANIMS = ['intro', 'charge', 'target', 'stop', 'aplus', 'rain', 'cta', 'open', 'welive', 'grid', 'onair', 'locked', 'bulllive', 'soaw', 'long', 'short', 'be', 'levels', 'news', 'run', 'green'];
 const BSTY = ['brand', 'dark', 'red', 'gold', 'glass', 'light', 'blue', 'purple', 'neon', 'news'], LOGOP = ['tl', 'tr', 'bl', 'br'], BANP = ['bl', 'bc', 'br', 'tl', 'tc', 'tr'];
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 function cleanOv(o) {
@@ -87,6 +87,9 @@ function cleanOv(o) {
   out.banAt = BANP.includes(o.banAt) ? o.banAt : 'bl'; out.tickAt = o.tickAt === 'top' ? 'top' : 'bottom'; /* J 10:03pm ET 17 Dec: banner spot, ticker speed, logo on banner */
   out.speed = Math.max(1, Math.min(10, Math.round(+o.speed || 5))); out.banLogo = !!o.banLogo;
   out.msg = o.msg && typeof o.msg === 'object' && o.msg.text ? { name: str(o.msg.name, 40), text: str(o.msg.text, 300), at: +o.msg.at || now() } : null;
+  /* auto-play animations (J 10:37pm ET 17 Dec "custom set the automations to run at certain times and how often"); the lead's Studio plays them */
+  out.auto = Array.isArray(o.auto) ? o.auto.slice(0, 16).filter(a => a && ANIMS.includes(a.k)).map(a => ({ id: str(a.id, 12) || Math.random().toString(36).slice(2, 8), k: a.k, text: str(a.text, 60), mode: a.mode === 'at' ? 'at' : 'every',
+    min: Math.max(1, Math.min(240, Math.round(+a.min || 15))), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(a.at || '') ? a.at : '09:30', days: a.days === 'all' ? 'all' : 'wk', on: a.on !== false })) : [];
   out.timer = o.timer && typeof o.timer === 'object' && +o.timer.until > now() ? { until: Math.min(+o.timer.until, now() + 4 * 3600), label: str(o.timer.label, 40) } : null;
   return out;
 }
