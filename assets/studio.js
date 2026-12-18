@@ -4,7 +4,7 @@
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=19';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=6';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=7';
 import { mount as mountChat } from './livechat.js?v=6';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=9';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
@@ -61,7 +61,7 @@ const ui = () => {
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
         <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice room</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Voice room on or off (J 11:17pm ET 17 Dec: switch on top of the voice room)"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
-          <label class="st-vsall" title="Everyone in the voice room is heard on the stream (site viewers, YouTube and the recording)"><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
+          <label class="st-vsall" title="Everyone in the voice room goes into the stream sound (YouTube and the recording). Members on the site always hear the voice room."><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
           <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both.</p></div></aside>
     </div>`;
@@ -351,7 +351,7 @@ async function poll() {
       ${can && !v.host && !onS.has(v.uid) ? `<button type="button" class="btn ghost sm" data-m="${inv.has(v.uid) ? 'uninvite' : 'invite'}" title="${inv.has(v.uid) ? 'Cancel the invite' : 'Let them join the stream with camera, mic or screen'}">${inv.has(v.uid) ? 'Invited ✕' : '🎥 Put on stream'}</button>` : ''}
 <i class="st-vtalk" title="Talking">🔊</i>
       <button type="button" class="btn ghost sm st-vhear${hearOff.has(v.uid) ? '' : ' on'}" data-hear title="Hear them in the Studio (only you, on this computer)">🎧 ${hearOff.has(v.uid) ? 'Not hearing' : 'We hear'}</button>
-      ${isStaff ? `<button type="button" class="btn ghost sm st-vson${vsNow.all || vsNow.on.includes(v.uid) ? ' on' : ''}" data-vs="${vsNow.on.includes(v.uid) ? '0' : '1'}"${vsNow.all ? ' disabled title="Everyone is on stream. Turn off All on stream to pick people."' : ' title="Let viewers hear this person on the stream"'}>📡 ${vsNow.all || vsNow.on.includes(v.uid) ? 'On stream' : 'Off stream'}</button>` : ''}
+      ${isStaff ? `<button type="button" class="btn ghost sm st-vson${vsNow.all || vsNow.on.includes(v.uid) ? ' on' : ''}" data-vs="${vsNow.on.includes(v.uid) ? '0' : '1'}"${vsNow.all ? ' disabled title="Everyone is on stream. Turn off All on stream to pick people."' : ' title="Put this person in the stream sound (YouTube and the recording)"'}>📡 ${vsNow.all || vsNow.on.includes(v.uid) ? 'On stream' : 'Off stream'}</button>` : ''}
       ${isStaff ? `<button type="button" class="btn ghost sm" data-m="${v.hostMuted ? 'unmute' : 'mute'}">${v.hostMuted ? 'Unmute' : 'Mute'}</button><button type="button" class="btn ghost sm" data-m="kick">Kick</button>` : ''}</div>`).join(''); }
   el.querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const u = b.closest('[data-u]').dataset.u; if (hearOff.has(u)) hearOff.delete(u); else hearOff.add(u); hearSave(); hearApply(); poll(); });
   el.querySelectorAll('[data-vs]').forEach(b => b.onclick = async () => { const u = b.closest('[data-u]').dataset.u; try { vsNow = (await api('voice_stream', { uid: u, on: b.dataset.vs === '1' })).vs; } catch (e) { say(e.message, true); } poll(); });

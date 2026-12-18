@@ -85,7 +85,7 @@ export function mountVoice(el, { compact = false, hear = true } = {}) {
     ? `<span class="vc vc-c"><button type="button" class="vc-join" title="Join the site's voice room">🎙️ Voice <small class="vc-n"></small></button><button type="button" class="vc-mute" hidden title="Mute or unmute"></button><button type="button" class="vc-leave" hidden title="Leave the voice room">Leave</button></span>`
     : `<div class="vc"><div class="lr-vh"><b>Voice room</b><small class="vc-n"></small></div><div class="lr-vl vc-l"></div>
         <div class="lr-vb"><button type="button" class="btn sm vc-join">🎙️ Join voice</button><button type="button" class="btn ghost sm vc-mute" hidden>Mute</button><button type="button" class="btn ghost sm vc-mode" hidden title="Switch between voice activated and push to talk">🎙️ Auto</button><button type="button" class="btn ghost sm vc-ptt" hidden title="Hold to talk (or hold the space bar)">Hold to talk</button><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button></div>
-        <label class="lr-opt"><input type="checkbox" class="vc-hear"${hear ? ' checked' : ''}> Hear the whole voice room</label><p class="note vc-hn">While we're live you hear the voices the host puts on the stream. Tick this to hear everyone.</p>
+        <label class="lr-opt"><input type="checkbox" class="vc-hear"${hear ? ' checked' : ''}> Hear the voice room</label>
         <p class="lr-vmsg note vc-msg" hidden></p><p class="note vc-inv" hidden>🎥 The host invited you on stream. <a href="/studio/">Open the Studio</a> to join with your camera, mic or screen.</p></div>`;
   let hearing = !compact && hear; if (hearing) VC.hearOn++;
   const draw = () => {
