@@ -570,7 +570,7 @@ export async function start() {
   const r = await state();
   if (r.error === 'signin') { box.innerHTML = '<p class="note">Log in first.</p>'; return; }
   if (!r.me || !(r.me.host || r.me.invited)) { box.innerHTML = '<p class="note">The studio is for the head admin and employees, and for members the host invites on stream.</p>'; return; }
-  me = r.me.uid; isHead = !!r.me.head; isStaff = !!r.me.host; lastLive = r.live || null;
+  me = r.me.uid; isHead = !!r.me.head || !!r.me.host; /* J 11:39pm ET 17 Dec: employees get every Studio control */ isStaff = !!r.me.host; lastLive = r.live || null;
   ui(); stg = stage($('#stStage')); ovNow = r.ov || null;
   mountChat($('#stChat'), { title: 'Live chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
   dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;

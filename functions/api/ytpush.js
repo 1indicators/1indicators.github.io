@@ -22,7 +22,7 @@ export async function onRequestPost(context) {
   const d = await db(env);
   // only whoever is leading the stream right now (or the head admin) can send
   let live = null; try { live = JSON.parse((await S(d, 'rtc_live')) || 'null'); } catch { /* none */ }
-  if (!head && !(live && live.on && live.hostUid === user.id)) return json({ error: 'notlead' }, 403);
+  /* J 11:39pm ET 17 Dec: employees get everything in the Studio, so any staff member can send */
   const cid = await S(d, 'rtc_yt_cid');
   if (!cid) return json({ error: 'nokey' }, 409);
   const f = new URL(request.url).searchParams.get('f') || '';

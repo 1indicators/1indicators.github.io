@@ -267,7 +267,7 @@ export async function onRequestPost(context) {
       }
       case 'invite': case 'uninvite': case 'guest_kick': case 'layout': { // the lead (or the head admin) arranges the stream
         const live = await liveState(d); if (!fresh(live)) return json({ error: 'off' }, 409);
-        if (live.hostUid !== uid && !isAdmin(env, w.user)) return json({ error: 'notlead' }, 403);
+        if (live.hostUid !== uid && !w.host) return json({ error: 'notlead' }, 403); /* J 11:39pm ET 17 Dec: employees get everything in the Studio */
         const t = String(b.uid || '').slice(0, 64);
         if (b.a === 'invite') { const v = await d.prepare('SELECT name FROM rtc_voice WHERE uid = ?').bind(t).first(); if (!t) return json({ error: 'bad' }, 400);
           await d.prepare('INSERT INTO rtc_invite (uid, name, at) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET at = excluded.at').bind(t, v ? v.name : '', now()).run(); return json({ ok: true }); }
@@ -308,7 +308,7 @@ export async function onRequestPost(context) {
       case 'end': {
         if (!w.host) return json({ error: 'host' }, 403);
         const live = await liveState(d);
-        if (fresh(live) && live.hostUid && live.hostUid !== uid && !isAdmin(env, w.user)) return json({ error: 'notlead' }, 403);
+        if (fresh(live) && live.hostUid && live.hostUid !== uid && !w.host) return json({ error: 'notlead' }, 403);
         await setS(d, 'rtc_live', JSON.stringify({ on: false, ended: now() }));
         await d.prepare('DELETE FROM rtc_guest').run(); await d.prepare('DELETE FROM rtc_invite').run();
         return json({ ok: true });
@@ -327,7 +327,7 @@ export async function onRequestPost(context) {
       // ---- SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube"): the head admin saves the HLS stream URL from YouTube once.
       // Only its key (cid) is kept, server side, and it is never sent back to any browser. functions/api/ytpush.js uses it.
       case 'yt_key': {
-        if (!isAdmin(env, w.user)) return json({ error: 'head' }, 403);
+        if (!w.host) return json({ error: 'head' }, 403);
         const raw = String(b.url || '').trim();
         if (!raw) { await setS(d, 'rtc_yt_cid', ''); return json({ ok: true, yt: false }); }
         let cid = raw; try { if (/^https?:/i.test(raw)) cid = new URL(raw).searchParams.get('cid') || ''; } catch { cid = ''; }
@@ -337,7 +337,7 @@ export async function onRequestPost(context) {
       case 'overlay': { // banners, ticker, shown chat message, logo, countdown, brand color. Saved between streams.
         if (!w.host) return json({ error: 'host' }, 403);
         const live = await liveState(d);
-        if (fresh(live) && live.hostUid !== uid && !isAdmin(env, w.user)) return json({ error: 'notlead' }, 403);
+        if (fresh(live) && live.hostUid !== uid && !w.host) return json({ error: 'notlead' }, 403);
         if (!b.ov || typeof b.ov !== 'object') return json({ error: 'bad' }, 400);
         const ov = cleanOv({ ...(await ovGet(d)), ...b.ov });
         await setS(d, 'rtc_ov', JSON.stringify(ov));
