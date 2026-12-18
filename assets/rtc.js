@@ -5,7 +5,7 @@ export const api = async (a, body = {}) => {
   if (!r || !r.ok || j.error) { const e = new Error(j.detail || j.error || 'failed'); e.code = j.error; throw e; }
   return j;
 };
-export const state = async () => { try { const r = await fetch('/api/rtc', { credentials: 'same-origin' }); return await r.json(); } catch { return { error: 'net' }; } };
+export const state = async (q = '') => { try { const r = await fetch('/api/rtc' + q, { credentials: 'same-origin' }); return await r.json(); } catch { return { error: 'net' }; } };
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid8 = () => Math.random().toString(36).slice(2, 10);
 
@@ -129,13 +129,14 @@ export function stage(box) {
   const drawScreens = () => { const list = cur.screens.filter(x => x.stream); scrsEl.dataset.n = Math.max(1, list.length);
     const vs = [...scrsEl.querySelectorAll('video')];
     while (vs.length < Math.max(1, list.length)) { const v = document.createElement('video'); v.className = 'lr-scr'; v.autoplay = v.playsInline = v.muted = true; scrsEl.append(v); vs.push(v); }
-    vs.forEach((v, i) => { const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
+    scrsEl.classList.toggle('tiles', !!cur.tiles);
+    vs.forEach((v, i) => { if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; } const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
   const draw = () => {
     const sc = box.dataset.scene || 'live', hasScr = !!cur.screen;
     box.classList.toggle('has-scr', hasScr);
     const withV = cur.cams.filter(c => c.stream), shown = withV.filter(c => c.show !== false);
     const grid = sc === 'cam' || (!hasScr && (sc === 'live' || sc === 'screen'));
-    const list = grid ? (shown.length ? shown : withV) : sc === 'live' ? shown : [];
+    const list = grid ? (shown.length ? shown : withV) : sc === 'live' && !cur.tiles ? shown : []; /* 2x2 grid: cameras are tiles, no corner boxes */
     box.classList.toggle('has-cam', list.length > 0);
     camsEl.className = 'lr-cams ' + (grid ? 'grid' : 'pip'); camsEl.dataset.n = list.length;
     const keep = new Set(list.map(c => c.id)), per = {};
@@ -151,7 +152,7 @@ export function stage(box) {
     });
   };
   return {
-    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
+    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
     scene(s, title, sub) { box.dataset.scene = s; box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; draw(); },
   };
 }
@@ -174,7 +175,9 @@ export class Program {
     const L = this.L; if (!L) return;
     const people = L.people || [], want = new Map();
     people.forEach(p => { if (p.uid === this.me) return; const t = p.tracks || {};
-      if (t.screen && (L.screens || [L.main]).includes(p.uid)) want.set(p.uid + ':screen', { session: p.session, name: t.screen });
+      const scr = L.tiles ? L.tiles.filter(x => x.uid === p.uid).map(x => x.k) : (L.screens || [L.main]).filter(x => x && x.split('#')[0] === p.uid).map(x => (x.endsWith('#2') ? 'screen2' : 'screen'));
+      if (t.screen && scr.includes('screen')) want.set(p.uid + ':screen', { session: p.session, name: t.screen });
+      if (t.screen2 && scr.includes('screen2')) want.set(p.uid + ':screen2', { session: p.session, name: t.screen2 });
       if (t.sys && p.uid === L.main && this.sys) want.set(p.uid + ':sys', { session: p.session, name: t.sys });
       if (t.cam) want.set(p.uid + ':cam', { session: p.session, name: t.cam });
       if (t.mic) want.set(p.uid + ':mic', { session: p.session, name: t.mic }); });
@@ -195,7 +198,8 @@ export class Program {
     const loc = this.local() || {}, ms = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
     const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
     const names = Object.fromEntries(people.map(p => [p.uid, p.name]));
-    this.stg.set({ screens: (L.screens || (L.main ? [L.main] : [])).map(u => ({ id: u, stream: pick(u, 'screen') })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
+    if (L.tiles) { this.stg.set({ tiles: true, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
+    this.stg.set({ screens: (L.screens || (L.main ? [L.main] : [])).map(u => { const [id, two] = u.split('#'); return { id: u, stream: pick(id, two ? 'screen2' : 'screen') }; }), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
   }
   has(kind) { return [...this.shown.keys()].some(k => k.endsWith(':' + kind)) || (kind === 'video' && !!(this.L && this.me && (this.local().screen || this.local().cam))); }
   stop() { this.audio.forEach(a => a.remove()); this.audio.clear(); this.shown.clear(); }

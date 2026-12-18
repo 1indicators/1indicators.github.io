@@ -35,6 +35,9 @@ async function tables(d) {
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_kick (uid TEXT PRIMARY KEY, until INTEGER NOT NULL)').run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, name TEXT, avatar TEXT, text TEXT NOT NULL, host INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)').run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_invite (uid TEXT PRIMARY KEY, name TEXT, at INTEGER NOT NULL)').run();
+  await d.prepare(`CREATE TABLE IF NOT EXISTS rtc_stats (sid INTEGER PRIMARY KEY, title TEXT, host TEXT, started INTEGER NOT NULL, last INTEGER NOT NULL,
+    peak INTEGER NOT NULL DEFAULT 0, view_secs INTEGER NOT NULL DEFAULT 0, chat INTEGER NOT NULL DEFAULT 0, voice_peak INTEGER NOT NULL DEFAULT 0, guests_peak INTEGER NOT NULL DEFAULT 0, yt_secs INTEGER NOT NULL DEFAULT 0)`).run();
+  await d.prepare('CREATE TABLE IF NOT EXISTS rtc_view (sid INTEGER NOT NULL, uid TEXT NOT NULL, first INTEGER NOT NULL, last INTEGER NOT NULL, secs INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (sid, uid))').run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_guest (uid TEXT PRIMARY KEY, name TEXT, sess TEXT, tracks TEXT, scr_at INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)').run();
 }
 const S = (d, k) => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
@@ -61,7 +64,7 @@ async function chatList(d, since) {
     : ((await d.prepare('SELECT id, uid, name, avatar, text, host, at FROM rtc_chat ORDER BY id DESC LIMIT 60').all()).results || []).reverse();
   return (rows || []).map(r => ({ id: r.id, uid: r.uid, name: r.name, avatar: r.avatar, text: r.text, host: !!r.host, at: r.at }));
 }
-const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), cam: p('cam'), mic: p('mic'), sys: p('sys') }; };
+const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), screen2: p('screen2'), cam: p('cam'), mic: p('mic'), sys: p('sys') }; };
 async function liveOut(d, live) {
   if (!fresh(live)) return null;
   await d.prepare('DELETE FROM rtc_guest WHERE at < ?').bind(now() - GUEST_STALE).run();
@@ -70,16 +73,21 @@ async function liveOut(d, live) {
     .concat(rows.filter(r => r.uid !== live.hostUid).map(r => { let t = {}; try { t = JSON.parse(r.tracks || '{}'); } catch { /* none */ } return { uid: r.uid, name: r.name, session: r.sess, tracks: pickTracks(t), scrAt: r.scr_at || 0, lead: false }; }));
   const L = live.layout || {}, lc = L.cams || {};
   const split = !!L.split; // J 8:24pm "an option to share both screens": every shared screen side by side
+  const grid = !!L.grid; // J 8:52pm "share 2 screens from each person as well as their camera so it would go in a 2x2"
   const sharing = people.filter(p => p.tracks.screen);
-  const pin = sharing.find(p => p.uid === L.pin);
-  const main = pin ? pin.uid : sharing.length ? sharing.reduce((a, b) => (b.scrAt > a.scrAt ? b : a)).uid : null;
+  // every screen on stream: "uid" = their first screen, "uid#2" = their second
+  const shares = []; people.forEach(p => { if (p.tracks.screen) shares.push(p.uid); if (p.tracks.screen2) shares.push(p.uid + '#2'); });
+  const pinOk = L.pin && shares.includes(L.pin) ? L.pin : null;
+  const main = pinOk || (sharing.length ? sharing.reduce((a, b) => (b.scrAt > a.scrAt ? b : a)).uid : shares[0] || null);
+  const pin = pinOk ? { uid: pinOk } : null;
+  const tiles = []; if (grid) people.forEach(p => { ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks[k]) tiles.push({ uid: p.uid, k }); }); });
   const used = new Set(people.map(p => lc[p.uid] && lc[p.uid].corner).filter(Boolean));
   const cams = people.filter(p => p.tracks.cam).map(p => {
     let c = lc[p.uid] && CORNERS.includes(lc[p.uid].corner) ? lc[p.uid].corner : null;
     if (!c) { c = CORNERS.find(x => !used.has(x)) || 'br'; used.add(c); }
     return { uid: p.uid, corner: c, show: !(lc[p.uid] && lc[p.uid].show === false) };
   });
-  return { ...live, people, main, pin: pin ? pin.uid : null, cams, split, screens: split && sharing.length > 1 ? sharing.map(p => p.uid) : main ? [main] : [] };
+  return { ...live, people, main, pin: pin ? pin.uid : null, cams, split, grid, tiles: grid && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: split && shares.length > 1 ? shares : main ? [main] : [] };
 }
 const L0 = live => (live.layout = live.layout || {});
 async function voiceList(d, uid) {
@@ -88,15 +96,40 @@ async function voiceList(d, uid) {
   return rows.map(r => ({ uid: r.uid, name: r.name, avatar: r.avatar, sess: r.sess, track: r.track, muted: !!r.muted, hostMuted: !!r.host_muted, host: !!r.host, me: r.uid === uid }));
 }
 
+// STREAM STATS (J 8:52pm ET 17 Dec "statistics for the stream ... in a livestream tab in the portal with also an overall cost projection").
+// A member watching (liveroom.js polls with ?watch=1) is counted at most every 20s, so D1 writes stay low.
+const statRow = (d, live) => d.prepare('INSERT OR IGNORE INTO rtc_stats (sid, title, host, started, last) VALUES (?, ?, ?, ?, ?)').bind(live.started, live.title || '', live.host || '', live.started, now()).run();
+async function countView(d, live, lo, uid) {
+  if (!lo || !live.started || lo.people.some(p => p.uid === uid)) return;
+  const sid = live.started, t = now();
+  const row = await d.prepare('SELECT last FROM rtc_view WHERE sid = ? AND uid = ?').bind(sid, uid).first();
+  let add = 0;
+  if (!row) await d.prepare('INSERT INTO rtc_view (sid, uid, first, last, secs) VALUES (?, ?, ?, ?, 0)').bind(sid, uid, t, t).run();
+  else { if (t - row.last < 20) return; add = t - row.last <= 45 ? t - row.last : 0; await d.prepare('UPDATE rtc_view SET last = ?, secs = secs + ? WHERE sid = ? AND uid = ?').bind(t, add, sid, uid).run(); }
+  await statRow(d, live);
+  const n = (await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(sid, t - 45).first()).n;
+  const v = (await d.prepare('SELECT COUNT(*) n FROM rtc_voice').first()).n;
+  await d.prepare('UPDATE rtc_stats SET last = ?, view_secs = view_secs + ?, peak = MAX(peak, ?), voice_peak = MAX(voice_peak, ?), guests_peak = MAX(guests_peak, ?) WHERE sid = ?')
+    .bind(t, add, n, v, lo.people.length - 1, sid).run();
+}
+async function statsOut(d) {
+  const rows = (await d.prepare(`SELECT s.*, (SELECT COUNT(*) FROM rtc_view v WHERE v.sid = s.sid) viewers FROM rtc_stats s ORDER BY sid DESC LIMIT 60`).all()).results || [];
+  return rows.map(r => ({ sid: r.sid, title: r.title, host: r.host, started: r.started, last: r.last, mins: Math.max(0, Math.round((r.last - r.started) / 60)), viewers: r.viewers, peak: r.peak,
+    watchMins: Math.round(r.view_secs / 60), chat: r.chat, voicePeak: r.voice_peak, guestsPeak: r.guests_peak, ytMins: Math.round(r.yt_secs / 60) }));
+}
+
 export async function onRequestGet(context) {
   const { env } = context, w = await who(context); if (w.err) return w.err;
   const d = await db(env); await tables(d);
   const q = new URL(context.request.url).searchParams;
+  if (q.has('stats')) { if (!w.host) return json({ error: 'host' }, 403); return json({ streams: await statsOut(d) }); }
   if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
-  const live = await liveOut(d, await liveState(d));
-  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  const raw = await liveState(d), live = await liveOut(d, raw);
+  if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
+  const watching = w.host && live && raw.started ? ((await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null)) || {}).n || 0 : undefined;
+  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -154,6 +187,7 @@ export async function onRequestPost(context) {
           host: nameOf(w.user), hostUid: uid, layout: (was && prev.layout) || {}, scr_at: tracks.screen ? (was && prev.hostUid === uid && prev.tracks && prev.tracks.screen ? prev.scr_at || now() : now()) : 0, v: now(), beat: now() };
         if (b.a === 'go_live') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(uid).run(); if (!was) await d.prepare('DELETE FROM rtc_guest').run(); }
         await setS(d, 'rtc_live', JSON.stringify(live));
+        if (live.started) await statRow(d, live).catch(() => {});
         if (b.a === 'go_live' && !was && context.waitUntil) context.waitUntil(announceLive(env, { live: true, video: 'room-' + live.started, privacy: 'unlisted' }).catch(() => {})); /* Discord: members stream link (website only) */
         return json({ ok: true, live: await liveOut(d, live) });
       }
@@ -192,7 +226,8 @@ export async function onRequestPost(context) {
         if (b.a === 'uninvite' || b.a === 'guest_kick') { await d.prepare('DELETE FROM rtc_invite WHERE uid = ?').bind(t).run(); }
         if (b.a === 'uninvite') return json({ ok: true });
         if (b.a === 'guest_kick') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(t).run(); return json({ ok: true, live: await liveOut(d, live) }); }
-        if (typeof b.split === 'boolean') L0(live).split = b.split;
+        if (typeof b.split === 'boolean') { L0(live).split = b.split; if (b.split) live.layout.grid = false; }
+        if (typeof b.grid === 'boolean') { L0(live).grid = b.grid; if (b.grid) live.layout.split = false; }
         const L = L0(live), cams = { ...(L.cams || {}) };
         if ('pin' in b) L.pin = b.pin ? String(b.pin).slice(0, 64) : null;
         if (b.cam && typeof b.cam === 'object') { const u = String(b.cam.uid || '').slice(0, 64); if (u) { const c = { ...(cams[u] || {}) }; if (CORNERS.includes(b.cam.corner)) c.corner = b.cam.corner; if (typeof b.cam.show === 'boolean') c.show = b.cam.show; cams[u] = c; } }
@@ -207,7 +242,8 @@ export async function onRequestPost(context) {
         if (SCENES.includes(b.scene)) live.scene = b.scene;
         if (typeof b.title === 'string') live.title = b.title.slice(0, 80);
         if (SCENES.includes(b.scene) || typeof b.title === 'string') live.v = now();
-        live.beat = now(); await setS(d, 'rtc_live', JSON.stringify(live)); /* the studio sends this every 15s: a closed studio tab ends the stream within a minute */
+        live.beat = now(); await setS(d, 'rtc_live', JSON.stringify(live));
+        if (live.started) await d.prepare('UPDATE rtc_stats SET last = ?, title = ? WHERE sid = ?').bind(now(), live.title || '', live.started).run().catch(() => {}); /* the studio sends this every 15s: a closed studio tab ends the stream within a minute */
         return json({ ok: true, live: await liveOut(d, live) });
       }
       case 'end': {
@@ -225,6 +261,7 @@ export async function onRequestPost(context) {
         const last = await d.prepare('SELECT at FROM rtc_chat WHERE uid = ? ORDER BY id DESC LIMIT 1').bind(uid).first();
         if (last && now() - last.at < 1 && !w.host) return json({ error: 'slow' }, 429);
         await d.prepare('INSERT INTO rtc_chat (uid, name, avatar, text, host, at) VALUES (?, ?, ?, ?, ?, ?)').bind(uid, nameOf(w.user), avatarOf(w.user), text, w.host ? 1 : 0, now()).run();
+        { const lv = await liveState(d); if (fresh(lv) && lv.started) await d.prepare('UPDATE rtc_stats SET chat = chat + 1 WHERE sid = ?').bind(lv.started).run().catch(() => {}); }
         await d.prepare('DELETE FROM rtc_chat WHERE at < ?').bind(now() - 86400 * 7).run();
         return json({ ok: true, chat: await chatList(d, Math.max(0, +b.since || 0)) });
       }

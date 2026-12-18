@@ -3,51 +3,64 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=6';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=1';
-import { mount as mountChat } from './livechat.js?v=1';
+import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=7';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=2';
+import { mount as mountChat } from './livechat.js?v=2';
 import { start as ytStart, support as ytSupport } from './ytsend.js?v=1';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
 const $ = s => document.querySelector(s);
 const box = $('#studio');
-const S = { cam: null, mic: null, screen: null, sys: null }; // local MediaStreamTracks
+const S = { cam: null, mic: null, screen: null, sys: null, screen2: null }; // local MediaStreamTracks
 const names = {}, mids = {};
 let isStaff = true, peer = null, role = null /* null | 'lead' | 'guest' */, scene = 'soon', started = 0, beatT = 0, muted = false, autoMute = true, snd = 'discord', gateDb = 10, micSens = null, phones = false, hearA = null, me = null, lastLive = null, isHead = false;
 const voice = new Map(); // uid -> { mid, audio, row }
 const live = () => !!role;
 
+// STUDIO v3 (J 8:53pm ET 17 Dec "put all the important source stuff on the left. now make it modern and advanced"):
+// sources dock on the left (live thumbnails, mic meter, 2 screens, scenes, layout), the stream big in the middle, chat on the right,
+// the rest (who's on stream, sound, voice room, YouTube) in cards under the stream.
 const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
+      <span class="st-kpi" id="stKpi" hidden></span>
       <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button></div>
     <p class="st-banner" id="stBan" hidden></p>
-    <div class="st-grid st-v2" id="stGrid">
+    <p class="lvmsg" id="stMsg" hidden></p>
+    <div class="st-grid st-v3" id="stGrid">
+      <aside class="st-dock">
+        <div class="st-dh">SOURCES</div>
+        <div class="st-sc" id="stScCam"><div class="st-th"><video id="stThCam" muted playsinline autoplay></video><span class="st-thx">📷</span></div>
+          <div class="st-scb"><b>Camera</b><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div></div>
+        <div class="st-sc" id="stScMic"><div class="st-th st-thm"><div class="st-meter"><i id="stLvl"></i></div><span class="st-thx">🎙️</span></div>
+          <div class="st-scb"><b>Microphone <small class="note" id="stMicInfo"></small></b><select id="stMicSel" aria-label="Microphone"><option value="">Off</option></select>
+            <div class="st-row"><button type="button" class="st-ib" id="stMute" title="Mute">Mute</button><button type="button" class="st-ib" id="stHear" title="Hear yourself as members do">🎧 Hear</button></div></div></div>
+        <div class="st-sc" id="stScS1"><div class="st-th"><video id="stThScr" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
+          <div class="st-scb"><b>Screen 1 <small>with sound</small></b><button type="button" class="st-ib wide" id="stScr">Share screen</button></div></div>
+        <div class="st-sc" id="stScS2"><div class="st-th"><video id="stThScr2" muted playsinline autoplay></video><span class="st-thx">🖥️</span></div>
+          <div class="st-scb"><b>Screen 2</b><button type="button" class="st-ib wide" id="stScr2">Share 2nd screen</button></div></div>
+        <div class="st-dh">SCENES</div>
+        <div class="st-scenes" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n]) => `<button type="button" data-sc="${k}"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i>${n}</button>`).join('')}</div>
+        <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
+        <div id="stLayW" hidden><div class="st-dh">LAYOUT</div><div class="st-seg" id="stLay"></div></div>
+      </aside>
       <div class="st-main"><div id="stStage"></div>
-        <div class="st-scenes" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n]) => `<button type="button" data-sc="${k}">${n}</button>`).join('')}</div>
-        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card; your mic mutes on those unless you untick the box in Sources.</p>
-        <div class="st-people" id="stPeople" hidden><h4>On stream</h4><div id="stPl"></div>
-          <p class="note">Pick a corner for each camera, or hide it. The big picture is the screen of whoever shared last, unless you pin one.</p></div></div>
+        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card.</p>
+        <div class="st-below">
+          <div class="st-card st-people" id="stPeople" hidden><h4>On stream</h4><div id="stPl"></div>
+            <p class="note">Pick a corner for each camera, or hide it. The big picture is the screen of whoever shared last, unless you pin one.</p></div>
+          <div class="st-card"><h4>Sound</h4>
+            <div class="st-src"><label>Cleanup</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+            <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
+            <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label></div>
+          <div class="st-card"><h4>Voice room <small id="stVn"></small></h4>
+            <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
+            <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both. Members on the stream page hear you once either way.</p>
+            <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div></div>
+          <div class="st-card" id="stYtG" hidden><h4>YouTube</h4><div id="stYt"></div></div>
+        </div></div>
       <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div></aside>
-      <div class="st-side st-below">
-        <div class="st-g"><h4>Sources</h4>
-          <div class="st-src"><label>Camera</label><select id="stCamSel"><option value="">Off</option></select></div>
-          <div class="st-src"><label>Microphone</label><select id="stMicSel"><option value="">Off</option></select><button type="button" class="btn ghost sm" id="stMute">Mute</button></div>
-          <div class="st-meter"><i id="stLvl"></i></div>
-          <div class="st-src"><label>Screen</label><button type="button" class="btn ghost sm" id="stScr">Share screen</button></div>
-          <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label></div>
-        <div class="st-g"><h4>Sound</h4>
-          <div class="st-src"><label>Sound</label><select id="stSnd">${Object.entries(SOUND_MODES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
-          <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
-          <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
-          <div class="st-src"><label>Check</label><button type="button" class="btn ghost sm" id="stHear">🎧 Hear my mic</button><small class="note" id="stMicInfo"></small></div></div>
-        <div class="st-g"><h4>Voice room <small id="stVn"></small></h4>
-          <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
-          <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both. Members on the stream page hear you once either way.</p>
-          <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div></div>
-        <div class="st-g" id="stYtG" hidden><h4>YouTube</h4><div id="stYt"></div></div>
-      </div></div>
-    <p class="lvmsg" id="stMsg" hidden></p>`;
+    </div>`;
 };
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
 
@@ -62,9 +75,23 @@ async function devices() {
 
 let stg, prog;
 const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
-const localOnly = () => stg.set({ screen: msOf(S.screen), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: 'br' }] : [] });
+const localOnly = () => stg.set({ screens: [S.screen, S.screen2].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) })), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: 'br' }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
-const withMe = L => { const r = withMe0(L); const share = (r.people || []).filter(p => p.tracks && p.tracks.screen).map(p => p.uid); r.screens = r.split && share.length > 1 ? share : r.main ? [r.main] : []; return r; };
+const withMe = L => { const r = withMe0(L), shares = [];
+  (r.people || []).forEach(p => { const t = p.tracks || {}; if (t.screen) shares.push(p.uid); if (t.screen2) shares.push(p.uid + '#2'); });
+  let main = r.pin && shares.includes(r.pin) ? r.pin : r.main; if (main && !shares.includes(main)) main = null; if (!main) main = shares[0] || null;
+  const tiles = []; if (r.grid) (r.people || []).forEach(p => ['screen', 'screen2', 'cam'].forEach(k => { if (p.tracks && p.tracks[k]) tiles.push({ uid: p.uid, k }); }));
+  r.main = main; r.tiles = r.grid && tiles.length > 1 ? tiles.slice(0, 4) : null; r.screens = r.split && shares.length > 1 ? shares : main ? [main] : []; return r; };
+// LAYOUT in the dock: Auto (one big screen) / Side by side (every screen) / 2x2 grid (screens + cameras as 4 tiles)
+function layoutBox() {
+  const w = $('#stLayW'); if (!w) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
+  w.hidden = !L; if (!L) return;
+  const mode = L.grid ? 'grid' : L.split ? 'split' : 'auto', dis = can ? '' : 'disabled';
+  const html = [['auto', 'Auto', 'One big screen'], ['split', 'Side by side', 'Every shared screen'], ['grid', '2x2 grid', 'Screens and cameras, 4 tiles']].map(([k, n, t]) => `<button type="button" data-lay="${k}" class="${mode === k ? 'on' : ''}" title="${t}" ${dis}>${n}</button>`).join('');
+  const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
+  el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => { const k = b.dataset.lay;
+    try { const r = await api('layout', k === 'grid' ? { grid: true } : k === 'split' ? { split: true } : { split: false, grid: false }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
+}
 const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: { ...trackNames() } } : p));
   let main = L.main; const mine = people.find(p => p.uid === me);
   if (mine && !mine.tracks.screen && main === me) main = (people.find(p => p.tracks.screen) || {}).uid || null;
@@ -74,7 +101,7 @@ const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? 
   return { ...L, people, main, cams }; };
 const curScene = () => (role === 'guest' && lastLive ? lastLive.scene : scene);
 // the preview: what members see. Before going live, just your own sources; on stream, everyone, laid out the way members get it.
-const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else localOnly(); stg.scene(curScene(), $('#stTitle').value); };
+const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else localOnly(); stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); };
 
 // send a source: first time = push a new track; later = swap what the same track carries
 async function send(kind, track) {
@@ -111,6 +138,18 @@ async function toggleScreen() {
   preview(); await send('screen', S.screen).catch(e => say('Screen: ' + e.message, true)); if (live()) await send('sys', S.sys).catch(() => {});
 }
 
+async function toggleScreen2() { // J 8:52pm "share 2 screens from each person"
+  if (S.screen2) { S.screen2.stop(); S.screen2 = null; }
+  else try { const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 } }, audio: false });
+    S.screen2 = st.getVideoTracks()[0]; S.screen2.contentHint = 'detail'; S.screen2.onended = () => { if (S.screen2) toggleScreen2(); }; } catch { return; }
+  preview(); await send('screen2', S.screen2).catch(e => say('Screen 2: ' + e.message, true));
+}
+// the little live pictures on each source
+function thumbs() {
+  [['#stThCam', S.cam], ['#stThScr', S.screen], ['#stThScr2', S.screen2]].forEach(([q, t]) => { const v = $(q); if (!v) return; const ms = msOf(t); if (v.srcObject !== ms) { v.srcObject = ms; if (ms) v.play().catch(() => {}); } v.closest('.st-sc').classList.toggle('on', !!t); });
+  const b1 = $('#stScr'), b2 = $('#stScr2'); b1.textContent = S.screen ? 'Stop sharing' : 'Share screen'; b1.classList.toggle('on', !!S.screen); b2.textContent = S.screen2 ? 'Stop sharing' : 'Share 2nd screen'; b2.classList.toggle('on', !!S.screen2);
+  $('#stScMic').classList.toggle('on', !!S.mic && !muted);
+}
 async function pickScene(s) {
   if (role === 'guest') return;
   scene = s; box.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === s)); applyMute(); preview();
@@ -183,18 +222,19 @@ function people() {
   wrap.hidden = !L;
   if (!L) return;
   const can = role === 'lead' || isHead, cams = Object.fromEntries((L.cams || []).map(c => [c.uid, c]));
-  const shares = (L.people || []).filter(p => p.tracks && p.tracks.screen), dis = can ? '' : 'disabled';
-  $('#stPl').innerHTML = (shares.length > 1 ? `<div class="st-pin">Big picture: <button type="button" data-split class="${L.split ? 'on' : ''}" ${dis}>Side by side</button><button type="button" data-pin="" class="${!L.pin && !L.split ? 'on' : ''}" ${dis}>Auto (last to share)</button>${shares.map(p => `<button type="button" data-pin="${esc(p.uid)}" class="${L.pin === p.uid && !L.split ? 'on' : ''}" ${dis}>${esc(p.uid === me ? 'My screen' : p.name + "'s screen")}</button>`).join('')}</div>` : '')
+  const dis = can ? '' : 'disabled', nm = Object.fromEntries((L.people || []).map(p => [p.uid, p.uid === me ? 'My' : p.name + "'s"]));
+  const shares = []; (L.people || []).forEach(p => { const t = p.tracks || {}; if (t.screen) shares.push(p.uid); if (t.screen2) shares.push(p.uid + '#2'); });
+  const lbl = k => { const [u, two] = k.split('#'); return `${nm[u] || ''} ${two ? '2nd screen' : 'screen'}`; };
+  $('#stPl').innerHTML = (shares.length > 1 && !L.split && !L.tiles ? `<div class="st-pin">Big picture: <button type="button" data-pin="" class="${!L.pin ? 'on' : ''}" ${dis}>Last to share</button>${shares.map(k => `<button type="button" data-pin="${esc(k)}" class="${L.pin === k ? 'on' : ''}" ${dis}>${esc(lbl(k))}</button>`).join('')}</div>` : '')
     + (L.people || []).map(p => { const c = cams[p.uid], t = p.tracks || {};
       return `<div class="st-prow" data-u="${esc(p.uid)}"><b>${esc(p.uid === me ? p.name + ' (you)' : p.name)}</b>${p.lead ? '<small class="lr-hostt">LEAD</small>' : ''}
-        <span class="st-icons">${t.cam ? '📷' : ''}${t.mic ? '🎙️' : ''}${t.screen ? `🖥️${L.main === p.uid ? '<em>big</em>' : ''}` : ''}</span>
+        <span class="st-icons">${t.cam ? '📷' : ''}${t.mic ? '🎙️' : ''}${t.screen ? `🖥️${L.main === p.uid && !L.split && !L.tiles ? '<em>big</em>' : ''}` : ''}${t.screen2 ? `🖥️²${L.main === p.uid + '#2' && !L.split && !L.tiles ? '<em>big</em>' : ''}` : ''}</span>
         ${c ? `<span class="st-corners">${Object.entries(CORNER_NAMES).map(([k, n]) => `<button type="button" data-cn="${k}" class="${c.corner === k && c.show ? 'on' : ''}" title="Camera in this corner" ${dis}>${n}</button>`).join('')}<button type="button" data-hide class="${c.show ? '' : 'on'}" title="Hide this camera" ${dis}>Hide</button></span>` : '<span class="st-corners"><small>no camera</small></span>'}
         ${can && !p.lead && p.uid !== me ? '<button type="button" class="btn ghost sm" data-kick>Remove</button>' : ''}</div>`; }).join('');
   if (!can) return;
   const act = async body => { try { const r = await api('layout', body); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } };
-  $('#stPl').querySelectorAll('[data-pin]').forEach(b => b.onclick = () => act({ pin: b.dataset.pin || null, split: false }));
-  $('#stPl').querySelectorAll('[data-split]').forEach(b => b.onclick = () => act({ split: true }));
-  $('#stPl').querySelectorAll('[data-cn]').forEach(b => b.onclick = () => act({ cam: { uid: b.closest('[data-u]').dataset.u, corner: b.dataset.cn, show: true } }));
+  $('#stPl').querySelectorAll('[data-pin]').forEach(b => b.onclick = () => act({ pin: b.dataset.pin || null }));
+    $('#stPl').querySelectorAll('[data-cn]').forEach(b => b.onclick = () => act({ cam: { uid: b.closest('[data-u]').dataset.u, corner: b.dataset.cn, show: true } }));
   $('#stPl').querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const u = b.closest('[data-u]').dataset.u, c = cams[u]; act({ cam: { uid: u, show: !(c && c.show) } }); });
   $('#stPl').querySelectorAll('[data-kick]').forEach(b => b.onclick = async () => { if (!confirm('Take them off the stream?')) return; try { const r = await api('guest_kick', { uid: b.closest('[data-u]').dataset.u }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
 }
@@ -204,6 +244,7 @@ async function poll() {
   const r = await state(); if (!r || r.error) return;
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null;
+  { const k = $('#stKpi'); k.hidden = !(role && typeof r.watching === 'number'); if (!k.hidden) k.textContent = `👁 ${r.watching} watching`; }
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
   if (role === 'guest' && !lastLive) { stopAll('The stream ended.'); return; }
   if (role === 'guest' && !(lastLive.people || []).some(p => p.uid === me)) { stopAll('The lead took you off the stream.'); return; }
@@ -277,7 +318,7 @@ export async function start() {
   $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
-  $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen;
+  $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen; $('#stScr2').onclick = toggleScreen2;
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };
   $('#stAuto').onchange = e => { autoMute = e.target.checked; applyMute(); };
   // sound settings remembered per browser (J 8:12pm ET 17 Dec)

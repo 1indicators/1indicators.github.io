@@ -1,8 +1,8 @@
 // LIVE ROOM, member side (J 7:29pm ET 17 Dec): our own stream (under a second of delay), with the site's live chat and the voice room beside it.
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
-import { stage, Program, Peer, state } from './rtc.js?v=6';
-import { mountVoice, setSkip, unlock } from './voice.js?v=1';
-import { mount as mountChat } from './livechat.js?v=1';
+import { stage, Program, Peer, state } from './rtc.js?v=7';
+import { mountVoice, setSkip, unlock } from './voice.js?v=2';
+import { mount as mountChat } from './livechat.js?v=2';
 
 export function mount(el, first, onEnd, opt = {}) {
   const PAGE = opt.page || 'live', MINI = !!opt.mini; // mini = stream only, inside the Dashboard's stream box (J 7:58pm ET 17 Dec)
@@ -55,7 +55,7 @@ export function mount(el, first, onEnd, opt = {}) {
     if (!r.live) { stop(); onEnd && onEnd(); return; }
     L = r.live; paint(); await pullStream().catch(() => {});
   };
-  const poll = setInterval(async () => { if (document.body.dataset.page !== PAGE || !el.isConnected) { stop(); return; } tick(await state()); }, 2000); /* leaving the page stops watching (voice stays on) */
+  const poll = setInterval(async () => { if (document.body.dataset.page !== PAGE || !el.isConnected) { stop(); return; } tick(await state('?watch=1')); }, 2000); /* leaving the page stops watching (voice stays on) */
   tick(first);
   function stop() { if (dead) return; dead = true; clearInterval(poll); clearInterval(clock); (el._side || []).forEach(f => f && f()); prog.stop(); try { peer && peer.end(); } catch { /* */ } }
   return stop;

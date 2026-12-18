@@ -36,6 +36,7 @@ export async function onRequestPost(context) {
       headers: { 'Content-Type': f.endsWith('.ts') ? 'video/mp2t' : 'application/vnd.apple.mpegurl', 'User-Agent': '1indicators / studio / 1' },
     });
   } catch { return json({ ok: false, status: 0 }, 502); }
+  if (f.endsWith('.ts') && (res.status === 200 || res.status === 202) && live && live.started) await d.prepare('UPDATE rtc_stats SET yt_secs = yt_secs + 2 WHERE sid = ?').bind(live.started).run().catch(() => {}); /* stream stats: minutes sent to YouTube */
   // 200 ok, 202 = piece arrived before its list (fine), 401 = the key is wrong or expired
   return json({ ok: res.status === 200 || res.status === 202, status: res.status }, res.status >= 500 ? 502 : 200);
 }
