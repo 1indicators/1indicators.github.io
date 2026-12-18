@@ -3,10 +3,10 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=16';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=17';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=8';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=9';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -30,10 +30,6 @@ const ui = () => {
     <p class="lvmsg" id="stMsg" hidden></p>
     <div class="st-grid st-v3 st-v4" id="stGrid">
       <aside class="st-dock st-dock5">
-        <section class="st-grp"><div class="st-gh"><b>Voice room</b></div>
-          <div class="st-tgls"><label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div>
-
-</section>
         <section class="st-grp"><div class="st-gh"><b>Camera &amp; mic</b><label class="st-chk st-autom" title="Mute my mic on Be right back and Starting soon"><input type="checkbox" id="stAuto" checked> auto-mute on breaks</label></div>
           <div class="st-sc st-r" id="stScCam"><div class="st-th"><video id="stThCam" muted playsinline autoplay></video><span class="st-thx">📷</span></div>
             <div class="st-rb"><small>Camera</small><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div>
@@ -64,7 +60,7 @@ const ui = () => {
           <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div></div>
         </div></div>
       <aside class="st-chatw"><button type="button" class="st-chatt" id="stChatT" title="Hide or show the live chat"><span>💬</span><b>Hide chat</b></button><div class="st-chat" id="stChat"></div>
-        <div class="st-card st-vcard"><h4>Voice room <small id="stVn"></small></h4>
+        <div class="st-card st-vcard"><div class="st-vhead"><h4>Voice room <small id="stVn"></small></h4><div class="st-tgls"><label class="st-tg" title="Voice room on or off (J 11:17pm ET 17 Dec: switch on top of the voice room)"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
           <div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">🎙️ Talk in the voice room</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
           <p class="note st-vnote" id="stVNote">You can be live, in the voice room, or both.</p></div></aside>
@@ -450,6 +446,16 @@ function dragSetup() {
 }
 // ---- BANNERS & OVERLAYS (StreamYard-style) ----
 const ovSave = async patch => { try { const r = await api('overlay', { ov: patch }); ovNow = r.ov; if (lastLive) lastLive.ov = r.ov; preview(); ovBox(); if (patch.auto) autoBox(); } catch (e) { say(e.code === 'notlead' ? 'Only the lead can change the overlays while live.' : e.message, true); } };
+let bEdit = null;
+const bDesign = o => { const r = (k, lab, min, max, d, unit) => { const val = o[k] ?? d; return `<span>${lab}</span><div class="st-bdr"><input type="range" data-bd="${k}" min="${min}" max="${max}" step="1" value="${val}"><output>${k === 'banW' && !+val ? 'Auto' : val + unit}</output></div>`; },
+    c = (k, lab, d) => `<span>${lab}</span><div class="st-bdr"><input type="color" data-bd="${k}" value="${esc(o[k] || d)}">${o[k] ? `<button type="button" class="st-ib" data-bclr="${k}">Theme</button>` : '<small>theme color</small>'}</div>`;
+  return `<details class="st-bdd" ${bDOpen ? 'open' : ''}><summary>🎨 Banner design</summary><div class="st-bdes">${r('banW', 'Width', 0, 96, 0, '%')}${r('banSz', 'Text size', 50, 250, 100, '%')}${r('banPad', 'Thickness', 40, 300, 100, '%')}${r('banRad', 'Corners', 0, 40, 10, 'px')}
+    <span>Font</span><div class="st-bdr"><select data-bd="banFont">${[['inter', 'Clean'], ['anton', 'Bold headline'], ['round', 'Rounded'], ['mono', 'Terminal'], ['serif', 'Classic']].map(([k, n]) => `<option value="${k}" ${(o.banFont || 'inter') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label class="st-chk"><input type="checkbox" data-bd="banUp" ${o.banUp ? 'checked' : ''}> ALL CAPS</label><label class="st-chk"><input type="checkbox" data-bd="banIt" ${o.banIt ? 'checked' : ''}> <i>Italic</i></label></div>
+    <span>Align</span><div class="st-bdr"><select data-bd="banAlign">${[['left', 'Left'], ['center', 'Center'], ['right', 'Right']].map(([k, n]) => `<option value="${k}" ${(o.banAlign || 'left') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    ${c('banTxt', 'Text color', '#ffffff')}${c('banSub', '2nd line color', '#cfd8d2')}${c('banBg', 'Background', '#0b0f0d')}${r('banOp', 'See-through', 20, 100, 100, '%')}
+    <span></span><div class="st-bdr"><button type="button" class="st-ib" id="ovBReset">Reset design</button></div></div></details>`; };
+let bDOpen = false;
 function ovBox() {
   const el = $('#stOv'); if (!el) return; const o = ovNow || { banners: [] };
   const tl = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;
@@ -463,20 +469,30 @@ function ovBox() {
     <div class="st-ovrow"><label class="st-chk"><input type="checkbox" id="ovScroll" ${o.scroll ? 'checked' : ''}> Scroll banners as a ticker</label>
       <label>at <select id="ovTickAt"><option value="bottom">Bottom</option><option value="top" ${o.tickAt === 'top' ? 'selected' : ''}>Top</option></select></label>
       <label class="st-spd">Speed <small>slow</small><input type="range" id="ovSpd" min="1" max="10" step="1" value="${o.speed || 5}"><small>fast</small></label></div>
-    </div><div class="st-ovcol"><div class="st-ovt">Banners</div><div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
-      <button type="button" class="st-ib" data-bshow>${o.show === b.id ? 'Hide' : 'Show'}</button><button type="button" class="st-ib" data-bdel title="Delete">✕</button></div>`).join('') || '<p class="note">No banners yet. Add one below, then press Show while live.</p>'}</div>
-    <form class="st-banf" id="ovBanF"><input name="t" maxlength="140" placeholder="Banner text, like: ES long from 6,850 · Target 6,880" required><input name="s" maxlength="80" placeholder="Second line (optional)"><button class="btn sm">Add banner</button></form>
+    </div><div class="st-ovcol"><div class="st-ovt">Banners</div>${bDesign(o)}<div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
+      <button type="button" class="st-ib" data-bedit title="Edit text">✎</button><button type="button" class="st-ib" data-bshow>${o.show === b.id ? 'Hide' : 'Show'}</button><button type="button" class="st-ib" data-bdel title="Delete">✕</button></div>`).join('') || '<p class="note">No banners yet. Add one below, then press Show while live.</p>'}</div>
+    <form class="st-banf" id="ovBanF"><input name="t" maxlength="140" placeholder="Banner text, like: ES long from 6,850 · Target 6,880" required value="${esc(bEdit ? bEdit.text : '')}"><input name="s" maxlength="80" placeholder="Second line (optional)" value="${esc(bEdit ? bEdit.sub || '' : '')}"><button class="btn sm">${bEdit ? 'Save banner' : 'Add banner'}</button>${bEdit ? '<button type="button" class="st-ib" id="ovBanX">Cancel</button>' : ''}</form>
     </div><div class="st-ovcol"><div class="st-ovt">Countdown &amp; chat</div><div class="st-ovrow"><b class="st-ovl">Countdown</b>${tl ? `<span class="st-tmrv">${o.timer.label || 'Back in'} ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}</span><button type="button" class="st-ib" id="ovTStop">Stop</button>`
       : `<input id="ovTMin" type="number" min="1" max="240" value="5" aria-label="Minutes"><small>min</small><input id="ovTLab" maxlength="40" value="Back in" aria-label="Label"><button type="button" class="st-ib" id="ovTGo">Start</button>`}</div>
     ${o.msg ? `<div class="st-ovrow st-msgon"><span>💬 On stream: <b>${esc(o.msg.name)}</b> ${esc(o.msg.text.slice(0, 60))}</span><button type="button" class="st-ib" id="ovMsgOff">Hide message</button></div>` : '<p class="note">Tip: press 📺 next to a chat message to show it on the stream.</p>'}</div></div>`;
   const v = q => el.querySelector(q);
+  if (v('.st-bdd')) v('.st-bdd').ontoggle = e => { bDOpen = e.target.open; };
   v('#ovCol').onchange = e => ovSave({ color: e.target.value }); v('#ovSty').onchange = e => ovSave({ style: e.target.value });
   v('#ovNames').onchange = e => ovSave({ names: e.target.checked }); v('#ovLogo').onchange = e => ovSave({ logo: e.target.checked });
   v('#ovLogoAt').onchange = e => ovSave({ logoAt: e.target.value, logo: true }); v('#ovBLg').onchange = e => ovSave({ banLogo: e.target.checked }); v('#ovBanAt').onchange = e => ovSave({ banAt: e.target.value });
   v('#ovTickAt').onchange = e => ovSave({ tickAt: e.target.value }); v('#ovSpd').onchange = e => ovSave({ speed: +e.target.value }); v('#ovScroll').onchange = e => ovSave({ scroll: e.target.checked });
   el.querySelectorAll('[data-bshow]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ show: o.show === id ? null : id }); });
   el.querySelectorAll('[data-bdel]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ banners: o.banners.filter(x => x.id !== id), show: o.show === id ? null : o.show }); });
-  v('#ovBanF').onsubmit = e => { e.preventDefault(); const f = e.target; ovSave({ banners: [...(o.banners || []), { id: uid8(), text: f.t.value, sub: f.s.value }] }); };
+  v('#ovBanF').onsubmit = e => { e.preventDefault(); const f = e.target, nb = { text: f.t.value, sub: f.s.value };
+    const list = bEdit ? (o.banners || []).map(x => x.id === bEdit.id ? { ...x, ...nb } : x) : [...(o.banners || []), { id: uid8(), ...nb }]; bEdit = null; ovSave({ banners: list }); };
+  if (v('#ovBanX')) v('#ovBanX').onclick = () => { bEdit = null; ovBox(); };
+  el.querySelectorAll('[data-bedit]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; bEdit = (o.banners || []).find(x => x.id === id) || null; ovBox(); const t = el.querySelector('#ovBanF [name=t]'); if (t) { t.focus(); t.select(); } });
+  /* banner design: sliders show the number while dragging, save on release */
+  el.querySelectorAll('[data-bd]').forEach(i => { const k = i.dataset.bd, out = i.parentElement.querySelector('output');
+    if (i.type === 'range') i.oninput = () => { if (out) out.textContent = i.value === '0' && k === 'banW' ? 'Auto' : i.value + (k === 'banRad' ? 'px' : '%'); };
+    i.onchange = () => ovSave({ [k]: i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value }); });
+  el.querySelectorAll('[data-bclr]').forEach(b => b.onclick = () => ovSave({ [b.dataset.bclr]: '' }));
+  if (v('#ovBReset')) v('#ovBReset').onclick = () => ovSave({ banW: 0, banSz: 100, banPad: 100, banRad: 10, banOp: 100, banFont: 'inter', banAlign: 'left', banTxt: '', banSub: '', banBg: '', banUp: false, banIt: false });
   if (v('#ovTGo')) v('#ovTGo').onclick = () => { const m = Math.max(1, Math.min(240, +v('#ovTMin').value || 5)); ovSave({ timer: { until: Math.floor(Date.now() / 1000) + m * 60, label: v('#ovTLab').value } }); };
   if (v('#ovTStop')) v('#ovTStop').onclick = () => ovSave({ timer: null });
   if (v('#ovMsgOff')) v('#ovMsgOff').onclick = () => ovSave({ msg: null });
@@ -491,13 +507,15 @@ const ANIMS = [['intro', '🐂', 'Intro', 'Full-screen title: the bull, #1 INDIC
   ['long', '🟢', 'Long', 'Trade call card: LONG with candles climbing + your text'], ['short', '🔴', 'Short', 'Trade call card: SHORT with candles falling + your text'], ['be', '🛡️', 'Breakeven', 'Cyan lower third: STOP TO BREAKEVEN · Risk off. Free trade.'],
   ['levels', '📏', 'Levels', 'Neon level lines sweep across + #1STRAT LEVELS LOADED'], ['news', '⚠️', 'News alert', 'Hazard-striped NEWS ALERT bar on top + your text'], ['run', '🐂', 'Bull run', 'Stinger: the circuit bull charges across the screen'],
   ['green', '💚', 'Green day', 'Full screen close: SESSION CLOSED · GREEN DAY']];
-const ANGRP = [['Show', ['intro', 'welive', 'grid', 'onair', 'bulllive', 'soaw', 'open', 'cta']], ['Trades', ['long', 'short', 'target', 'be', 'aplus', 'stop', 'levels', 'news']], ['Moments', ['charge', 'run', 'locked', 'rain', 'green']]];
+/* J 11:17pm ET 17 Dec "categorize each animation for different things": one labeled, colored group per job */
+const ANGRP = [['Going live', ['intro', 'welive', 'grid', 'onair', 'bulllive', 'soaw'], 'live'], ['Market', ['open', 'levels', 'news', 'green'], 'mkt'], ['Trade call', ['long', 'short', 'aplus'], 'call'],
+  ['Trade result', ['target', 'be', 'stop'], 'res'], ['Hype', ['charge', 'run', 'locked', 'rain'], 'hype'], ['Promo', ['cta'], 'promo']];
 function anBox() {
   const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; if ($('#stAnTop')) $('#stAnTop').hidden = true; return; }
   const AN = Object.fromEntries(ANIMS.map(a => [a[0], a]));
   const top = $('#stAnTop'); /* J 10:59pm ET 17 Dec: animations in a single line, top middle */
   if (top && !top.dataset.w) { top.dataset.w = 1; top.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { top.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); } /* mouse wheel scrolls the line sideways */
-  if (top) top.innerHTML = ANGRP.map(([g, ks], gi) => (gi ? '<i class="st-ansep"></i>' : '') + ks.map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(n + ': ' + d)}"><i>${ic}</i><span>${n}</span></button>`).join('')).join('');
+  if (top) top.innerHTML = ANGRP.map(([g, ks, c]) => `<div class="st-ang st-ang-${c}"><small>${g}</small>` + ks.filter(k => AN[k]).map(k => AN[k]).map(([k, ic, n, d]) => `<button type="button" class="st-anb" data-an="${k}" title="${esc(n + ': ' + d)}"><i>${ic}</i><span>${n}</span></button>`).join('') + '</div>').join('');
   el.innerHTML = `<p class="note st-anhint">Animations are in the bar above the stream. Text here goes on the next one you play.</p>` + `
     <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation"><div id="stAuto2" class="st-auto"></div>`;
   document.querySelectorAll('#stAnTop [data-an], #stAn [data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });

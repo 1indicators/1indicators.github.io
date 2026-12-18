@@ -81,8 +81,8 @@ export function painter(box) {
         if (bt) { ctx.strokeStyle = cs.borderTopColor; ctx.lineWidth = bt * k * 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, rad(o) * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.stroke(); }
         o.querySelectorAll('img').forEach(im => { if (im.complete && im.naturalWidth && shown(im)) { const ib = at(im); ctx.drawImage(im, ib.x, ib.y, ib.w, ib.h); } });
         o.querySelectorAll('b, span, small').forEach(t => { if (t.hidden || !t.textContent.trim()) return; const ts = getComputedStyle(t), tb = at(t);
-          ctx.fillStyle = ts.color; ctx.font = `${ts.fontWeight} ${parseFloat(ts.fontSize) * k}px ${ts.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-          ctx.fillText(t.textContent.replace(/\s+$/,''), tb.x + (parseFloat(ts.paddingLeft) || 0) * k, tb.y + tb.h / 2); });
+          ctx.fillStyle = ts.color; ctx.font = `${ts.fontStyle === 'italic' ? 'italic ' : ''}${ts.fontWeight} ${parseFloat(ts.fontSize) * k}px ${ts.fontFamily}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          ctx.fillText((ts.textTransform === 'uppercase' ? t.textContent.toUpperCase() : t.textContent).replace(/\s+$/,''), tb.x + (parseFloat(ts.paddingLeft) || 0) * k, tb.y + tb.h / 2); });
       }); });
     return cv;
   };

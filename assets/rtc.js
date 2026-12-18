@@ -204,6 +204,11 @@ export function stage(box) {
     q('.lr-ban').classList.toggle('on', !!ban && !o.scroll); q('.lr-tick').classList.toggle('on', !!ban && !!o.scroll);
     if (ban) { q('.lr-ban b').textContent = ban.text; q('.lr-ban span').textContent = ban.sub || ''; q('.lr-ban span').hidden = !ban.sub;
       const t = q('.lr-tick span'), txt = ban.text + (ban.sub ? '  ·  ' + ban.sub : ''), sp = o.speed || 5; if (t.dataset.t !== txt + sp) { t.dataset.t = txt + sp; t.textContent = (txt + '      ★      ').repeat(4); t.style.animationDuration = (Math.max(12, txt.length * 0.45) * 5 / sp).toFixed(1) + 's'; } }
+    { const st = ovEl.style, bg = o.banBg ? `color-mix(in srgb, ${o.banBg} ${o.banOp ?? 100}%, transparent)` : '';
+      st.setProperty('--bz', (o.banSz || 100) / 100); st.setProperty('--bpd', (o.banPad || 100) / 100); st.setProperty('--brd', (o.banRad ?? 10) + 'px'); st.setProperty('--bw', o.banW ? o.banW + '%' : 'auto');
+      const sp = (k, v) => v ? st.setProperty(k, v) : st.removeProperty(k); sp('--btx', o.banTxt); sp('--bsb', o.banSub || o.banTxt); sp('--bbg', bg);
+      ovEl.dataset.btx = o.banTxt ? '1' : ''; ovEl.dataset.bsb = (o.banSub || o.banTxt) ? '1' : ''; ovEl.dataset.bbg = o.banBg ? '1' : ''; ovEl.dataset.bw = o.banW ? '1' : '';
+      ovEl.dataset.bfont = o.banFont || 'inter'; ovEl.dataset.balign = o.banAlign || 'left'; ovEl.dataset.bup = o.banUp ? '1' : ''; ovEl.dataset.bit = o.banIt ? '1' : ''; }
     q('.lr-msg').classList.toggle('on', !!o.msg); if (o.msg) { q('.lr-msg b').textContent = o.msg.name; q('.lr-msg span').textContent = o.msg.text; }
     if (o.anim && o.anim.at !== animAt) { const fresh = animAt !== null || Date.now() / 1000 - o.anim.at < 20; animAt = o.anim.at; if (fresh && Math.abs(Date.now() / 1000 - o.anim.at) < 30) playAnim(o.anim); } else if (!o.anim && animAt === null) animAt = 0;
     const lg = q('.lr-logo'); lg.classList.toggle('on', !!o.logo); lg.dataset.at = o.logoAt || 'tr';
