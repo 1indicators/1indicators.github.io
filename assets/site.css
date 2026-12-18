@@ -5822,3 +5822,18 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .lr-card .lr-cfoot .lr-cchat{letter-spacing:.04em;font-weight:600;color:#ffffffb8}
 .lr-stage[data-scene=brb] .lr-tmr,.lr-stage[data-scene=soon] .lr-tmr{bottom:14%}
 @media (prefers-reduced-motion:reduce){.lr-cbg i,.lr-cscan,.lr-cring::before,.lr-cbar i,.lr-cpill i{animation:none}}
+/* Banner & overlays laid out wide (J 10:34pm ET 17 Dec "make the banner horizontal") */
+.st-below4 .st-ovc{grid-column:1/-1}
+.st-ovh{display:grid;grid-template-columns:1.15fr 1.25fr .9fr;gap:0 22px;align-items:start}
+.st-ovcol{min-width:0;display:flex;flex-direction:column;gap:6px}
+.st-ovcol+.st-ovcol{border-left:1px solid #ffffff10;padding-left:22px}
+.st-ovt{font:700 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8fa198;margin:2px 0 4px}
+.st-ovh .st-bans{max-height:180px;overflow:auto;scrollbar-width:none}
+.st-ovh .st-bans::-webkit-scrollbar{display:none}
+.st-ovh .st-ovrow input#ovTLab{flex:1;min-width:0}
+@media (max-width:1100px){.st-ovh{grid-template-columns:1fr 1fr}.st-ovh .st-ovcol:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0}}
+@media (max-width:700px){.st-ovh{grid-template-columns:1fr}.st-ovcol+.st-ovcol{border-left:0;padding-left:0}}
+.st-dock5 .st-tgls{margin-bottom:8px}
+.st-ovh #ovTMin{width:64px;flex:0 0 64px}
+.st-ovh .st-ovrow input#ovTLab{flex:1 1 120px}
+.st-ovh .st-ovrow{flex-wrap:wrap}

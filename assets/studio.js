@@ -30,9 +30,10 @@ const ui = () => {
     <div class="st-grid st-v3 st-v4" id="stGrid">
       <aside class="st-dock st-dock5">
         <section class="st-grp"><div class="st-gh"><b>Scene</b><label class="st-chk st-autom" title="Mute my mic on Be right back and Starting soon"><input type="checkbox" id="stAuto" checked> auto-mute on breaks</label></div>
-          <div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div>
           <div class="st-tgls"><label class="st-tg st-tg-live"><span><i class="st-tgd"></i>Livestream</span><span class="st-sw"><input type="checkbox" id="stLiveSw"><i></i></span></label>
-            <label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></section>
+            <label class="st-tg"><span>🎙️ Voice room</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div>
+          <div class="st-scenes st-strip" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).filter(([k]) => !['screen', 'cam'].includes(k)).map(([k, n], i) => `<button type="button" data-sc="${k}" title="${n} (key ${i + 1})"><i>${{ live: '◉', screen: '🖥️', cam: '📷', brb: '☕', soon: '⏳' }[k] || '•'}</i><span>${{ brb: 'Be right back', soon: 'Starting soon' }[k] || n}</span></button>`).join('')}</div>
+</section>
         <section class="st-grp"><div class="st-gh"><b>Camera &amp; mic</b></div>
           <div class="st-sc st-r" id="stScCam"><div class="st-th"><video id="stThCam" muted playsinline autoplay></video><span class="st-thx">📷</span></div>
             <div class="st-rb"><small>Camera</small><select id="stCamSel" aria-label="Camera"><option value="">Off</option></select></div>
@@ -81,7 +82,10 @@ async function devices() {
 
 let stg, prog;
 const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
-const localOnly = () => stg.set({ screens: [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) })), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: 'br' }] : [] });
+// camera size & spot picked BEFORE going live (J 10:35pm ET 17 Dec "it should be there before i go live"); sent to the stream on Go live
+let camPref = (() => { try { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true, ...JSON.parse(localStorage.getItem('oneind_studio_cam') || '{}') }; } catch { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true }; } })();
+const setCamPref = p => { camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* private mode */ } preview(); };
+const localOnly = () => stg.set({ screens: [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).map((t, i) => ({ id: 'me' + i, stream: msOf(t) })), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
 const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 let spLocal = {}, ovNow = null; // screen spots dragged here but not echoed back yet; overlays as last saved
@@ -247,6 +251,7 @@ async function goLive() {
     await startPeer();
     const r = await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value });
     role = 'lead'; started = Date.now(); lastLive = r.live; say('');
+    if (S.cam && me) { const { corner, shape, size, mirror, show } = camPref; api('layout', { cam: { uid: me, corner, shape, size, mirror, show } }).then(x => { lastLive = x.live; preview(); }).catch(() => {}); }
     beatT = setInterval(() => api('scene', {}).catch(e => { if (e.code === 'notlead') stopAll('Someone else took over the stream.'); }), 15000);
     await catchUp();
     if (ytWant) ytGo();
@@ -386,20 +391,23 @@ function ytPaint() {
 const camAct = async cam => { try { const r = await api('layout', { cam }); lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
 function camsBox() {
   const wrap = $('#stCamsC'); if (!wrap) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
-  wrap.hidden = !isStaff && !L; if (!L || !(L.cams || []).length) { $('#stCams').innerHTML = '<p class="note">Once you\'re live with a camera on, pick its corner, shape and size here, or drag it on the stream.</p>'; return; }
-  const nm = Object.fromEntries((L.people || []).map(p => [p.uid, p.uid === me ? p.name + ' (you)' : p.name])), dis = can ? '' : 'disabled';
-  const html = (L.cams || []).map(c => `<div class="st-camr" data-u="${esc(c.uid)}"><b>${esc(nm[c.uid] || 'Camera')}</b>
+  wrap.hidden = false;
+  const pre = !L; if (L && !(L.cams || []).length) { const el0 = $('#stCams'); el0.dataset.h = ''; el0.innerHTML = '<p class="note">Turn on a camera to set its size and spot.</p>'; return; }
+  const LL = pre ? { cams: [{ uid: me || 'me', ...camPref }], people: [{ uid: me || 'me', name: 'Your camera' }] } : L;
+  const nm = Object.fromEntries((LL.people || []).map(p => [p.uid, p.uid === me && !pre ? p.name + ' (you)' : p.name])), dis = can || pre ? '' : 'disabled';
+  const html = (LL.cams || []).map(c => `<div class="st-camr" data-u="${esc(c.uid)}"><b>${esc(nm[c.uid] || 'Camera')}</b>
     <span class="st-seg2">${Object.entries(CORNER_NAMES).map(([k, n]) => `<button type="button" data-cn="${k}" class="${!c.free && c.corner === k ? 'on' : ''}" title="Corner" ${dis}>${n}</button>`).join('')}<button type="button" class="${c.free ? 'on' : ''}" disabled title="Drag it on the preview">Free</button></span>
     <span class="st-seg2">${[['box', '▭'], ['round', '▢'], ['circle', '◯']].map(([k, n]) => `<button type="button" data-shape="${k}" class="${(c.shape || 'round') === k ? 'on' : ''}" title="${k}" ${dis}>${n}</button>`).join('')}</span>
     <span class="st-seg2">${['s', 'm', 'l'].map(k => `<button type="button" data-size="${k}" class="${(c.size || 'm') === k ? 'on' : ''}" ${dis}>${k.toUpperCase()}</button>`).join('')}</span>
     <span class="st-seg2"><button type="button" data-mir class="${c.mirror ? 'on' : ''}" title="Mirror" ${dis}>⇋</button><button type="button" data-hide class="${c.show ? '' : 'on'}" ${dis}>${c.show ? 'Hide' : 'Hidden'}</button></span></div>`).join('');
+  const act = c => { if (pre) { const { uid, ...p } = c; setCamPref(p); return; } if (c.uid === me) { const { uid, ...p } = c; camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* */ } } camAct(c); };
   const el = $('#stCams'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
-  const cOf = b => { const u = b.closest('[data-u]').dataset.u; return [u, (L.cams || []).find(x => x.uid === u) || {}]; };
-  el.querySelectorAll('[data-cn]').forEach(b => b.onclick = () => { const [u] = cOf(b); camAct({ uid: u, corner: b.dataset.cn, show: true }); });
-  el.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { const [u] = cOf(b); camAct({ uid: u, shape: b.dataset.shape }); });
-  el.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { const [u] = cOf(b); camAct({ uid: u, size: b.dataset.size }); });
-  el.querySelectorAll('[data-mir]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); camAct({ uid: u, mirror: !c.mirror }); });
-  el.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); camAct({ uid: u, show: !c.show }); });
+  const cOf = b => { const u = b.closest('[data-u]').dataset.u; return [u, (LL.cams || []).find(x => x.uid === u) || {}]; };
+  el.querySelectorAll('[data-cn]').forEach(b => b.onclick = () => { const [u] = cOf(b); act({ uid: u, corner: b.dataset.cn, show: true }); });
+  el.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { const [u] = cOf(b); act({ uid: u, shape: b.dataset.shape }); });
+  el.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { const [u] = cOf(b); act({ uid: u, size: b.dataset.size }); });
+  el.querySelectorAll('[data-mir]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); act({ uid: u, mirror: !c.mirror }); });
+  el.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); act({ uid: u, show: !c.show }); });
 }
 // ---- drag + resize on the preview: cameras (any layout) and screens (Free layout). Drag the bottom-right corner to resize. ----
 function dragSetup() {
@@ -432,7 +440,7 @@ const ovSave = async patch => { try { const r = await api('overlay', { ov: patch
 function ovBox() {
   const el = $('#stOv'); if (!el) return; const o = ovNow || { banners: [] };
   const tl = o.timer ? Math.max(0, Math.round(o.timer.until - Date.now() / 1000)) : 0;
-  el.innerHTML = `<div class="st-ovrow"><label>Brand color <input type="color" id="ovCol" value="${esc(o.color || '#39ff14')}"></label>
+  el.innerHTML = `<div class="st-ovh"><div class="st-ovcol"><div class="st-ovt">Look</div><div class="st-ovrow"><label>Brand color <input type="color" id="ovCol" value="${esc(o.color || '#39ff14')}"></label>
       <label>Theme <select id="ovSty">${[['brand', 'Brand color'], ['dark', 'Dark'], ['glass', 'Glass'], ['light', 'Light'], ['neon', 'Neon glow'], ['news', 'News desk'], ['blue', 'Blue'], ['purple', 'Purple'], ['red', 'Red alert'], ['gold', 'Gold']].map(([k, n]) => `<option value="${k}" ${o.style === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="st-chk"><input type="checkbox" id="ovNames" ${o.names !== false ? 'checked' : ''}> Name tags</label></div>
     <div class="st-ovrow"><label class="st-chk"><input type="checkbox" id="ovLogo" ${o.logo ? 'checked' : ''}> Logo</label>
@@ -442,12 +450,12 @@ function ovBox() {
     <div class="st-ovrow"><label class="st-chk"><input type="checkbox" id="ovScroll" ${o.scroll ? 'checked' : ''}> Scroll banners as a ticker</label>
       <label>at <select id="ovTickAt"><option value="bottom">Bottom</option><option value="top" ${o.tickAt === 'top' ? 'selected' : ''}>Top</option></select></label>
       <label class="st-spd">Speed <small>slow</small><input type="range" id="ovSpd" min="1" max="10" step="1" value="${o.speed || 5}"><small>fast</small></label></div>
-    <div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
+    </div><div class="st-ovcol"><div class="st-ovt">Banners</div><div class="st-bans">${(o.banners || []).map(b => `<div class="st-ban ${o.show === b.id ? 'on' : ''}" data-id="${esc(b.id)}"><div><b>${esc(b.text)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>
       <button type="button" class="st-ib" data-bshow>${o.show === b.id ? 'Hide' : 'Show'}</button><button type="button" class="st-ib" data-bdel title="Delete">✕</button></div>`).join('') || '<p class="note">No banners yet. Add one below, then press Show while live.</p>'}</div>
     <form class="st-banf" id="ovBanF"><input name="t" maxlength="140" placeholder="Banner text, like: ES long from 6,850 · Target 6,880" required><input name="s" maxlength="80" placeholder="Second line (optional)"><button class="btn sm">Add banner</button></form>
-    <div class="st-ovrow"><b class="st-ovl">Countdown</b>${tl ? `<span class="st-tmrv">${o.timer.label || 'Back in'} ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}</span><button type="button" class="st-ib" id="ovTStop">Stop</button>`
+    </div><div class="st-ovcol"><div class="st-ovt">Countdown &amp; chat</div><div class="st-ovrow"><b class="st-ovl">Countdown</b>${tl ? `<span class="st-tmrv">${o.timer.label || 'Back in'} ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}</span><button type="button" class="st-ib" id="ovTStop">Stop</button>`
       : `<input id="ovTMin" type="number" min="1" max="240" value="5" aria-label="Minutes"><small>min</small><input id="ovTLab" maxlength="40" value="Back in" aria-label="Label"><button type="button" class="st-ib" id="ovTGo">Start</button>`}</div>
-    ${o.msg ? `<div class="st-ovrow st-msgon"><span>💬 On stream: <b>${esc(o.msg.name)}</b> ${esc(o.msg.text.slice(0, 60))}</span><button type="button" class="st-ib" id="ovMsgOff">Hide message</button></div>` : '<p class="note">Tip: press 📺 next to a chat message to show it on the stream.</p>'}`;
+    ${o.msg ? `<div class="st-ovrow st-msgon"><span>💬 On stream: <b>${esc(o.msg.name)}</b> ${esc(o.msg.text.slice(0, 60))}</span><button type="button" class="st-ib" id="ovMsgOff">Hide message</button></div>` : '<p class="note">Tip: press 📺 next to a chat message to show it on the stream.</p>'}</div></div>`;
   const v = q => el.querySelector(q);
   v('#ovCol').onchange = e => ovSave({ color: e.target.value }); v('#ovSty').onchange = e => ovSave({ style: e.target.value });
   v('#ovNames').onchange = e => ovSave({ names: e.target.checked }); v('#ovLogo').onchange = e => ovSave({ logo: e.target.checked });
