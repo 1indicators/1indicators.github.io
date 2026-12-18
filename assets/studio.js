@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=18';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=19';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=4';
 import { mount as mountChat } from './livechat.js?v=4';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=9';
@@ -100,7 +100,7 @@ const withMe = L => { const r = withMe0(L), shares = [];
   const ordered = main ? [main, ...shares.filter(x => x !== main)] : shares;
   r.main = main; r.lay = lay; r.split = lay === 'split'; r.grid = lay === 'grid'; r.tiles = lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null;
   r.screens = lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4);
-  r.spos = lay === 'free' ? { ...((r.layout || {}).spos || r.spos || {}), ...spLocal } : null; r.nShares = shares.length; if (ovNow) r.ov = ovNow; return r; };
+  r.spos = lay === 'free' || lay === 'pip' ? { ...((r.layout || {}).spos || r.spos || {}), ...spLocal } : null; r.nShares = shares.length; if (ovNow) r.ov = ovNow; return r; };
 // LAYOUT in the dock: Auto (one big screen) / Side by side (every screen) / 2x2 grid (screens + cameras as 4 tiles)
 function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are sharing have layouts"
   const w = $('#stLayW'); if (!w) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
@@ -256,7 +256,7 @@ async function goLive() {
     (async () => { try { if (layPref !== 'auto') lastLive = (await api('layout', { lay: layPref })).live; /* one at a time so neither overwrites the other */
       if (S.cam && me) { const { corner, shape, size, mirror, show, free } = camPref; lastLive = (await api('layout', { cam: { uid: me, corner, shape, size, mirror, show } })).live;
         if (free) lastLive = (await api('layout', { cam: { uid: me, free: true, x: free.x, y: free.y, w: free.w } })).live; }
-      if (layPref === 'free') for (const [k, v] of Object.entries(spPref)) { const n = +String(k).replace('me', ''); if (!(n >= 0 && n < 4) || !me) continue; lastLive = (await api('layout', { spos: { id: n ? `${me}#${n + 1}` : me, ...v } })).live; }
+      if (layPref === 'free' || layPref === 'pip') for (const [k, v] of Object.entries(spPref)) { const n = +String(k).replace('me', ''); if (!(n >= 0 && n < 4) || !me) continue; lastLive = (await api('layout', { spos: { id: n ? `${me}#${n + 1}` : me, ...v } })).live; }
       preview(); } catch { /* keep defaults */ } })();
     beatT = setInterval(() => api('scene', {}).catch(e => { if (e.code === 'notlead') stopAll('Someone else took over the stream.'); }), 15000);
     await catchUp();
@@ -420,7 +420,7 @@ function dragSetup() {
   const st = $('#stStage'); let g = null;
   st.addEventListener('pointerdown', e => {
     if (!st.classList.contains('edit')) return;
-    const cb = e.target.closest('.lr-cams.pip .lr-cb'), sv = !cb && e.target.closest('.lr-scrs[data-lay=free] .lr-scr');
+    const cb = e.target.closest('.lr-cams.pip .lr-cb'), sv = !cb && e.target.closest('.lr-scrs[data-lay=free] .lr-scr, .lr-scrs[data-lay=pip] .lr-scr:not(:first-child)');
     const el = cb || sv; if (!el) return;
     const R = st.getBoundingClientRect(), r = el.getBoundingClientRect();
     const resize = e.clientX > r.right - 22 && e.clientY > r.bottom - 22;

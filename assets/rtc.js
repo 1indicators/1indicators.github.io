@@ -138,8 +138,10 @@ export function stage(box) {
     const free = !cur.tiles && cur.lay === 'free', nFree = list.length, cols = Math.ceil(Math.sqrt(nFree || 1)), rows = Math.ceil((nFree || 1) / cols);
     vs.forEach((v, i) => { if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; v.dataset.sid = list[i].id || '';
         // Free layout (J 9:08pm ET 17 Dec "grab and resize the screen"): saved spot, else a neat grid to start from
-        if (free) { const sp = (cur.spos || {})[list[i].id] || { x: (i % cols) * (100 / cols), y: Math.floor(i / cols) * (100 / rows), w: 100 / Math.max(cols, rows) };
-          v.style.left = sp.x + '%'; v.style.top = sp.y + '%'; v.style.width = sp.w + '%'; const zk = Object.keys(cur.spos || {}).indexOf(list[i].id); v.style.zIndex = String(zk < 0 ? i + 1 : 20 + zk); } else { v.style.left = v.style.top = v.style.width = v.style.zIndex = ''; } } const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
+        const pp = !cur.tiles && cur.lay === 'pip' && i > 0 && list[i] && (cur.spos || {})[list[i].id]; /* J 12:14am ET 18 Dec: drag + resize the small picture in picture */
+        if (pp) { v.style.left = pp.x + '%'; v.style.top = pp.y + '%'; v.style.width = pp.w + '%'; v.style.right = v.style.bottom = 'auto'; v.style.zIndex = '3'; }
+        else if (free) { const sp = (cur.spos || {})[list[i].id] || { x: (i % cols) * (100 / cols), y: Math.floor(i / cols) * (100 / rows), w: 100 / Math.max(cols, rows) };
+          v.style.left = sp.x + '%'; v.style.top = sp.y + '%'; v.style.width = sp.w + '%'; const zk = Object.keys(cur.spos || {}).indexOf(list[i].id); v.style.zIndex = String(zk < 0 ? i + 1 : 20 + zk); } else { v.style.left = v.style.top = v.style.width = v.style.zIndex = v.style.right = v.style.bottom = ''; } } const s2 = list[i] ? list[i].stream : null; if (i >= Math.max(1, list.length)) { v.remove(); return; } if (v.srcObject !== s2) { v.srcObject = s2; if (s2) v.play().catch(() => {}); } }); };
   const draw = () => {
     const sc = box.dataset.scene || 'live', hasScr = !!cur.screen;
     box.classList.toggle('has-scr', hasScr);

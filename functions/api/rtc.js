@@ -132,7 +132,7 @@ async function liveOut(d, live) {
   const ov = await ovGet(d);
   return { ...live, ov, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4),
     mutes: (L.mutes || []).filter(u => people.some(p => p.uid === u)),
-    spos: lay === 'free' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
+    spos: lay === 'free' || lay === 'pip' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
 }
 const L0 = live => (live.layout = live.layout || {});
 async function voiceList(d, uid) {
@@ -282,7 +282,7 @@ export async function onRequestPost(context) {
         if (typeof b.grid === 'boolean') { L0(live).grid = b.grid; if (b.grid) live.layout.split = false; }
         // J 9:08pm "grab and resize the screen in the window": Free layout, each screen dragged (x, y, width in %)
         if (b.spos && typeof b.spos === 'object') { const id = String(b.spos.id || '').slice(0, 70), x = num01(b.spos.x, -20, 100), y = num01(b.spos.y, -20, 100), wd = num01(b.spos.w, 8, 100);
-          if (id && x !== null && y !== null && wd !== null) { const l = L0(live); const o = { ...(l.spos || {}) }; delete o[id]; o[id] = { x, y, w: wd }; l.spos = o; /* last moved goes on top */ l.spos = Object.fromEntries(Object.entries(l.spos).slice(-16)); l.lay = 'free'; l.split = l.grid = false; } }
+          if (id && x !== null && y !== null && wd !== null) { const l = L0(live); const o = { ...(l.spos || {}) }; delete o[id]; o[id] = { x, y, w: wd }; l.spos = o; /* last moved goes on top */ l.spos = Object.fromEntries(Object.entries(l.spos).slice(-16)); if (l.lay !== 'pip') l.lay = 'free'; l.split = l.grid = false; } } /* PiP keeps its layout when its small picture is moved (J 12:14am ET 18 Dec) */
         if (LAYS.includes(b.lay)) { const l = L0(live); l.lay = b.lay; l.split = b.lay === 'split'; l.grid = b.lay === 'grid'; }
         else if (typeof b.split === 'boolean' || typeof b.grid === 'boolean') L0(live).lay = live.layout.grid ? 'grid' : live.layout.split ? 'split' : 'auto';
         const L = L0(live), cams = { ...(L.cams || {}) };
