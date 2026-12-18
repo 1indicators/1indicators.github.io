@@ -5470,3 +5470,9 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .st-pin{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
 /* Livestream settings back on the Livestream page (J 8:04pm ET 17 Dec) */
 .lvset{margin-top:22px}
+/* YouTube on/off switch (J 8:09pm ET 17 Dec) */
+.lv2-ytsw{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid #ff6b6b66;background:#ff2d2d14;color:#ff8a8a;font:800 12px Inter,sans-serif;cursor:pointer}
+.lv2-ytsw i{width:30px;height:16px;border-radius:999px;background:#ffffff22;position:relative;transition:background .15s}
+.lv2-ytsw i::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+.lv2-ytsw.on{border-color:#39ff1466;background:#39ff1414;color:#39ff14}.lv2-ytsw.on i{background:#39ff14}.lv2-ytsw.on i::after{left:16px}
+.lv2-offnote{margin:8px 0 0;padding:9px 12px;border-radius:10px;border:1px solid #ff6b6b44;background:#ff2d2d0d;color:#f3c3c3;font-size:12.5px}

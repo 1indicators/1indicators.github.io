@@ -482,7 +482,7 @@
   // One panel, built once and moved back in after every redraw, so a half-typed change is never wiped by the minute refresh.
   const keepSet = el => { let s = el._set;
     if (!s) { s = document.createElement('section'); s.className = 'lvset'; s.innerHTML = '<div id="lvadmP"><p class="note">Loading the livestream settings…</p></div>'; el._set = s;
-      import('/assets/live-admin.js?v=4').then(m => m.mount(s.firstChild)).catch(() => { s.firstChild.innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; }); }
+      import('/assets/live-admin.js?v=5').then(m => m.mount(s.firstChild)).catch(() => { s.firstChild.innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; }); }
     el.append(s); };
   const liveTab = async el => {
     // OUR OWN LIVE ROOM (J 7:29pm ET 17 Dec): while the host is live from the Studio, it replaces the YouTube player here

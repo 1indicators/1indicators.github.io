@@ -131,7 +131,11 @@ export async function onRequestGet(context) {
   if (adm) { dc = { ch: await get('live_dc_ch'), ping: (await get('live_dc_ping')) || '', err: (await get('live_dc_err')) || '', chans: [] };
     try { dc.chans = (await guildChannels(env)).filter(c => c.type === 0 || c.type === 5).sort((a, b) => (a.position || 0) - (b.position || 0)).map(c => ({ id: c.id, name: c.name })); } catch { /* list is extra */ } }
   const extra = adm ? { dc, set, mode, setStatus, list, primary, primaryStatus, ownLive: !!own.live, yt: { ...(await ytInfo(env).catch(() => ({ connected: false }))), error: (await get('yt_error')) || '', head: isAdmin(env, user) } } : {};
-  return json({ ...pick({ set, mode, own, setStatus, list, primary, primaryStatus }), admin: adm, channel: ch, next: nextSlot(sched), sched, ...extra });
+  // YouTube switch (J 8:09pm ET 17 Dec "have a turn off youtube button"): off = no YouTube player anywhere on the site (streams, members link, default);
+  // the Live room from the Studio still plays, and the countdown shows. Settings stay as they are for when it goes back on.
+  const ytOff = (await get('yt_off')) === '1';
+  const now = ytOff ? { live: false, video: null, source: 'off' } : pick({ set, mode, own, setStatus, list, primary, primaryStatus });
+  return json({ ...now, ytOff, admin: adm, channel: ch, next: nextSlot(sched), sched, ...extra });
 }
 
 export async function onRequestPost(context) {
@@ -152,6 +156,11 @@ export async function onRequestPost(context) {
     await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_dc_ping', ping).run();
     if (body.dc.test && ch) { try { await postToChannel(env, ch, liveMessage(env, {}, '', true)); } catch (e) { return json({ error: 'dcpost', detail: String(e.message || e) }, 502); } }
     return json({ ok: true });
+  }
+  if (typeof body.ytOff === 'boolean') {
+    if (body.ytOff) await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('yt_off', '1').run();
+    else await d.prepare('DELETE FROM settings WHERE k = ?').bind('yt_off').run();
+    return json({ ok: true, ytOff: body.ytOff });
   }
   if ('sched' in body) {
     const sc = cleanSched(body.sched); if (!sc) return json({ error: 'badsched' }, 400);

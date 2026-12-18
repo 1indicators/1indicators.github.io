@@ -12,13 +12,14 @@ export async function mount(box) {
   if (L.error || !L.admin) { box.innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; return; }
   const S = JSON.parse(JSON.stringify(L.sched || { days: [], slots: [] })); S.off = S.off || [];
   const dflt = L.primary || ((L.list || []).find(x => x.id) || {}).id || null;
-  const NOW = L.source === 'youtube' && L.live ? ['Our YouTube stream', 'on'] : L.source === 'backup' || L.source === 'admin' ? ['Members stream', 'on'] : L.source === 'primary' || L.source === 'list' ? ['Default link', ''] : ['Nothing (offline)', 'off'];
+  const NOW = L.ytOff ? ['YouTube off', 'off'] : L.source === 'youtube' && L.live ? ['Our YouTube stream', 'on'] : L.source === 'backup' || L.source === 'admin' ? ['Members stream', 'on'] : L.source === 'primary' || L.source === 'list' ? ['Default link', ''] : ['Nothing (offline)', 'off'];
   const Y = L.yt || {}, yOk = Y.connected && !Y.error, q = new URLSearchParams(location.search).get('yt');
   const QM = { ok: '✓ YouTube connected.', fail: 'Connecting YouTube did not finish. Try again.', norefresh: 'Google did not give a lasting sign-in. Press Connect YouTube again.', admin: 'Only the head admin can connect YouTube.', noclient: 'Google sign-in is not set up on the site yet.' };
   const slotRow = (z, i) => `<div class="lvs-slot" data-i="${i}"><input class="lvs-nm" value="${esc(z.name)}" maxlength="40" placeholder="Name, like Public stream" aria-label="Stream name"><input type="time" class="lvs-st" value="${z.start}" aria-label="Starts"><span>to</span><input type="time" class="lvs-en" value="${z.end}" aria-label="Ends"><button type="button" class="lvs-x" title="Remove this time" aria-label="Remove this time">✕</button></div>`;
   const nextTxt = n => n ? (n.on ? `On now: <b>${esc(n.name)}</b> until ${whenET(n.end).replace(/^.*?, .*?, /, '')}` : `Next: <b>${esc(n.name)}</b>, ${whenET(n.at)}`) : 'No upcoming streams on this schedule.';
   box.innerHTML = `<div class="lvadmin lv2 lvs">
-    <div class="lv2-h"><b>Livestream</b><a class="btn sm" href="/studio/">🎥 Open the Studio (go live from the browser)</a><span class="lv2-now">Playing now: <i class="lvst ${NOW[1]}">${NOW[0]}</i></span></div>
+    <div class="lv2-h"><b>Livestream</b><a class="btn sm" href="/studio/">🎥 Open the Studio (go live from the browser)</a><button type="button" class="lv2-ytsw ${L.ytOff ? '' : 'on'}" aria-pressed="${!L.ytOff}" title="Turn YouTube on or off on the whole site"><i></i>YouTube ${L.ytOff ? 'OFF' : 'ON'}</button><span class="lv2-now">Playing now: <i class="lvst ${NOW[1]}">${NOW[0]}</i></span></div>
+    ${L.ytOff ? '<p class="lv2-offnote">YouTube is off: members see no YouTube player (no streams, no Members stream link, no Default). Only the Live room from the Studio plays, and the countdown shows the rest of the time.</p>' : ''}
     <div class="lv2-yt ${yOk ? 'on' : ''}"><span>${yOk ? '✓ YouTube connected' + (Y.channel ? ' · ' + esc(Y.channel) : '') + '. Public and Unlisted streams switch on by themselves.' : Y.error ? esc(Y.error) : 'YouTube not connected: only Public streams are found on their own.'}</span>${Y.head ? `<a class="btn ${yOk ? 'ghost ' : ''}sm" href="/auth/youtube">${yOk ? 'Reconnect' : 'Connect YouTube'}</a>` : ''}${q && QM[q] ? `<em class="${q === 'ok' ? '' : 'bad'}">${QM[q]}</em>` : ''}</div>
 
     <section class="lvs-box"><h4>Stream times <small>(New York time)</small></h4>
@@ -49,6 +50,7 @@ export async function mount(box) {
   const say = (txt, bad) => { const m = box.querySelector('.lvmsg'); m.hidden = false; m.textContent = txt; m.classList.toggle('bad', !!bad); };
   const post = async body => { try { const r = await fetch('/api/live', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); return r.ok ? j : { error: j.error || 'x' }; } catch { return { error: 'net' }; } };
   const fail = r => say(r.error === 'badvideo' ? BADV : r.error === 'badsched' ? 'Check the times: every stream needs a start and an end, and the end must be after the start.' : r.error === 'admin' ? 'You are not signed in as an admin. Log in again and retry.' : 'It did not save. Check your connection and try again.', true);
+  box.querySelector('.lv2-ytsw').onclick = async () => { const r = await post({ ytOff: !L.ytOff }); if (r.error) fail(r); else again(r.ytOff ? 'YouTube is off on the site.' : 'YouTube is back on.'); };
   const again = async ok => { const y = scrollY; await mount(box); scrollTo(0, y); const m = box.querySelector('.lvmsg'); m.hidden = false; m.textContent = ok; };
 
   // schedule editor: edits stay in S until Save times
