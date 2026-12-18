@@ -1,26 +1,34 @@
 // STUDIO (J 7:29pm ET 17 Dec): go live straight from the browser. Camera + mic + screen share, scenes, voice room moderation.
 // Head admin and employees only. Members watch on the Livestream page (assets/liveroom.js).
-import { api, state, esc, uid8, Peer, meter, stage, SCENE_NAMES } from './rtc.js?v=1';
+// MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
+// get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
+// SOUND (J 8:01pm): mics go through RNNoise noise cleanup (like Discord's) and are sent at high quality.
+import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=2';
 
 const $ = s => document.querySelector(s);
 const box = $('#studio');
 const S = { cam: null, mic: null, screen: null, sys: null }; // local MediaStreamTracks
 const names = {}, mids = {};
-let peer = null, live = false, scene = 'soon', started = 0, beatT = 0, voiceT = 0, muted = false, autoMute = true;
+let peer = null, role = null /* null | 'lead' | 'guest' */, scene = 'soon', started = 0, beatT = 0, muted = false, autoMute = true, clean = true, me = null, lastLive = null, isHead = false;
 const voice = new Map(); // uid -> { mid, audio, row }
+const live = () => !!role;
 
 const ui = () => {
   box.innerHTML = `<div class="st-top"><span class="st-dot off" id="stDot"><i></i><b id="stState">OFFLINE</b></span><input id="stTitle" maxlength="80" value="The Morning Breakdown" aria-label="Stream title">
-      <button class="btn" id="stGo" type="button">Go live</button></div>
+      <button class="btn ghost" id="stJoin" type="button" hidden>Join the stream</button><button class="btn" id="stGo" type="button">Go live</button></div>
+    <p class="st-banner" id="stBan" hidden></p>
     <div class="st-grid">
       <div class="st-main"><div id="stStage"></div>
         <div class="st-scenes" role="group" aria-label="Scenes">${Object.entries(SCENE_NAMES).map(([k, n]) => `<button type="button" data-sc="${k}">${n}</button>`).join('')}</div>
-        <p class="note">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card; your mic mutes on those unless you untick the box below.</p></div>
+        <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card; your mic mutes on those unless you untick the box below.</p>
+        <div class="st-people" id="stPeople" hidden><h4>On stream</h4><div id="stPl"></div>
+          <p class="note">Pick a corner for each camera, or hide it. The big picture is the screen of whoever shared last, unless you pin one.</p></div></div>
       <aside class="st-side">
         <h4>Sources</h4>
         <div class="st-src"><label>Camera</label><select id="stCamSel"><option value="">Off</option></select></div>
         <div class="st-src"><label>Microphone</label><select id="stMicSel"><option value="">Off</option></select><button type="button" class="btn ghost sm" id="stMute">Mute</button></div>
         <div class="st-meter"><i id="stLvl"></i></div>
+        <label class="st-chk"><input type="checkbox" id="stClean" checked> Noise cleanup (removes keyboard, fans and background noise, like Discord)</label>
         <div class="st-src"><label>Screen</label><button type="button" class="btn ghost sm" id="stScr">Share screen</button></div>
         <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
         <h4>Voice room <small id="stVn"></small></h4>
@@ -39,15 +47,28 @@ async function devices() {
   if (!$('#stMicSel').value && $('#stMicSel').options[1]) { $('#stMicSel').selectedIndex = 1; await setMic(); }
 }
 
-let stg;
-const preview = () => { stg.set({ screen: S.screen ? new MediaStream([S.screen]) : null, cam: S.cam ? new MediaStream([S.cam]) : null }); stg.scene(scene, $('#stTitle').value); };
+let stg, prog;
+const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
+const localOnly = () => stg.set({ screen: msOf(S.screen), cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: 'br' }] : [] });
+// our own latest tracks win over what the server last said (it lags a poll behind)
+const withMe = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: { ...trackNames() } } : p));
+  let main = L.main; const mine = people.find(p => p.uid === me);
+  if (mine && !mine.tracks.screen && main === me) main = (people.find(p => p.tracks.screen) || {}).uid || null;
+  if (mine && mine.tracks.screen && !main) main = me;
+  let cams = (L.cams || []).filter(c => c.uid !== me || (mine && mine.tracks.cam));
+  if (mine && mine.tracks.cam && !cams.some(c => c.uid === me)) cams = cams.concat({ uid: me, corner: 'br', show: true });
+  return { ...L, people, main, cams }; };
+const curScene = () => (role === 'guest' && lastLive ? lastLive.scene : scene);
+// the preview: what members see. Before going live, just your own sources; on stream, everyone, laid out the way members get it.
+const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else localOnly(); stg.scene(curScene(), $('#stTitle').value); };
 
 // send a source: first time = push a new track; later = swap what the same track carries
 async function send(kind, track) {
-  if (!live) return;
+  if (!live()) return;
   if (mids[kind]) { await peer.swap(mids[kind], track); }
   else if (track) { const n = kind + '-' + uid8(); const [m] = await peer.push([{ track, name: n }]); mids[kind] = m; names[kind] = n; }
-  await api('tracks', { session: peer.session, tracks: trackNames() });
+  const r = await api(role === 'guest' ? 'guest' : 'tracks', { session: peer.session, tracks: trackNames() });
+  if (r.live) { lastLive = r.live; preview(); people(); }
 }
 const trackNames = () => Object.fromEntries(Object.keys(S).map(k => [k, S[k] && names[k] ? names[k] : null]));
 
@@ -56,13 +77,13 @@ async function setCam() {
   if (id) try { S.cam = (await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } })).getVideoTracks()[0]; } catch { say('That camera could not start. Is another app using it?', true); }
   preview(); await send('cam', S.cam).catch(e => say('Camera: ' + e.message, true));
 }
-let lvl = null;
+let lvl = null, micStop = null;
 async function setMic() {
-  const id = $('#stMicSel').value; if (S.mic) S.mic.stop(); S.mic = null; lvl = null;
-  if (id) try { const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); S.mic = st.getAudioTracks()[0]; lvl = meter(st); } catch { say('That microphone could not start.', true); }
+  const id = $('#stMicSel').value; if (micStop) micStop(); micStop = null; S.mic = null; lvl = null;
+  if (id) try { const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: micOpts(id, clean) }), clean); S.mic = cm.track; micStop = cm.stop; lvl = meter(cm.stream); } catch { say('That microphone could not start.', true); }
   applyMute(); await send('mic', S.mic).catch(e => say('Mic: ' + e.message, true));
 }
-const applyMute = () => { const off = muted || (autoMute && (scene === 'brb' || scene === 'soon')); if (S.mic) S.mic.enabled = !off; const b = $('#stMute'); b.textContent = muted ? 'Unmute' : 'Mute'; b.classList.toggle('on', muted); };
+const applyMute = () => { const s = curScene(), off = muted || (autoMute && (s === 'brb' || s === 'soon')); if (S.mic) S.mic.enabled = !off; const b = $('#stMute'); b.textContent = muted ? 'Unmute' : 'Mute'; b.classList.toggle('on', muted); };
 async function toggleScreen() {
   if (S.screen) { S.screen.stop(); S.screen = null; if (S.sys) { S.sys.stop(); S.sys = null; } }
   else try {
@@ -71,47 +92,104 @@ async function toggleScreen() {
     S.screen.onended = () => { if (S.screen) toggleScreen(); };
   } catch { return; }
   $('#stScr').textContent = S.screen ? 'Stop sharing' : 'Share screen'; $('#stScr').classList.toggle('on', !!S.screen);
-  preview(); await send('screen', S.screen).catch(e => say('Screen: ' + e.message, true)); if (live) await send('sys', S.sys).catch(() => {});
+  preview(); await send('screen', S.screen).catch(e => say('Screen: ' + e.message, true)); if (live()) await send('sys', S.sys).catch(() => {});
 }
 
 async function pickScene(s) {
+  if (role === 'guest') return;
   scene = s; box.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === s)); applyMute(); preview();
-  if (live) await api('scene', { scene: s }).catch(e => say(e.message, true));
+  if (role === 'lead') await api('scene', { scene: s }).catch(e => say(e.message, true));
 }
 
+async function startPeer() {
+  peer = new Peer(); peer.onstate = st => { if (st === 'failed' && live()) say('The connection dropped. Leave and join again.', true); };
+  const list = Object.entries(S).filter(([, t]) => t).map(([k, t]) => { names[k] = k + '-' + uid8(); return { k, track: t, name: names[k] }; });
+  if (list.length) { const m = await peer.push(list.map(x => ({ track: x.track, name: x.name }))); list.forEach((x, i) => { mids[x.k] = m[i]; }); } else await peer.open();
+}
 async function goLive() {
-  if (live) { if (!confirm('End the stream for everyone?')) return; await api('end').catch(() => {}); stopAll(); return; }
+  if (role === 'guest') { await api('guest_leave').catch(() => {}); stopAll('You left the stream.'); return; }
+  if (role === 'lead') { if (!confirm('End the stream for everyone?')) return; await api('end').catch(() => {}); stopAll(); return; }
   if (!S.cam && !S.screen) { say('Turn on a camera or share your screen first.', true); return; }
+  if (lastLive && !confirm(`${lastLive.host || 'Someone'} is live right now. Take over as the lead? (To be on their stream instead, press Join the stream.)`)) return;
   say('Going live…'); $('#stGo').disabled = true;
   try {
-    peer = new Peer(); peer.onstate = st => { if (st === 'failed' && live) say('The connection dropped. End the stream and go live again.', true); };
-    const list = Object.entries(S).filter(([, t]) => t).map(([k, t]) => { names[k] = k + '-' + uid8(); return { k, track: t, name: names[k] }; });
-    const m = await peer.push(list.map(x => ({ track: x.track, name: x.name }))); list.forEach((x, i) => { mids[x.k] = m[i]; });
-    await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value });
-    live = true; started = Date.now(); say('');
-    beatT = setInterval(() => api('scene', {}).catch(() => {}), 15000);
+    await startPeer();
+    const r = await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value });
+    role = 'lead'; started = Date.now(); lastLive = r.live; say('');
+    beatT = setInterval(() => api('scene', {}).catch(e => { if (e.code === 'notlead') stopAll('Someone else took over the stream.'); }), 15000);
   } catch (e) { say(e.code === 'setup' ? 'The live room is not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare.' : 'Could not go live: ' + e.message, true); stopAll(); }
-  $('#stGo').disabled = false; paint();
+  $('#stGo').disabled = false; paint(); preview(); people();
 }
-function stopAll() { live = false; clearInterval(beatT); if (peer) peer.end(); peer = null; Object.keys(mids).forEach(k => delete mids[k]); voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); paint(); }
+async function joinStream() {
+  if (!S.cam && !S.screen && !S.mic) { say('Turn on a camera, mic or screen first.', true); return; }
+  say('Joining…'); $('#stJoin').disabled = true;
+  try {
+    await startPeer();
+    const r = await api('guest', { session: peer.session, tracks: trackNames() });
+    role = 'guest'; started = r.live && r.live.started ? r.live.started * 1000 : Date.now(); lastLive = r.live; say('');
+    beatT = setInterval(() => api('guest_beat').catch(e => { if (e.code === 'removed') stopAll('The lead took you off the stream.'); else if (e.code === 'off') stopAll('The stream ended.'); }), 10000);
+  } catch (e) { say('Could not join: ' + e.message, true); stopAll(); }
+  $('#stJoin').disabled = false; paint(); preview(); people();
+}
+function stopAll(msg) {
+  role = null; clearInterval(beatT); if (peer) peer.end(); peer = null; prog.stop(); Object.keys(mids).forEach(k => delete mids[k]);
+  voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); if (msg) say(msg); paint(); preview(); people();
+}
 function paint() {
-  $('#stGo').textContent = live ? 'End stream' : 'Go live'; $('#stGo').classList.toggle('end', live);
-  $('#stDot').classList.toggle('off', !live);
-  const t = live ? Math.floor((Date.now() - started) / 1000) : 0, p = v => String(v).padStart(2, '0');
-  $('#stState').textContent = live ? `LIVE ${p(Math.floor(t / 3600))}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : 'OFFLINE';
+  const other = !role && lastLive; // someone else is live
+  $('#stGo').textContent = role === 'lead' ? 'End stream' : role === 'guest' ? 'Leave the stream' : other ? 'Take over' : 'Go live';
+  $('#stGo').classList.toggle('end', !!role); $('#stGo').classList.toggle('ghost', !!other);
+  $('#stJoin').hidden = !other;
+  $('#stDot').classList.toggle('off', !role);
+  const t = role ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : 0, p = v => String(v).padStart(2, '0');
+  $('#stState').textContent = role ? `${role === 'guest' ? 'ON STREAM' : 'LIVE'} ${p(Math.floor(t / 3600))}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : 'OFFLINE';
+  const ban = $('#stBan');
+  ban.hidden = !(other || role === 'guest');
+  ban.textContent = role === 'guest' ? `You're on ${lastLive ? lastLive.host + "'s" : 'the'} stream. They pick the scenes and where your camera goes. Share your screen and it becomes the big picture.`
+    : other ? `${lastLive.host || 'Someone'} is live right now. Press Join the stream to be on it with your camera, mic or screen.` : '';
+  box.querySelectorAll('[data-sc]').forEach(b => { b.disabled = role === 'guest'; b.classList.toggle('on', b.dataset.sc === curScene()); });
+  $('#stTitle').disabled = role === 'guest';
 }
 
-// voice room: hear the members, mute or kick them
-async function voicePoll() {
+// "On stream": everyone's camera corner, hide, and whose screen is the big picture (the lead and the head admin can change it)
+function people() {
+  const wrap = $('#stPeople'), L = live() && lastLive ? withMe(lastLive) : null;
+  wrap.hidden = !L;
+  if (!L) return;
+  const can = role === 'lead' || isHead, cams = Object.fromEntries((L.cams || []).map(c => [c.uid, c]));
+  const shares = (L.people || []).filter(p => p.tracks && p.tracks.screen), dis = can ? '' : 'disabled';
+  $('#stPl').innerHTML = (shares.length > 1 ? `<div class="st-pin">Big picture: <button type="button" data-pin="" class="${!L.pin ? 'on' : ''}" ${dis}>Auto (last to share)</button>${shares.map(p => `<button type="button" data-pin="${esc(p.uid)}" class="${L.pin === p.uid ? 'on' : ''}" ${dis}>${esc(p.uid === me ? 'My screen' : p.name + "'s screen")}</button>`).join('')}</div>` : '')
+    + (L.people || []).map(p => { const c = cams[p.uid], t = p.tracks || {};
+      return `<div class="st-prow" data-u="${esc(p.uid)}"><b>${esc(p.uid === me ? p.name + ' (you)' : p.name)}</b>${p.lead ? '<small class="lr-hostt">LEAD</small>' : ''}
+        <span class="st-icons">${t.cam ? '📷' : ''}${t.mic ? '🎙️' : ''}${t.screen ? `🖥️${L.main === p.uid ? '<em>big</em>' : ''}` : ''}</span>
+        ${c ? `<span class="st-corners">${Object.entries(CORNER_NAMES).map(([k, n]) => `<button type="button" data-cn="${k}" class="${c.corner === k && c.show ? 'on' : ''}" title="Camera in this corner" ${dis}>${n}</button>`).join('')}<button type="button" data-hide class="${c.show ? '' : 'on'}" title="Hide this camera" ${dis}>Hide</button></span>` : '<span class="st-corners"><small>no camera</small></span>'}
+        ${can && !p.lead && p.uid !== me ? '<button type="button" class="btn ghost sm" data-kick>Remove</button>' : ''}</div>`; }).join('');
+  if (!can) return;
+  const act = async body => { try { const r = await api('layout', body); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } };
+  $('#stPl').querySelectorAll('[data-pin]').forEach(b => b.onclick = () => act({ pin: b.dataset.pin || null }));
+  $('#stPl').querySelectorAll('[data-cn]').forEach(b => b.onclick = () => act({ cam: { uid: b.closest('[data-u]').dataset.u, corner: b.dataset.cn, show: true } }));
+  $('#stPl').querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const u = b.closest('[data-u]').dataset.u, c = cams[u]; act({ cam: { uid: u, show: !(c && c.show) } }); });
+  $('#stPl').querySelectorAll('[data-kick]').forEach(b => b.onclick = async () => { if (!confirm('Take them off the stream?')) return; try { const r = await api('guest_kick', { uid: b.closest('[data-u]').dataset.u }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
+}
+
+// every 3s: the stream's state (who's on, layout), plus the voice room: hear the members, mute or kick them
+async function poll() {
   const r = await state(); if (!r || r.error) return;
+  const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene]), was = sig(lastLive);
+  lastLive = r.live || null;
+  if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
+  if (role === 'guest' && !lastLive) { stopAll('The stream ended.'); return; }
+  if (role === 'guest' && !(lastLive.people || []).some(p => p.uid === me)) { stopAll('The lead took you off the stream.'); return; }
+  if (role && was !== sig(lastLive)) { preview(); people(); applyMute(); }
+  paint();
   const list = (r.voice || []).filter(v => !v.me);
   $('#stVn').textContent = list.length ? `· ${list.length}` : '';
   const el = $('#stVoice');
   if (!list.length) { el.innerHTML = '<p class="note">Members who join voice show up here. You hear them, and they hear you through the stream.</p>'; }
   else el.innerHTML = list.map(v => `<div class="st-vrow" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc(v.name[0] || '?')}</span><b>${esc(v.name)}</b>${v.muted ? '<small>muted</small>' : ''}${v.hostMuted ? '<small class="bad">muted by host</small>' : ''}
       <button type="button" class="btn ghost sm" data-m="${v.hostMuted ? 'unmute' : 'mute'}">${v.hostMuted ? 'Unmute' : 'Mute'}</button><button type="button" class="btn ghost sm" data-m="kick">Kick</button></div>`).join('');
-  el.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => { const u = b.closest('[data-u]').dataset.u; if (b.dataset.m === 'kick' && !confirm('Kick them from the voice room for an hour?')) return; await api('mod', { uid: u, act: b.dataset.m }).catch(e => say(e.message, true)); voicePoll(); });
-  if (!live || !peer) return;
+  el.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => { const u = b.closest('[data-u]').dataset.u; if (b.dataset.m === 'kick' && !confirm('Kick them from the voice room for an hour?')) return; await api('mod', { uid: u, act: b.dataset.m }).catch(e => say(e.message, true)); poll(); });
+  if (!live() || !peer) return;
   // play new voices, drop the ones that left
   const want = new Map(list.map(v => [v.uid, v]));
   for (const [u, v] of voice) if (!want.has(u) || want.get(u).track !== v.track) { v.audio && v.audio.remove(); if (v.mid) peer.close([v.mid]); voice.delete(u); }
@@ -126,19 +204,22 @@ export async function start() {
   const r = await state();
   if (r.error === 'signin') { box.innerHTML = '<p class="note">Log in first.</p>'; return; }
   if (!r.me || !r.me.host) { box.innerHTML = '<p class="note">The studio is for the head admin and employees.</p>'; return; }
+  me = r.me.uid; isHead = !!r.me.head; lastLive = r.live || null;
   ui(); stg = stage($('#stStage'));
+  prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
-  if (r.live) say('A stream is already marked live (maybe from another tab). Going live here takes it over.');
   $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen;
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };
   $('#stAuto').onchange = e => { autoMute = e.target.checked; applyMute(); };
+  $('#stClean').onchange = e => { clean = e.target.checked; setMic(); };
   box.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => pickScene(b.dataset.sc));
-  $('#stGo').onclick = goLive;
-  $('#stTitle').onchange = () => live && api('scene', { title: $('#stTitle').value }).catch(() => {});
-  pickScene('soon');
-  setInterval(() => { paint(); const l = $('#stLvl'); if (l) l.style.width = Math.min(100, (lvl ? lvl() : 0) * 260) + '%'; }, 120);
-  voiceT = setInterval(voicePoll, 3000); voicePoll();
-  addEventListener('beforeunload', e => { if (live) { e.preventDefault(); e.returnValue = ''; } });
+  $('#stGo').onclick = goLive; $('#stJoin').onclick = joinStream;
+  $('#stTitle').onchange = () => role === 'lead' && api('scene', { title: $('#stTitle').value }).catch(() => {});
+  pickScene('soon'); paint();
+  setInterval(() => { paint(); const l = $('#stLvl'); if (l) l.style.width = Math.min(100, (lvl ? lvl() : 0) * 260) + '%'; }, 250);
+  setInterval(poll, 3000); poll();
+  addEventListener('beforeunload', e => { if (live()) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('pagehide', () => { if (role === 'guest') fetch('/api/rtc', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"a":"guest_leave"}' }); });
   await devices().catch(() => say('Allow camera and microphone in the browser to use them.', true));
 }
 start();

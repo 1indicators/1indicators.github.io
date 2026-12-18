@@ -478,13 +478,19 @@
   const cdTick = () => document.querySelectorAll('[data-cd]').forEach(e => { const t = e.querySelector('.lvcd-t'); if (t) t.textContent = cdLeft({ at: e.dataset.cd, on: e.dataset.on === '1' }); });
   const cdBar = n => n ? `<div class="lvcd" data-cd="${esc(n.at)}" data-on="${n.on ? 1 : 0}"><span class="lvcd-k">${n.on ? 'Starting soon' : 'Next live'}</span><b>${esc(n.name)}</b><span class="lvcd-w">${cdWhen(n)}</span><span class="lvcd-t">${cdLeft(n)}</span></div>` : '';
   if (!window.__cdT) window.__cdT = setInterval(() => cdTick(), 1000);
+  // LIVESTREAM SETTINGS back on the Livestream page (J 8:04pm ET 17 Dec "put all the livestream settings back in livestream and make the studio button there too").
+  // One panel, built once and moved back in after every redraw, so a half-typed change is never wiped by the minute refresh.
+  const keepSet = el => { let s = el._set;
+    if (!s) { s = document.createElement('section'); s.className = 'lvset'; s.innerHTML = '<div id="lvadmP"><p class="note">Loading the livestream settings…</p></div>'; el._set = s;
+      import('/assets/live-admin.js?v=4').then(m => m.mount(s.firstChild)).catch(() => { s.firstChild.innerHTML = '<p class="note">The livestream settings did not load. Refresh to try again.</p>'; }); }
+    el.append(s); };
   const liveTab = async el => {
     // OUR OWN LIVE ROOM (J 7:29pm ET 17 Dec): while the host is live from the Studio, it replaces the YouTube player here
     if (!GUEST) { let R = null; try { R = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* YouTube as before */ }
       if (el._lr) { el._lr(); el._lr = null; }
       clearInterval(el._rt);
       if (R && R.live) { clearTimeout(el._t); if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
-        try { const m = await import('/assets/liveroom.js?v=2'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); return; } catch (e) { console.error(e); } }
+        try { const m = await import('/assets/liveroom.js?v=3'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
       el._rt = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) return; let n = null; try { n = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* */ } if (n && n.live) liveTab(el); }, 15000); }
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
@@ -493,7 +499,7 @@
     if (L.error) { el.innerHTML = '<p class="note">The live stream didn\'t load. Refresh to try again.</p>'; return; }
     const host = location.hostname, v = L.video;
     // Livestream settings moved to the Admin Portal > Livestream tab (J 7:04pm ET 17 Dec)
-    const admin = L.admin ? '<p class="note lvadm-link">Stream times, links and YouTube are in the <a href="/admin/?tab=live">Admin Portal › Livestream</a>. Go live from the browser in the <a href="/studio/">Studio</a>.</p>' : '';
+    const admin = '';
     const cd = OURS(L) ? '' : cdBar(L.next);
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
@@ -501,7 +507,7 @@
         <label class="lvmini-opt"><input type="checkbox"${mini ? ' checked' : ''}> Keep playing in the corner on other tabs</label>
         <a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
         ${cd}<div class="lvgrid lvgc${(() => { try { return localStorage.getItem('oneind_live_chatc') === '1' ? ' nochat' : ''; } catch { return ''; } })()}"><div class="lvplayer lvslot"></div><aside class="lvchat"><div class="lvch"><button type="button" class="lvcc" title="Hide or show the live chat" aria-label="Hide or show the live chat"><span>⇥</span></button><b>Live chat</b><span class="hmsp"></span><a href="https://www.youtube.com/live_chat?is_popout=1&amp;v=${encodeURIComponent(v)}" target="_blank" rel="noopener">Pop out ↗</a></div><iframe src="https://www.youtube.com/live_chat?v=${encodeURIComponent(v)}&amp;embed_domain=${encodeURIComponent(host)}&amp;dark_theme=1" title="YouTube live chat" loading="lazy"></iframe></aside></div>${admin}</div>`; /* YouTube chat back on the right, in our frame (J 9:34pm ET 16 Dec; SUPERSEDES "no YouTube chat" 2:15pm ET 14 Dec) */
-      floatPlayer(v, el.querySelector('.lvslot'));
+      floatPlayer(v, el.querySelector('.lvslot')); if (L.admin) keepSet(el);
       { const g = el.querySelector('.lvgc'), cb = el.querySelector('.lvcc'); if (g && cb) cb.onclick = () => { const on = !g.classList.contains('nochat'); g.classList.toggle('nochat', on); try { localStorage.setItem('oneind_live_chatc', on ? '1' : '0'); } catch { /* private */ } requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }; } /* collapse the live chat (J 12:27am ET 17 Dec) */
       el.querySelector('.lvmini-opt input').onchange = e => { try { localStorage.setItem('oneind_live_mini', e.target.checked ? '1' : '0'); } catch { /* private */ } };
       // a new stream (or the admin's "Show this" link) switches in by itself: check again every minute
@@ -512,6 +518,7 @@
       el.innerHTML = `<div class="lvx"><div class="lvoff"><span class="lvdot off"><i></i>OFFLINE</span><h2>No stream right now</h2>
         ${cd || '<p class="note">This page switches on by itself when a stream starts.</p>'}
         <a class="btn ghost" href="https://www.youtube.com/channel/${L.channel}/streams" target="_blank" rel="noopener">Past streams on YouTube</a></div>${admin}</div>`;
+      if (L.admin) keepSet(el);
       clearTimeout(el._t); el._t = setTimeout(() => { if (document.body.dataset.page === 'live') liveTab(el); }, 60000);
     }
   };
@@ -815,7 +822,7 @@
         /* the live room stream plays right here (J 7:58pm ET 17 Dec); voice stays on the Livestream page */
         if (box._lr && box.querySelector('.hxlr')) return;
         box.innerHTML = '<div class="hxvid hxlr"></div>'; const slot = box.querySelector('.hxlr');
-        J('/api/rtc').then(R => import('/assets/liveroom.js?v=2').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
+        J('/api/rtc').then(R => import('/assets/liveroom.js?v=3').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
           .catch(e => { console.error(e); box.innerHTML = '<a class="hxvid hxroom" href="/members/live/"><span><b>🔴 We\'re live in the Live room</b><br>Tap to watch ›</span></a>'; });
         return; }
       if (box._lr) { try { box._lr(); } catch { /* */ } box._lr = null; }

@@ -26,8 +26,8 @@ export class Peer {
       const tx = tracks.map(t => this.pc.addTransceiver(t.track, { direction: 'sendonly' }));
       await this.pc.setLocalDescription(await this.pc.createOffer());
       const r = await api('push', { session: this.session, offer: { type: 'offer', sdp: this.pc.localDescription.sdp }, tracks: tx.map((x, i) => ({ mid: x.mid, name: tracks[i].name })) });
-      await this.pc.setRemoteDescription(r.answer);
-      tx.forEach((x, i) => { x._name = tracks[i].name; });
+      await this.pc.setRemoteDescription({ type: 'answer', sdp: opusHi(r.answer.sdp) });
+      tx.forEach((x, i) => { x._name = tracks[i].name; if (tracks[i].track.kind === 'audio') audioHi(x.sender); });
       return tx.map(x => x.mid);
     });
   }
@@ -62,16 +62,118 @@ export function meter(stream) {
   } catch { return () => 0; }
 }
 
-// THE STAGE: what members see. Scenes are drawn on each viewer's screen from the tracks the host sends,
-// so switching scenes is instant and never depends on the host's tab staying in front.
+// SOUND (J 8:01pm ET 17 Dec "the sound quality is awful can you make it like discords cleanup"):
+// 1) voice sent at up to 128 kbps Opus with loss repair (WebRTC's default is ~32 kbps), 2) RNNoise noise cleanup
+// (the open-source cousin of Discord's Krisp: removes keyboard, fans, hum) + a low-cut and a gentle leveller.
+function opusHi(sdp) {
+  const m = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp); if (!m) return sdp;
+  return sdp.replace(new RegExp('a=fmtp:' + m[1] + ' ([^\\r\\n]*)'), (all, p) => {
+    const kv = Object.fromEntries(p.split(';').filter(Boolean).map(x => x.trim().split('=')));
+    Object.assign(kv, { maxaveragebitrate: '128000', useinbandfec: '1', usedtx: '0' });
+    return 'a=fmtp:' + m[1] + ' ' + Object.entries(kv).map(([k, v]) => k + '=' + v).join(';');
+  });
+}
+async function audioHi(sender) { try { const p = sender.getParameters(); p.encodings = p.encodings && p.encodings.length ? p.encodings : [{}]; p.encodings[0].maxBitrate = 128000; p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high'; await sender.setParameters(p); } catch { /* browser keeps its own */ } }
+const AC48 = () => { const C = window.__rtcAC48 || (window.__rtcAC48 = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }));
+  if (C.state !== 'running' && !C._wk) { C._wk = 1; const go = () => C.resume().catch(() => {}); go(); ['pointerdown', 'keydown'].forEach(e => addEventListener(e, go, { passive: true })); } return C; };
+const nsLoad = C => C.__ns || (C.__ns = (async () => { const m = await import('/assets/ns/index.js');
+  const bin = await m.loadRnnoise({ url: '/assets/ns/rnnoise.wasm', simdUrl: '/assets/ns/rnnoise_simd.wasm' }); await C.audioWorklet.addModule('/assets/ns/rnnoise-worklet.js'); return { m, bin }; })());
+// mic options to ask the browser for: its echo cancelling + auto level stay on; its own noise suppression only when ours is off
+export const micOpts = (deviceId, clean) => ({ ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: true, autoGainControl: true, noiseSuppression: !clean, channelCount: 1, sampleRate: 48000 });
+// raw mic stream -> { track (cleaned), stream, stop() }. Falls back to the raw track if the browser can't run it.
+export async function cleanMic(raw, clean = true) {
+  const rawT = raw.getAudioTracks()[0];
+  if (!clean) return { track: rawT, stream: raw, stop: () => raw.getTracks().forEach(t => t.stop()) };
+  try {
+    const C = AC48(), { m, bin } = await nsLoad(C);
+    const src = C.createMediaStreamSource(raw), hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85; hp.channelCount = 1; hp.channelCountMode = 'explicit';
+    const ns = new m.RnnoiseWorkletNode(C, { maxChannels: 1, wasmBinary: bin });
+    const comp = C.createDynamicsCompressor(); comp.threshold.value = -26; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.18;
+    const gain = C.createGain(); gain.gain.value = 1.25; const out = C.createMediaStreamDestination(); out.channelCount = 1;
+    src.connect(hp); hp.connect(ns); ns.connect(comp); comp.connect(gain); gain.connect(out);
+    const track = out.stream.getAudioTracks()[0]; track.contentHint = 'speech';
+    return { track, stream: out.stream, stop: () => { try { src.disconnect(); ns.disconnect(); ns.destroy(); gain.disconnect(); } catch { /* gone */ } raw.getTracks().forEach(t => t.stop()); } };
+  } catch (e) { console.warn('noise cleanup off:', e); return { track: rawT, stream: raw, stop: () => raw.getTracks().forEach(t => t.stop()) }; }
+}
+
 export const SCENE_NAMES = { live: 'Live', screen: 'Screen only', cam: 'Camera only', brb: 'Be right back', soon: 'Starting soon' };
+export const CORNER_NAMES = { tl: '↖', tr: '↗', bl: '↙', br: '↘' };
+// THE STAGE: what members see. Scenes are drawn on each viewer's screen from the tracks the people on stream send,
+// so switching scenes is instant and never depends on the host's tab staying in front.
+// set({ screen: MediaStream|null, cams: [{ id, stream, corner: tl|tr|bl|br, show, name }] })
 export function stage(box) {
   box.classList.add('lr-stage');
-  box.innerHTML = `<video class="lr-scr" autoplay playsinline muted></video><video class="lr-cam" autoplay playsinline muted></video>
+  box.innerHTML = `<video class="lr-scr" autoplay playsinline muted></video><div class="lr-cams"></div>
     <div class="lr-card"><img src="/assets/emblem-green.png" alt=""><b class="lr-ct"></b><span class="lr-cs"></span></div>`;
-  const scr = box.querySelector('.lr-scr'), cam = box.querySelector('.lr-cam');
-  return {
-    set({ screen, cam: c }) { if (scr.srcObject !== screen) scr.srcObject = screen || null; if (cam.srcObject !== c) cam.srcObject = c || null; box.classList.toggle('has-scr', !!screen); box.classList.toggle('has-cam', !!c); },
-    scene(s, title, sub) { box.dataset.scene = s; box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; },
+  const scr = box.querySelector('.lr-scr'), camsEl = box.querySelector('.lr-cams'), vids = new Map();
+  let cur = { screen: null, cams: [] };
+  const draw = () => {
+    const sc = box.dataset.scene || 'live', hasScr = !!cur.screen;
+    box.classList.toggle('has-scr', hasScr);
+    const withV = cur.cams.filter(c => c.stream), shown = withV.filter(c => c.show !== false);
+    const grid = sc === 'cam' || (!hasScr && (sc === 'live' || sc === 'screen'));
+    const list = grid ? (shown.length ? shown : withV) : sc === 'live' ? shown : [];
+    box.classList.toggle('has-cam', list.length > 0);
+    camsEl.className = 'lr-cams ' + (grid ? 'grid' : 'pip'); camsEl.dataset.n = list.length;
+    const keep = new Set(list.map(c => c.id)), per = {};
+    vids.forEach((v, id) => { if (!keep.has(id)) { v.remove(); vids.delete(id); } });
+    list.forEach((c, i) => {
+      let el = vids.get(c.id);
+      if (!el) { el = document.createElement('div'); el.className = 'lr-cb'; el.innerHTML = '<video autoplay playsinline muted></video><span></span>'; vids.set(c.id, el); }
+      const v = el.firstChild; if (v.srcObject !== c.stream) { v.srcObject = c.stream; v.play().catch(() => {}); }
+      el.lastChild.textContent = c.name || ''; el.classList.toggle('named', list.length > 1 || !!c.name && grid);
+      const k = c.corner || 'br'; per[k] = (per[k] || 0) + 1;
+      el.dataset.c = k; el.style.setProperty('--i', per[k] - 1); el.style.order = i;
+      if (el.parentNode !== camsEl) camsEl.append(el);
+    });
   };
+  return {
+    set(o) { const s = o.screen || null; if (scr.srcObject !== s) { scr.srcObject = s; if (s) scr.play().catch(() => {}); } cur = { screen: s, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; draw(); },
+    scene(s, title, sub) { box.dataset.scene = s; box.querySelector('.lr-ct').textContent = s === 'brb' ? 'Be right back' : s === 'soon' ? 'Starting soon' : ''; box.querySelector('.lr-cs').textContent = sub || title || ''; draw(); },
+  };
+}
+
+// PROGRAM: keeps a Peer pulling exactly what the stage needs from everyone on stream, and plays their sound.
+// me = the uid whose tracks are local (a studio), or null (a member watching). local() -> { screen, cam } MediaStreamTracks.
+export class Program {
+  constructor(stg, peer, { me = null, local = () => ({}), sys = true, box = document.body } = {}) {
+    Object.assign(this, { stg, peer, me, local, sys, box }); this.shown = new Map(); this.audio = new Map(); this.vol = 1; this.loud = false; this.busy = null; this.L = null;
+  }
+  setVolume(v) { this.vol = v; this.audio.forEach(a => { a.volume = v; }); }
+  unmute() { this.loud = true; this.audio.forEach(a => { a.muted = false; a.play().catch(() => {}); }); }
+  needsTap() { return !this.loud && this.audio.size > 0; }
+  async update(L) {
+    this.L = L; if (this.busy) { this.again = true; return this.busy; }
+    this.busy = this._update().finally(() => { this.busy = null; if (this.again) { this.again = false; this.update(this.L); } });
+    return this.busy;
+  }
+  async _update() {
+    const L = this.L; if (!L) return;
+    const people = L.people || [], want = new Map();
+    people.forEach(p => { if (p.uid === this.me) return; const t = p.tracks || {};
+      if (t.screen && p.uid === L.main) want.set(p.uid + ':screen', { session: p.session, name: t.screen });
+      if (t.sys && p.uid === L.main && this.sys) want.set(p.uid + ':sys', { session: p.session, name: t.sys });
+      if (t.cam) want.set(p.uid + ':cam', { session: p.session, name: t.cam });
+      if (t.mic) want.set(p.uid + ':mic', { session: p.session, name: t.mic }); });
+    const peer = this.peer();
+    if (peer) {
+      const gone = [...this.shown].filter(([k, v]) => !want.has(k) || want.get(k).name !== v.name || want.get(k).session !== v.session);
+      gone.forEach(([k, v]) => { this.shown.delete(k); const a = this.audio.get(k); if (a) { a.remove(); this.audio.delete(k); } });
+      if (gone.length) peer.close(gone.map(([, v]) => v.mid).filter(Boolean));
+      const add = [...want].filter(([k]) => !this.shown.has(k));
+      if (add.length) {
+        const got = await peer.pull(add.map(([, v]) => v)).catch(() => []);
+        add.forEach(([k, v]) => { const g = got.find(x => x.name === v.name); if (g && g.track) this.shown.set(k, { ...v, mid: g.mid, track: g.track }); });
+      }
+    }
+    // sound: everyone's mic + the main screen's sound
+    this.shown.forEach((v, k) => { if (!/:(mic|sys)$/.test(k) || this.audio.has(k)) return;
+      const a = new Audio(); a.autoplay = true; a.muted = !this.loud; a.volume = this.vol; a.srcObject = new MediaStream([v.track]); this.box.append(a); a.play().catch(() => {}); this.audio.set(k, a); });
+    const loc = this.local() || {}, ms = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
+    const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
+    const names = Object.fromEntries(people.map(p => [p.uid, p.name]));
+    this.stg.set({ screen: L.main ? pick(L.main, 'screen') : null, cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
+  }
+  has(kind) { return [...this.shown.keys()].some(k => k.endsWith(':' + kind)) || (kind === 'video' && !!(this.L && this.me && (this.local().screen || this.local().cam))); }
+  stop() { this.audio.forEach(a => a.remove()); this.audio.clear(); this.shown.clear(); }
 }

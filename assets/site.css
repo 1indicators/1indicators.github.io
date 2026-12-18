@@ -5378,13 +5378,25 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .hx-lv .hxcd .lvcd-t{font-size:10.5px}
 /* LIVE ROOM + STUDIO (J 7:29pm ET 17 Dec) */
 .lr-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid #39ff1433}
-.lr-stage video{position:absolute;object-fit:contain;background:#000;transition:all .25s ease}
-.lr-stage .lr-scr{inset:0;width:100%;height:100%;opacity:0}
-.lr-stage .lr-cam{right:2%;bottom:3%;width:24%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:10px;border:2px solid #39ff1466;opacity:0;box-shadow:0 8px 30px #000a}
+.lr-stage .lr-scr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;transition:opacity .25s}
 .lr-stage[data-scene=live].has-scr .lr-scr,.lr-stage[data-scene=screen].has-scr .lr-scr{opacity:1}
-.lr-stage[data-scene=live].has-scr.has-cam .lr-cam{opacity:1}
-.lr-stage[data-scene=live]:not(.has-scr) .lr-cam,.lr-stage[data-scene=cam] .lr-cam,.lr-stage[data-scene=screen]:not(.has-scr) .lr-cam{opacity:1;inset:0;right:0;bottom:0;width:100%;height:100%;border:0;border-radius:0;object-fit:contain}
-.lr-stage[data-scene=cam] .lr-scr{opacity:0}
+/* cameras (J 7:59pm ET 17 Dec multistream): pip = small boxes in the corners the lead picks, stacked when two share a corner; grid = camera-only */
+.lr-cams{position:absolute;inset:0;pointer-events:none}
+.lr-cb{position:absolute;overflow:hidden;background:#000;transition:all .25s ease}
+.lr-cb video{width:100%;height:100%;object-fit:cover;display:block}
+.lr-cb span{position:absolute;left:6px;bottom:5px;font:700 11px Inter,sans-serif;color:#fff;background:#000a;padding:2px 7px;border-radius:6px;display:none}.lr-cb.named span{display:block}
+.lr-cams.pip .lr-cb{width:22%;aspect-ratio:16/9;border-radius:10px;border:2px solid #39ff1466;box-shadow:0 8px 30px #000a;--g:calc(var(--i,0) * 26%)}
+.lr-cams.pip .lr-cb[data-c=br]{right:2%;bottom:calc(3% + var(--g))}.lr-cams.pip .lr-cb[data-c=bl]{left:2%;bottom:calc(3% + var(--g))}
+.lr-cams.pip .lr-cb[data-c=tr]{right:2%;top:calc(3% + var(--g))}.lr-cams.pip .lr-cb[data-c=tl]{left:2%;top:calc(3% + var(--g))}
+.lr-cams.grid{display:grid;gap:4px;padding:0;grid-template-columns:1fr;grid-template-rows:1fr}
+.lr-cams.grid .lr-cb{position:relative;inset:auto;width:auto;height:auto;border-radius:0}
+.lr-cams.grid .lr-cb video{object-fit:contain}
+.lr-cams.grid[data-n="2"]{grid-template-columns:1fr 1fr;grid-template-rows:auto;align-content:center}.lr-cams.grid[data-n="2"] .lr-cb{aspect-ratio:16/9}
+.lr-cams.grid[data-n="3"],.lr-cams.grid[data-n="4"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.lr-cams.grid[data-n="5"],.lr-cams.grid[data-n="6"]{grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr}
+.lr-cams.grid[data-n="3"] .lr-cb:first-child{grid-column:1/-1}
+.lr-cams.grid[data-n="2"] .lr-cb video,.lr-cams.grid[data-n="3"] .lr-cb video,.lr-cams.grid[data-n="4"] .lr-cb video,.lr-cams.grid[data-n="5"] .lr-cb video,.lr-cams.grid[data-n="6"] .lr-cb video{object-fit:cover}
+.lr-stage[data-scene=brb] .lr-cams,.lr-stage[data-scene=soon] .lr-cams{opacity:0}
 .lr-card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#0e2a12 0%,#050805 65%);z-index:2}
 .lr-stage[data-scene=brb] .lr-card,.lr-stage[data-scene=soon] .lr-card{display:flex}
 .lr-card img{width:16%;max-width:140px;filter:drop-shadow(0 0 24px #39ff1466);animation:lrpulse 2.4s ease-in-out infinite}
@@ -5436,3 +5448,25 @@ html body:not(#_) .wl-app.lk .wl-tags i::before{background:#ffd400;box-shadow:0 
 .lr.mini .lr-head,.lr.mini .lr-vc{display:none}.lr.mini .lr-grid{display:block}
 .lr.mini .lr-st{height:100%;width:100%;aspect-ratio:auto;border:0;border-radius:0}
 .hxjoin{margin-left:8px;font-size:12px;font-weight:700;color:#39ff14;text-decoration:none}.hxjoin:hover{text-decoration:underline}
+
+/* Stream volume (J 8:00pm ET 17 Dec) */
+.lr-vol{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:999px;background:#000b;border:1px solid #ffffff22;opacity:.35;transition:opacity .2s}
+.lr-wrap:hover .lr-vol,.lr-vol:focus-within{opacity:1}
+@media (hover:none){.lr-vol{opacity:.9}}
+.lr-vmute{background:none;border:0;font-size:16px;cursor:pointer;padding:0 2px;line-height:1}
+.lr-vol input{-webkit-appearance:none;appearance:none;width:96px;height:4px;border-radius:2px;background:linear-gradient(90deg,#39ff14 var(--p,100%),#ffffff33 var(--p,100%));cursor:pointer}
+.lr-vol input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 6px #39ff14}
+.lr-vol input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+.lr.mini .lr-vol{left:8px;bottom:8px}
+/* Studio: multistream people + banner */
+.st-banner{margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid #39ff1444;background:#39ff140d;color:#d9e6dc;font-size:13.5px}
+.st-people{margin-top:14px;padding:14px;border-radius:14px;border:1px solid #ffffff14;background:#0a0d0b}.st-people h4{margin:0 0 8px}
+.st-prow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#ffffff06;margin-bottom:6px;font-size:13px}
+.st-prow>b{min-width:120px}.st-icons em{font-style:normal;font-size:10px;font-weight:800;color:#39ff14;margin-left:3px;text-transform:uppercase}
+.st-corners{display:flex;gap:4px;margin-left:auto}.st-corners small{color:#8a948d}
+.st-corners button,.st-pin button{padding:4px 9px;border-radius:8px;border:1px solid #ffffff22;background:#0b0f0c;color:#d9e6dc;font:700 12px Inter,sans-serif;cursor:pointer}
+.st-corners button.on,.st-pin button.on{border-color:#39ff14;background:#39ff1418;color:#39ff14}
+.st-corners button:disabled,.st-pin button:disabled,.st-scenes button:disabled{opacity:.55;cursor:default}
+.st-pin{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
+/* Livestream settings back on the Livestream page (J 8:04pm ET 17 Dec) */
+.lvset{margin-top:22px}

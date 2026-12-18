@@ -33,6 +33,7 @@ async function tables(d) {
   await d.prepare(`CREATE TABLE IF NOT EXISTS rtc_voice (uid TEXT PRIMARY KEY, name TEXT, avatar TEXT, sess TEXT, track TEXT, mid TEXT,
     muted INTEGER NOT NULL DEFAULT 0, host_muted INTEGER NOT NULL DEFAULT 0, host INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`).run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_kick (uid TEXT PRIMARY KEY, until INTEGER NOT NULL)').run();
+  await d.prepare('CREATE TABLE IF NOT EXISTS rtc_guest (uid TEXT PRIMARY KEY, name TEXT, sess TEXT, tracks TEXT, scr_at INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)').run();
 }
 const S = (d, k) => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
 const setS = (d, k, v) => d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, v).run();
@@ -46,6 +47,30 @@ async function who(context) {
   return { user, host };
 }
 async function liveState(d) { let l = null; try { l = JSON.parse(await S(d, 'rtc_live') || 'null'); } catch { /* none */ } return l; }
+const fresh = l => !!(l && l.on && now() - (l.beat || l.v || 0) < 60);
+// MULTISTREAM (J 7:59pm ET 17 Dec "give employees access to join the stream ... camera ... pick the corner ... if they stream it would show theirs"):
+// the lead (who pressed Go live) + employees who joined as guests. Guests live in their own table so the lead's writes never wipe them.
+// Whose screen is the big picture: the lead's pick (layout.pin), else whoever started sharing last. Camera corners: the lead's pick, else the next free corner.
+const CORNERS = ['br', 'bl', 'tr', 'tl'], GUEST_STALE = 45;
+const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), cam: p('cam'), mic: p('mic'), sys: p('sys') }; };
+async function liveOut(d, live) {
+  if (!fresh(live)) return null;
+  await d.prepare('DELETE FROM rtc_guest WHERE at < ?').bind(now() - GUEST_STALE).run();
+  const rows = (await d.prepare('SELECT uid, name, sess, tracks, scr_at FROM rtc_guest ORDER BY rowid').all()).results || [];
+  const people = [{ uid: live.hostUid || 'host', name: live.host || 'Host', session: live.session, tracks: live.tracks || {}, scrAt: live.scr_at || 0, lead: true }]
+    .concat(rows.filter(r => r.uid !== live.hostUid).map(r => { let t = {}; try { t = JSON.parse(r.tracks || '{}'); } catch { /* none */ } return { uid: r.uid, name: r.name, session: r.sess, tracks: pickTracks(t), scrAt: r.scr_at || 0, lead: false }; }));
+  const L = live.layout || {}, lc = L.cams || {};
+  const sharing = people.filter(p => p.tracks.screen);
+  const pin = sharing.find(p => p.uid === L.pin);
+  const main = pin ? pin.uid : sharing.length ? sharing.reduce((a, b) => (b.scrAt > a.scrAt ? b : a)).uid : null;
+  const used = new Set(people.map(p => lc[p.uid] && lc[p.uid].corner).filter(Boolean));
+  const cams = people.filter(p => p.tracks.cam).map(p => {
+    let c = lc[p.uid] && CORNERS.includes(lc[p.uid].corner) ? lc[p.uid].corner : null;
+    if (!c) { c = CORNERS.find(x => !used.has(x)) || 'br'; used.add(c); }
+    return { uid: p.uid, corner: c, show: !(lc[p.uid] && lc[p.uid].show === false) };
+  });
+  return { ...live, people, main, pin: pin ? pin.uid : null, cams };
+}
 async function voiceList(d, uid) {
   await d.prepare('DELETE FROM rtc_voice WHERE at < ?').bind(now() - STALE).run();
   const rows = (await d.prepare('SELECT uid, name, avatar, sess, track, muted, host_muted, host FROM rtc_voice ORDER BY host DESC, at').all()).results || [];
@@ -57,8 +82,8 @@ export async function onRequestGet(context) {
   const d = await db(env); await tables(d);
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
-  const live = await liveState(d);
-  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live: live && live.on && now() - (live.beat || live.v || 0) < 60 ? live : null, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, name: nameOf(w.user) } });
+  const live = await liveOut(d, await liveState(d));
+  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, voice: await voiceList(d, w.user.id), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)) } });
 }
 
 export async function onRequestPost(context) {
@@ -108,26 +133,68 @@ export async function onRequestPost(context) {
       case 'go_live': case 'tracks': {
         if (!w.host) return json({ error: 'host' }, 403);
         if (!(await mine(b.session))) return json({ error: 'bad' }, 400);
-        const t = b.tracks || {}, pick = k => (okName(t[k]) ? t[k] : null);
-        const prev = await liveState(d);
-        const live = { on: true, session: b.session, tracks: { screen: pick('screen'), cam: pick('cam'), mic: pick('mic'), sys: pick('sys') }, scene: SCENES.includes(b.scene) ? b.scene : (prev && prev.on && prev.scene) || 'live',
-          title: String(b.title || (prev && prev.title) || 'The Morning Breakdown').slice(0, 80), started: b.a === 'go_live' || !prev || !prev.on ? now() : prev.started, host: nameOf(w.user), v: now(), beat: now() };
+        const prev = await liveState(d), was = fresh(prev);
+        if (b.a === 'tracks' && was && prev.hostUid && prev.hostUid !== uid) return json({ error: 'notlead' }, 409);
+        const tracks = pickTracks(b.tracks), takeover = b.a === 'go_live' || !was;
+        const live = { on: true, session: b.session, tracks, scene: SCENES.includes(b.scene) ? b.scene : (was && prev.scene) || 'live',
+          title: String(b.title || (was && prev.title) || 'The Morning Breakdown').slice(0, 80), started: takeover && !(was && prev.hostUid === uid) ? now() : prev.started,
+          host: nameOf(w.user), hostUid: uid, layout: (was && prev.layout) || {}, scr_at: tracks.screen ? (was && prev.hostUid === uid && prev.tracks && prev.tracks.screen ? prev.scr_at || now() : now()) : 0, v: now(), beat: now() };
+        if (b.a === 'go_live') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(uid).run(); if (!was) await d.prepare('DELETE FROM rtc_guest').run(); }
         await setS(d, 'rtc_live', JSON.stringify(live));
-        if (b.a === 'go_live' && context.waitUntil) context.waitUntil(announceLive(env, { live: true, video: 'room-' + live.started, privacy: 'unlisted' }).catch(() => {})); /* Discord: members stream link (website only) */
-        return json({ ok: true, live });
+        if (b.a === 'go_live' && !was && context.waitUntil) context.waitUntil(announceLive(env, { live: true, video: 'room-' + live.started, privacy: 'unlisted' }).catch(() => {})); /* Discord: members stream link (website only) */
+        return json({ ok: true, live: await liveOut(d, live) });
+      }
+      // ---- employees joining the lead's stream ----
+      case 'guest': { // join, or send a new set of tracks
+        if (!w.host) return json({ error: 'host' }, 403);
+        if (!(await mine(b.session))) return json({ error: 'bad' }, 400);
+        const live = await liveState(d); if (!fresh(live)) return json({ error: 'off' }, 409);
+        if (live.hostUid === uid) return json({ error: 'lead' }, 409);
+        const tracks = pickTracks(b.tracks), row = await d.prepare('SELECT tracks, scr_at FROM rtc_guest WHERE uid = ?').bind(uid).first();
+        let had = false; try { had = !!(row && JSON.parse(row.tracks || '{}').screen); } catch { /* none */ }
+        const scrAt = tracks.screen ? (had ? row.scr_at || now() : now()) : 0;
+        await d.prepare(`INSERT INTO rtc_guest (uid, name, sess, tracks, scr_at, at) VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(uid) DO UPDATE SET name = excluded.name, sess = excluded.sess, tracks = excluded.tracks, scr_at = excluded.scr_at, at = excluded.at`)
+          .bind(uid, nameOf(w.user), b.session, JSON.stringify(tracks), scrAt, now()).run();
+        return json({ ok: true, live: await liveOut(d, live) });
+      }
+      case 'guest_beat': {
+        const live = await liveState(d); if (!fresh(live)) return json({ error: 'off' }, 409);
+        const r = await d.prepare('UPDATE rtc_guest SET at = ? WHERE uid = ?').bind(now(), uid).run();
+        if (!r.meta || !r.meta.changes) return json({ error: 'removed' }, 409);
+        return json({ ok: true });
+      }
+      case 'guest_leave': {
+        await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(uid).run();
+        return json({ ok: true });
+      }
+      case 'guest_kick': case 'layout': { // the lead (or the head admin) arranges the stream
+        const live = await liveState(d); if (!fresh(live)) return json({ error: 'off' }, 409);
+        if (live.hostUid !== uid && !isAdmin(env, w.user)) return json({ error: 'notlead' }, 403);
+        if (b.a === 'guest_kick') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(String(b.uid || '')).run(); return json({ ok: true, live: await liveOut(d, live) }); }
+        const L = live.layout || {}, cams = { ...(L.cams || {}) };
+        if ('pin' in b) L.pin = b.pin ? String(b.pin).slice(0, 64) : null;
+        if (b.cam && typeof b.cam === 'object') { const u = String(b.cam.uid || '').slice(0, 64); if (u) { const c = { ...(cams[u] || {}) }; if (CORNERS.includes(b.cam.corner)) c.corner = b.cam.corner; if (typeof b.cam.show === 'boolean') c.show = b.cam.show; cams[u] = c; } }
+        L.cams = Object.fromEntries(Object.entries(cams).slice(-12)); live.layout = L; live.v = now();
+        await setS(d, 'rtc_live', JSON.stringify(live));
+        return json({ ok: true, live: await liveOut(d, live) });
       }
       case 'scene': {
         if (!w.host) return json({ error: 'host' }, 403);
         const live = await liveState(d); if (!live || !live.on) return json({ error: 'off' }, 409);
+        if (live.hostUid && live.hostUid !== uid) return json({ error: 'notlead' }, 409);
         if (SCENES.includes(b.scene)) live.scene = b.scene;
         if (typeof b.title === 'string') live.title = b.title.slice(0, 80);
         if (SCENES.includes(b.scene) || typeof b.title === 'string') live.v = now();
         live.beat = now(); await setS(d, 'rtc_live', JSON.stringify(live)); /* the studio sends this every 15s: a closed studio tab ends the stream within a minute */
-        return json({ ok: true, live });
+        return json({ ok: true, live: await liveOut(d, live) });
       }
       case 'end': {
         if (!w.host) return json({ error: 'host' }, 403);
+        const live = await liveState(d);
+        if (fresh(live) && live.hostUid && live.hostUid !== uid && !isAdmin(env, w.user)) return json({ error: 'notlead' }, 403);
         await setS(d, 'rtc_live', JSON.stringify({ on: false, ended: now() }));
+        await d.prepare('DELETE FROM rtc_guest').run();
         return json({ ok: true });
       }
       // ---- the voice room ----
