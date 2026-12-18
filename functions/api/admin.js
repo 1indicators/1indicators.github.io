@@ -35,8 +35,23 @@ export async function onRequestGet(context) {
   const NONE = { data: [], capped: false };
   const now = Math.floor(Date.now() / 1000);
 
+  // J 1:27pm ET 18 Dec "the admin portal runs very slow": every slow outside call (4 Stripe lists, a Discord role check per
+  // Discord member) used to run one after another. Start them all now, together, and wait for each one where it is used.
+  const pSubs = needStripe ? every(env, 'subscriptions?status=all&limit=100&expand[]=data.customer') : Promise.resolve(NONE);
+  const pInv = needStripe ? every(env, 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code') : Promise.resolve(NONE);
+  const pPay = needStripe ? every(env, 'invoice_payments?limit=100').catch(() => NONE) : Promise.resolve(NONE);
+  const pRef = needStripe ? every(env, 'refunds?limit=100').catch(() => NONE) : Promise.resolve(NONE);
+  pSubs.catch(() => {}); pInv.catch(() => {});
   // Site accounts (D1)
   const d = await db(env);
+  const pExt = d.prepare('SELECT id, email, first_name, last_name, discord_id, discord_username, comp_tier, comp_note, created FROM users WHERE discord_id IS NOT NULL OR comp_tier > 0').bind().all()
+    .then(r => r.results || []);
+  const roleOf = {}; // discord id -> promise of discordAccess, 12 at a time
+  const pRoles = pExt.then(async ext => {
+    const ids = ext.filter(u => !Number(u.comp_tier) && u.discord_id).map(u => u.discord_id); let k = 0;
+    const one = id => (roleOf[id] = discordAccess(env, id).catch(() => ({ tier: 0 })));
+    await Promise.all(Array.from({ length: 12 }, async () => { while (k < ids.length) await one(ids[k++]); }));
+  }).catch(() => {});
   const n = async (sql, ...a) => (await d.prepare(sql).bind(...a).first()).n;
   const accounts = {
     total: await n('SELECT COUNT(*) AS n FROM users'),
@@ -49,7 +64,7 @@ export async function onRequestGet(context) {
   for (const r of rows.results || []) users[r.stripe_customer] = r;
 
   // Subscriptions (Stripe)
-  const SUBS = needStripe ? await every(env, 'subscriptions?status=all&limit=100&expand[]=data.customer') : NONE;
+  const SUBS = await pSubs;
   const custId = c => typeof c === 'string' ? c : c?.id;
   // J 5:14pm ET 17 Dec "dont add that refund in the stats": a Stripe customer with metadata hide_stats = 1 (test buys) is left out of every number
   const HIDE = new Set(SUBS.data.filter(s => s.customer && typeof s.customer === 'object' && (s.customer.metadata || {}).hide_stats === '1').map(s => custId(s.customer)));
@@ -79,11 +94,12 @@ export async function onRequestGet(context) {
   const others = []; // not Stripe: kept out of the sales numbers (d.list feeds them)
   try {
     const onStripe = new Set(list.filter(x => ['active', 'trialing', 'past_due'].includes(x.status) && x.userId).map(x => x.userId));
-    const ext = ((await d.prepare('SELECT id, email, first_name, last_name, discord_id, discord_username, comp_tier, comp_note, created FROM users WHERE discord_id IS NOT NULL OR comp_tier > 0').bind().all()).results || []).filter(u => !onStripe.has(u.id));
-    for (let i = 0; i < ext.length; i += 8) await Promise.all(ext.slice(i, i + 8).map(async u => {
+    const ext = (await pExt).filter(u => !onStripe.has(u.id));
+    await pRoles;
+    await Promise.all(ext.map(async u => {
       let tier = Number(u.comp_tier) || 0, billing = tier ? 'free' : null, note = tier ? (u.comp_note || 'Given by admin') : '';
       if (!tier && u.discord_id) {
-        const a = await discordAccess(env, u.discord_id).catch(() => ({ tier: 0 }));
+        const a = await (roleOf[u.discord_id] || discordAccess(env, u.discord_id).catch(() => ({ tier: 0 })));
         if (a.tier) { tier = a.tier; billing = a.via === 'discord' ? 'discord' : a.via === 'whop' && a.traced ? 'whop' : 'free'; note = a.via === 'staff' ? 'Moderator' : ''; }
       }
       if (!tier) return;
@@ -94,7 +110,7 @@ export async function onRequestGet(context) {
   const cancelled30 = subs.filter(s => s.status === 'canceled' && (s.ended_at || s.canceled_at || 0) > now - 30 * DAY).length;
 
   // Paid invoices = money in (Stripe)
-  const INV = needStripe ? await every(env, 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code') : NONE, inv = INV.data.filter(i => !HIDE.has(custId(i.customer)));
+  const INV = await pInv, inv = INV.data.filter(i => !HIDE.has(custId(i.customer)));
   const startOfMonth = Math.floor(new Date(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1).getTime() / 1000);
   const revenue = { last30: 0, thisMonth: 0, allTime: 0, months: [] };
   const monthKey = t => new Date(t * 1000).toISOString().slice(0, 7);
@@ -102,10 +118,10 @@ export async function onRequestGet(context) {
   const sales = [];
   const piOf = {}, refunded = {};
   if (needStripe) try {
-    for (const p of (await every(env, 'invoice_payments?limit=100')).data) {
+    for (const p of (await pPay).data) {
       const pi = p.payment?.payment_intent; if (pi && p.invoice) piOf[typeof p.invoice === 'string' ? p.invoice : p.invoice.id] = typeof pi === 'string' ? pi : pi.id;
     }
-    for (const rf of (await every(env, 'refunds?limit=100')).data) {
+    for (const rf of (await pRef).data) {
       if (rf.status !== 'failed' && rf.status !== 'canceled' && rf.payment_intent) refunded[rf.payment_intent] = (refunded[rf.payment_intent] || 0) + rf.amount;
     }
   } catch { /* refund info is extra */ }
