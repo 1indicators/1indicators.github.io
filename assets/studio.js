@@ -429,18 +429,28 @@ function ytChatTabs() {
 
 // ---- YOUTUBE TITLE + DESCRIPTION and AUTO STOP (J 1:39am ET 18 Dec "set a time that it automatically turns off" + "add a title and description of the youtube from our site") ----
 const AS_K = 'oneind_studio_autostop';
-const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, style: 'pulse' };
+const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, style: 'cine' };
 let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.getItem(AS_K) || '{}') }; } catch { return { ...AS_DEF }; } })();
 // END CARD (J 1:41am ET 18 Dec "if we have it end can we have something on the end like we are streaming on our website join at 1indicators.com"):
 // drawn only in this Studio's preview, so it goes to YouTube (and the recording) while members on the site keep watching the stream.
 // END CARD STYLES (J 1:47am ET 18 Dec "can you show me different animation ones"): pulse (first one), news, gold, terminal, split.
-const YTE_STYLES = [['pulse', 'Green pulse'], ['news', 'Breaking news'], ['gold', 'Gold VIP'], ['terminal', 'Trading terminal'], ['split', 'Big countdown']];
+const YTE_STYLES = [['cine', 'Cinematic'], ['pulse', 'Green pulse'], ['news', 'Breaking news'], ['gold', 'Gold VIP'], ['terminal', 'Trading terminal'], ['split', 'Big countdown']];
 const yteWords = (t, k, g = 0.12) => t.split(' ').map((w, i) => `<span style="--d:${(k + i * g).toFixed(2)}s">${w}</span>`).join(' ');
 const yteChars = (t, k, g = 0.045) => [...t].map((ch, i) => `<span style="--d:${(k + i * g).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
 const yteBars = (n, cls = '') => Array.from({ length: n }, (_, i) => { const h = 18 + Math.round(Math.abs(Math.sin(i * 1.7) * 46) + (i / n) * 30), u = (i * 7) % 5 !== 0;
   return `<span class="${u ? 'u' : 'd'}${cls}" style="--h:${h}%;--d:${(i * 0.09).toFixed(2)}s"></span>`; }).join('');
 const yteDots = (n, cls = '') => Array.from({ length: n }, (_, i) => `<span class="${cls}" style="--x:${(i * 71) % 100}%;--d:${(i * 0.37).toFixed(2)}s;--t:${(4 + (i % 4)).toFixed(1)}s"></span>`).join('');
 const YTE = {
+  // Cinematic (J 1:58am ET 18 Dec picked "Cinematic broadcast"): letterbox, light streaks, circuit bull push-in, letter-by-letter title
+  cine: () => `<div class="yc-bg"></div><img class="yc-grid" src="/assets/anim/grid.webp" alt=""><div class="yc-burst"></div>
+      <img class="yc-bull" src="/assets/anim/head.webp" alt=""><div class="yc-vig"></div><div class="yte-dots">${yteDots(18)}</div>
+      ${[18, 31, 47, 63, 76].map((y, i) => `<span class="yc-streak" style="--y:${y}%;--d:${(0.15 + i * 0.22).toFixed(2)}s;--w:${[38, 22, 55, 28, 44][i]}%"></span>`).join('')}
+      <div class="yc-flash"></div>
+      <div class="yc-txt"><div class="yc-k">THE STREAM CONTINUES</div>
+        <div class="yc-t">${yteChars('1INDICATORS.COM', 1.7, .05)}</div><div class="yc-line"></div>
+        <div class="yc-sub">LIVE NOW ON OUR WEBSITE · JOIN US THERE</div></div>
+      <div class="yc-bar t"><span>#1INDICATORS</span><span>LIVE BROADCAST</span></div>
+      <div class="yc-bar b"><span>1INDICATORS.COM</span><span>YOUTUBE ENDS IN <span class="yte-n">1:00</span></span></div>`,
   pulse: () => `<div class="yte-bars">${yteBars(34)}</div><div class="yte-dots">${yteDots(14)}</div><div class="yte-sweep"></div>
       <div class="yte-top"><span class="yte-pill"><span class="yte-led"></span><b>#1INDICATORS</b></span><span class="yte-cd">YouTube ends in <span class="yte-n">1:00</span></span></div>
       <div class="yte-mid"><div class="yte-ring"><img src="/assets/emblem-green.png" alt=""></div>
@@ -480,7 +490,7 @@ const YTE = {
       <div class="ys-top"><span class="yte-pill"><span class="yte-led"></span><b>#1INDICATORS</b></span></div>`,
 };
 function endCard(on, style) { const st = $('#stStage'); if (!st) return; let c = st.querySelector('.lr-yte');
-  const k = YTE[style] ? style : YTE[autoStop.style] ? autoStop.style : 'pulse';
+  const k = YTE[style] ? style : YTE[autoStop.style] ? autoStop.style : 'cine';
   if (c && on && c.dataset.v !== k) { clearInterval(c._t); c.remove(); c = null; }
   if (on && !c) { c = document.createElement('div'); c.className = `lr-yte v-${k}`; c.dataset.v = k; c.innerHTML = YTE[k](); st.append(c); }
   if (c) { c.hidden = !on; if (on && !c._t) { const t0 = Date.now(), w = stopWhen(), end = w && w > t0 ? w : t0 + 60000, b = c.querySelector('.yte-n');
@@ -517,7 +527,7 @@ function ytExtras() {
   $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
   $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
   const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS');
-  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'pulse'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
+  const sync = () => { M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'cine'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
   const save = () => { autoStop = { mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked, style: S.value }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
   M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = save; S.onchange = () => { save(); $('#stAsP').click(); }; sync();
   let pv = 0; $('#stAsP').onclick = () => { clearTimeout(pv); endCard(false); endCard(true, S.value); yteDemo = Date.now() + 10000; pv = setTimeout(() => { yteDemo = 0; endCard(false); }, 10000); };
