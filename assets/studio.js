@@ -3,13 +3,13 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01pm): mics go through RNNoise noise cleanup (like Discord's) and are sent at high quality.
-import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=2';
+import { api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=3';
 
 const $ = s => document.querySelector(s);
 const box = $('#studio');
 const S = { cam: null, mic: null, screen: null, sys: null }; // local MediaStreamTracks
 const names = {}, mids = {};
-let peer = null, role = null /* null | 'lead' | 'guest' */, scene = 'soon', started = 0, beatT = 0, muted = false, autoMute = true, clean = true, me = null, lastLive = null, isHead = false;
+let peer = null, role = null /* null | 'lead' | 'guest' */, scene = 'soon', started = 0, beatT = 0, muted = false, autoMute = true, clean = true, phones = false, hearA = null, me = null, lastLive = null, isHead = false;
 const voice = new Map(); // uid -> { mid, audio, row }
 const live = () => !!role;
 
@@ -28,7 +28,9 @@ const ui = () => {
         <div class="st-src"><label>Camera</label><select id="stCamSel"><option value="">Off</option></select></div>
         <div class="st-src"><label>Microphone</label><select id="stMicSel"><option value="">Off</option></select><button type="button" class="btn ghost sm" id="stMute">Mute</button></div>
         <div class="st-meter"><i id="stLvl"></i></div>
-        <label class="st-chk"><input type="checkbox" id="stClean" checked> Noise cleanup (removes keyboard, fans and background noise, like Discord)</label>
+        <div class="st-src"><label>Sound</label><select id="stSnd"><option value="clean">Clean: removes background noise (like Discord)</option><option value="natural">Natural: no processing (best with a good mic)</option></select></div>
+        <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
+        <div class="st-src"><label>Check</label><button type="button" class="btn ghost sm" id="stHear">🎧 Hear my mic</button><small class="note" id="stMicInfo"></small></div>
         <div class="st-src"><label>Screen</label><button type="button" class="btn ghost sm" id="stScr">Share screen</button></div>
         <label class="st-chk"><input type="checkbox" id="stAuto" checked> Mute my mic on Be right back / Starting soon</label>
         <h4>Voice room <small id="stVn"></small></h4>
@@ -80,7 +82,9 @@ async function setCam() {
 let lvl = null, micStop = null;
 async function setMic() {
   const id = $('#stMicSel').value; if (micStop) micStop(); micStop = null; S.mic = null; lvl = null;
-  if (id) try { const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: micOpts(id, clean) }), clean); S.mic = cm.track; micStop = cm.stop; lvl = meter(cm.stream); } catch { say('That microphone could not start.', true); }
+  if (id) try { const raw = await navigator.mediaDevices.getUserMedia({ audio: micOpts(id, clean, phones) }); const st = raw.getAudioTracks()[0].getSettings();
+    const info = $('#stMicInfo'); if (info) info.textContent = st.sampleRate ? `${Math.round(st.sampleRate / 1000)} kHz${st.sampleRate < 32000 ? ' · this mic is low quality (phone-call sound). A USB or 3.5mm headset/mic will sound much better.' : ''}` : '';
+    const cm = await cleanMic(raw, clean); S.mic = cm.track; micStop = cm.stop; lvl = meter(cm.stream); if (hearA) hearA.srcObject = new MediaStream([S.mic]); } catch { say('That microphone could not start.', true); }
   applyMute(); await send('mic', S.mic).catch(e => say('Mic: ' + e.message, true));
 }
 const applyMute = () => { const s = curScene(), off = muted || (autoMute && (s === 'brb' || s === 'soon')); if (S.mic) S.mic.enabled = !off; const b = $('#stMute'); b.textContent = muted ? 'Unmute' : 'Mute'; b.classList.toggle('on', muted); };
@@ -211,7 +215,15 @@ export async function start() {
   $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen;
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };
   $('#stAuto').onchange = e => { autoMute = e.target.checked; applyMute(); };
-  $('#stClean').onchange = e => { clean = e.target.checked; setMic(); };
+  // sound settings remembered per browser (J 8:12pm ET 17 Dec)
+  try { const sv = JSON.parse(localStorage.getItem('oneind_studio_snd') || 'null'); if (sv) { clean = sv.mode !== 'natural'; phones = !!sv.phones; } } catch { /* none */ }
+  $('#stSnd').value = clean ? 'clean' : 'natural'; $('#stPhones').checked = phones;
+  const saveSnd = () => { try { localStorage.setItem('oneind_studio_snd', JSON.stringify({ mode: clean ? 'clean' : 'natural', phones })); } catch { /* private */ } setMic(); };
+  $('#stSnd').onchange = e => { clean = e.target.value === 'clean'; saveSnd(); };
+  $('#stPhones').onchange = e => { phones = e.target.checked; saveSnd(); };
+  // hear yourself exactly as members will (wear headphones for this)
+  $('#stHear').onclick = () => { if (hearA) { hearA.remove(); hearA = null; $('#stHear').classList.remove('on'); $('#stHear').textContent = '🎧 Hear my mic'; return; }
+    if (!S.mic) return; hearA = new Audio(); hearA.srcObject = new MediaStream([S.mic]); hearA.play().catch(() => {}); document.body.append(hearA); $('#stHear').classList.add('on'); $('#stHear').textContent = 'Stop hearing'; };
   box.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => pickScene(b.dataset.sc));
   $('#stGo').onclick = goLive; $('#stJoin').onclick = joinStream;
   $('#stTitle').onchange = () => role === 'lead' && api('scene', { title: $('#stTitle').value }).catch(() => {});

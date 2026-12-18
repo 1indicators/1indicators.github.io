@@ -67,9 +67,10 @@ export function meter(stream) {
 // (the open-source cousin of Discord's Krisp: removes keyboard, fans, hum) + a low-cut and a gentle leveller.
 function opusHi(sdp) {
   const m = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp); if (!m) return sdp;
+  if (!new RegExp('a=fmtp:' + m[1] + ' ').test(sdp)) sdp = sdp.replace(m[0], m[0] + '\r\na=fmtp:' + m[1] + ' minptime=10');
   return sdp.replace(new RegExp('a=fmtp:' + m[1] + ' ([^\\r\\n]*)'), (all, p) => {
     const kv = Object.fromEntries(p.split(';').filter(Boolean).map(x => x.trim().split('=')));
-    Object.assign(kv, { maxaveragebitrate: '128000', useinbandfec: '1', usedtx: '0' });
+    Object.assign(kv, { maxaveragebitrate: '128000', maxplaybackrate: '48000', 'sprop-maxcapturerate': '48000', useinbandfec: '1', usedtx: '0' });
     return 'a=fmtp:' + m[1] + ' ' + Object.entries(kv).map(([k, v]) => k + '=' + v).join(';');
   });
 }
@@ -79,7 +80,9 @@ const AC48 = () => { const C = window.__rtcAC48 || (window.__rtcAC48 = new (wind
 const nsLoad = C => C.__ns || (C.__ns = (async () => { const m = await import('/assets/ns/index.js');
   const bin = await m.loadRnnoise({ url: '/assets/ns/rnnoise.wasm', simdUrl: '/assets/ns/rnnoise_simd.wasm' }); await C.audioWorklet.addModule('/assets/ns/rnnoise-worklet.js'); return { m, bin }; })());
 // mic options to ask the browser for: its echo cancelling + auto level stay on; its own noise suppression only when ours is off
-export const micOpts = (deviceId, clean) => ({ ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: true, autoGainControl: true, noiseSuppression: !clean, channelCount: 1, sampleRate: 48000 });
+// J 8:12pm "still muffled": the browser's echo cancelling is what muffles a voice most, so with headphones it goes off (nothing to echo),
+// and the browser's auto level only stays on in Clean mode. phones = wearing headphones.
+export const micOpts = (deviceId, clean, phones = false) => ({ ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: !phones, autoGainControl: !!clean && !phones, noiseSuppression: false, channelCount: 1, sampleRate: 48000, sampleSize: 16 });
 // raw mic stream -> { track (cleaned), stream, stop() }. Falls back to the raw track if the browser can't run it.
 export async function cleanMic(raw, clean = true) {
   const rawT = raw.getAudioTracks()[0];
@@ -88,8 +91,8 @@ export async function cleanMic(raw, clean = true) {
     const C = AC48(), { m, bin } = await nsLoad(C);
     const src = C.createMediaStreamSource(raw), hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85; hp.channelCount = 1; hp.channelCountMode = 'explicit';
     const ns = new m.RnnoiseWorkletNode(C, { maxChannels: 1, wasmBinary: bin });
-    const comp = C.createDynamicsCompressor(); comp.threshold.value = -26; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.18;
-    const gain = C.createGain(); gain.gain.value = 1.25; const out = C.createMediaStreamDestination(); out.channelCount = 1;
+    const comp = C.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.006; comp.release.value = 0.2;
+    const gain = C.createGain(); gain.gain.value = 1.1; hp.frequency.value = 70; const out = C.createMediaStreamDestination(); out.channelCount = 1;
     src.connect(hp); hp.connect(ns); ns.connect(comp); comp.connect(gain); gain.connect(out);
     const track = out.stream.getAudioTracks()[0]; track.contentHint = 'speech';
     return { track, stream: out.stream, stop: () => { try { src.disconnect(); ns.disconnect(); ns.destroy(); gain.disconnect(); } catch { /* gone */ } raw.getTracks().forEach(t => t.stop()); } };
