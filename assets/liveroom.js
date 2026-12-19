@@ -17,8 +17,9 @@ export function mount(el, first, onEnd, opt = {}) {
   const q = s => el.querySelector(s), st = stage(q('.lr-st'));
   const prog = new Program(st, () => ensurePeer(), { box: el });
   // the people on the stream are heard through it, so their voice-room mic is skipped (no echo)
-  setWatch(() => document.body.dataset.page === PAGE && !dead); /* voices put on the stream play while you watch */
-  setSkip(() => new Set(L && document.body.dataset.page === PAGE && !dead ? (L.people || []).map(p => p.uid) : []));
+  const watching = () => !dead && (document.body.dataset.page === PAGE || !!opt.floating?.());
+  setWatch(watching); /* voices put on the stream play while you watch */
+  setSkip(() => new Set(L && watching() ? (L.people || []).map(p => p.uid) : []));
   if (!MINI) {
     const stopC = mountChat(q('.lr-pane[data-s=chat]'), { page: PAGE }), stopV = mountVoice(q('.lr-pane[data-s=voice]')), stopB = mountVoice(q('.lr-vbar'), { bar: true, onCount: n => { q('.lr-tn').textContent = n ? n : ''; } }); /* J 1:23am ET 18 Dec: the voice room is always on for members */
     el._side = [stopC, stopV, stopB]; q('.lr-vbar').onclick = e => { if (!e.target.closest('button')) pick('voice'); };
@@ -54,9 +55,10 @@ export function mount(el, first, onEnd, opt = {}) {
     if (dead) return;
     if (!r || r.error) return;
     if (!r.live) { stop(); onEnd && onEnd(); return; }
+    if (Number.isFinite(r.watching)) opt.count?.(r.watching);
     L = r.live; paint(); await pullStream().catch(() => {});
   };
-  const poll = setInterval(async () => { if (document.body.dataset.page !== PAGE || !el.isConnected) { stop(); return; } tick(await state('?watch=1')); }, 2000); /* leaving the page stops watching (voice stays on) */
+  const poll = setInterval(async () => { if (!watching() || !el.isConnected) { stop(); return; } tick(await state('?watch=1')); }, 2000); /* leaving the page stops watching (voice stays on) */
   tick(first);
   function stop() { if (dead) return; dead = true; clearInterval(poll); clearInterval(clock); (el._side || []).forEach(f => f && f()); prog.stop(); try { peer && peer.end(); } catch { /* */ } }
   return stop;
