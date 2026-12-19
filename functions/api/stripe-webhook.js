@@ -1,5 +1,6 @@
+import {billingAlert, postOnce, money} from '../_purchaseAlerts.js';
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
-import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser, db, customerSubs } from '../_lib.js';
+import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, getUser, json, firstName, updateUser, db, customerSubs } from '../_lib.js';
 import { tvQueue } from '../_tv.js';
 import { mailPurchase } from '../_mail.js';
 import { onInvoicePaid, reverseForInvoice, setCodeActive } from '../_referrals.js';
@@ -15,11 +16,13 @@ export async function onRequestPost(context) {
   }
 }
 
-async function handle({ request, env }) {
+async function handle(context) {
+  const {request,env}=context;
   const payload = await request.text();
   const ok = await verifyStripeSignature(env.STRIPE_WEBHOOK_SECRET, payload, request.headers.get('Stripe-Signature'));
   if (!ok) return json({ error: 'bad signature' }, 400);
   const event = JSON.parse(payload);
+  context.waitUntil(billingAlert(env,event).catch(()=>console.error("Billing alert unavailable")));
   const obj = event.data.object;
 
   if (event.type === 'checkout.session.completed' && obj.mode === 'subscription') {
@@ -36,11 +39,11 @@ async function handle({ request, env }) {
     try { await tvQueue(env, { uid: user && user.id, email: (user && user.email) || (obj.customer_details || {}).email, name: (obj.customer_details || {}).name || (user && user.first_name), discord: user && user.discord_username, tv: tv && tv.value, tier, source: 'website' }); } catch (e) { console.error('tv queue', e.message); }
     const promo = ((obj.discounts || [])[0] || {}).promotion_code;
     const promoCode = promo && (await (await db(env)).prepare('SELECT code FROM ref_codes WHERE promo_id = ?').bind(typeof promo === 'string' ? promo : promo.id).first());
-    await notifyPurchases(env,
-      `🛒 **NEW WEBSITE PURCHASE** · ${tier === 2 ? 'Tier 2 ALL-ACCESS' : 'Tier 1 INDICATORS'}\n` +
+    context.waitUntil(postOnce(env,'checkout:'+obj.id,
+      `🛒 **${obj.payment_status==='paid'?'NEW WEBSITE PURCHASE':'WEBSITE CHECKOUT'}** · ${tier === 2 ? 'Tier 2 ALL-ACCESS' : 'Tier 1 INDICATORS'}\n` +
       `Name: ${(obj.customer_details || {}).name || '?'}\nDiscord: ${discordId ? `<@${discordId}>` : '(not linked yet)'}\nEmail: ${(user && user.email) || (obj.customer_details || {}).email || '?'}\n` +
       `TradingView: **${(tv && tv.value) || '(not given)'}**\n` +
-      (promoCode ? `Member code: **${promoCode.code}**\n` : '') + 'Paid on 1indicators.com (Stripe)');
+      (promoCode ? `Member code: **${promoCode.code}**\n` : '') + (obj.payment_status==='paid'?'Paid '+money(obj.amount_total,obj.currency):'Checkout status: '+obj.payment_status),event.created));
     await mailPurchase(env, user, (obj.customer_details || {}).email, tier); // welcome email (does nothing until email is set up)
   }
 

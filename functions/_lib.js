@@ -278,7 +278,7 @@ export async function setTierRole(env, discordId, tier) {
 }
 export async function notifyPurchases(env, content) {
   if (!env.PURCHASES_WEBHOOK_URL) return;
-  await fetch(env.PURCHASES_WEBHOOK_URL, {
+  return await fetch(env.PURCHASES_WEBHOOK_URL, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
   });

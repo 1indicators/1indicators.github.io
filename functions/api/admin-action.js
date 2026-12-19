@@ -1,10 +1,11 @@
+import {accepted} from '../_purchaseAlerts.js';
 // POST /api/admin-action  JSON {action, ...} -> changes a membership. Admin accounts only.
 import { currentUser, stripe, setTierRole, getUser, updateUser, tierOfPrice, sameOrigin, json } from '../_lib.js';
 import { isAdmin } from './admin.js';
 import { assignCode, setCodeActive, settleWithdraw, fillSample, clearSample, changeCode, deleteCode } from '../_referrals.js';
 import { tvQueue, tvTable, cleanTv } from '../_tv.js';
 import { mailAccepted } from '../_mail.js';
-import { getUserByEmail, normEmail, db, notifyPurchases, sendEmail, TERMS_VERSION } from '../_lib.js';
+import { getUserByEmail, normEmail, db, sendEmail, TERMS_VERSION } from '../_lib.js';
 import { wlTable, discordDM } from '../_waitlist.js';
 import { staffOf, staffTable, SECTIONS } from '../_staff.js';
 import { acAdd, acDel } from '../_acodes.js';
@@ -94,7 +95,7 @@ export async function onRequestPost(context) {
         await setCodeActive(env, uid, true);
         try { await tvQueue(env, { uid, email: u.email, name: [u.first_name, u.last_name].filter(Boolean).join(' '), discord: u.discord_username, tv: w.tv, tier, source: 'waitlist' }); } catch (e) { console.error('tv queue', e.message); }
         const plan = tier === 2 ? 'Tier 2 ALL-ACCESS' : 'Tier 1 INDICATORS';
-        try { await notifyPurchases(env, `🛒 **WEBSITE WAITLIST ACCEPTED** · ${plan}\nName: ${u.first_name || '?'}\nDiscord: ${u.discord_id ? `<@${u.discord_id}>` : '(not linked yet)'}\nEmail: ${u.email}\nTradingView: **${w.tv || '(not given)'}**\n` + (ref ? `Member code: **${ref.code}**\n` : '') + 'Card charged on acceptance (Stripe)'); } catch { /* the post is extra */ }
+        context.waitUntil(accepted(env,s, `🛒 **WEBSITE WAITLIST ACCEPTED** · ${plan}\nName: ${u.first_name || '?'}\nDiscord: ${u.discord_id ? `<@${u.discord_id}>` : '(not linked yet)'}\nEmail: ${u.email}\nTradingView: **${w.tv || '(not given)'}**\n` + (ref ? `Member code: **${ref.code}**\n` : '')  ,now));
         const msg = `🎉 You're in! Your spot on the #1INDICATORS waitlist was accepted and your ${plan} membership has started. Log in at ${env.SITE_URL}/members/ to get going.`;
         const dm = await discordDM(env, u.discord_id, msg);
         let mailed = false;
