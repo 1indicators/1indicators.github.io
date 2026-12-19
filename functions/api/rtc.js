@@ -92,6 +92,8 @@ function cleanOv(o) {
   out.show = o.show && out.banners.some(b => b.id === o.show) ? o.show : null; /* which banner is on screen */
   out.scroll = !!o.scroll; out.style = BSTY.includes(o.style) ? o.style : 'brand';
   out.color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#39ff14';
+  for (const prop of ['soonStyle','brbStyle']) out[prop] = Number.isInteger(o[prop]) && o[prop]>=0 && o[prop]<5 ? o[prop] : (prop==='soonStyle'?1:3);
+  out.sceneClock = o.sceneClock && ['soon','brb'].includes(o.sceneClock.scene) && Number.isFinite(o.sceneClock.until) && o.sceneClock.until>now() ? {scene:o.sceneClock.scene,until:Math.min(now()+300,Math.floor(o.sceneClock.until))} : null;
   out.logo = !!o.logo; out.logoAt = LOGOP.includes(o.logoAt) ? o.logoAt : 'tr';
   out.names = o.names !== false;
   out.anim = o.anim && typeof o.anim === 'object' && ANIMS.includes(o.anim.k) ? { k: o.anim.k, text: str(o.anim.text, 60), at: +o.anim.at || now() } : null; /* J 10:07pm ET 17 Dec: bull + website animations */
@@ -203,7 +205,7 @@ export async function onRequestGet(context) {
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
   const raw = await liveState(d), live = await liveOut(d, raw), ytmRaw = w.host ? await S(d, 'rtc_yt_meta') : null;
   if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
-  const watching = w.host && live && raw.started ? ((await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null)) || {}).n || 0 : undefined;
+  const watching = w.host && live && raw.started ? (await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null))?.n ?? null : undefined;
   return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
