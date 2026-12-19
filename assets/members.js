@@ -235,6 +235,88 @@
     const top = document.querySelector('.dtop2'), bull = document.querySelector('.dbull');
     if (top && bull && !top.querySelector('.dbull')) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1dg'); const w = document.createElement('div'); w.className = 'dgbull'; w.append(c); top.append(w); }
   };
+  // Dashboard-only alert presentation. Keep the existing poll, popup and ticker filter.
+  const signalKey = 'oneind_signals_v1_' + (u?.id || u?.discord?.id || 'guest');
+  const signalId = x => JSON.stringify([x.at,x.sym,x.id ?? x.label,x.dir,x.price]);
+  const signalState = () => { try {return JSON.parse(localStorage.getItem(signalKey)) || {};} catch {return {};} };
+  let sig = signalState(), signalAudio;
+  const pendingSignals = new Set(sig.unread || []);
+  const saveSignals = () => {sig.unread = [...pendingSignals].slice(-300);try{localStorage.setItem(signalKey,JSON.stringify(sig))}catch{}};
+  const signalTimes = () => document.querySelectorAll('.signal-row time').forEach(t=>{
+    const mins=Math.max(0,Math.floor((Date.now()-Number(t.dataset.ms))/60000));
+    t.textContent=mins<1?'Just now':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+'h ago':Math.floor(mins/1440)+'d ago';
+  });
+  const enableChime = () => {try{signalAudio ||= new AudioContext();signalAudio.resume().catch(()=>{});}catch{}};
+  function ringSignal(){
+    if(!sig.sound || !signalAudio || signalAudio.state!=='running')return;
+    const a=signalAudio,o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+    o.frequency.value=740;o.frequency.setValueAtTime(990,t+.1);g.gain.value=.035;g.gain.exponentialRampToValueAtTime(.0001,t+.42);o.connect(g).connect(a.destination);o.start();o.stop(t+.45);
+  }
+  function drawSignals(list,rows){
+    const panel=list.closest('.hx-al'); if(!panel)return;
+    const head=panel.querySelector('.hmh');
+    if(!head.classList.contains('signal-head')){
+      if(!document.getElementById('signal-css')){const css=document.createElement('style');css.id='signal-css';css.textContent=`
+.hx-al:has(.signal-head){container-type:inline-size}
+html body #mout .hx-al .signal-head{display:flex;align-items:center;gap:6px;min-height:30px;height:auto;flex-wrap:wrap;flex-shrink:0;letter-spacing:0;text-transform:none}
+.signal-head b{font:800 12px Inter,system-ui;letter-spacing:.7px;text-transform:uppercase}
+.signal-head .signal-n{background:#87ff67;color:#091709;border-radius:16px;font:700 11px monospace;padding:2px 6px}
+html body #mout .signal-head button{background:none;border:0;color:#a6bfb4;font:600 11px Inter,system-ui;cursor:pointer;padding:0;text-transform:none;letter-spacing:0}
+html body #mout .signal-head .signal-all{margin-left:auto}
+html body #mout .signal-head .signal-sound{width:29px;height:29px;border:1px solid #30463c;border-radius:9px;display:grid;place-items:center}
+html body #mout .signal-head button:hover,html body #mout .signal-head .signal-sound[aria-pressed=true]{color:#84ff85;background:#112d20}
+.signal-sound[aria-pressed=true] .muted,.signal-sound[aria-pressed=false] .audible{display:none}
+html body #mout .halist .signal-row{display:block;padding:0!important;margin:0;border:0;border-top:1px solid #24302f;white-space:normal}
+html body #mout .halist .signal-row.unread{background:linear-gradient(90deg,#71ff8312,transparent);border-radius:9px}
+html body #mout .signal-row button{display:grid;width:100%;align-items:center;grid-template-columns:max-content minmax(0,1fr) auto;gap:4px 7px;color:#eaf2f0;padding:10px 6px;text-align:left;cursor:pointer;border:0;background:none;line-height:1.35;font:600 12px Inter,system-ui}
+html body #mout .signal-row button:hover{background:#aaffaa09}
+html body #mout .signal-row .signal-sym{grid-row:span 2;color:var(--sig);background:color-mix(in srgb,var(--sig) 12%,transparent);border-radius:6px;min-width:33px;max-width:65px;overflow-wrap:anywhere;font:bold 12px monospace;padding:5px 2px;text-align:center}
+html body #mout .signal-row strong{font:bold 12px monospace}
+html body #mout .signal-row .signal-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #mout .signal-row time,html body #mout .signal-row small{font:500 10.5px Inter,system-ui;color:#abbeb8}
+html body #mout .signal-row small{text-align:right}
+.signal-row.unread time:before{content:'●';color:#7fff6c;margin-right:5px}
+html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c0d8d0;overflow-wrap:anywhere;padding:0 8px 10px 10px}
+@media(prefers-reduced-motion:no-preference){.signal-row.arrived{animation:signalFlash 1.4s ease-out}@keyframes signalFlash{from{box-shadow:inset 3px 0 #75ff71,inset 0 0 32px #49dd853b;transform:translateY(-3px)}}}
+@container(max-width:230px){.signal-head b{font-size:10px;letter-spacing:0}.signal-head{gap:3px!important}html body #mout .signal-head button.signal-all{font-size:10px}}
+`;document.head.append(css)}
+      head.classList.add('signal-head');
+      head.insertAdjacentHTML('beforeend','<span hidden class="signal-n" aria-live="polite"></span><button type="button" class="signal-all">Mark all read</button><button type="button" class="signal-sound" aria-label="Alert sound" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>');
+      if(sig.sound)document.addEventListener('pointerdown',enableChime,{once:true});
+      const timer=setInterval(()=>{if(!list.isConnected)clearInterval(timer);else if(!document.hidden)signalTimes()},15000);
+    }
+    const sound=head.querySelector('.signal-sound'),all=head.querySelector('.signal-all'),count=head.querySelector('.signal-n');
+    const paintSound=()=>{sound.setAttribute('aria-pressed',String(!!sig.sound));sound.title=sig.sound?'Mute alert sound':'Turn on alert sound'};
+    sound.onclick=()=>{sig.sound=!sig.sound;if(sig.sound)enableChime();saveSignals();paintSound()};paintSound();
+    const ids=rows.map(signalId),prior=sig.latest||0;
+    const latest=Math.max(prior,...(AL.last?.alerts||rows).map(x=>Date.parse(x.at)||0));
+    const fresh=new Set(ids.filter((id,i)=>prior && Date.parse(rows[i].at)>prior));
+    for(const id of fresh)pendingSignals.add(id);
+    if(latest!==prior){sig.latest=latest;saveSignals()}
+    if(fresh.size && rows.some((x,i)=>fresh.has(ids[i]) && Date.now()-Date.parse(x.at)<900000))ringSignal();
+    const paint=()=>{const n=ids.filter(id=>pendingSignals.has(id)).length;count.hidden=!n;count.textContent=n?n+'':'';all.disabled=!n;all.textContent=n?'Mark all read':'All read'};
+    all.onclick=()=>{ids.forEach(id=>pendingSignals.delete(id));list.querySelectorAll('.unread').forEach(r=>r.classList.remove('unread'));saveSignals();paint()};paint();
+    const signature=JSON.stringify(ids); if(list._signalIds===signature && list.querySelector('.signal-row')){signalTimes();return}
+    list._signalIds=signature;
+    const opened=new Set([...list.querySelectorAll('[aria-expanded=true]')].map(b=>b.dataset.id));
+    const scroll=list.scrollTop;list.replaceChildren();let day='';
+    for(const [i,x] of rows.entries()){
+      const date=new Date(x.at),id=ids[i],stamp=date.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',second:'2-digit'})+' ET';
+      const group=date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/New_York'});
+      if(day!==group){day=group;const h=document.createElement('li');h.className='aday';h.textContent=day+' · ET';list.append(h)}
+      const item=document.createElement('li'),label=String(x.label||x.raw||'Alert').replace(/[🟢🔴⬆⬇️]/gu,'').trim()||'Alert';
+      item.className='signal-row'+(pendingSignals.has(id)?' unread':'')+(fresh.has(id)?' arrived':'');item.style.setProperty('--sig',symColor(x.sym));
+      const dir=x.dir==='up'?'<span style="color:#6dfb9c">▲</span> ':x.dir==='down'?'<span style="color:#ff7c80">▼</span> ':'';
+      item.innerHTML='<button type="button"><b class="signal-sym">'+esc(String(x.sym||''))+'</b><span class="signal-text">'+dir+esc(label)+'</span><strong>'+esc(String(x.price??''))+'</strong><time></time><small></small></button><div class="signal-extra" hidden></div>';
+      const b=item.firstChild,t=b.querySelector('time'),extra=item.lastChild;
+      b.dataset.id=id;t.dataset.ms=date.getTime();t.title=stamp;
+      extra.textContent=stamp+' · '+x.sym+' · '+label+(x.price!=null?' · '+x.price:'');
+      const expand=on=>{b.setAttribute('aria-expanded',String(on));extra.hidden=!on;b.lastChild.textContent=on?'Close ⌃':'Details ⌄'};expand(opened.has(id));
+      b.onclick=()=>{pendingSignals.delete(id);item.classList.remove('unread');expand(extra.hidden);saveSignals();paint();if(!extra.hidden){const delta=extra.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom;if(delta>0)list.scrollTop+=delta*list.offsetHeight/list.getBoundingClientRect().height}};
+      list.append(item);
+    }
+    signalTimes();list.scrollTop=scroll;
+  }
   const loadAlerts = async (r) => {
     const uls = [...document.querySelectorAll('#alist, .halist')]; if (!uls.length) return;
     const ul = { set innerHTML(h) { uls.forEach(x => x.innerHTML = h); } };   // the digest card and the home card show the same list
@@ -250,12 +332,14 @@
       f.lastChild.innerHTML = syms.map(s => `<label style="--sc:${symColor(s)}"><input type="checkbox" value="${esc(s)}"${hid.includes(s) ? '' : ' checked'}><i></i>${esc(s)}</label>`).join('');
       u.style.setProperty('--af', (f.firstChild.offsetHeight + 10) + 'px'); });
     r = { alerts: r.alerts.filter(x => !hid.includes(symRoot(x.sym))) };
+    uls.filter(x=>x.closest('.hx-al')).forEach(x=>drawSignals(x,r.alerts));
     if (!r.alerts.length) { ul.innerHTML = `<li class="note">${hid.length ? 'No alerts for the tickers you ticked.' : 'No alerts yet.'}</li>`; return; }
     const t = s => new Date(s).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
     const dd = s => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
     let last = '';
-    ul.innerHTML = r.alerts.map(x => { const d = dd(x.at), head = d !== last ? `<li class="aday">${d}</li>` : ''; last = d;
+    const digestRows = r.alerts.map(x => { const d = dd(x.at), head = d !== last ? `<li class="aday">${d}</li>` : ''; last = d;
       return head + `<li class="al ${x.dir || ''}"><span class="asym" style="--sc:${symColor(x.sym)}">${esc(x.sym)}</span><span class="adir">${x.dir === 'up' ? '▲' : x.dir === 'down' ? '▼' : '•'}</span><span class="alab">${esc(String(x.label || x.raw || '').replace(/[\u{1F7E2}\u{1F534}\u2B06\u2B07\uFE0F]/gu, '').trim())}</span><span class="apx">${esc(x.price)}</span><time>${t(x.at)}</time></li>`; }).join('');
+    uls.filter(x=>!x.closest('.hx-al')).forEach(x=>x.innerHTML=digestRows);
   };
   const renderPdf = async (canvases) => {
     try {
