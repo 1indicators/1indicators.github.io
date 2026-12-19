@@ -673,7 +673,7 @@ import * as LAY from '/assets/lay.js?v=11';
 import * as MF from '/assets/mfold.js?v=2';
 import { accounts as propAccts } from '/assets/propcore.js?v=4';
 // settings follow the member's account (acct-prefs.js), not just this browser
-const prefs=new Map(),LS=(k,v)=>v===undefined?prefs.get(k):prefs.set(k,v); const fetch=async()=>({json:async()=>({error:'preview'})});
+const prefs=new Map(),LS=(k,v)=>v===undefined?prefs.get(k):prefs.set(k,v); const fetch=window.fetch.bind(window);
 
 const pvOf = t => t.pv || PV[t.sym] || 1;
 export const pts = t => (t.exit - t.entry) * (t.side === 'S' ? -1 : 1);
