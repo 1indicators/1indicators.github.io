@@ -1,6 +1,6 @@
 // Run one hosted instance. No media is written to disk or passed to the livestream.
 import http from 'node:http';
-import {autoLinks} from './auto.mjs';
+import {autoLinks,voiceCommand,ensureVoicePanel} from './auto.mjs';
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {PassThrough} from 'node:stream';
 import {WebSocketServer,WebSocket} from 'ws';
@@ -58,17 +58,17 @@ client.on('voiceStateUpdate',(prev,v)=>{
  if(!allowed(v.id)&&speakers.has(v.id)){const s=speakers.get(v.id);s.q.length=0;s.rest=new Int16Array(0)}
 });
 client.on('interactionCreate',async i=>{
- if(!i.isChatInputCommand()||i.guildId!==guild||!['autovoice','sharevoice','stopvoice'].includes(i.commandName)||i.user.bot)return;
+ const command=voiceCommand(i,guild,room,client.user.id);if(!command)return;
  const id=i.user.id;let content='Join TRADING LIVESTREAMS first.';
- if(i.commandName==='stopvoice')remove(id);
+ if(command==='stopvoice')remove(id);
  try{
   await i.deferReply({flags:MessageFlags.Ephemeral});
-  if(i.commandName==='stopvoice'){
+  if(command==='stopvoice'){
    await auto.choose(id,'disable',i.id);content='Mic sharing and automatic linking are off.';
-  }else if(present(id)){
-   if(i.commandName==='autovoice'){
+  }else if(present(id)||i.isButton()){
+   if(command==='autovoice'){
     const status=await auto.choose(id,'enable',i.id);
-    content=status==='on'?'Auto-link is on. Website voice participants can hear your unmuted mic now and whenever you return to TRADING LIVESTREAMS. Use /stopvoice to turn it off.':status==='saved'?'Auto-link saved for your next visit. Use /stopvoice to turn it off.':'Your voice session changed. Check your selection.';
+    content=status==='on'?'Auto-link is on. Website voice participants can hear your unmuted mic now and whenever you return to TRADING LIVESTREAMS. Choose Disable to turn it off.':status==='saved'?'Auto-link saved. Choose Disable to turn it off.':'Your voice session changed. Check your selection.';
    }else content=startSpeaker(id)?'Website voice participants can hear your mic. Use /stopvoice to stop. Use /autovoice once to link on future visits.':'The link is full.';
   }
  }catch{content='Could not confirm your saved choice. Please retry. If you want sharing off, use /stopvoice again before rejoining.'}
@@ -104,6 +104,7 @@ client.once('clientReady',async()=>{
   player=createAudioPlayer();player.on('error',fail);conn.subscribe(player);active=true;
   for(const id of channel.members.keys())restore(id);
   console.log('Voice room connected. Automatic linking is ready.');
+  ensureVoicePanel(channel,client.user.id).then(status=>console.log('Voice controls '+status)).catch(e=>console.warn('Voice controls unavailable',Number(e.code)||'check chat permissions'));
   setInterval(()=>{
    if(!active||conn.state.status!==VoiceConnectionStatus.Ready)return;
    const web=[...users.values()].filter(s=>s.readyState===WebSocket.OPEN&&s.valid());
