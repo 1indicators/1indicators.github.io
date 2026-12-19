@@ -1020,12 +1020,12 @@ body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;
       viewer.onclick=ev=>{if(ev.target===viewer)viewer.close()}; viewer.showModal();
     });
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=23').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH], hideVoiceLink: true, onUnread: chatCount('dc') }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=24').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH], hideVoiceLink: true, onUnread: chatCount('dc') }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     // Discord chat or the site's own Live chat (J 8:24pm ET 17 Dec), remembered per browser; + a small voice room button (same night)
     if (t2) { const CK = 'oneind_dash_chat'; let cm = 'dc'; try { cm = localStorage.getItem(CK) === 'live' ? 'live' : 'dc'; } catch { /* default */ }
       let lcOn = false; const setC = m => { cm = m; el.querySelectorAll('.hxcsw button').forEach(b => { b.classList.toggle('on', b.dataset.c === m); b.setAttribute('aria-selected', b.dataset.c === m); });
         $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
-        if (!lcOn && !GUEST) { lcOn = true; import('/assets/livechat.js?v=9').then(C => C.mount($('hxlc'), { title: 'Stream chat', page: 'home', onUnread: chatCount('live') })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
+        if (!lcOn && !GUEST) { lcOn = true; import('/assets/livechat.js?v=10').then(C => C.mount($('hxlc'), { title: 'Stream chat', page: 'home', onUnread: chatCount('live') })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
       el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
       import('/assets/voice.js?v=11').then(V => {
         V.mountVoice($('hxvcp'), { panel: true });
@@ -1423,7 +1423,7 @@ html body #mout .hx-news .hxseg button.on{color:#05160b;background:linear-gradie
   if (PAGE === 'live') { out.innerHTML = '<div id="lvout"></div>'; liveTab(out.querySelector('#lvout')); }
   if (PAGE === 'channels') { // Discord chats on the site (J 4:24pm ET 13 Dec)
     out.innerHTML = '<div id="cxout"></div>';
-    import('/assets/chat.js?v=20').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/chat.js?v=24').then(C => C.mount(out.querySelector('#cxout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The channels didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'journal') { // trade journal (J 7:54pm ET 14 Dec)
     out.innerHTML = '<div id="jrout"></div>';
