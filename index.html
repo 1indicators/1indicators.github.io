@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
 <title>Know the level before price gets there | #1 Indicators</title>
-<meta name="description" content="TradingView indicators that map the levels before price gets there, daily ES levels, alerts, livestreams and a futures trading community.">
+<meta name="description" content="A TradingView indicator for our setup, daily ES levels, alerts, livestreams and a futures trading community.">
 <link rel="canonical" href="https://1indicators.com/">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="Know the level before price gets there | #1 Indicators">
-<meta property="og:description" content="TradingView indicators that map the levels before price gets there, daily ES levels, alerts, livestreams and a futures trading community.">
+<meta property="og:description" content="A TradingView indicator for our setup, daily ES levels, alerts, livestreams and a futures trading community.">
 <meta property="og:image" content="https://1indicators.com/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png?v=4">
@@ -60,7 +60,7 @@
   <div class="wrap bh-tx">
     <h1 class="bh-in bh-h2" id="bhh" style="--d:1.45s">KNOW THE LEVEL <em>BEFORE PRICE GETS THERE.</em></h1>
     <script>/* a different headline on every load, never the same one twice in a row (J 8:09pm ET 15 Dec) */(function(){var H=[["KNOW THE LEVEL","BEFORE PRICE GETS THERE."],["STOP GUESSING.","START TRADING LEVELS."],["THE LEVEL IS","ALREADY ON YOUR CHART."],["PLAN THE TRADE","BEFORE THE OPEN."],["TRADE THE LEVEL.","NOT THE NOISE."],["WAIT FOR THE LEVEL.","THEN TAKE THE TRADE."],["YOUR LEVELS,","READY BEFORE THE BELL."],["EVERY LEVEL.","ONE CHART."]];var k="oneind_hl",l=-1;try{l=+localStorage.getItem(k)}catch(e){}var i=Math.floor(Math.random()*(H.length-1));if(i>=l&&l>=0)i++;try{localStorage.setItem(k,i)}catch(e){}var h=document.getElementById("bhh");h.textContent=H[i][0]+" ";var m=document.createElement("em");m.textContent=H[i][1];h.appendChild(m)})();</script>
-    <p class="lead bh-in" style="--d:1.7s">TradingView indicators, daily ES levels, real-time alerts and a community of futures traders. <strong>All in one place.</strong></p>
+    <p class="lead bh-in" style="--d:1.7s">A TradingView indicator for our setup, daily ES levels, real-time alerts and a community of futures traders. <strong>All in one place.</strong></p>
     <div class="ctas bh-in hero-actions" style="--d:1.95s">
       <a class="btn" href="/waitlist/">Join waitlist</a>
       <a class="btn hero-explore-link" href="what-you-get/">See how it works</a>
@@ -79,6 +79,36 @@
     <p class="ln-wn">We're letting people in slowly until launch. You're only charged when you're in.</p>
   </div>
   <script>(function(){var E=Date.parse("2027-01-01T00:00:00-05:00"),w=document.getElementById("lncd");if(!w)return;var b={};w.querySelectorAll("[data-u]").forEach(function(x){b[x.dataset.u]=x});function t(){var r=Math.max(0,E-Date.now()),p=function(n){return String(n).padStart(2,"0")};b.d.textContent=Math.floor(r/864e5);b.h.textContent=p(Math.floor(r/36e5)%24);b.m.textContent=p(Math.floor(r/6e4)%60);b.s.textContent=p(Math.floor(r/1e3)%60);if(!r){document.getElementById("launch").hidden=true;clearInterval(k)}}var k=setInterval(t,1000);t()})();</script>
+<style>
+#launch {padding:clamp(28px,4vw,54px) 0;scroll-margin-top:80px}
+#launch .wrap {max-width:990px;width:92%;margin:auto;display:grid;grid-template-columns: 1fr 1.45fr;text-align:left;align-items:center;gap:10px 30px}
+#launch .ln-k,#launch .ln-h,#launch .ln-d {margin:0;text-align:inherit;line-height:1.1}
+#launch .ln-h {font-size:clamp(26px,3.2vw,40px)}
+#launch .ln-d {font-size:14px}
+#launch #lncd {grid-column:2;grid-row:1/4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:clamp(5px,1vw,14px);margin:0;text-align:center}
+#lncd>div {width:auto;min-width:0;padding:18px 0 15px;border-radius:14px;background:linear-gradient(165deg,#16221b,#090c0d);border:1px solid #75ff613b;box-shadow:0 0 24px #65ff4509}
+#lncd>div:last-child {border-color:#29efbd66;background:linear-gradient(165deg,#102824,#090c0d)}
+#lncd>div b {font-size:clamp(26px,6vw,62px);line-height:1.12;font-variant-numeric:tabular-nums;color:#edfff1;-webkit-text-fill-color:currentColor}
+#lncd>div:last-child b {color:#39efc5;text-shadow:0 0 22px #28eec343}
+#lncd>div i {font-size:clamp(8px,1.2vw,11px);letter-spacing:.09em}
+#launch .ln-wn {grid-column:1/-1;text-align:center;margin:14px auto 0}
+@media(max-width:760px){#launch .wrap {display:flex;flex-direction:column;text-align:center}#launch #lncd {margin-top:10px;max-width:490px}#lncd>div b {font-size:9vw;max-height:72px}#launch .ln-wn{margin-top:5px}}
+</style>
+<script>
+(()=>{
+ const timer=document.querySelector('#lncd');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const observer=new MutationObserver(records=>{
+  if(reduced.matches || document.hidden)return;
+  for(const {target,removedNodes} of records){
+   if(target.matches('b[data-u]') && removedNodes[0]?.textContent!==target.textContent){
+    target.animate([{transform:'translateY(-5px)',opacity:.55},{transform:'translateY(0)',opacity:1}],{duration:260,easing:'ease-out'});
+   }
+  }
+ });
+ observer.observe(timer,{childList:true,subtree:true});
+})();
+</script>
   <script src="assets/launch-fx.js?v=1" defer></script>
 </section>
   <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
