@@ -139,8 +139,8 @@ export async function onRequestGet(context) {
   if (!ytOff && new URL(context.request.url).searchParams.has('panel')) {
     const ownShow = now.live && ['youtube','backup','admin'].includes(now.source);
     try {
-      const data = await panelVideo(env,ch,ownShow ? now.video : null);
-      if (ownShow && Number.isFinite(data.viewers)) panel.viewers = data.viewers;
+      const data = ownShow && !adm ? {} : await panelVideo(env,ch,ownShow ? now.video : null);
+      if (adm && ownShow && Number.isFinite(data.viewers)) panel.viewers = data.viewers;
       if (!ownShow) {
         const recaps = JSON.parse(await get('recaps') || '{}');
         const hidden = new Set(recaps.hide || []);
