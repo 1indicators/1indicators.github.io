@@ -45,16 +45,40 @@ async function connectLink(){
   x.node.onprocessorerror=fail;
   x.node.port.onmessage=e=>{if(link===x&&x.ready&&x.send&&VC.inVoice&&VC.mic?.enabled&&!VC.hostMuted&&ws.readyState===1&&ws.bufferedAmount<4800)ws.send(e.data)};
   ws.onmessage=async e=>{if(link!==x)return;try{
-   if(typeof e.data!=='string'){if(x.ready&&VC.inVoice&&e.data.byteLength===960)x.node.port.postMessage(e.data,[e.data]);return}
+   if(typeof e.data!=='string'){if(x.ready&&VC.inVoice&&e.data.byteLength===960){x.received=Date.now();x.node.port.postMessage(e.data,[e.data])}return}
    const r=JSON.parse(e.data);if(r.nonce){const grant=await api('bridge_grant',{nonce:r.nonce,session:VC.peer.session});if(link===x&&ws.readyState===1)ws.send(JSON.stringify(grant))}
    else if(r.ready){attempts=0;x.ready=true;x.send=r.speak;notify()}
   }catch{fail()}};
  }catch{fail()}
 }
+let discordPeople=[],checkingRoom=false,nextRoom=0,roomUnavailable=false;
+async function checkRoom(){
+ if(checkingRoom||Date.now()<nextRoom)return;
+ checkingRoom=true;nextRoom=Date.now()+4500;
+ try{const r=await api('discord_roster',{});roomUnavailable=!!r.unavailable;discordPeople=Array.isArray(r.people)?r.people:[]}
+ catch{discordPeople=[];roomUnavailable=true}
+ finally{checkingRoom=false;notify()}
+}
+function drawRoom(box){
+ const receiving=link?.ready&&Date.now()-link.received<3500;
+ box.hidden=!discordPeople.length&&!roomUnavailable;
+ if(box.hidden){box.replaceChildren();return}
+ const title=document.createElement('div');title.style.cssText='font:600 11px system-ui;color:#aebafc;margin-bottom:3px';
+ title.textContent=roomUnavailable?'Discord · reconnecting…':'Discord · '+discordPeople.length+(receiving?' · Receiving audio':'');
+ box.replaceChildren(title);
+ for(const person of discordPeople){
+  const row=document.createElement('div'),name=document.createElement('bdi'),status=document.createElement('span');
+  row.style.cssText='display:flex;align-items:center;gap:8px;justify-content:space-between;font:12px/1.6 system-ui;color:#eef2f6';
+  name.style.cssText='white-space:nowrap;text-overflow:ellipsis;overflow:hidden';name.textContent=person.name;
+  status.style.cssText='white-space:nowrap;font-size:11px;color:'+(person.state==='Speaking'?'#93fa76':person.state==='Linked'?'#55dfbc':'#adb4be');status.textContent=person.state;row.append(name,status);box.append(row);
+ }
+}
 export function mountLink(el){
+ const box=document.createElement('div');box.className='discord-room-list';box.style.cssText='flex:1 0 100%;width:100%;box-sizing:border-box;background:#121820;border:1px solid #28313c;border-radius:8px;padding:6px 9px;max-height:106px;overflow:auto;margin:4px 0';
+ const show=el.matches('.vcp,.vc:not(.vc-c)');if(show)el.append(box);
  const b=document.createElement('button');b.type='button';b.className='btn ghost sm';b.hidden=true;b.style.cssText='max-width:100%;font-size:11px;margin:4px 0;white-space:normal';
  el.append(b);b.onclick=()=>{if(wanted)endBridge();else{wanted=true;maybeLink()}};
- const draw=()=>{b.hidden=!VC.inVoice||!linkURL||VC.hostMuted;b.textContent=link?(link.ready?('Discord · '+(!VC.mic?.enabled?'Muted':link.send?'Mic on':'Syncing')+' · Disconnect'):'Connecting · Cancel'):linkNotice||'Link Discord voice';b.style.color=link?.ready?'#93fa76':'';b.setAttribute('aria-pressed',String(!!link?.ready))};
+ const draw=()=>{if(show)drawRoom(box);b.hidden=!VC.inVoice||!linkURL||VC.hostMuted;b.textContent=link?(link.ready?('Discord · '+(!VC.mic?.enabled?'Muted':link.send?'Mic on':'Syncing')+' · Disconnect'):'Connecting · Cancel'):linkNotice||'Link Discord voice';b.style.color=link?.ready?'#93fa76':'';b.setAttribute('aria-pressed',String(!!link?.ready))};
  draw.el=el;VC.uis.add(draw);draw();return ()=>{VC.uis.delete(draw);b.remove()};
 }
 addEventListener('pagehide',endBridge);
@@ -80,6 +104,7 @@ async function sync(list) {
   notify();
 }
 async function tick() {
+  if(document.querySelector('.discord-room-list'))checkRoom();
   if (VC.busy) return; VC.busy = true;
   try { const r = await state(); if (r && !r.error) { setLinkURL(r.voiceLink); VC.invited = !!(r.me && r.me.invited); VC.vs = r.vs || null; VC.liveOn = !!(r.live && r.live.on !== false); await sync(r.voice || []); } } catch { /* next time */ }
   VC.busy = false;
@@ -167,14 +192,14 @@ function mountPanel(el) {
   const draw = () => {
     if (!el.isConnected) return;
     const n = VC.list.length;
-    if (head) head.textContent = n ? `${n} in the room` : 'Empty';
+    if(head)head.textContent=discordPeople.length? (n+' site · '+discordPeople.length+' Discord') : n ? `${n} in the room` : 'Empty';
     q('.vc-join').hidden = VC.inVoice; q('.vc-leave').hidden = !VC.inVoice;
     const mb = q('.vc-mute'); mb.disabled = !VC.inVoice; mb.textContent = VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; mb.classList.toggle('on', VC.inVoice && VC.myMuted);
     el.classList.toggle('vc-on', VC.inVoice);
     const key = VC.list.map(v => v.uid + (v.avatar || '') + (v.muted || v.hostMuted ? 'm' : '')).join('|');
     if (key !== draw.k) { draw.k = key;
       q('.vcp-avs').innerHTML = n ? VC.list.map(v => `<span class="vcp-av${v.me ? ' me' : ''}" data-u="${esc(v.uid)}" title="${esc(v.name)}${v.me ? ' (you)' : ''}${v.host ? ' · host' : ''}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="${esc(v.name)}">` : `<i>${esc((v.name || '?')[0].toUpperCase())}</i>`}${v.muted || v.hostMuted ? '<em aria-label="muted">🔇</em>' : ''}</span>`).join('')
-        : '<p class="note">Nobody in the room yet. Join and start the talk.</p>'; }
+        : '<p class="note">Join to talk from the website.</p>'; }
     const m = q('.vcp-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
   };
   mountLink(el.firstElementChild);draw.el = el; VC.uis.add(draw); run(); tick();
@@ -212,7 +237,7 @@ export function mountVoice(el, { compact = false, hear = true, bar = false, star
     q('.vc-mode').hidden = !VC.inVoice; q('.vc-mode').textContent = VC.ptt ? '✋ Push to talk' : '🎙️ Auto (voice activated)'; q('.vc-mode').classList.toggle('on', !VC.ptt);
     q('.vc-ptt').hidden = !VC.inVoice || !VC.ptt; q('.vc-ptt').classList.toggle('on', VC.ptt && VC.pttDown);
     const m = q('.vc-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
-    q('.vc-l').innerHTML = n ? VC.list.map(v => `<div class="lr-vrow${v.me ? ' me' : ''}" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span><b>${esc(v.name)}${v.me ? ' (you)' : ''}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted || v.hostMuted ? '<small>🔇</small>' : ''}</div>`).join('') : '<p class="note">Nobody is talking yet. Join voice to talk with the host and the room.</p>';
+    q('.vc-l').innerHTML = n ? VC.list.map(v => `<div class="lr-vrow${v.me ? ' me' : ''}" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span><b>${esc(v.name)}${v.me ? ' (you)' : ''}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted || v.hostMuted ? '<small>🔇</small>' : ''}</div>`).join('') : '<p class="note">Join to talk from the website.</p>';
   };
   mountLink(el.firstElementChild);draw.el = el; VC.uis.add(draw); run(); tick();
   q('.vc-join').onclick = () => joinFromUI(q('.vc-join'), startMuted);
