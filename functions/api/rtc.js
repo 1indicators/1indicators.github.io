@@ -432,7 +432,7 @@ export async function onRequestPost(context) {
         await d.prepare(`INSERT INTO rtc_voice (uid, name, avatar, sess, track, mid, muted, host_muted, host, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
           ON CONFLICT(uid) DO UPDATE SET name = excluded.name, avatar = excluded.avatar, sess = excluded.sess, track = excluded.track, mid = excluded.mid, muted = excluded.muted, host = excluded.host, at = excluded.at`)
           .bind(uid, nameOf(w.user), avatarOf(w.user), b.session, b.track, String(b.mid), b.muted ? 1 : 0, w.host ? 1 : 0, now()).run();
-        return json({ ok: true, voice: await voiceList(d, uid) });
+        return json({ ok: true, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, voice: await voiceList(d, uid) });
       }
       case 'voice_mute': {
         await d.prepare('UPDATE rtc_voice SET muted = ?, at = ? WHERE uid = ?').bind(b.muted ? 1 : 0, now(), uid).run();
