@@ -124,7 +124,7 @@ function setupWorkspace(admin) {
     const expand=()=>show('Music');more.append(button('Music',expand));
     async function mountMusic(){
       mini.replaceChildren(make('span','ws-label','Loading music…'));
-      try{const {music}=await import('./studio-music.js?v=6');musicPane.replaceChildren();mini.replaceChildren();musicPlayer=music(musicPane,{mini,expand,
+      try{const {music}=await import('./studio-music.js?v=7');musicPane.replaceChildren();mini.replaceChildren();musicPlayer=music(musicPane,{mini,expand,
         async attach(audio,level){
           if(role==='guest'||(!role&&lastLive))throw Error('Only the lead can send music.');
           if(!musicGain){

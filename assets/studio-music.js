@@ -18,8 +18,38 @@ export function music(root,studio){
  // HoliznaCC0 — Public Domain Lofi (CC0 1.0)
  // https://freemusicarchive.org/music/holiznacc0/public-domain-lofi
  // Ogg source: https://github.com/euuuuuuan/todak-public/tree/main/assets/music/lofi
- const sets=[['Morning tape'],['After hours'],['Lo-Fi Beats']];
+ const sets=[['Morning tape'],['After hours'],['Lo-Fi Beats'],['#1 Trading Beats']]; // set 3 = our own tracks (J 1:34pm ET 19 Dec), studio/music/1ind-*.ogg, owned by #1 Indicators
  const library=[
+  {"name": "Opening Range", "file": "1ind_01_Opening_Range.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "First Green Candle", "file": "1ind_02_First_Green_Candle.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Pre-Market Coffee", "file": "1ind_03_Pre_Market_Coffee.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Level to Level", "file": "1ind_04_Level_to_Level.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Patience Pays", "file": "1ind_05_Patience_Pays.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Clean Reclaim", "file": "1ind_06_Clean_Reclaim.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Overnight Low", "file": "1ind_07_Overnight_Low.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Quiet Tape", "file": "1ind_08_Quiet_Tape.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Risk Off", "file": "1ind_09_Risk_Off.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Waiting on Price", "file": "1ind_10_Waiting_on_Price.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "The A+ Setup", "file": "1ind_11_The_A_Setup.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Trail the Runner", "file": "1ind_12_Trail_the_Runner.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Low Volume Drift", "file": "1ind_13_Low_Volume_Drift.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Partial at 2R", "file": "1ind_14_Partial_at_2R.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Back to Breakeven", "file": "1ind_15_Back_to_Breakeven.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Wick and Hold", "file": "1ind_16_Wick_and_Hold.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Range Day", "file": "1ind_17_Range_Day.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Midday Chop", "file": "1ind_18_Midday_Chop.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Cash Session", "file": "1ind_19_Cash_Session.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Stop Under the Low", "file": "1ind_20_Stop_Under_the_Low.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Green Close", "file": "1ind_21_Green_Close.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Slow Grind Up", "file": "1ind_22_Slow_Grind_Up.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Bid Stack", "file": "1ind_23_Bid_Stack.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Afterglow", "file": "1ind_24_Afterglow.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Flat by Noon", "file": "1ind_25_Flat_by_Noon.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Night drive"},
+  {"name": "Late Session", "file": "1ind_26_Late_Session.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Liquidity Sweep", "file": "1ind_27_Liquidity_Sweep.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Lofi"},
+  {"name": "Calm Before CPI", "file": "1ind_28_Calm_Before_CPI.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Higher Lows", "file": "1ind_29_Higher_Lows.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
+  {"name": "Closing Bell", "file": "1ind_30_Closing_Bell.ogg", "group": 3, "artist": "#1 Indicators \u00b7 Upbeat jazz-hop"},
   {
     "name": "Bubbles",
     "file": "Bubbles_Lofi_Bright_Relaxed.ogg",
@@ -100,11 +130,11 @@ export function music(root,studio){
   });
  }
  function options(pick){
-  lists.replaceChildren();[2,0,1].forEach(n=>lists.add(new Option(sets[n][0],n)));
+  lists.replaceChildren();[3,2,0,1].forEach(n=>lists.add(new Option(sets[n][0]+(n===3?' · '+library.filter(t=>t.group===3).length+' tracks':''),n)));
   lists.add(new Option('All beats · '+library.length+' tracks','all'));
   lists.add(new Option('My audio files · '+files.length,'local'));
   if(saved.length){const group=document.createElement('optgroup');group.label='My playlists';for(const p of saved)group.append(new Option(p.name,p.id));lists.append(group)}
-  lists.value=pick;if(!lists.value)lists.value='2';
+  lists.value=pick;if(!lists.value)lists.value='3';
  }
  function selection(){const p=currentList();if(p){const map=new Map(allTracks().map(t=>[t.id,t]));return p.ids.map(id=>map.get(id)).filter(Boolean)}return lists.value==='local'?files:library.filter(t=>lists.value==='all'||t.group===+lists.value)}
  function resetOrder(){bag=tracks.map((_,n)=>n).filter(n=>n!==i);history=[];future=[]}
@@ -117,7 +147,7 @@ export function music(root,studio){
   $('remove').hidden=!p||local;$('save').textContent=local?'Remove selected':'Save playlist';
   const choices=$('choices');choices.replaceChildren();const ids=new Set(p?.ids||[]);
   function section(title,items){if(!items.length)return;const h=document.createElement('small');h.textContent=title;choices.append(h);for(const t of items){const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.value=t.id;box.checked=ids.has(t.id);label.append(box,document.createTextNode(t.name));choices.append(label)}}
-  section(local?'Select files to remove from this browser':'My audio files',files);if(!local)[2,0,1].forEach(n=>section(sets[n][0],library.filter(t=>t.group===n)));
+  section(local?'Select files to remove from this browser':'My audio files',files);if(!local)[3,2,0,1].forEach(n=>section(sets[n][0],library.filter(t=>t.group===n)));
   if(!local)$('name').focus();
  }
  $('create').onclick=()=>showEditor(null);$('edit').onclick=()=>showEditor(lists.value==='local'?'local':currentList());$('cancel').onclick=closeEditor;
@@ -148,8 +178,8 @@ export function music(root,studio){
   const id=editing==='new'?'mix:'+crypto.randomUUID():editing;
   return write(async()=>{await store('mixes',s=>s.put({id,name,ids}));return {pick:id,message:'Saved “'+name+'” in this browser.'}})
  };
- $('remove').onclick=()=>{const id=editing;if(!a.paused){$('editError').textContent='Pause playback before deleting a playlist.';return}if(!confirm('Delete this playlist? Its tracks will stay in your library.'))return;write(async()=>{await store('mixes',s=>s.delete(id));return {pick:'2',message:'Playlist deleted.'}})};
- options('2');
+ $('remove').onclick=()=>{const id=editing;if(!a.paused){$('editError').textContent='Pause playback before deleting a playlist.';return}if(!confirm('Delete this playlist? Its tracks will stay in your library.'))return;write(async()=>{await store('mixes',s=>s.delete(id));return {pick:'3',message:'Playlist deleted.'}})};
+ options('3');
  $('info').textContent=studio?'Music goes to members, YouTube when connected, and recordings. Use only audio cleared for streaming.':'Manage playlists here. Start program audio in Studio.';
  let syncMini=()=>{};
  if(studio?.mini){
@@ -184,7 +214,7 @@ export function music(root,studio){
  $('vol').oninput=()=>{a.muted=false;volume()};$('mute').onclick=()=>{a.muted=!a.muted;volume()};volume();
  async function play(){try{$('err').textContent='';if(studio){a.volume=1;await studio.attach(a,a.muted?0:+$('vol').value/100);attached=true;volume()}await a.play()}catch(e){if(e.name!=='AbortError')$('err').textContent='Playback failed. '+e.message}paint()}
  function drawQueue(){const q=$('queue');q.replaceChildren();tracks.forEach((t,j)=>{const b=document.createElement('button');b.dataset.number=String(j+1);b.textContent=t.name;b.title=t.name;b.setAttribute('aria-pressed',String(i===j));b.onclick=()=>{load(j,true);resetOrder()};q.append(b)});const item=q.children[i];if(item)q.scrollTop=item.offsetTop-q.firstElementChild.offsetTop-(q.clientHeight-item.offsetHeight)/2}
- function load(n,go){a.pause();if(url)URL.revokeObjectURL(url);i=(n+tracks.length)%tracks.length;const t=tracks[i];url=t.file?'':URL.createObjectURL(t.blob);a.src=url||'/studio/music/'+t.file;$('artist').hidden=!!url;$('end').textContent='–:––';$('now').textContent='0:00';$('seek').value=0;$('err').textContent='';$('song').textContent=t.file?t.name:t.name.replace(/\.[^.]+$/,'');drawQueue();paint();if(go)play()}
+ function load(n,go){a.pause();if(url)URL.revokeObjectURL(url);i=(n+tracks.length)%tracks.length;const t=tracks[i];url=t.file?'':URL.createObjectURL(t.blob);a.src=url||'/studio/music/'+t.file;$('artist').hidden=!!url;$('artist').textContent=t.artist||'HoliznaCC0 · Public Domain Lofi';$('end').textContent='–:––';$('now').textContent='0:00';$('seek').value=0;$('err').textContent='';$('song').textContent=t.file?t.name:t.name.replace(/\.[^.]+$/,'');drawQueue();paint();if(go)play()}
  $('files').onchange=e=>{
   const incoming=Array.from(e.target.files);e.target.value='';if(!incoming.length)return;
   const unique=new Map();for(const f of incoming){if(!f.size||(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|wav|aac|opus|flac|ogg|webm)$/i.test(f.name)))continue;const id='audio:'+JSON.stringify([f.name,f.size,f.lastModified]);unique.set(id,{id,name:f.name,blob:f,added:Date.now()+unique.size})}
