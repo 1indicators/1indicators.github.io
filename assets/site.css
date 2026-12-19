@@ -6457,3 +6457,9 @@ body.hxfull .hx .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-wid
 /* J 6:31am ET 19 Dec: game plan its own box (desktop bottom right); phones: after alerts | news */
 @media(max-width:760px){html body:not(#_) .hx .hx-mid>.hx-gp{grid-column:1/-1;grid-row:5;height:auto;min-height:320px}html body:not(#_) .hx .hx-mid>:is(.hx-ga,.hx-hm){grid-row:6}html body:not(#_) .hx .hx-mid>.hx-qx{grid-row:7}}
 html body:not(#_) .hx #hxgp .lgd{display:none!important} /* J 6:36am ET 19 Dec: game plan box = chart only */
+/* J 6:40am ET 19 Dec: no #1DASHBOARD title (desktop + phone); the dashboard starts right under the tabs, Fill window / Full screen sit on the frame's top-right edge */
+html body:not(#_):not(#_) .hx-head>.hx-ttl{display:none}
+@media(min-width:701px){html body:not(#_):not(#_) .hx-head{min-height:0;height:34px;margin:0 0 6px}}
+@media(max-width:700px){html body:not(#_):not(#_) .hx-head{display:none}}
+@media(min-width:701px){html body:not(#_):not(#_) .hx>.hx-top{margin:0}html body:not(#_):not(#_) .hx{row-gap:10px}}
+@media(max-width:700px){html body[data-page=home]:not(#_) nav.subnav{margin-bottom:14px!important}}
