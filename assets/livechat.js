@@ -11,7 +11,7 @@ export function mount(el, { title = 'Live chat', page = null, onShow = null } = 
   el.classList.add('lc');
   el.innerHTML = `<div class="lc-h"><b>${esc(title)}</b><small>Only on the site</small></div>
     <div class="lc-list" role="log" aria-live="polite"><p class="note lc-empty">Loading…</p></div>
-    <form class="lc-f" autocomplete="off"><textarea rows="1" maxlength="300" placeholder="Say something…" aria-label="Chat message"></textarea><button class="btn sm" type="submit">Send</button></form>
+    <div class="lc-pv" hidden><img alt="Picture to send"><button type="button" class="lc-pvx" aria-label="Remove the picture">✕</button></div><form class="lc-f" autocomplete="off"><button type="button" class="lc-pb" title="Add a picture (or paste / drop one)" aria-label="Add a picture"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg></button><input type="file" accept="image/*" class="lc-file" hidden><textarea rows="1" maxlength="300" placeholder="Say something or paste a chart…" aria-label="Chat message"></textarea><button class="btn sm" type="submit">Send</button></form>
     <p class="lc-msg note" hidden></p><div class="lc-pk" hidden role="dialog" aria-label="Pick a reaction">${REACTS.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>`;
   const list = el.querySelector('.lc-list'), inp = el.querySelector('textarea'), msg = el.querySelector('.lc-msg');
   const pk = el.querySelector('.lc-pk'); let pkFor = 0, rxLast = {};
@@ -28,7 +28,7 @@ export function mount(el, { title = 'Live chat', page = null, onShow = null } = 
   if (window.ResizeObserver) new ResizeObserver(() => { if (stick) toEnd(); }).observe(list);
   const say = t => { msg.hidden = !t; msg.textContent = t || ''; if (t) setTimeout(() => { if (msg.textContent === t) say(''); }, 4000); };
   const time = t => new Date(t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-  const row = m => `<span class="lc-qr">${QUICK.map(e => `<button type="button" class="lc-q" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}<button type="button" class="lc-add" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button></span><span class="lr-av">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || '?')[0])}</span><div class="lc-b"><div class="lc-t"><b>${esc(m.name)}</b>${m.host ? '<small class="lr-hostt">HOST</small>' : ''}<time>${time(m.at)}</time>${onShow ? '<button type="button" class="lc-show" title="Show this message on the stream" aria-label="Show on stream">📺</button>' : ''}${host ? '<button type="button" class="lc-del" title="Delete this message" aria-label="Delete">✕</button>' : ''}</div><p>${esc(m.text)}</p><div class="lc-rx"></div></div>`;
+  const row = m => `<span class="lc-qr">${QUICK.map(e => `<button type="button" class="lc-q" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}<button type="button" class="lc-add" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button></span><span class="lr-av">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || '?')[0])}</span><div class="lc-b"><div class="lc-t"><b>${esc(m.name)}</b>${m.host ? '<small class="lr-hostt">HOST</small>' : ''}<time>${time(m.at)}</time>${onShow ? '<button type="button" class="lc-show" title="Show this message on the stream" aria-label="Show on stream">📺</button>' : ''}${host ? '<button type="button" class="lc-del" title="Delete this message" aria-label="Delete">✕</button>' : ''}</div>${m.text ? `<p>${esc(m.text)}</p>` : '<p hidden></p>'}${m.pic ? `<a class="lc-pic" href="/api/rtc?chatpic=${m.id}" target="_blank" rel="noopener"><img src="/api/rtc?chatpic=${m.id}" alt="Picture from ${esc(m.name)}" loading="lazy"></a>` : ''}<div class="lc-rx"></div></div>`;
   const add = rows => {
     let fresh = false;
     rows.forEach(m => { since = Math.max(since, m.id); if (list.querySelector(`[data-id="${m.id}"]`)) return;
@@ -70,9 +70,29 @@ export function mount(el, { title = 'Live chat', page = null, onShow = null } = 
   const fit = () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight + 2, 140) + 'px'; inp.style.overflowY = inp.scrollHeight > 138 ? 'auto' : 'hidden'; };
   inp.addEventListener('input', fit);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); el.querySelector('form').requestSubmit(); } });
-  el.querySelector('form').onsubmit = async e => { e.preventDefault(); const text = inp.value.trim(); if (!text) return;
-    inp.value = ''; fit(); try { const r = await api('chat_send', { text, since }); add(r.chat || []); paint(r.rx); pin(); }
-    catch (x) { inp.value = text; fit(); say(x.code === 'slow' ? 'Easy, one message a second.' : x.code === 'kicked' ? 'The host paused your chat for now.' : 'Not sent. Try again.'); } };
+  // PICTURES (J 6:02am ET 19 Dec "in the live chat you should be able to add pictures"): picture button, paste or drop a screenshot.
+  // Shrunk in the browser to a JPEG up to 1600px wide (small GIFs stay as they are) and sent with the message.
+  const pv = el.querySelector('.lc-pv'), file = el.querySelector('.lc-file'); let pic = '';
+  const setPic = d => { pic = d || ''; pv.hidden = !pic; pv.querySelector('img').src = pic || ''; if (stick) toEnd(); };
+  const readPic = f => { if (!f || !/^image\//.test(f.type)) return; if (f.size > 15e6) { say('That picture is too big.'); return; }
+    const fr = new FileReader(); fr.onload = () => { const src = fr.result;
+      if (f.type === 'image/gif' && src.length < 650000) { setPic(src); return; }
+      const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        let q = .85, out = c.toDataURL('image/jpeg', q); while (out.length > 650000 && q > .4) { q -= .15; out = c.toDataURL('image/jpeg', q); }
+        if (out.length > 650000) { say('That picture is too big.'); return; } setPic(out); };
+      im.onerror = () => say('Could not read that picture.'); im.src = src; };
+    fr.readAsDataURL(f); };
+  el.querySelector('.lc-pb').onclick = () => file.click();
+  file.onchange = () => { readPic(file.files[0]); file.value = ''; };
+  pv.querySelector('.lc-pvx').onclick = () => setPic('');
+  inp.addEventListener('paste', e => { const it = [...(e.clipboardData && e.clipboardData.items || [])].find(i => i.type.startsWith('image/')); if (it) { e.preventDefault(); readPic(it.getAsFile()); } });
+  el.addEventListener('dragover', e => { if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('lc-drop'); } });
+  el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) el.classList.remove('lc-drop'); });
+  el.addEventListener('drop', e => { el.classList.remove('lc-drop'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); readPic(f); } });
+  el.querySelector('form').onsubmit = async e => { e.preventDefault(); const text = inp.value.trim(), p0 = pic; if (!text && !p0) return;
+    inp.value = ''; fit(); setPic(''); try { const r = await api('chat_send', p0 ? { text, since, pic: p0 } : { text, since }); add(r.chat || []); paint(r.rx); pin(); }
+    catch (x) { inp.value = text; fit(); setPic(p0); say(x.code === 'slow' ? 'Easy, one message a second.' : x.code === 'kicked' ? 'The host paused your chat for now.' : x.code === 'pic' ? 'That picture could not be sent.' : 'Not sent. Try again.'); } };
   const t = setInterval(() => { if (!el.isConnected || (page && document.body.dataset.page !== page)) { stop(); return; } if (document.hidden) return; if (stick) toEnd(); n++; poll(n % 12 === 0); }, 2500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && stick) toEnd(); });
   poll();

@@ -489,7 +489,7 @@
       if (el._lr) { el._lr(); el._lr = null; }
       clearInterval(el._rt);
       if (R && R.live) { clearTimeout(el._t); if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
-        try { const m = await import('/assets/liveroom.js?v=23'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
+        try { const m = await import('/assets/liveroom.js?v=24'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
       el._rt = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) return; let n = null; try { n = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* */ } if (n && n.live) liveTab(el); }, 15000); }
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
@@ -534,14 +534,15 @@
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
     el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><i class="hxzsep"></i><span class="hxtpl"><select id="hxtsel" aria-label="Dashboard template" title="Your saved templates"><option value="">Default</option></select><button type="button" data-z="tsave" title="Save this layout and size as a template">Save template</button><button type="button" data-z="tdel" title="Delete this template" hidden>Delete</button></span><span class="hxtname" hidden><input maxlength="30" placeholder="Template name" aria-label="Template name"><button type="button" data-z="tok">Save</button><button type="button" data-z="tno" aria-label="Cancel">✕</button></span></div><div class="hx">
       <div class="hx-head"><h2 class="hx-ttl">#1DASHBOARD</h2><span class="hxfbs"><button type="button" class="hxfb hxfb1 hxfb2" title="Dashboard fills this browser window only, your other windows stay where they are (Esc to leave)">▣ Fill window</button><button type="button" class="hxfb hxfb1" title="Dashboard takes over the whole screen (Esc to leave)">⛶ Full screen</button></span></div><div class="hx-top">
-        <div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div>
       </div>
       <div class="hx-mid">
         <div data-b="chat" class="hx-chat${t2 ? ' hx-chsw' : ''}">${t2 ? '<div class="hxseg hxcsw" role="tablist" aria-label="Chat"><button type="button" data-c="dc" role="tab">Discord</button><button type="button" data-c="live" role="tab">Live chat</button></div>' : ''}<div id="hxchat"></div><div id="hxlc" hidden></div></div>
           <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxcd" id="hxcd" hidden></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
-        <div data-b="stream" class="hmc hx-lv"><div class="hmh"><b>Live stream</b>${t2 ? '<span id="hxvc" class="hxvc"></span>' : ''}<small id="hxlvs"></small></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
-        <div data-b="bull" class="hmc hx-bull" aria-hidden="true"></div><div data-b="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Loading the chart…</span></div></div></div>
+        <div data-b="voice" class="hmc hx-vcp"><div class="hmh"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="hxvcp">${t2 ? '<p class="note">Loading…</p>' : lockBody('Talk live with the traders in the room.')}</div></div>
+        <div data-b="quote" class="hmc hx-qx"><div class="hmh"><b>Daily quote</b></div><div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div></div>
+        <div data-b="stream" class="hmc hx-lv"><div class="hmh"><div class="hmseg sm hxsv" role="tablist" aria-label="Show"><button type="button" data-v="live" role="tab">Livestream</button><button type="button" data-v="plan" role="tab">Game plan</button></div><small id="hxlvs"></small></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
+        <div data-b="bull" class="hmc hx-bull" aria-hidden="true"></div><div data-in="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Loading the chart…</span></div></div></div>
         <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><b>Momentum</b><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
         <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><select class="hxhmsel" aria-label="Heatmap market"><option value="SPX500">S&amp;P 500</option><option value="NASDAQ100">Nasdaq 100</option><option value="DJDJI">Dow 30</option><option value="ALL3">All three</option></select></div><div id="hxhm" class="hxhm locked"></div></div>
       </div>
@@ -550,7 +551,9 @@
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
     // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
     // the bull lives top right of the dashboard, the size buttons sit beside it at the bottom of that row (J 11:53am 14 Dec)
-    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) top.append(bull); const bot = document.createElement('div'); bot.className = 'hx-bot'; { const fb = el.querySelector('.hxfbs'); if (fb) bot.append(fb); } bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); const qb = el.querySelector('.hx-q'); if (qb) { qb.classList.add('hx-qb'); bot.before(qb); } } // the quote sits in its own strip at the bottom (J 6:28pm ET 15 Dec "do bottom of dash")
+    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) top.append(bull); const bot = document.createElement('div'); bot.className = 'hx-bot'; { const fb = el.querySelector('.hxfbs'); if (fb) bot.append(fb); } bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
+    // the game plan lives INSIDE the stream box now: one big box with a Livestream / Game plan switch (J's drawing, 6:02am ET 19 Dec)
+    { const lv = el.querySelector('.hx-lv'), gp = el.querySelector('.hx-gp'); if (lv && gp) lv.append(gp); }
     const WQ = '(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23)'; // the free grid: desktops, and tall screens from 900px wide
     const hx = el.querySelector('.hx'), ZK = 'oneind_home_zoom', zclamp = v => Math.min(1.4, Math.max(.45, Math.round(v * 100) / 100));
     const zset = (v, save) => { v = zclamp(v); hx.style.zoom = v === 1 ? '' : v; el.querySelector('#hxzv').textContent = Math.round(v * 100) + '%'; hx.dataset.z = v; hx.style.setProperty('--z', v);
@@ -561,12 +564,14 @@
     // Default 1 = J's own saved template "YEP" (5:04pm ET 14 Dec): stream over game plan left, Momentum strip top right, chat middle,
     // Live alerts | news on the right with the heatmap under them. Opens at 70% (as saved). Defaults 2 and 3 were removed (J).
     // J 9:27pm ET 16 Dec: Live alerts = the smallest box (3 of 24 wide), news takes the space
-    const DEF = { stream: [0, 0, 9, 18], plan: [0, 18, 9, 19], gauge: [9, 0, 15, 6], chat: [17, 6, 7, 31], alerts: [9, 6, 3, 21], news: [12, 6, 5, 21], heat: [9, 27, 8, 10] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
+    // J's drawing (6:02am ET 19 Dec) REPLACES the above: alerts, news, daily quote down the left; gauges, the big Livestream / Game plan box and
+    // the heat map in the middle; the voice room (Join, volume, Mute, everyone's picture) over a tall Discord / Live chat box on the right
+    const DEF = { alerts: [0, 0, 4, 15], news: [0, 15, 4, 16], quote: [0, 31, 4, 6], gauge: [4, 0, 13, 6], stream: [4, 6, 13, 20], heat: [4, 26, 13, 11], voice: [17, 0, 7, 7], chat: [17, 7, 7, 30] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
     // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
     // (and a wide one only on wide screens); the other kind of screen shows its own default.
-    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 16], alerts: [15, 5, 9, 12], plan: [0, 21, 15, 22], news: [0, 43, 6, 15], heat: [6, 43, 9, 15], chat: [15, 21, 9, 37] }; // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
+    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 22], voice: [15, 5, 9, 7], chat: [15, 12, 9, 40], alerts: [0, 27, 7, 16], news: [7, 27, 8, 16], heat: [0, 43, 15, 15], quote: [15, 52, 9, 6] }; // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
     const PORT = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
     const BUILT = {};
     const LY = { it: {}, rh: RH0 };
@@ -631,6 +636,7 @@
     let TP = { active: null, templates: {} }, dirty = false;
     try { const c = JSON.parse(localStorage.getItem(TPK) || 'null'); if (c && c.templates) TP = c; } catch { /* none */ }
     if (TP.active && TP.active.startsWith('__')) TP.active = null; // the old built-in Default 2 / 3 are gone
+    const tpMig = t => { if (t && !t.v19) { t.v19 = 1; const a = t.active && t.templates && t.templates[t.active]; if (a && !(a.it && a.it.voice)) t.active = null; return true; } return false; }; // J's new layout (19 Dec): show it once to everyone
     const tplUi = () => { sel.innerHTML = `<option value="">Default 1${!TP.active && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
       { const a = TP.active && TP.templates[TP.active], o = sel.options[0]; if (PORT()) o.textContent = 'Vertical default' + (!usingT && dirty ? ' (edited)' : ''); if (a && !!a.p !== PORT()) { sel.selectedOptions[0].textContent += PORT() ? ' (wide screens only)' : ' (tall screens only)'; } }
       delB.hidden = !TP.active || !!BUILT[TP.active]; };
@@ -680,9 +686,11 @@
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
     sel.onchange = () => { TP.active = sel.value || null; tplApply(); tplPut(); };
     nameIn.onkeydown = e => { if (e.key === 'Enter') el.querySelector('[data-z=tok]').click(); if (e.key === 'Escape') el.querySelector('[data-z=tno]').click(); };
+    if (tpMig(TP)) { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ } }
     tplApply();
     fetch('/api/prefs', { credentials: 'same-origin' }).then(r => r.json()).then(r => { if (!r || !r.dash || dirty) return;
-      const same = JSON.stringify(r.dash) === JSON.stringify(TP); TP = r.dash; try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ } if (!same) tplApply(); }).catch(() => {});
+      const mig = tpMig(r.dash);
+      const same = JSON.stringify(r.dash) === JSON.stringify(TP); TP = r.dash; try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ } if (!same) tplApply(); if (mig) tplPut(); }).catch(() => {});
     // FULL SCREEN (J 3:58pm ET 14 Dec): the dashboard takes over the screen; menu, ticker, tabs, quote and footer hide.
     // In full screen everything fits ONE screen (J 4:05pm ET 14 Dec, 1440x900 Mac): shorter rows first, then zoom out a little
     // (never below 72%). Your saved size and layout come back when you leave; nothing is saved while full.
@@ -797,9 +805,14 @@
     if (t2) { const CK = 'oneind_dash_chat'; let cm = 'dc'; try { cm = localStorage.getItem(CK) === 'live' ? 'live' : 'dc'; } catch { /* default */ }
       let lcOn = false; const setC = m => { cm = m; el.querySelectorAll('.hxcsw button').forEach(b => { b.classList.toggle('on', b.dataset.c === m); b.setAttribute('aria-selected', b.dataset.c === m); });
         $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
-        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=6').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
+        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=7').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
       el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
-      import('/assets/voice.js?v=8').then(V => V.mountVoice($('hxvc'), { compact: true })).catch(() => {}); }
+      import('/assets/voice.js?v=9').then(V => V.mountVoice($('hxvcp'), { panel: true })).catch(() => { $('hxvcp').innerHTML = '<p class="note">The voice room didn\'t load.</p>'; }); }
+    // the big box: Livestream or Game plan (J's drawing 19 Dec), remembered per browser. On the game plan, a playing stream shrinks to the corner player.
+    { const lv = el.querySelector('.hx-lv'), SK = 'oneind_home_bigbox'; let v = 'live'; try { v = localStorage.getItem(SK) === 'plan' ? 'plan' : 'live'; } catch { /* default */ }
+      const setV = m => { v = m; lv.classList.toggle('gpv', m === 'plan'); lv.querySelectorAll('.hxsv button').forEach(b => { b.classList.toggle('on', b.dataset.v === m); b.setAttribute('aria-selected', b.dataset.v === m); });
+        try { localStorage.setItem(SK, m); } catch { /* private */ } dispatchEvent(new Event('wgrelayout')); if (m === 'plan') { setTimeout(gpFit, 30); setTimeout(gpFit, 300); } };
+      lv.querySelectorAll('.hxsv button').forEach(b => b.onclick = () => setV(b.dataset.v)); setV(v); }
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -828,7 +841,7 @@
         /* the live room stream plays right here (J 7:58pm ET 17 Dec); voice stays on the Livestream page */
         if (box._lr && box.querySelector('.hxlr')) return;
         box.innerHTML = '<div class="hxvid hxlr"></div>'; const slot = box.querySelector('.hxlr');
-        J('/api/rtc').then(R => import('/assets/liveroom.js?v=23').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
+        J('/api/rtc').then(R => import('/assets/liveroom.js?v=24').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
           .catch(e => { console.error(e); box.innerHTML = '<a class="hxvid hxroom" href="/members/live/"><span><b>🔴 We\'re live in the Live room</b><br>Tap to watch ›</span></a>'; });
         return; }
       if (box._lr) { try { box._lr(); } catch { /* */ } box._lr = null; }

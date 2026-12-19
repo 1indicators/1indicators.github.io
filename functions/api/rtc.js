@@ -35,6 +35,7 @@ async function tables(d) {
     muted INTEGER NOT NULL DEFAULT 0, host_muted INTEGER NOT NULL DEFAULT 0, host INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`).run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_kick (uid TEXT PRIMARY KEY, until INTEGER NOT NULL)').run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, name TEXT, avatar TEXT, text TEXT NOT NULL, host INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)').run();
+  await d.prepare('CREATE TABLE IF NOT EXISTS rtc_chat_pic (mid INTEGER PRIMARY KEY, data TEXT NOT NULL)').run(); // pictures in the live chat (J 6:02am ET 19 Dec)
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_react (mid INTEGER NOT NULL, uid TEXT NOT NULL, name TEXT, emoji TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (mid, uid, emoji))').run();
   await d.prepare('CREATE TABLE IF NOT EXISTS rtc_invite (uid TEXT PRIMARY KEY, name TEXT, at INTEGER NOT NULL)').run();
   await d.prepare(`CREATE TABLE IF NOT EXISTS rtc_stats (sid INTEGER PRIMARY KEY, title TEXT, host TEXT, started INTEGER NOT NULL, last INTEGER NOT NULL,
@@ -65,9 +66,9 @@ const CORNERS = ['br', 'bl', 'tr', 'tl'], GUEST_STALE = 45, GUEST_MAX = 4; // J 
 const invitedOf = async (d, uid) => !!(await d.prepare('SELECT 1 FROM rtc_invite WHERE uid = ? AND at > ?').bind(uid, now() - 3 * 3600).first());
 // SITE LIVE CHAT (J 8:22pm "live chat on the right", 8:24pm "a toggle between discord chat and live chat thats only for the site")
 async function chatList(d, since) {
-  const rows = since > 0 ? (await d.prepare('SELECT id, uid, name, avatar, text, host, at FROM rtc_chat WHERE id > ? ORDER BY id LIMIT 100').bind(since).all()).results
-    : ((await d.prepare('SELECT id, uid, name, avatar, text, host, at FROM rtc_chat ORDER BY id DESC LIMIT 60').all()).results || []).reverse();
-  return (rows || []).map(r => ({ id: r.id, uid: r.uid, name: r.name, avatar: r.avatar, text: r.text, host: !!r.host, at: r.at }));
+  const rows = since > 0 ? (await d.prepare('SELECT id, uid, name, avatar, text, host, at, EXISTS(SELECT 1 FROM rtc_chat_pic p WHERE p.mid = rtc_chat.id) pic FROM rtc_chat WHERE id > ? ORDER BY id LIMIT 100').bind(since).all()).results
+    : ((await d.prepare('SELECT id, uid, name, avatar, text, host, at, EXISTS(SELECT 1 FROM rtc_chat_pic p WHERE p.mid = rtc_chat.id) pic FROM rtc_chat ORDER BY id DESC LIMIT 60').all()).results || []).reverse();
+  return (rows || []).map(r => ({ id: r.id, uid: r.uid, name: r.name, avatar: r.avatar, text: r.text, host: !!r.host, at: r.at, pic: !!r.pic }));
 }
 // REACTIONS (J 12:24am ET 18 Dec "be able to give reactions like discord in the live chat"): a fixed emoji set, one of each per person per message,
 // click again to take it back. Every chat poll carries the reaction counts for the latest 100 messages.
@@ -193,6 +194,10 @@ export async function onRequestGet(context) {
     if (!w.host) return json({ error: 'host' }, 403); const raw = await liveState(d); if (!raw || !raw.started) return json({ viewers: [] });
     const rows = (await d.prepare('SELECT v.uid, v.first, v.secs, u.web_name, u.discord_name, u.first_name, u.last_name, u.discord_id, u.discord_avatar FROM rtc_view v LEFT JOIN users u ON u.id = v.uid WHERE v.sid = ? AND v.last > ? ORDER BY v.first').bind(raw.started, now() - 45).all().catch(() => ({ results: [] }))).results || [];
     return json({ viewers: rows.map(r => ({ uid: r.uid, name: nameOf(r), avatar: avatarOf(r), since: r.first, secs: r.secs })) }); }
+  if (q.has('chatpic')) { const r = await d.prepare('SELECT data FROM rtc_chat_pic WHERE mid = ?').bind(parseInt(q.get('chatpic'), 10) || 0).first();
+    const m = r && /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(r.data); if (!m) return new Response('gone', { status: 404 });
+    const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+    return new Response(bin, { headers: { 'Content-Type': m[1], 'Cache-Control': 'private, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' } }); }
   if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), rx: await rxList(d, w.user.id), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
@@ -338,12 +343,16 @@ export async function onRequestPost(context) {
       // ---- the site's live chat ----
       case 'chat_send': {
         if (await kicked()) return json({ error: 'kicked' }, 403);
-        const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!text) return json({ error: 'empty' }, 400);
+        const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300), pic = typeof b.pic === 'string' ? b.pic : '';
+        if (pic && (pic.length > 700000 || !/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(pic))) return json({ error: 'pic' }, 400);
+        if (!text && !pic) return json({ error: 'empty' }, 400);
         const last = await d.prepare('SELECT at FROM rtc_chat WHERE uid = ? ORDER BY id DESC LIMIT 1').bind(uid).first();
         if (last && now() - last.at < 1 && !w.host) return json({ error: 'slow' }, 429);
-        await d.prepare('INSERT INTO rtc_chat (uid, name, avatar, text, host, at) VALUES (?, ?, ?, ?, ?, ?)').bind(uid, nameOf(w.user), avatarOf(w.user), text, w.host ? 1 : 0, now()).run();
+        const ins = await d.prepare('INSERT INTO rtc_chat (uid, name, avatar, text, host, at) VALUES (?, ?, ?, ?, ?, ?)').bind(uid, nameOf(w.user), avatarOf(w.user), text, w.host ? 1 : 0, now()).run();
+        if (pic) await d.prepare('INSERT OR REPLACE INTO rtc_chat_pic (mid, data) VALUES (?, ?)').bind(ins.meta.last_row_id, pic).run();
         { const lv = await liveState(d); if (fresh(lv) && lv.started) await d.prepare('UPDATE rtc_stats SET chat = chat + 1 WHERE sid = ?').bind(lv.started).run().catch(() => {}); }
         await d.prepare('DELETE FROM rtc_chat WHERE at < ?').bind(now() - 86400 * 7).run();
+        await d.prepare('DELETE FROM rtc_chat_pic WHERE mid NOT IN (SELECT id FROM rtc_chat)').run();
         await d.prepare('DELETE FROM rtc_react WHERE at < ?').bind(now() - 86400 * 7).run();
         return json({ ok: true, chat: await chatList(d, Math.max(0, +b.since || 0)), rx: await rxList(d, uid) });
       }
@@ -393,6 +402,7 @@ export async function onRequestPost(context) {
         if (!w.host) return json({ error: 'host' }, 403);
         await d.prepare('DELETE FROM rtc_chat WHERE id = ?').bind(+b.id || 0).run();
         await d.prepare('DELETE FROM rtc_react WHERE mid = ?').bind(+b.id || 0).run();
+        await d.prepare('DELETE FROM rtc_chat_pic WHERE mid = ?').bind(+b.id || 0).run();
         return json({ ok: true });
       }
       // ---- the voice room ----
