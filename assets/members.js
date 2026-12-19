@@ -561,12 +561,13 @@
 @media (min-width:1101px), (min-width:900px) and (max-aspect-ratio:20/23) {
   html body.tabs-h:not(.hxfull) #mout .hx .hx-head.dashboard-tools,
   html body.tabs-h:not(.hxfull) .hx .hx-head.dashboard-tools {
-    height:auto!important; min-height:0; margin:0 0 4px!important; padding:9px 12px;
+    order:1; height:auto!important; min-height:0; margin:4px 0 0!important; padding:9px 12px;
     display:flex; align-items:center!important; justify-content:space-between!important;
     flex-wrap:wrap; gap:8px; zoom:calc(1 / var(--z,1));
     border:1px solid #2c4039; border-radius:15px;
     background:linear-gradient(110deg,#121b19,#101415 60%); box-shadow:0 6px 24px #0005;
   }
+  .hx:has(>.dashboard-tools)>.tv-dash {order:2}
   .dashboard-tools .hx-bot {margin:0;min-width:0}
   .dashboard-tools .hx-bot>.hxz {zoom:1;flex-wrap:wrap;justify-content:flex-start;gap:6px}
   html body.tabs-h:not(#_):not(#_) .hx .dashboard-tools>.hxfbs {
