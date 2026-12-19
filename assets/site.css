@@ -6474,3 +6474,6 @@ html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull>.dbull{position:relative!imp
 /* J 6:54am ET 19 Dec "take out the bull" on the vertical layout (box and tab-bar bull) */
 @media(min-width:900px){html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull{display:none!important}}
 @media(min-width:900px){html body:not(#_):not(#_) .hx.port .hx-mid>.hx-ga .hxga{grid-template-columns:repeat(6,minmax(0,1fr))}} /* J 7:24am ET 19 Dec vertical: gauges one row of 6 */
+/* J 8:29am ET 19 Dec: no tab-bar bull on the Dashboard (full screen keeps its own bull box); boxes move up into its space */
+html body[data-page=home]:not(#_):not(#_) .sn-wrap>.nbull{display:none!important}
+@media(min-width:701px){html body[data-page=home]:not(#_):not(#_) nav.subnav{margin-bottom:8px!important}}
