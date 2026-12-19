@@ -447,15 +447,15 @@
       FL = document.createElement('div'); FL.className = 'lvfloat'; FL.hidden = true;
       FL.innerHTML = '<div class="lvfbar"><span class="lvdot"><i></i>LIVE</span><button type="button" data-back title="Back to Live">⤢</button><button type="button" data-x title="Close">✕</button></div><div class="lvframe"></div>';
       document.body.append(FL); window.__mzFL = FL;
-      FL.querySelector('[data-x]').onclick = () => { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; };
-      FL.querySelector('[data-back]').onclick = () => document.querySelector('.subnav a[href="/members/"]')?.click(); // the Dashboard is the live room now (J 6:24am ET 19 Dec)
+      FL.querySelector('[data-x]').onclick = () => { if (FL._pinned && document.body.dataset.page === 'home') { FL._pinned=false; FL._place(); FL._miniKey?.(); return; } FL._pinned=false; FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; };
+      FL.querySelector('[data-back]').onclick = () => { FL._pinned=false; if(document.body.dataset.page!=='home')document.querySelector('.subnav a[href="/members/"]')?.click(); FL._place(); FL._miniKey?.(); }; // the Dashboard is the live room now (J 6:24am ET 19 Dec)
       const place = () => {
         const sl = (FL._slots || {})[document.body.dataset.page], on = !!(sl && sl.isConnected && sl.offsetParent);
         const miniOk = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
         if (!FL.dataset.v) { FL.hidden = true; return; }
         if (document.body.classList.contains('mz-swap')) return; /* mid tab switch: stay put, never bump out to the corner and back */
-        if (on) { const r = sl.getBoundingClientRect(); FL.className = 'lvfloat docked'; Object.assign(FL.style, { top: r.top + scrollY + 'px', left: r.left + scrollX + 'px', width: r.width + 'px', height: r.height + 'px' }); FL.hidden = false; }
-        else if (miniOk) { FL.className = 'lvfloat mini'; Object.assign(FL.style, { top: '', left: '', width: '', height: '' }); FL.hidden = false; }
+        if (on && !FL._pinned) { const r = sl.getBoundingClientRect(), wide=document.body.classList.contains('stream-wide'); FL.className = 'lvfloat docked'; Object.assign(FL.style, { top: r.top + (wide?0:scrollY) + 'px', left: r.left + (wide?0:scrollX) + 'px', width: r.width + 'px', height: r.height + 'px' }); FL.hidden = false; }
+        else if (miniOk || FL._pinned) { FL.className = 'lvfloat mini'; Object.assign(FL.style, { top: '', left: '', width: '', height: '' }); FL.hidden = false; }
         else { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
       };
       FL._place = place;
@@ -901,7 +901,7 @@
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=20').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH] }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=21').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH], hideVoiceLink: true }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     // Discord chat or the site's own Live chat (J 8:24pm ET 17 Dec), remembered per browser; + a small voice room button (same night)
     if (t2) { const CK = 'oneind_dash_chat'; let cm = 'dc'; try { cm = localStorage.getItem(CK) === 'live' ? 'live' : 'dc'; } catch { /* default */ }
       let lcOn = false; const setC = m => { cm = m; el.querySelectorAll('.hxcsw button').forEach(b => { b.classList.toggle('on', b.dataset.c === m); b.setAttribute('aria-selected', b.dataset.c === m); });
@@ -935,27 +935,134 @@
         box.innerHTML = g ? g.html : (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : ''); /* J 6:36am ET 19 Dec: no lean text or legend, the chart gets the whole box */ m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
-    let LIVE = null, ROOM = false;
-    const dashLive = () => { const box = $('hxlv'), L = LIVE; if (!box || !L) return;
-      if (ROOM) { $('hxlvs').innerHTML = '<span class="hxlive"><i></i>LIVE NOW</span>'; if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
-        /* the live room stream plays right here (J 7:58pm ET 17 Dec); voice stays on the Livestream page */
-        if (box._lr && box.querySelector('.hxlr')) return;
-        box.innerHTML = '<div class="hxvid hxlr"></div>'; const slot = box.querySelector('.hxlr');
-        J('/api/rtc').then(R => import('/assets/liveroom.js?v=26').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
-          .catch(e => { console.error(e); box.innerHTML = '<a class="hxvid hxroom" href="/members/live/"><span><b>🔴 We\'re live in the Live room</b><br>Tap to watch ›</span></a>'; });
-        return; }
-      if (box._lr) { try { box._lr(); } catch { /* */ } box._lr = null; }
-      const N = !OURS(L) && L.next; /* countdown in the stream box header while the default plays (J 7:04pm ET 17 Dec) */
-      if (L.video) { $('hxlvs').innerHTML = N ? `<span class="hxcd" data-cd="${esc(N.at)}" data-on="${N.on ? 1 : 0}" title="${esc(N.name)}, ${cdWhen(N)}">${N.on ? 'Starting soon' : 'Next stream'} <span class="lvcd-t">${cdLeft(N)}</span></span>` : L.live ? '<span class="hxlive"><i></i>LIVE NOW</span>' : 'Starting soon';
-        if (!box.querySelector('.hxslot')) box.innerHTML = '<div class="hxvid hxslot"></div>';
-        if (document.body.dataset.page === 'home' || (FL && FL.dataset.v)) floatPlayer(L.video, box.querySelector('.hxslot'), 'home'); }
-      else { $('hxlvs').innerHTML = N ? `<span class="hxcd" data-cd="${esc(N.at)}" data-on="${N.on ? 1 : 0}" title="${esc(N.name)}, ${cdWhen(N)}">${N.on ? 'Starting soon' : 'Next stream'} <span class="lvcd-t">${cdLeft(N)}</span></span>` : 'Offline'; box.innerHTML = '<div class="hxvid off"><span>No stream right now.<br>It switches on here by itself when one starts.</span></div>'; } };
-    if (t2) {
-      const poll = () => J('/api/live').then(async L => { if (!L || L.error) return; try { const R = await J('/api/rtc'); ROOM = !!(R && R.live); } catch { ROOM = false; } const was = LIVE && LIVE.video; LIVE = L; dashLive();
-        if (!L.video && FL && FL.dataset.v && was) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; } });
-      poll(); setInterval(() => { if (!document.hidden) poll(); }, 60000);
-      addEventListener('livechanged', poll);
-      addEventListener('mtab', () => setTimeout(() => { if (document.body.dataset.page === 'home') dashLive(); }, 0));
+    let LIVE = null, ROOM = false, replay = null, audience = null, staffRoom = false;
+    let tray = null, studioMini = null, currentRoom = null, pendingRoom = null;
+    const isHome = () => document.body.dataset.page === 'home';
+    const setWide = on => {
+      if (on && (hx.classList.contains('edit') || !isHome())) return;
+      hx.classList.toggle('wide-show',on); document.body.classList.toggle('stream-wide',on);
+      const key = tray.querySelector('[data-wide]'); key.textContent = on ? '✕ Exit theater' : '▭ Theater'; key.setAttribute('aria-pressed',String(on));
+      FL?._place(); requestAnimationFrame(()=>FL?._place());
+    };
+    const miniKey = () => {
+      if (!tray) return;
+      const b = tray.querySelector('[data-mini]'), floating = !!studioMini || !!FL?._pinned;
+      b.textContent = floating ? '↙ Dock' : '▣ Mini player'; b.setAttribute('aria-pressed',String(floating));
+      b.hidden = ROOM ? !currentRoom : !(LIVE?.video || replay);
+    };
+    const dockRoom = () => {
+      if (!studioMini) return;
+      if (currentRoom) $('hxlv').replaceChildren(currentRoom);
+      studioMini.remove(); studioMini = null; miniKey();
+    };
+    const toggleMini = () => {
+      if (hx.classList.contains('wide-show')) setWide(false);
+      if (studioMini) return dockRoom();
+      if (ROOM && currentRoom) {
+        studioMini = document.createElement('div'); studioMini.className='lvfloat mini';
+        studioMini.innerHTML='<div class="lvfbar"><span class="stream-label">LIVE</span><button type="button" title="Return to dashboard">⤢</button><button type="button" title="Close mini player">✕</button></div>';
+        document.body.append(studioMini); studioMini.append(currentRoom);
+        const [back,close]=studioMini.querySelectorAll('button');
+        back.onclick=()=>{ if(!isHome()) document.querySelector('.subnav a[href="/members/"]')?.click(); dockRoom(); };
+        close.onclick=()=>{dockRoom(); if(!isHome()){ $('hxlv')._lr?.(); $('hxlv')._lr=null; currentRoom=null; }};
+      } else if (FL && !ROOM) {
+        FL._pinned=!FL._pinned; FL._place();
+      }
+      miniKey();
+    };
+    const badge = () => {
+      const n = ROOM ? (staffRoom ? audience : null) : (LIVE.admin ? LIVE.viewers : null);
+      $('hxlvs').innerHTML='<span class="show-badge"><i></i>LIVE</span>'+(Number.isFinite(n)?'<span class="show-count">'+n+' watching</span>':'');
+    };
+    const dashLive = () => {
+      const box = $('hxlv'), L = LIVE; if (!box || !L || !tray || !box.isConnected) return;
+      const own = ROOM || OURS(L), N = !own && L.next, last = L.replay || L.recap;
+      if (own || L.ytOff || !last || replay?.id !== last.id) replay = null;
+      const btn = tray.querySelector('[data-replay]'); btn.hidden = !!(own || !last || L.ytOff);
+      btn.textContent = replay ? '↩ Return' : L.replay ? '▶ Replay' : '▶ Recap'; btn.title = last?.title || '';
+      if (own) badge();
+      else $('hxlvs').innerHTML = N ? '<span class="hxcd" data-cd="'+esc(N.at)+'" data-on="'+(N.on?1:0)+'" title="'+esc(N.name || 'Next stream')+' · '+esc(cdWhen(N))+'">'+(N.on?'Starting soon':'Next stream')+'<span class="show-date">'+esc(cdWhen(N))+'</span><span class="lvcd-t">'+cdLeft(N)+'</span></span>' : 'Offline';
+      if (ROOM) {
+        if (FL && FL.dataset.v) { FL._pinned=false; FL.querySelector('.lvframe').replaceChildren(); FL.dataset.v=''; FL.hidden=true; }
+        miniKey();
+        if (box._lr || pendingRoom || !isHome()) return;
+        box.innerHTML='<div class="hxvid hxlr"></div>'; const slot = pendingRoom = box.firstElementChild;
+        J('/api/rtc').then(R=>import('/assets/liveroom.js?v=27').then(m=>{
+          if (!R?.live || !ROOM || !slot.isConnected || !isHome()) return;
+          currentRoom=slot; staffRoom=!!R.me?.host; audience=R.watching; badge();
+          box._lr=m.mount(slot,R,()=>{dockRoom(); currentRoom=null; box._lr=null; ROOM=false; dashLive();},{page:'home',mini:true,floating:()=>!!studioMini,count:n=>{if(staffRoom && ROOM){audience=n;badge();}}}); miniKey();
+        })).catch(()=>{ if(slot.isConnected)slot.innerHTML='<a href="/members/live/">Open live room ↗</a>'; }).finally(()=>{if(pendingRoom===slot)pendingRoom=null;});
+        return;
+      }
+      if(box._lr){dockRoom();box._lr();box._lr=null;currentRoom=null;}
+      const video = replay?.id || L.video;
+      if(video){
+        if (!box.querySelector('.hxslot')) box.innerHTML='<div class="hxvid hxslot"></div>';
+        if(isHome() || FL?.dataset.v){
+          floatPlayer(video,box.querySelector('.hxslot'),'home');
+          const label=FL?.querySelector('.lvfbar span');
+          if(label){label.className='stream-label';label.textContent=own?'LIVE':replay?(L.replay?'REPLAY':'RECAP'):'STREAM';}
+          if(FL) FL._miniKey=miniKey;
+        }
+      } else {
+        if(FL?.dataset.v){FL._pinned=false;FL.querySelector('.lvframe').replaceChildren();FL.dataset.v='';FL.hidden=true;}
+        box.innerHTML='<div class="hxvid off"><span>'+(N ? esc(N.name || 'Next stream')+' · '+esc(cdWhen(N)):'No stream scheduled')+'<br>Playback starts here when the team goes live.</span></div>';
+      }
+      miniKey();
+    };
+    if(t2 && !GUEST){
+      const sheet=document.createElement('style');sheet.textContent=`
+.hx-lv>.hmh:has(.show-tools){flex-wrap:wrap;gap:5px;flex-shrink:0;height:auto!important;min-height:32px}
+.hx-lv:has(.show-tools){container-type:inline-size}
+.show-tools{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;pointer-events:auto}
+html body .hx .show-tools button{display:inline-flex;align-items:center;gap:4px;background:#101e1b!important;border:1px solid #345449!important;border-radius:8px!important;color:#d7f9e8;font:650 12px Inter,system-ui!important;cursor:pointer;padding:6px 9px!important;min-height:29px;white-space:nowrap;text-transform:none;letter-spacing:0}
+html body .hx .show-tools button[hidden]{display:none!important}
+html body .hx .show-tools button:is(:hover,[aria-pressed=true]){color:#88ff93;border-color:#69ed9d!important;background:#152d23!important}
+#hxlvs .show-badge{display:inline-flex;align-items:center;gap:6px;color:#fff;font:800 11px Inter,system-ui;letter-spacing:1px;padding:5px 9px;border-radius:8px;background:#43181f;border:1px solid #913342}
+.show-badge i{background:#ff586c;width:7px;height:7px;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.show-badge i{animation:showPulse 1.65s infinite}@keyframes showPulse{0%{box-shadow:0 0 0 0 #ff5369aa}90%,100%{box-shadow:0 0 0 6px #ff536900}}}
+#hxlvs .show-count{color:#b9cfc5;margin-left:7px;font:600 12px Inter,system-ui}
+#hxlvs .hxcd{padding:6px 10px;font-size:12px;color:#e2f5ea}#hxlvs .lvcd-t{font-size:13px;color:#85ff65}
+@container(max-width:820px){.hx-lv .hmh:has(.show-tools)>b,.hx-lv .hmh:has(.show-tools)>.hmsp,.show-date{display:none!important}.show-tools{margin-left:auto}}
+@container(max-width:510px){.hx-lv>.hmh:has(.show-tools){justify-content:center}.show-tools{margin:0 auto}.hx-lv #hxlvs{margin:auto}.show-tools button{min-height:32px}}
+body.stream-wide{overflow:hidden!important}
+html body.stream-wide .hx.wide-show{zoom:1!important}
+html body.stream-wide .hx.wide-show>.hx-mid{position:fixed!important;inset:0!important;z-index:90010!important;display:grid!important;grid-template-columns:minmax(0,1fr) clamp(290px,25vw,435px)!important;grid-template-rows:minmax(0,1fr)!important;gap:10px!important;padding:12px!important;background:#050708!important;width:100vw!important;height:100dvh!important;box-sizing:border-box!important;overflow:hidden!important}
+html body.stream-wide .hx.wide-show>.hx-mid>:not(.hx-chat,.hx-lv){display:none!important}
+html body.stream-wide .hx.wide-show>.hx-mid>:is(.hx-lv,.hx-chat){position:relative!important;display:flex!important;flex-direction:column!important;grid-row:1!important;grid-column:1!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;max-width:none!important;max-height:none!important;transform:none!important;zoom:1!important}
+html body.stream-wide .hx.wide-show>.hx-mid>.hx-chat{grid-column:2!important}
+html body.stream-wide .wide-show #hxlv{display:flex!important;flex:1;min-height:0;align-items:center;justify-content:center;background:black}
+html body.stream-wide .wide-show #hxlv>.hxvid{width:100%!important;height:100%!important;max-height:100%!important}
+body.stream-wide .lvfloat.docked{z-index:90011!important;position:fixed!important}
+body.stream-wide :is(.ab-b,.hxfx){visibility:hidden}
+body .lvfloat.mini{z-index:90015!important}body .lvfloat.mini .hxlr{position:absolute;inset:30px 0 0;width:100%;height:auto}
+body .lvfloat .lvfbar .stream-label{color:#a5ff99;font:750 11px Inter,system-ui;letter-spacing:1px;margin-right:auto}
+@media(max-width:800px){html body.stream-wide .hx.wide-show>.hx-mid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,54fr) minmax(0,46fr)!important;padding:5px!important}html body.stream-wide .hx.wide-show>.hx-mid>.hx-chat{grid-column:1!important;grid-row:2!important}}
+`;el.append(sheet);
+      tray=document.createElement('span');tray.className='show-tools';
+      tray.innerHTML='<button type="button" data-replay hidden></button><button type="button" data-wide aria-pressed="false">▭ Theater</button><button type="button" data-mini hidden title="Float the player over other member tools">▣ Mini player</button>';
+      $('hxlvs').after(tray);
+      tray.querySelector('[data-wide]').onclick=()=>{dockRoom();if(FL) FL._pinned=false;miniKey();setWide(!hx.classList.contains('wide-show'));};
+      tray.querySelector('[data-mini]').onclick=toggleMini;
+      tray.querySelector('[data-replay]').onclick=()=>{replay=replay?null:LIVE.replay||LIVE.recap;dashLive();};
+      addEventListener('keydown',e=>{if(e.key==='Escape' && hx.classList.contains('wide-show') && !document.fullscreenElement){e.stopImmediatePropagation();setWide(false);}},true);
+      let running=false;
+      const poll=async()=>{
+        if(running || !el.isConnected)return; running=true;
+        try{
+          const [L,R]=await Promise.all([J('/api/live?panel=1'),J('/api/rtc')]);
+          if(!L || L.error)return;
+          if(!R?.error){ROOM=!!R?.live;staffRoom=!!R?.me?.host;audience=R?.watching;}
+          LIVE=L;dashLive();
+        } finally{running=false;}
+      };
+      poll();setInterval(()=>{if(!document.hidden)poll()},60000);addEventListener('livechanged',poll);
+      addEventListener('mtab',()=>setTimeout(()=>{
+        if(!isHome()){
+          if(hx.classList.contains('wide-show'))setWide(false);
+          if($('hxlv')._lr && (!studioMini || document.body.dataset.page==='live')){dockRoom();$('hxlv')._lr();$('hxlv')._lr=null;currentRoom=null;}
+        }else dashLive();
+      },0));
     }
     // Market heatmap (J 2:31-2:34pm ET 14 Dec): live TradingView stock heatmap, a wide strip across the bottom.
     // S&P 500 / Nasdaq 100 / Dow 30 / All (the three side by side); colour by last hour, today, pre-market or gap. Choices remembered.

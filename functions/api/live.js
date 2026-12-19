@@ -6,7 +6,7 @@ import { currentUser, json, db, sameOrigin } from '../_lib.js';
 import { accessFor } from '../_access.js';
 import { isAdmin } from './admin.js';
 import { staffOf } from '../_staff.js';
-import { ytLive, ytInfo } from '../_yt.js';
+import { ytLive, ytInfo, panelVideo } from '../_yt.js';
 import { announceLive, postToChannel, liveMessage } from '../_announce.js';
 import { guildChannels } from '../_chat.js';
 // Head admin and employees (Team tab) both get the livestream options (J 5:56pm ET 17 Dec)
@@ -135,7 +135,28 @@ export async function onRequestGet(context) {
   // the Live room from the Studio still plays, and the countdown shows. Settings stay as they are for when it goes back on.
   const ytOff = (await get('yt_off')) === '1';
   const now = ytOff ? { live: false, video: null, source: 'off' } : pick({ set, mode, own, setStatus, list, primary, primaryStatus });
-  return json({ ...now, ytOff, admin: adm, channel: ch, next: nextSlot(sched), sched, ...extra });
+  const panel = {};
+  if (!ytOff && new URL(context.request.url).searchParams.has('panel')) {
+    const ownShow = now.live && ['youtube','backup','admin'].includes(now.source);
+    try {
+      const data = ownShow && !adm ? {} : await panelVideo(env,ch,ownShow ? now.video : null);
+      if (adm && ownShow && Number.isFinite(data.viewers)) panel.viewers = data.viewers;
+      if (!ownShow) {
+        const recaps = JSON.parse(await get('recaps') || '{}');
+        const hidden = new Set(recaps.hide || []);
+        const replay = (data.archive || []).find(v => !hidden.has(v.id) && v.id !== now.video);
+        if (replay) panel.replay = replay;
+        else {
+          const recent = (recaps.v || []).filter(v => !hidden.has(v.id) && v.id !== now.video && videoId(v.id) === v.id && v.kind !== 'short').slice(0,4);
+          const status = await Promise.all(recent.map(v => videoStatus(v.id)));
+          const last = recent.find((v,i) => status[i] === 'ended');
+          if (last) panel.replay = { id:last.id, title:last.title };
+          else { const recap = recent.find(v=>v.kind==='recap'); if(recap) panel.recap = {id:recap.id,title:recap.title}; }
+        }
+      }
+    } catch { /* Optional metadata must not interrupt the stream. */ }
+  }
+  return json({ ...now, ...panel, ytOff, admin: adm, channel: ch, next: nextSlot(sched), sched, ...extra });
 }
 
 export async function onRequestPost(context) {
