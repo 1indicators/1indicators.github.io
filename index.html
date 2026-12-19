@@ -14,13 +14,27 @@
 <link rel="icon" type="image/png" href="favicon.png?v=4">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/site.css?v=695">
+<style>
+  #bhh { font-size:clamp(36px,5.43vw,81px); font-weight:900; line-height:1.02; letter-spacing:-.055em; text-wrap:balance }
+  #bhh em { display:block; background:linear-gradient(105deg,#8aff36,#1cebc4); background-clip:text; -webkit-background-clip:text; color:transparent }
+  .bh-v2 .bh-tx .lead { max-width:550px; font-size:18px; font-weight:400; line-height:1.6; text-wrap:balance }
+  .bh-v2 .bh-tx .lead strong { color:white; font-weight:800 }
+  .bh-v2 .bh-tx .hero-actions { display:flex; flex-flow:row wrap; justify-content:center; gap:clamp(10px,2vw,26px) }
+  .bh-v2 .hero-actions .btn { width:auto; font-size:15px; padding:14px 26px; border-radius:40px }
+  .bh-v2 .hero-actions .hero-explore-link { background:transparent; border:1px solid #454849; color:white; box-shadow:none }
+  .bh-v2 .hero-actions .hero-explore-link:is(:hover,:focus-visible) { border-color:#83ff47 }
+  @media(max-width:680px) {
+    #bhh { font-size:9vw }
+    .bh-v2 .hero-actions .btn { padding:13px 15px; font-size:14px }
+  }
+</style>
 </head>
 <body>
 <div class="tkr" data-ph></div>
 <header class="top">
   <a class="brand" href=""><img src="assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="" class=on>Home</a><a href="what-you-get/">Check it out</a><a href="pricing/">Pricing</a><a href="faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
+  <nav class="menu"><a href="" class=on>Home</a><a href="what-you-get/">Explore</a><a href="pricing/">Pricing</a><a href="faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
 </header>
 
 <section class="bh bh-v2" aria-label="#1 Indicators">
@@ -34,9 +48,11 @@
   <div class="wrap bh-tx">
     <h1 class="bh-in bh-h2" id="bhh" style="--d:1.45s">KNOW THE LEVEL <em>BEFORE PRICE GETS THERE.</em></h1>
     <script>/* a different headline on every load, never the same one twice in a row (J 8:09pm ET 15 Dec) */(function(){var H=[["KNOW THE LEVEL","BEFORE PRICE GETS THERE."],["STOP GUESSING.","START TRADING LEVELS."],["THE LEVEL IS","ALREADY ON YOUR CHART."],["PLAN THE TRADE","BEFORE THE OPEN."],["TRADE THE LEVEL.","NOT THE NOISE."],["WAIT FOR THE LEVEL.","THEN TAKE THE TRADE."],["YOUR LEVELS,","READY BEFORE THE BELL."],["EVERY LEVEL.","ONE CHART."]];var k="oneind_hl",l=-1;try{l=+localStorage.getItem(k)}catch(e){}var i=Math.floor(Math.random()*(H.length-1));if(i>=l&&l>=0)i++;try{localStorage.setItem(k,i)}catch(e){}var h=document.getElementById("bhh");h.textContent=H[i][0]+" ";var m=document.createElement("em");m.textContent=H[i][1];h.appendChild(m)})();</script>
-    <p class="lead bh-in" style="--d:1.7s">We find the levels <mark class="hmk">before price gets there</mark> and put them <mark class="hmk">on your chart</mark>.</p>
-    <div class="ctas bh-in" style="--d:1.95s"><a class="btn" href="/waitlist/">Join the waitlist</a></div>
-    <p class="bh-see bh-in" style="--d:2.3s"><a href="what-you-get/">See inside first</a></p>
+    <p class="lead bh-in" style="--d:1.7s">TradingView indicators, daily ES levels, real-time alerts and a community of futures traders. <strong>All in one place.</strong></p>
+    <div class="ctas bh-in hero-actions" style="--d:1.95s">
+      <a class="btn" href="/waitlist/">Join waitlist</a>
+      <a class="btn hero-explore-link" href="what-you-get/">See how it works</a>
+    </div>
   </div>
   <a class="bh-down bh-in" style="--d:2.4s" href="#what" aria-label="Scroll down">⌄</a>
 </section>
