@@ -6447,9 +6447,8 @@ html body:not(#_) .hx-qx .hx-q{padding:0!important;overflow:hidden;display:flex;
 html body:not(#_) .hx-qx .hx-q>small{display:none!important}
 html body:not(#_) .hx-qx .hx-q p{font:italic 500 11.5px/1.35 Inter,system-ui,sans-serif!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
 html body:not(#_) .hx-qx .hx-q em{display:none!important}
-/* small bull box top right of the dashboard, always on desktop (J 6:23am ET 19 Dec) */
-@media(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23){
- html body:not(#_) .hx .hx-mid>.hx-bull{display:grid;place-items:center;padding:0!important;overflow:hidden}
- .hx .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-width:170px}}
+/* small bull box top right: only in Full screen / Fill window (J 6:26am ET 19 Dec) */
+html body:not(#_).hxfull .hx .hx-mid>.hx-bull{display:grid;place-items:center;padding:0!important;overflow:hidden}
+body.hxfull .hx .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-width:170px}
 /* gauges beside the heat map: three across (J 6:24am ET 19 Dec) */
 @media(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23){html body:not(#_) .hx .hx-mid>.hx-ga .hxga{grid-template-columns:repeat(3,minmax(0,1fr))}}

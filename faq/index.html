@@ -3,6 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
+<style>
+#findfaq{margin:28px auto 0;max-width:830px;text-align:center}
+#findfaq [hidden],.faq [hidden]{display:none!important}
+.fqsearch{display:flex;gap:14px;align-items:center;padding:0 21px;border-radius:17px;border:1px solid #70ff4855;background:linear-gradient(110deg,#102012,#0b1110 65%);color:#75ff51;box-shadow:0 6px 32px #39ff140a}
+.fqsearch:focus-within{border-color:#70ff48;box-shadow:0 0 24px #39ff141c}
+#findfaq input{min-width:0;flex:1;border:0;outline:none;background:none;color:white;font:inherit;font-size:16px;padding:19px 0;color-scheme:dark}
+#findfaq input::placeholder{color:#a5b5ad}
+.fqtopics,.fqquick{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:7px;margin:18px 0}
+#findfaq button{cursor:pointer;font:650 13px Inter,sans-serif;color:#dce7e1;background:#101512;border:1px solid #303e36;border-radius:40px;padding:11px 16px}
+#findfaq button:hover{border-color:#61fa40;color:#83ff71}
+#findfaq button[aria-pressed=true]{color:#051009;background:linear-gradient(100deg,#59ff24,#2fe6c8);box-shadow:0 0 18px #39ff1420}
+#findfaq .fqquick button{border:none;background:none;padding:7px;color:#85fabb}
+.fqquick b{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#adbbb5}
+#findfaq [role=status]{font-size:14px;color:#c0cfc6;margin:8px 0}
+.faq details,#contact{scroll-margin-top:150px}.faq details[open] summary,.faq summary:hover,.faq .note a{color:#82ff58}
+@media(prefers-reduced-motion:no-preference){.faq details[open] p{animation:fqshow .24s ease-out}@keyframes fqshow{from{opacity:0;transform:translateY(-5px)}}}
+@media(max-width:600px){#findfaq button{padding:10px 12px}.fqquick b{width:100%}.fqsearch{padding:0 12px;gap:8px}}
+</style>
 <title>FAQ | #1 Indicators</title>
 <meta name="description" content="Answers about access, tiers, TradingView, markets, cancelling and pricing for #1 Indicators.">
 <link rel="canonical" href="https://1indicators.com/faq/">
@@ -13,7 +31,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../favicon.png?v=4">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
-<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=702">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=703">
 </head>
 <body>
 <div class="tkr" data-ph></div>
@@ -26,37 +44,42 @@
 <section class="wrap sec pagehead">
   <p class="kicker">FAQ</p>
   <h1>Questions, <em>answered.</em></h1>
+<div id="findfaq">
+<div class="fqsearch"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input type="search" aria-label="Search questions and answers" placeholder="Search questions and answers…"></div>
+<div class="fqtopics" role="group" aria-label="FAQ topics"><button data-key="a" aria-pressed="true">All</button><button data-key="i" aria-pressed="false">Indicators</button><button data-key="m" aria-pressed="false">Membership</button><button data-key="b" aria-pressed="false">Billing</button><button data-key="d" aria-pressed="false">Discord</button><button data-key="s" aria-pressed="false">Setup</button><button data-key="t" aria-pressed="false">Trading</button></div>
+<div class="fqquick"><b>Quick answers</b><button data-jump="4">Compare plans ↗</button><button data-jump="8">Indicator access ↗</button><button data-jump="2">Cancellation ↗</button></div>
+<div role="status"></div><button hidden id="fqreset">Clear filters</button></div>
 </section>
 <section class="wrap sec faq">
   <h3 class="faqg">PRICE &amp; YOUR PLAN</h3>
-  <details open><summary>Will the price go up?</summary><p>Pricing may change after the official launch on January 1, 2027. Members who join before then keep the price they joined at.<span data-lockhide> The price lock ends in <b data-lockcd></b>.</span></p></details>
-  <details><summary>Can I switch tiers?</summary><p>Yes. Go to your <a href="../account/">account</a> and tap <b>Manage plan</b> to move up to ALL-ACCESS or down to INDICATORS.</p></details>
-  <details><summary>Can I cancel anytime?</summary><p>Yes. Tap <b>Manage plan</b> on your account. Nothing renews after that, and your access runs until the end of the month you paid for.</p></details>
-  <details><summary>Do you give refunds?</summary><p>All payments are final and non-refundable. You can cancel anytime, and you keep your access until the end of the month you paid for. Charged by mistake? Tell us within 14 days and we will fix it. The full <a href="/refund-policy/">refund policy</a> has the details.</p></details>
-  <details><summary>What's the difference between INDICATORS and ALL-ACCESS?</summary><p><b>INDICATORS</b> gets you the indicators, RADAR alerts, the Futures 101, #1STRAT and Toolkit courses, the trade journal, the manuals and layouts, and support. <b>ALL-ACCESS</b> adds the Member Zone dashboard, the prop firm tracker, the Trading Psychology course, the Daily Digest with the next day's ES plan and levels, the Market Maker audio, livestreams, trade channels, recaps and the member chat. See <a href="../pricing/">pricing</a>.</p></details>
-  <details><summary>How do I get help?</summary><p>Open a ticket in the support channel in the Discord and a real person on the team will help you.</p></details>
+  <details open data-topic="bm"><summary>Will the price go up?</summary><p>Pricing may change after the official launch on January 1, 2027. Members who join before then keep the price they joined at.<span data-lockhide> The price lock ends in <b data-lockcd></b>.</span></p></details>
+  <details data-topic="bm"><summary>Can I switch tiers?</summary><p>Yes. Go to your <a href="../account/">account</a> and tap <b>Manage plan</b> to move up to ALL-ACCESS or down to INDICATORS.</p></details>
+  <details data-topic="bm"><summary>Can I cancel anytime?</summary><p>Yes. Tap <b>Manage plan</b> on your account. Nothing renews after that, and your access runs until the end of the month you paid for.</p></details>
+  <details data-topic="b"><summary>Do you give refunds?</summary><p>All payments are final and non-refundable. You can cancel anytime, and you keep your access until the end of the month you paid for. Charged by mistake? Tell us within 14 days and we will fix it. The full <a href="/refund-policy/">refund policy</a> has the details.</p></details>
+  <details data-topic="mi"><summary>What's the difference between INDICATORS and ALL-ACCESS?</summary><p><b>INDICATORS</b> gets you the indicators, RADAR alerts, the Futures 101, #1STRAT and Toolkit courses, the trade journal, the manuals and layouts, and support. <b>ALL-ACCESS</b> adds the Member Zone dashboard, the prop firm tracker, the Trading Psychology course, the Daily Digest with the next day's ES plan and levels, the Market Maker audio, livestreams, trade channels, recaps and the member chat. See <a href="../pricing/">pricing</a>.</p></details>
+  <details data-topic="dm"><summary>How do I get help?</summary><p>Open a ticket in the support channel in the Discord and a real person on the team will help you.</p></details>
   <h3 class="faqg">BUYING & ACCESS</h3>
-  <details><summary>Is there a waitlist?</summary><p>Yes, for the website until the public launch on January 1, 2027. Pick a tier and save your card to get on the <a href="/waitlist/">waitlist</a>. You are <b>not charged</b> until we accept you; then your card is charged and your membership starts, and we tell you on Discord and by email.</p></details>
-  <details><summary>How do I join?</summary><p>Tap <b>Join waitlist</b>, pick a tier, create your account and save your card (before launch you join the waitlist and are charged when we let you in). Then link your Discord on your <a href="../account/">account page</a>. Your Discord role is added the moment it's linked.</p></details>
-  <details><summary>When do my indicators get switched on?</summary><p>You type your TradingView username at checkout. We add the indicators to that account, usually within 24 hours.</p></details>
-  <details><summary>Do you have promo codes?</summary><p>Sometimes. If a member shared a code with you, use their link or type the code at checkout. Codes take money off your first month and only work for first-time buyers.</p></details>
+  <details data-topic="md"><summary>Is there a waitlist?</summary><p>Yes, for the website until the public launch on January 1, 2027. Pick a tier and save your card to get on the <a href="/waitlist/">waitlist</a>. You are <b>not charged</b> until we accept you; then your card is charged and your membership starts, and we tell you on Discord and by email.</p></details>
+  <details data-topic="msd"><summary>How do I join?</summary><p>Tap <b>Join waitlist</b>, pick a tier, create your account and save your card (before launch you join the waitlist and are charged when we let you in). Then link your Discord on your <a href="../account/">account page</a>. Your Discord role is added the moment it's linked.</p></details>
+  <details data-topic="is"><summary>When do my indicators get switched on?</summary><p>You type your TradingView username at checkout. We add the indicators to that account, usually within 24 hours.</p></details>
+  <details data-topic="b"><summary>Do you have promo codes?</summary><p>Sometimes. If a member shared a code with you, use their link or type the code at checkout. Codes take money off your first month and only work for first-time buyers.</p></details>
   <h3 class="faqg">THE MEMBER ZONE</h3>
-  <details><summary>What's in the Member Zone?</summary><p>The <b>#1DASHBOARD</b> with your Discord channels (read and reply right on the site), live RADAR alerts, the news with a countdown to big releases, the livestream and the game plan. The <b>Market Digest</b> with the plan for the next session (ALL-ACCESS). A <b>trade journal</b>, a <b>prop firm tracker</b>, the <b>Livestream</b> page (ALL-ACCESS), and <b>Resources</b> with the courses and the Discord quickstart.</p></details>
-  <details><summary>Is there a walkthrough of the site?</summary><p>Yes. The first time you come into the Member Zone, it asks if you want the <b>website tutorial</b>: a quick click-through that points at everything, page by page. You can skip it and replay it any time from the Website tutorial card on Resources.</p></details>
-  <details><summary>What is the trade journal?</summary><p>A private journal for your trades. Drop or paste a screenshot of your chart and the AI fills in the trade for you: ticker, long or short, entry, stop, exit and contracts. Draw TradingView's Long / Short position box on the trade first and it reads it straight off the box. You check it and save. You also get a P&amp;L calendar, an equity curve, stats by setup, a weekly report card, streaks and badges, and a full trade history.</p></details>
-  <details><summary>Can I import trades from my broker?</summary><p>Yes. Hit <b>Import trades</b> in the journal and drop in a trade log from Tradovate, NinjaTrader or TopstepX. Other trade logs are read by the AI. Then add your setup to each trade.</p></details>
-  <details><summary>What is the prop firm tracker?</summary><p>One place for every prop firm account you buy: evals, funded and live accounts, resets, fees and payouts. Tag your journal trades with the accounts that took them and each account's progress bar fills toward its target. It shows whether you're up or down for the year, keeps your receipts, and gives a tax estimate at your own rate (an estimate, not tax advice).</p></details>
-  <details><summary>Who can see my journal and prop tracker?</summary><p>Only you. Your trades, accounts and receipts are saved on your account and nobody else can see them.</p></details>
-  <details><summary>How do I log in?</summary><p>With your email and password, a login link sent to your email, or Google. Keep <b>Remember me</b> checked and you stay logged in for 30 days.</p></details>
-  <details><summary>Can I change how my dashboard looks?</summary><p>Yes. It sizes itself to fit your screen when it opens. Tap <b>Edit layout</b> to drag boxes around and resize them, save layouts as templates, or hit <b>Full screen</b>. Your layout is saved on your account, so it follows you to any computer.</p></details>
-  <details><summary>What's my level?</summary><p>Post your trades and chat in the Discord to earn XP. Your level and rank show in the Member Zone once your Discord is linked, from Paper Hands all the way to King of the Break.</p></details>
-  <details><summary>What are member codes?</summary><p>Paying members can make their own code to share. Friends who use it get money off their first month. Earnings and the member bank are coming soon.</p></details>
+  <details data-topic="md"><summary>What's in the Member Zone?</summary><p>The <b>#1DASHBOARD</b> with your Discord channels (read and reply right on the site), live RADAR alerts, the news with a countdown to big releases, the livestream and the game plan. The <b>Market Digest</b> with the plan for the next session (ALL-ACCESS). A <b>trade journal</b>, a <b>prop firm tracker</b>, the <b>Livestream</b> page (ALL-ACCESS), and <b>Resources</b> with the courses and the Discord quickstart.</p></details>
+  <details data-topic="ms"><summary>Is there a walkthrough of the site?</summary><p>Yes. The first time you come into the Member Zone, it asks if you want the <b>website tutorial</b>: a quick click-through that points at everything, page by page. You can skip it and replay it any time from the Website tutorial card on Resources.</p></details>
+  <details data-topic="m"><summary>What is the trade journal?</summary><p>A private journal for your trades. Drop or paste a screenshot of your chart and the AI fills in the trade for you: ticker, long or short, entry, stop, exit and contracts. Draw TradingView's Long / Short position box on the trade first and it reads it straight off the box. You check it and save. You also get a P&amp;L calendar, an equity curve, stats by setup, a weekly report card, streaks and badges, and a full trade history.</p></details>
+  <details data-topic="ms"><summary>Can I import trades from my broker?</summary><p>Yes. Hit <b>Import trades</b> in the journal and drop in a trade log from Tradovate, NinjaTrader or TopstepX. Other trade logs are read by the AI. Then add your setup to each trade.</p></details>
+  <details data-topic="m"><summary>What is the prop firm tracker?</summary><p>One place for every prop firm account you buy: evals, funded and live accounts, resets, fees and payouts. Tag your journal trades with the accounts that took them and each account's progress bar fills toward its target. It shows whether you're up or down for the year, keeps your receipts, and gives a tax estimate at your own rate (an estimate, not tax advice).</p></details>
+  <details data-topic="m"><summary>Who can see my journal and prop tracker?</summary><p>Only you. Your trades, accounts and receipts are saved on your account and nobody else can see them.</p></details>
+  <details data-topic="ms"><summary>How do I log in?</summary><p>With your email and password, a login link sent to your email, or Google. Keep <b>Remember me</b> checked and you stay logged in for 30 days.</p></details>
+  <details data-topic="ms"><summary>Can I change how my dashboard looks?</summary><p>Yes. It sizes itself to fit your screen when it opens. Tap <b>Edit layout</b> to drag boxes around and resize them, save layouts as templates, or hit <b>Full screen</b>. Your layout is saved on your account, so it follows you to any computer.</p></details>
+  <details data-topic="md"><summary>What's my level?</summary><p>Post your trades and chat in the Discord to earn XP. Your level and rank show in the Member Zone once your Discord is linked, from Paper Hands all the way to King of the Break.</p></details>
+  <details data-topic="m"><summary>What are member codes?</summary><p>Paying members can make their own code to share. Friends who use it get money off their first month. Earnings and the member bank are coming soon.</p></details>
   <h3 class="faqg">TRADING</h3>
-  <details><summary>Does it work on any market?</summary><p>Yes. The indicators work on any market and timeframe on TradingView. Only the daily level inputs are built for ES, and they work as confluence on NQ.</p></details>
-  <details><summary>Do I need TradingView?</summary><p>Yes. The indicators run on TradingView, so you need a TradingView account. A free account works to start.</p></details>
-  <details><summary>I'm new to futures. Is this for me?</summary><p>Futures 101 starts from zero: contracts, ticks and points, margin, sessions, order types, risk and prop firms. It comes with both tiers.</p></details>
-  <details><summary>Is this financial advice?</summary><p>No. Everything is for education only. Futures trading carries substantial risk of loss, and you make your own trading decisions. Read the full <a href="../disclaimer/">disclaimer</a>.</p></details>
-  <p class="note">Still have a question? Ask the chat in the corner, or use the form below.</p>
+  <details data-topic="it"><summary>Does it work on any market?</summary><p>Yes. The indicators work on any market and timeframe on TradingView. Only the daily level inputs are built for ES, and they work as confluence on NQ.</p></details>
+  <details data-topic="is"><summary>Do I need TradingView?</summary><p>Yes. The indicators run on TradingView, so you need a TradingView account. A free account works to start.</p></details>
+  <details data-topic="t"><summary>I'm new to futures. Is this for me?</summary><p>Futures 101 starts from zero: contracts, ticks and points, margin, sessions, order types, risk and prop firms. It comes with both tiers.</p></details>
+  <details data-topic="t"><summary>Is this financial advice?</summary><p>No. Everything is for education only. Futures trading carries substantial risk of loss, and you make your own trading decisions. Read the full <a href="../disclaimer/">disclaimer</a>.</p></details>
+  <p class="note">Still need help? Ask the chat in the corner or <a href="#contact">contact support →</a></p>
 </section>
 
 <section class="wrap sec ctc" id="contact">
@@ -96,5 +119,23 @@
   </div>
 </footer>
 <script src="/assets/nav.js?v=134" defer></script>
+<script>
+(()=>{
+ const bar=document.querySelector('#findfaq'), input=bar.querySelector('input'),reset=bar.querySelector('#fqreset'),buttons=[...bar.querySelectorAll('[data-key]')],items=[...document.querySelectorAll('.faq details[data-topic]')];
+ let topic='a';
+ function show(){
+  const term=input.value.trim().toLowerCase(),active=term.length>0||topic!=='a';let count=0;
+  buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===topic));
+  items.forEach(d=>{d.hidden=!(topic==='a'||d.dataset.topic.includes(topic))||!term.split(/\s+/).every(w=>d.textContent.toLowerCase().includes(w));if(!d.hidden)count++});
+  document.querySelectorAll('.faq .faqg').forEach(h=>{let n=h.nextElementSibling;h.hidden=true;while(n&&n.matches('details')){if(!n.hidden)h.hidden=false;n=n.nextElementSibling}});
+  bar.querySelector('.fqquick').hidden=active;reset.hidden=!active;
+  bar.querySelector('[role=status]').textContent=!active?'':count?count+(count===1?' question':' questions'):'No matches. Try another search or contact us below.';
+ }
+ function clear(){topic='a';input.value='';show()}
+ reset.onclick=()=>{clear();input.focus()};input.oninput=show;
+ buttons.forEach(b=>b.onclick=()=>{topic=b.dataset.key;show()});
+ bar.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{let d=items[b.dataset.jump];d.open=true;d.querySelector('summary').focus({preventScroll:true});d.scrollIntoView({block:'start'})});
+})();
+</script>
 </body>
 </html>
