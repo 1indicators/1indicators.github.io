@@ -8,6 +8,17 @@ import {joinVoiceChannel,VoiceConnectionStatus,createAudioPlayer,createAudioReso
 import OpusScript from 'opusscript';
 import {mix,mono24,stereo48,pushFrame,valid} from './mixer.mjs';
 const {VOICE_BRIDGE_KEY:key,DISCORD_BOT_TOKEN:token,GUILD_ID:guild,VOICE_CHANNEL:room,PORT=10000,SITE_ORIGIN:origin='https://1indicators.com'}=process.env;
+if(process.env.BRIDGE_MODE==='standby'){
+  // Validate the native audio path without joining a channel or accepting voice sockets.
+  const codec=new OpusScript(48000,2,OpusScript.Application.VOIP);
+  const packet=codec.encode(Buffer.alloc(3840),960);
+  if(codec.decode(packet).length!==3840)throw Error('Audio self-test failed');
+  codec.delete();
+  http.createServer((req,res)=>{
+    res.writeHead(req.url==='/health'?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});
+    res.end(JSON.stringify({status:'standby',discord:false,audio:'self-test passed'}));
+  }).listen(Number(PORT),'0.0.0.0',()=>console.log('Standby ready. Opus self-test passed. Discord is disconnected.'));
+}else{
 if(!token||!key||key.length<40||![guild,room].every(x=>/^\d{15,22}$/.test(x||''))||new URL(origin).protocol!=='https:')throw Error('Check voice service configuration');
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildVoiceStates]});
 let conn,pipe,player,channel,active=false;
@@ -73,3 +84,5 @@ client.once('clientReady',async()=>{
  }catch{fail()}
 });
 let silence=0;client.on('error',fail);client.on('shardDisconnect',fail);client.login(token).catch(fail);
+
+}
