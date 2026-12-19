@@ -33,6 +33,9 @@ export function voiceCommand(i,guild,room,bot){
 }
 export async function ensureVoicePanel(channel,bot){
  if(!channel.permissionsFor(bot)?.has(['ViewChannel','ReadMessageHistory','SendMessages']))throw Error('Missing voice chat permissions');
+ if(channel.id==='1515939701658357921'){
+  try{const original=await channel.messages.fetch('1583881331190931468');if(original.author.id===bot)return 'found'}catch(e){if(e.code!==10008)throw e}
+ }
  let before;
  for(;;){
   const page=await channel.messages.fetch({limit:100,before,cache:false});
