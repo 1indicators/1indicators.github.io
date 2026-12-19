@@ -122,7 +122,7 @@ function setupWorkspace(admin) {
     const musicPane=group('Music'),musicButton=button('♫ Music',async()=>{
       show('Music');if(musicPlayer)return;
       musicButton.disabled=true;
-      try{const {music}=await import('./studio-music.js?v=2');musicPane.replaceChildren();musicPlayer=music(musicPane,{
+      try{const {music}=await import('./studio-music.js?v=3');musicPane.replaceChildren();musicPlayer=music(musicPane,{
         async attach(audio,level){
           if(role==='guest'||(!role&&lastLive))throw Error('Only the lead can send music.');
           if(!musicGain){
