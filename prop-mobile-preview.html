@@ -74,6 +74,16 @@ html body #mout #ptout .pt.jr.jx .pt-q td:nth-child(even){text-align:right!impor
 html body #mout #ptout .pt.jr.jx .pt-fer{display:flex!important;gap:5px!important}html body #mout #ptout .pt.jr.jx .pt-fer input:not([type=color]){flex:1 1 65%!important}html body #mout #ptout .pt.jr.jx .pt-herw input{max-width:100%!important;width:100%!important}
 html body #mout #ptout .pt.jr.jx .pt-ndd .pt-step button,html body #mout #ptout .pt.jr.jx .pt-ndd .pt-sz button{padding-inline:5px!important}
 html body #mout #ptout .pt.jr.jx .pt-ch,html body #mout #ptout .pt.jr.jx .pt-tl{min-width:0!important;width:100%!important;max-width:100%!important;height:auto!important}html body #mout #ptout .pt.jr.jx :is(.pt-tlw,.pt-stg>.jr-card){padding-inline:2px!important}
+}
+#ptout .firmFold{display:none!important}
+@media screen and (max-width:700px){
+#ptout .pt-board.grouped .pt-cl .pt-ac2{order:var(--firm-order)!important}
+html body #mout #ptout .pt.jr.jx .pt-board.grouped .pt-cl .pt-ac2.firmClosed{display:none!important}
+#ptout .pt-board.grouped .pt-cl .firmFold{display:grid!important;grid-template-columns:minmax(0,1fr) 16px;gap:3px 6px;align-items:center;text-align:left;color:#eff7f3;border:1px solid #2b3932;background:#101914;border-radius:12px;padding:10px 12px;width:100%;min-width:0;scroll-margin-top:64px;overflow-wrap:anywhere}
+#ptout .firmFold strong{font-size:14px}#ptout .firmFold span{font-size:12px;color:#b9ccbe;grid-column:1}#ptout .firmFold:after{content:'⌄';grid-column:2;grid-row:1/3;color:#a0fa7e;font-size:21px}#ptout .firmFold[aria-expanded=true]:after{transform:rotate(180deg)}#ptout .firmFold[aria-expanded=true]{border-color:#61965a!important}
+html body #mout #ptout .jr.pt .density button{min-width:0!important;padding:3px!important;font:650 12px system-ui!important}
+html body #mout #ptout .jr.pt .pt-byf>h3{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center}#ptout .pt-byf .pt-bff{grid-column:1/-1;grid-row:2;margin:0!important}#ptout .pt-byf h3 [data-fe]{grid-column:2;grid-row:1}
+html body #mout #ptout .jr.pt .pt-insv button[data-iv]{font-size:12px!important;padding-inline:6px!important;letter-spacing:0!important}
 }</style></head><body class="tabs-h"><div class="shell"><b>#1 INDICATORS · SAMPLE ACCOUNTS · </b></div><div id="mout"><div class="mpane"><div id="ptout"></div></div></div><script type="module">// Prop firm tracker tab (J 8:14pm ET 14 Dec): purchases, resets, activation and monthly fees vs payouts, up or down on the year,
 // and a tax estimate at the member's own rate. Saved on the account (/api/props). With no entries it shows SAMPLE numbers.
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -123,6 +133,11 @@ function sample() {
     if (kind === 'buy') { const sz = parseInt(acct, 10) * 1000; Object.assign(e, { size: sz, start: 'eval', target: sz * .06, dd: sz * .05, ddt: 'eod', ptgt: sz * .04, spnl: sz * [.02, .065, .035, .01, .045][j % 5], sfp: sz * [.025, .041, .012][j % 3] }); }
     if (kind === 'pass') e.ptgt = parseInt(acct, 10) * 40;
     out.push(e); }));
+  // Preview-only accounts to exercise the phone groups.
+  for(let j=0;j<35;j++){
+    const firm=['Apex','Topstep','Tradeify','Lucid','Bulenox'][j%5];
+    out.push({id:'extra'+j,sample:true,firm,acct:'50K #'+(3+Math.floor(j/5)),kind:'buy',amt:149,at:now-(j+2)*86400000,size:50000,start:j<15?'eval':'funded',target:3000,dd:2500,ddt:'eod',ptgt:2000,spnl:300+j*195,sfp:450+(j*177)%2100});
+  }
   return out;
 }
 
@@ -345,19 +360,55 @@ export function mount(el, opts = {}) {
   // Per-device display preference. Expanding one account never changes other accounts.
   const densityKey = 'oneind_prop_mobile_density';
   const expandedCards = new Set();
-  let compact = true;
-  try { compact = localStorage.getItem(densityKey) !== 'expanded'; } catch {}
-  function wireDensity(board) {
+  let view, openFirm;
+  try { view = localStorage.getItem(densityKey); } catch {}
+  const views = ['groups','compact','expanded'];
+  function wireDensity(board, accs) {
     const modes = document.createElement('div');
     modes.className = 'density';
     modes.setAttribute('role', 'group');
     modes.setAttribute('aria-label', 'Account card view');
-    modes.innerHTML = '<button type="button">Compact</button><button type="button">Expanded</button>';
+    modes.innerHTML = '<button type="button">Groups</button><button type="button">Compact</button><button type="button">Expanded</button>';
     board.querySelector('.pt-bh').after(modes);
     const cards = board.querySelectorAll('.pt-ac2');
+    if (!views.includes(view)) view = cards.length >= 8 ? 'groups' : 'compact';
+    const byKey = new Map(accs.map(a => [a.key, a]));
+    const groups = new Map();
+    cards.forEach(c => {
+      const a = byKey.get(c.dataset.ak);
+      if (!a) return;
+      const id = JSON.stringify([a.stage,a.firm]);
+      if (!groups.has(id)) groups.set(id, {id,firm:a.firm,items:[]});
+      groups.get(id).items.push(c);
+      if(c.classList.contains('open')) openFirm = id;
+    });
+    groups.forEach(({id,firm,items}, key) => {
+      const b = document.createElement('button');
+      b.type='button'; b.className='firmFold';
+      const ready=items.filter(c=>c.classList.contains('ready')).length;
+      const selected=items.filter(c=>c.querySelector('[data-sel]:checked')).length;
+      const label=document.createElement('strong'); label.textContent=firm;
+      const info=document.createElement('span');
+      info.textContent=items.length+' account'+(items.length===1?'':'s')+' · '+ready+' at target'+(selected?' · '+selected+' selected':'');
+      b.append(label,info);groups.get(key).button=b;
+      const order=2*Array.from(groups.keys()).indexOf(id);
+      b.style.order=order; items.forEach(c=>c.style.setProperty('--firm-order',order+1));
+      items[0].before(b);
+      b.onclick=()=>{
+        openFirm=openFirm===id?null:id;
+        paint();
+        if(b.getBoundingClientRect().top<60)b.scrollIntoView({block:'start',behavior:'instant'});
+      };
+    });
     function paint() {
+      const compact = view !== 'expanded';
+      board.classList.toggle('grouped',view==='groups');
+      groups.forEach(({id,items,button})=>{
+        button.setAttribute('aria-expanded',String(openFirm===id));
+        items.forEach(c=>c.classList.toggle('firmClosed',id!==openFirm));
+      });
       board.classList.toggle('dense', compact);
-      [...modes.children].forEach((b, i) => b.setAttribute('aria-pressed', String(compact === (i === 0))));
+      [...modes.children].forEach((b, i) => b.setAttribute('aria-pressed', String(view === views[i])));
       cards.forEach(c => {
         const folded = compact && !expandedCards.has(c.dataset.ak) && !c.classList.contains('open');
         c.classList.toggle('slim', folded);
@@ -365,13 +416,13 @@ export function mount(el, opts = {}) {
       });
     }
     [...modes.children].forEach((b, i) => b.onclick = () => {
-      compact = i === 0;
+      view = views[i]; openFirm = null;
       expandedCards.clear();
-      try { localStorage.setItem(densityKey, compact ? 'compact' : 'expanded'); } catch {}
+      try { localStorage.setItem(densityKey, view); } catch {}
       paint();
     });
     cards.forEach(c => c.addEventListener('click', e => {
-      if (!MF.phone() || !compact || e.target.closest('input,label,summary,.pt-hist,.pt-emenu,a')) return;
+      if (!MF.phone() || view === 'expanded' || e.target.closest('input,label,summary,.pt-hist,.pt-emenu,a')) return;
       const opening = c.classList.contains('slim');
       if (!opening && !e.target.closest('.foldOne')) return;
       if (opening) expandedCards.add(c.dataset.ak);
@@ -384,7 +435,7 @@ export function mount(el, opts = {}) {
   }
   function wireBoard() {
     const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
-    wireDensity(bx); S.sel = S.sel || new Set();
+    wireDensity(bx, accs); S.sel = S.sel || new Set();
     bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); const fa = bx.querySelector('[data-foldall]'); if (fa) { const ks = [...bx.querySelectorAll('details.pt-sg')].map(x => x.dataset.sg), all = ks.every(k => f.has(k)); fa.dataset.foldall = all ? 0 : 1; fa.textContent = all ? '▸ Open all' : '▾ Fold all'; } });
     bx.querySelector('[data-foldall]')?.addEventListener('click', e => { const fold = e.currentTarget.dataset.foldall === '1', ks = ['eval', 'funded', 'live', 'blown']; LS('oneind_prop_fold', fold ? JSON.stringify(ks) : null); bx.querySelectorAll('details.pt-sg').forEach(d => { d.ontoggle = null; d.open = !fold; }); const fa = e.currentTarget; fa.dataset.foldall = fold ? 0 : 1; fa.textContent = fold ? '▸ Open all' : '▾ Fold all'; setTimeout(() => bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); }), 0); }); /* J 11:22pm ET 16 Dec: Fold all in place, no redraw glitch */
     bx.querySelector('[data-hideblown]').onchange = e => { LS('oneind_prop_hideblown', e.target.checked ? null : '0'); drawBoard(); };
@@ -566,7 +617,7 @@ export function mount(el, opts = {}) {
     const tile = (l, v, s, c = '', ic = '', tone = '') => `<div class="jr-st${tone ? ' t-' + tone : ''}"><small>${ic ? `<em>${ic}</em>` : ''}${l}</small><b class="${c}">${v}</b><span>${s}</span></div>`;
     const b = Object.entries(fm).sort((x, y) => y[1] - x[1])[0];
     root.innerHTML = `<div class="jr-hd"><div class="jr-hr jr-hr1"><h2>Prop firm tracker</h2><span class="sp"></span></div><div class="jr-hr jr-hr2"><span class="pt-seg3 pt-yrs"><button type="button" data-y="all" class="${S.all ? 'on' : ''}">All</button>${years.map(y => `<button type="button" data-y="${y}" class="${!S.all && y === S.y ? 'on' : ''}">${y}</button>`).join('')}</span><span class="sp"></span>${S.sample === true || S.sample === 'lock' ? '' : `<button type="button" class="btn ghost sm pt-demo${S.sample === 'demo' ? ' on' : ''}" data-demo title="See the tracker filled with made-up accounts. Nothing of yours changes.">${S.sample === 'demo' ? '✕ Back to my accounts' : '👀 Sample'}</button>`}<span class="jr-logrow pt-logrow"><span class="jr-logb"><button type="button" class="btn sm${S.pop || S.fe || S.edit ? ' on' : ''}" data-new>+ New account</button></span>${S.pop || S.fe || S.edit ? `<div class="jr-dd pt-ndd"><button type="button" class="jr-x pt-ddx" data-ddx aria-label="Close">✕</button><div class="jr-right">${S.fe ? firmEd() : acctForm()}</div></div>` : ''}</span></div></div>${LY.help(S.lay)}
-      ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : S.sample === 'demo' ? 'Try edits here. Refresh to reset.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span></div>' : ''}
+      ${S.sample && S.sample !== 'lock' ? '<div class="jr-sample"><b>SAMPLE NUMBERS</b><span>' + (S.sample === 'tour' ? 'Made-up accounts for the tutorial. Your own come back as soon as the tour ends.' : S.sample === 'demo' ? '40 open accounts · Try Groups. Refresh to reset.' : 'Made-up entries so you can see how it works. Add your first purchase or payout and they disappear. Only you can see this.') + '</span></div>' : ''}
       ${(() => { const sh = sheet(ys, inn, out, net, r), B = {
         heroH: `<div class="pt-hero ${net >= 0 ? 'up' : 'down'}"><small>${yl()} · ${net >= 0 ? 'YOU\'RE UP' : 'YOU\'RE DOWN'}</small><b>${money(net, true)}</b><span>${money(inn)} paid · ${money(out)} spent${out ? ` · ${(inn / out).toFixed(1)}x` : ''}</span></div>`,
         stats: () => `<div class="jr-card jr-stw pt-top1"><h3>Stats <b class="pos">${money(inn)}</b> <small>paid out</small></h3><div class="jr-stats">${B.heroH}${tile('Payouts', money(inn), pays + ' payout' + (pays === 1 ? '' : 's'), 'pos', '💵', 'g')}${tile('Spent', money(out), accts + ' account' + (accts === 1 ? '' : 's') + ' bought', 'neg', '🧾', 'r')}
