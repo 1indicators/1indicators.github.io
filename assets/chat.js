@@ -144,7 +144,7 @@ export async function mount(root, opts = {}) {
       dots(); return;
     }
     form.hidden = false;
-    cur = c; ls.set(LAST, c.id); history.replaceState(history.state, '', '#' + c.id);
+    cur = c; ls.set(LAST, c.id); if (!opts.stack) history.replaceState(history.state, '', '#' + c.id);
     $('.cx-head .cx-em').textContent = c.emoji; $('.cx-title').textContent = c.name; $('.cx-topic').textContent = c.topic || '';
     ta.placeholder = c.canSend ? '' : info.muted ? 'Posting is paused for your account right now' : 'Read only. Posting is off in this channel';
     form.classList.toggle('ro', !c.canSend); ta.disabled = !c.canSend; form.querySelector('.cx-send').disabled = !c.canSend;
@@ -158,13 +158,13 @@ export async function mount(root, opts = {}) {
   // opts.stack (Dashboard box, J 2:05pm ET 14 Dec): the same two screens on desktop, inside the box: list first, pick a channel, ‹ back
   if (opts.stack) wrap.classList.add('stack');
   const openChat = push => {
-    if (opts.stack && !phone()) { wrap.classList.add('chat'); box.scrollTop = box.scrollHeight; return; }
+    if (opts.stack) { wrap.classList.add('chat'); /* the Dashboard box opens the channel inside the box on phones too: the full-screen chat's Back reloaded the page and reopened it (J 8:41am ET 19 Dec) */ box.scrollTop = box.scrollHeight; return; }
     if (!phone()) return; wrap.classList.add('chat'); document.documentElement.classList.add('cx-lock');
     if (push && !(history.state && history.state.cxchat)) history.pushState({ ...(history.state || {}), cxchat: 1 }, '', location.href);
     box.scrollTop = box.scrollHeight;
   };
   const closeChat = () => { wrap.classList.remove('chat'); document.documentElement.classList.remove('cx-lock'); };
-  $('.cx-back').onclick = () => { if (!phone() && opts.stack) return closeChat(); if (history.state && history.state.cxchat) history.back(); else closeChat(); };
+  $('.cx-back').onclick = () => { if (opts.stack) return closeChat(); if (history.state && history.state.cxchat) history.back(); else closeChat(); };
   addEventListener('popstate', () => { if (!(history.state && history.state.cxchat)) closeChat(); });
   addEventListener('mtab', () => { if (document.body.dataset.page !== 'channels') closeChat(); });
   root.querySelector('.cx-side').addEventListener('click', e => { const b = e.target.closest('.cx-ch'); if (b) { pick(chans.find(c => c.id === b.dataset.ch)); openChat(true); } });

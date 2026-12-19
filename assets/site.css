@@ -6477,3 +6477,12 @@ html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull>.dbull{position:relative!imp
 /* J 8:29am ET 19 Dec: no tab-bar bull on the Dashboard (full screen keeps its own bull box); boxes move up into its space */
 html body[data-page=home]:not(#_):not(#_) .sn-wrap>.nbull{display:none!important}
 @media(min-width:701px){html body[data-page=home]:not(#_):not(#_) nav.subnav{margin-bottom:8px!important}}
+/* J 8:41am ET 19 Dec: phone Dashboard chat box keeps the channel inside the box (no full-screen trap) + a visible scroller on the Discord chat */
+@media(max-width:760px){html body:not(#_):not(#_) .hx .hx-chat #hxchat{flex:1;min-height:0}
+html body:not(#_):not(#_) .hx-chat .cx-wrap.stack{height:100%}html body:not(#_):not(#_) .hx-chat .cx-wrap.stack.chat .cx-side{display:none}html body:not(#_):not(#_) .hx-chat .cx-wrap.stack:not(.chat) .cx-main{display:none}
+html body:not(#_):not(#_) .hx-chat .cx-wrap.stack.chat .cx-main{position:relative;inset:auto;z-index:auto;height:100%;display:flex;flex-direction:column;background:none}
+html body:not(#_):not(#_) .hx-chat .cx-wrap.stack .cx-msgs{flex:1;min-height:0;overflow-y:auto}}
+html body:not(#_) .hx-chat .cx-msgs,html body:not(#_) .hx-chat .cx-side{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#39ff14 #0b120c}
+html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar,html body:not(#_) .hx-chat .cx-side::-webkit-scrollbar{width:6px;display:block}
+html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-thumb,html body:not(#_) .hx-chat .cx-side::-webkit-scrollbar-thumb{background:#39ff14;border-radius:6px}
+html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .hx-chat .cx-side::-webkit-scrollbar-track{background:#0b120c}
