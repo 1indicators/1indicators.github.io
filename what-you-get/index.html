@@ -102,6 +102,28 @@
 @media(max-width:850px){.gc-body{display:block}#gc-view .gc-frame{width:100%}.gc-side{max-width:560px;margin:auto}.gc-steps{margin:12px 0}.gc-side p{margin-bottom:12px}.gc-frame button[data-gc]{width:28px;height:28px;font-size:12px}.gc-head{padding:0 6px}}
 @media(prefers-reduced-motion:no-preference){#gc-example [data-gc]{animation:gcBeacon 3s ease-in-out infinite}#gc-example [data-gc="1"]{animation-delay:.5s}#gc-example [data-gc="2"]{animation-delay:1s}@keyframes gcBeacon{50%{box-shadow:0 0 0 9px #6bff400d,0 0 16px #6bff4075}}.gc-copy h3{animation:gcRise .22s ease-out}@keyframes gcRise{from{opacity:0;transform:translateY(5px)}}}
 </style>
+<style>
+#day {scroll-margin-top:80px}
+#cioTl li {--accent:125 255 85}
+#cioTl li:has(.tag.both) {--accent:47 230 200}
+#cioTl time {color:rgb(var(--accent));font-variant-numeric:tabular-nums}
+#cioTl li>div {
+  background:linear-gradient(115deg,rgb(var(--accent) / .055),transparent 65%),#0c1011;
+  border-color:rgb(var(--accent) / .17);border-radius:18px;
+}
+#cioTl .tag {color:rgb(var(--accent));background:rgb(var(--accent) / .085);border:1px solid rgb(var(--accent) / .22);border-radius:20px;padding:4px 9px}
+#cioTl .tl-fill {background:linear-gradient(#84ff41,#26edc3);box-shadow:0 0 12px #54ff9766}
+#cioTl li:hover>div {outline:1px solid rgb(var(--accent) / .55)}
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    #cioTl li>div {animation:daySpotlight linear both;animation-timeline:view();animation-range:cover 32% cover 68%}
+    @keyframes daySpotlight {
+      0%,100% {box-shadow:inset 0 0 0 transparent}
+      44%,56% {box-shadow:inset 3px 0 rgb(var(--accent)),inset 0 0 44px rgb(var(--accent) / .075),0 0 28px rgb(var(--accent) / .09);border-color:rgb(var(--accent) / .66)}
+    }
+  }
+}
+</style>
 </head>
 <body>
 <div class="tkr" data-ph></div>
