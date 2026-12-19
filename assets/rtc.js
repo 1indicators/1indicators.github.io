@@ -131,7 +131,7 @@ if(i>0)for(let n=0;n<85;n++)svg+='<circle class="dust" cx="'+((n*237)%1000)+'" c
 fx.innerHTML=extra+'<svg viewBox="0 0 1000 562" aria-hidden="true">'+svg+'</svg>';card.prepend(fx)}
 
  const clock=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
- function tick(){if(!host.isConnected||!phase){clearInterval(t);t=0;return}const seconds=Math.max(0,Math.ceil(Number(host.dataset.until||0)-Date.now()/1000));card.querySelector('#clock').textContent=clock.format(new Date())+' ET';card.querySelector('#counter').hidden=!seconds;card.querySelector('#remain').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');}
+ function tick(){if(!host.isConnected||!phase){clearInterval(t);t=0;return}const seconds=Math.max(0,Math.ceil(Number(host.dataset.until||0)-Date.now()/1000));card.querySelector('#clock').textContent=clock.format(new Date())+' ET';card.querySelector('#counter').hidden=!seconds;card.querySelector('#remain').textContent=(seconds>=3600?Math.floor(seconds/3600)+':'+String(Math.floor(seconds/60)%60).padStart(2,'0'):Math.floor(seconds/60))+':'+String(seconds%60).padStart(2,'0');}
  return (s,title,ov)=>{
    phase=s==='soon'||s==='brb'?s:'';if(!phase){if(t)clearInterval(t);t=0;return}
    const br=s==='brb',n=ov?.[s+'Style']??(br?3:1);
