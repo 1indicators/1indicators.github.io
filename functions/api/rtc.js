@@ -83,7 +83,7 @@ const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : nul
 const SCR = ['screen', 'screen2', 'screen3', 'screen4'];
 // OVERLAYS (J 9:07pm ET 17 Dec "look at what popular services offer"; StreamYard-style): banner / scrolling ticker, a chat message
 // shown on the stream, logo, countdown, brand color. Drawn on every viewer (and in the Studio's YouTube/recording mix).
-const ANIMS = ['intro', 'charge', 'target', 'stop', 'aplus', 'rain', 'cta', 'open', 'welive', 'grid', 'onair', 'locked', 'bulllive', 'soaw', 'long', 'short', 'be', 'levels', 'news', 'run', 'green'];
+const ANIMS = ['intro', 'charge', 'target', 'stop', 'aplus', 'rain', 'cta', 'open', 'welive', 'grid', 'onair', 'locked', 'bulllive', 'soaw', 'long', 'short', 'be', 'levels', 'news', 'run', 'green', 'tap', 'breakout', 'reject', 'partial', 'trail', 'flat'];
 const BSTY = ['brand', 'dark', 'red', 'gold', 'glass', 'light', 'blue', 'purple', 'neon', 'news'], LOGOP = ['tl', 'tr', 'bl', 'br'], BANP = ['bl', 'bc', 'br', 'tl', 'tc', 'tr'];
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 function cleanOv(o) {
