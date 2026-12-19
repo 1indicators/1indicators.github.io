@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" class="lk-a lk-g">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.8)+', viewport-fit=cover')}})()</script>
+<title>Quickstart looks | Members | #1 Indicators</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Your account | #1 Indicators">
+<meta property="og:description" content="Create your #1 Indicators account, manage your plan and link Discord.">
+<meta property="og:image" content="https://1indicators.com/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png?v=4">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/site.css?v=713">
+<link rel="stylesheet" href="/assets/qs-themes.css?v=8x">
+</head>
+<body data-page="qsthemes">
+<div class="tkr" data-ph></div>
+<header class="top">
+  <a class="brand" href="/"><img src="/assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
+  <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
+  <nav class="menu"><a href="/">Home</a><a href="/what-you-get/">Explore</a><a href="/pricing/">Pricing</a><a href="/faq/">FAQ</a><a href="/members/" class=on data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
+</header>
+
+<section class="wrap wide sec pagehead">
+  <p class="kicker">MEMBER ZONE · PREVIEW</p>
+  <h1>Discord quickstart looks</h1>
+  <p class="note">Same live quickstart in 4 styles. Pick one and it goes on the Resources tab.</p>
+</section>
+<section class="wrap wide sec">
+  <div class="qtbar" id="qtbar"></div>
+  <div id="qtout"><p class="note">Loading…</p></div>
+</section>
+<script type="module">
+import { THEMES, show } from '/assets/qs-themes.js?v=10';
+const q = new URLSearchParams(location.search), bar = document.getElementById('qtbar'), out = document.getElementById('qtout');
+let theme = (q.get('t') || 'A').toUpperCase(), tier = +q.get('tier') || 0, data = {};
+const load = async t => { if (!data[t]) { const r = await fetch('/api/quickstart' + (t ? '?tier=' + t : '')); data[t] = await r.json(); if (!r.ok || data[t].error) { out.innerHTML = r.status === 401 ? '<p class="note">Log in to see this page.</p>' : '<p class="note">Could not load the quickstart.</p>'; throw 0; } } return data[t]; };
+const draw = async () => {
+  bar.innerHTML = Object.entries(THEMES).map(([k, [n, d]]) => '<button type="button" data-t="' + k + '"' + (k === theme ? ' class=on' : '') + '><b>' + k + ' · ' + n + '</b><small>' + d + '</small></button>').join('') +
+    '<button type="button" data-tier="1"' + (tier === 1 ? ' class=on' : '') + '><b>Tier 1</b><small>INDICATORS</small></button><button type="button" data-tier="2"' + (tier !== 1 ? ' class=on' : '') + '><b>Tier 2</b><small>ALL-ACCESS</small></button>';
+  bar.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { theme = b.dataset.t; history.replaceState(0, '', '?t=' + theme + (tier ? '&tier=' + tier : '')); draw(); });
+  bar.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { tier = +b.dataset.tier; history.replaceState(0, '', '?t=' + theme + '&tier=' + tier); draw(); });
+  try { show(out, await load(tier), theme); } catch (e) { if (e) console.error(e); }
+};
+draw();
+</script>
+<footer class="foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div><h4>Site</h4><a href="/">Home</a><a href="/what-you-get/">Explore</a><a href="/pricing/">Pricing</a><a href="/free/">Free</a><a href="/faq/">FAQ</a><a href="/links/">All links</a></div>
+      <div><h4>Follow</h4><a href="https://www.youtube.com/@1indicators" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@1indicators" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/1indicators/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/JPEEZY_TRADES" target="_blank" rel="noopener">X @JPEEZY_TRADES</a><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a></div>
+      <div><h4>Legal</h4><a href="/terms/">Terms &amp; conditions</a><a href="/refund-policy/">Refunds &amp; cancelling</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Risk disclosure</a></div>
+    </div>
+    <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
+  </div>
+</footer>
+<script src="/assets/nav.js?v=135" defer></script>
+</body>
+</html>

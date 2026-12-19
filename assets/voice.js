@@ -1,0 +1,187 @@
+// VOICE ROOM (J 7:29pm ET 17 Dec; 8:24pm "have a voice room as well ... a small button that you can be in voice chat from the dashboard").
+// One voice connection for the whole visit (window.__vc): join from the Dashboard, keep talking while you move between tabs.
+// mountVoice(el) draws the full panel (Livestream page); mountVoice(el, { compact: true }) draws the small Dashboard button.
+// Everyone's sound plays from <audio> tags on <body>, so a tab switch never cuts it. Leaving the site leaves the room.
+import { api, state, esc, uid8, Peer, meter, cleanMic, micOpts } from './rtc.js?v=19';
+
+const VC = window.__vc || (window.__vc = {
+  inVoice: false, myMuted: false, ptt: false, pttDown: false, hostMuted: false, mic: null, micStop: null, micMid: null, myLvl: null, peer: null,
+  voice: new Map(), list: [], invited: false, msg: '', loud: false, hearOn: 0, uis: new Set(), skip: () => new Set(), vol: 1, t: 0, busy: false, vs: null, liveOn: false, watch: () => false,
+});
+const notify = () => VC.uis.forEach(f => { try { f(); } catch { /* gone */ } });
+const msg = t => { VC.msg = t || ''; notify(); };
+const ensurePeer = () => { if (!VC.peer) { VC.peer = new Peer(); VC.peer.onstate = s => { if (s === 'failed') { try { VC.peer.end(); } catch { /* */ } VC.peer = null; dropAll(); if (VC.inVoice) leave(true).then(join); } }; } return VC.peer; };
+const dropAll = () => { VC.voice.forEach(v => v.audio && v.audio.remove()); VC.voice.clear(); };
+const hearing = () => VC.inVoice || VC.hearOn > 0;
+const applyMic = () => { if (VC.mic) VC.mic.enabled = VC.inVoice && !VC.hostMuted && (VC.ptt ? VC.pttDown : !VC.myMuted); };
+
+async function sync(list) {
+  VC.list = list;
+  const mine = list.find(v => v.me);
+  if (VC.inVoice && !mine) { await leave(true); msg('You were removed from the voice room.'); }
+  VC.hostMuted = !!(mine && mine.hostMuted); applyMic();
+  const skip = VC.skip(), everyone = list.filter(v => !v.me && v.sess && v.track && !skip.has(v.uid)); // people on the stream are heard through the stream
+  // VOICE ON STREAM (J 12:53am ET 18 Dec): while live, the voices the host put on the stream are heard by everyone watching it
+  const vs = VC.vs, onStream = VC.liveOn && vs && VC.watch() ? everyone.filter(v => vs.all || vs.on.includes(v.uid)) : [];
+  const others = hearing() ? everyone : onStream;
+  if (!hearing() && !onStream.length) { if (VC.voice.size) { const mids = [...VC.voice.values()].map(v => v.mid).filter(Boolean); dropAll(); if (VC.peer && mids.length) VC.peer.close(mids); } return notify(); }
+  const want = new Map(others.map(v => [v.uid, v]));
+  for (const [u, v] of VC.voice) if (!want.has(u) || want.get(u).track !== v.track) { v.audio && v.audio.remove(); if (v.mid && VC.peer) VC.peer.close([v.mid]); VC.voice.delete(u); }
+  const add = others.filter(v => !VC.voice.has(v.uid));
+  if (add.length) { add.forEach(v => VC.voice.set(v.uid, { track: v.track }));
+    const got = await ensurePeer().pull(add.map(v => ({ session: v.sess, name: v.track }))).catch(() => []);
+    add.forEach(v => { const g = got.find(x => x.name === v.track); if (!g || !g.track) { VC.voice.delete(v.uid); return; }
+      const s = new MediaStream([g.track]), a = new Audio(); a.autoplay = true; a.srcObject = s; a.volume = VC.vol; document.body.append(a); a.play().catch(() => {}); VC.voice.set(v.uid, { track: v.track, mid: g.mid, audio: a, lvl: meter(s) }); }); }
+  others.forEach(v => { const x = VC.voice.get(v.uid); if (x && x.audio) x.audio.muted = v.hostMuted || v.muted; });
+  notify();
+}
+async function tick() {
+  if (VC.busy) return; VC.busy = true;
+  try { const r = await state(); if (r && !r.error) { VC.invited = !!(r.me && r.me.invited); VC.vs = r.vs || null; VC.liveOn = !!(r.live && r.live.on !== false); await sync(r.voice || []); } } catch { /* next time */ }
+  VC.busy = false;
+}
+function run() { // poll while anyone looks at a voice panel, hears the room, or is in it
+  clearInterval(VC.t);
+  VC.t = setInterval(() => { [...VC.uis].forEach(f => { if (f.el && !f.el.isConnected) VC.uis.delete(f); }); if (![...VC.uis].some(f => !f.dock) && !VC.inVoice) { clearInterval(VC.t); VC.t = 0; VC.hearOn = 0; dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; return; } if (!document.hidden || VC.inVoice) tick(); }, 2500);
+}
+// track: an existing mic track to use (the Studio passes its own, already cleaned)
+export async function join(track) {
+  msg(''); if (VC.inVoice) return;
+  try {
+    let stopIt;
+    if (track) { VC.mic = track.clone(); stopIt = () => VC.mic && VC.mic.stop(); }
+    else { const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: micOpts('', 'discord') }), 'discord'); VC.mic = cm.track; stopIt = cm.stop; VC.myLvl = meter(cm.stream); }
+    VC.micStop = stopIt;
+    if (VC.myMuted || VC.hostMuted || VC.ptt) VC.mic.enabled = false;
+    const name = 'v-' + uid8(); [VC.micMid] = await ensurePeer().push([{ track: VC.mic, name }]);
+    const r = await api('voice_join', { session: VC.peer.session, track: name, mid: VC.micMid, muted: VC.myMuted });
+    VC.inVoice = true; VC.loud = true; applyMic(); dock(); run(); await sync(r.voice || []);
+    VC.voice.forEach(v => v.audio && v.audio.play().catch(() => {}));
+  } catch (e) { msg(e.code === 'kicked' ? 'The host removed you from the voice room for now.' : e.code === 'full' ? 'The voice room is full right now.' : e.name === 'NotAllowedError' ? 'Allow the microphone in your browser to join.' : 'Could not join voice: ' + e.message); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; }
+  notify();
+}
+export async function leave(quiet) {
+  VC.inVoice = false; if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; if (VC.micMid && VC.peer) VC.peer.close([VC.micMid]); VC.micMid = null; VC.myLvl = null;
+  if (!quiet) await api('voice_leave').catch(() => {});
+  if (!hearing()) { dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; }
+  notify();
+}
+export const toggleMute = async () => { VC.myMuted = !VC.myMuted; VC.ptt = false; applyMic(); notify(); await api('voice_mute', { muted: VC.myMuted }).catch(() => {}); };
+export const setWatch = f => { VC.watch = f || (() => false); };
+export const setSkip = f => { VC.skip = f || (() => new Set()); };
+export const unlock = () => { VC.loud = true; VC.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); };
+export const inVoice = () => VC.inVoice;
+// volume of the other voices, 0-1 (the Dashboard voice box slider), kept for the visit and in this browser
+export const setVol = v => { VC.vol = Math.max(0, Math.min(1, +v || 0)); VC.voice.forEach(x => { if (x.audio) x.audio.volume = VC.vol; }); try { localStorage.setItem('oneind_vc_vol', VC.vol); } catch { /* private */ } };
+try { const v = localStorage.getItem('oneind_vc_vol'); if (v !== null && !VC.volRead) { VC.vol = Math.max(0, Math.min(1, +v)); } VC.volRead = 1; } catch { /* private */ }
+// AUTO by default (J 12:55am ET 18 Dec "have a auto not push to talk"): the mic opens when you speak (noise gate). Push to talk only if you switch to it.
+const pd = v => { if (!VC.inVoice || !VC.ptt) return; VC.pttDown = v; applyMic(); notify(); };
+export const setPtt = on => { VC.ptt = !!on; VC.pttDown = false; if (!on) VC.myMuted = false; applyMic(); notify(); };
+if (!VC.keys) { VC.keys = 1;
+  addEventListener('keydown', e => { if (e.code === 'Space' && VC.inVoice && VC.ptt && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) pd(true); } });
+  addEventListener('keyup', e => { if (e.code === 'Space' && VC.inVoice && VC.ptt) { e.preventDefault(); pd(false); } });
+  addEventListener('pagehide', () => { if (VC.inVoice) fetch('/api/rtc', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"a":"voice_leave"}' }); });
+}
+
+// bar: true (J 2:14am ET 18 Dec "for the voice room it should have a thing to join and say how many members are in it") = a join bar with the head count, under the live chat
+// IN-VOICE BAR (J 6:10am ET 19 Dec "when you join voice and go to another page there should be something where you stay in voice that shows on the page"):
+// a small bar at the bottom left of every Member Zone tab while you're in the voice room: who's in, Mute, Leave. Hidden where a voice box is already on screen.
+function dock() {
+  if (VC.dock && VC.dock.isConnected) return;
+  const d = document.createElement('div'); d.className = 'vcdock'; d.hidden = true; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Voice room');
+  d.innerHTML = `<a class="vcd-l" href="/members/" title="Open the voice room on the Dashboard"><i class="vcd-dot" aria-hidden="true"></i><span><b>In voice</b><small class="vcd-n"></small></span></a><span class="vcd-avs"></span><button type="button" class="vcd-m" title="Mute or unmute your mic"></button><button type="button" class="vcd-x" title="Leave the voice room">Leave</button>`;
+  document.body.append(d); VC.dock = d;
+  d.querySelector('.vcd-m').onclick = () => toggleMute();
+  d.querySelector('.vcd-x').onclick = () => leave(false);
+  d.querySelector('.vcd-l').onclick = e => { const a = document.querySelector('.subnav a[href="/members/"]'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); a.click(); } };
+  const draw = () => { const panel = [...document.querySelectorAll('.vcp,.vc:not(.vc-c)')].some(x => x.offsetParent);
+    d.hidden = !VC.inVoice || panel; if (d.hidden) return; const n = VC.list.length;
+    d.querySelector('.vcd-n').textContent = `${n} ${n === 1 ? 'person' : 'people'} in the room`;
+    d.querySelector('.vcd-avs').innerHTML = VC.list.slice(0, 4).map(v => `<span class="vcd-av" title="${esc(v.name)}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0].toUpperCase())}</span>`).join('');
+    const m = d.querySelector('.vcd-m'); m.textContent = VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; m.classList.toggle('on', VC.myMuted); };
+  draw.el = document.body; draw.dock = true; VC.uis.add(draw);
+  addEventListener('mtab', () => setTimeout(draw, 50)); addEventListener('wgrelayout', () => setTimeout(draw, 50));
+  setInterval(draw, 1500);
+}
+
+// DASHBOARD VOICE BOX (J 6:02am ET 19 Dec, his drawing): Join, a volume slider and Mute across the top, then a circle with the
+// profile picture of everyone in the room (green ring = talking right now) and how many are in it.
+async function joinFromUI(button, muted = false) {
+  if (VC.inVoice || VC.joining) return;
+  if (muted) { VC.myMuted = true; VC.ptt = VC.pttDown = false; }
+  VC.joining = true; button.disabled = true;
+  try { unlock(); await join(); } finally { VC.joining = false; button.disabled = false; }
+}
+function mountPanel(el) {
+  const q = s => el.querySelector(s);
+  el.innerHTML = `<div class="vcp"><div class="vcp-ctl"><button type="button" class="btn sm vc-join">🎙️ Join</button><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button>
+    <label class="vcp-vol" title="Volume of the voice room"><span aria-hidden="true">🔊</span><input type="range" min="0" max="100" step="1" aria-label="Voice room volume"></label>
+    <button type="button" class="btn ghost sm vc-mute" disabled title="Join first, then mute or unmute your mic">🎙️ Mute</button></div>
+    <div class="vcp-avs"></div><p class="note vcp-msg" hidden></p><p class="note vc-inv" hidden>🎥 The host invited you on stream. <a href="/studio/">Open the Studio</a> to join with your camera, mic or screen.</p></div>`;
+  const vol = q('.vcp-vol input'); vol.value = Math.round(VC.vol * 100); vol.oninput = () => setVol(vol.value / 100);
+  const head = el.closest('[data-b]') && el.closest('[data-b]').querySelector('.vcp-n');
+  const draw = () => {
+    if (!el.isConnected) return;
+    const n = VC.list.length;
+    if (head) head.textContent = n ? `${n} in the room` : 'Empty';
+    q('.vc-join').hidden = VC.inVoice; q('.vc-leave').hidden = !VC.inVoice;
+    const mb = q('.vc-mute'); mb.disabled = !VC.inVoice; mb.textContent = VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; mb.classList.toggle('on', VC.inVoice && VC.myMuted);
+    el.classList.toggle('vc-on', VC.inVoice);
+    const key = VC.list.map(v => v.uid + (v.avatar || '') + (v.muted || v.hostMuted ? 'm' : '')).join('|');
+    if (key !== draw.k) { draw.k = key;
+      q('.vcp-avs').innerHTML = n ? VC.list.map(v => `<span class="vcp-av${v.me ? ' me' : ''}" data-u="${esc(v.uid)}" title="${esc(v.name)}${v.me ? ' (you)' : ''}${v.host ? ' · host' : ''}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="${esc(v.name)}">` : `<i>${esc((v.name || '?')[0].toUpperCase())}</i>`}${v.muted || v.hostMuted ? '<em aria-label="muted">🔇</em>' : ''}</span>`).join('')
+        : '<p class="note">Nobody in the room yet. Join and start the talk.</p>'; }
+    const m = q('.vcp-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
+  };
+  draw.el = el; VC.uis.add(draw); run(); tick();
+  q('.vc-join').onclick = () => joinFromUI(q('.vc-join'));
+  q('.vc-leave').onclick = () => leave(false);
+  q('.vc-mute').onclick = () => { if (VC.inVoice) toggleMute(); };
+  const ringT = setInterval(() => { if (!el.isConnected) { clearInterval(ringT); return; }
+    VC.voice.forEach((v, u) => { const r = el.querySelector(`.vcp-av[data-u="${CSS.escape(u)}"]`); if (r) r.classList.toggle('talk', !!(v.lvl && v.lvl() > .08)); });
+    const me = el.querySelector('.vcp-av.me'); if (me) me.classList.toggle('talk', !!(VC.myLvl && VC.mic && VC.mic.enabled && VC.myLvl() > .08)); }, 150);
+  return () => { VC.uis.delete(draw); };
+}
+
+export function mountVoice(el, { compact = false, hear = true, bar = false, startMuted = false, panel = false, onCount = null } = {}) {
+  if (panel) return mountPanel(el);
+  const q = s => el.querySelector(s);
+  if (bar) compact = true;
+  el.innerHTML = bar
+    ? `<div class="vc vc-bar"><span class="vc-bi">🎙️</span><div class="vc-bt"><b>Voice room</b><small class="vc-n"></small></div><span class="vc-avs"></span><button type="button" class="btn sm vc-join">Join</button><button type="button" class="btn ghost sm vc-mute" hidden></button><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button></div>`
+    : compact
+    ? `<span class="vc vc-c"><button type="button" class="vc-join" title="Join the site's voice room">🎙️ Voice <small class="vc-n"></small></button><button type="button" class="vc-mute" hidden title="Mute or unmute"></button><button type="button" class="vc-leave" hidden title="Leave the voice room">Leave</button></span>`
+    : `<div class="vc"><div class="lr-vh"><b>Voice room</b><small class="vc-n"></small></div><div class="lr-vl vc-l"></div>
+        <div class="lr-vb"><button type="button" class="btn sm vc-join">🎙️ Join voice</button><button type="button" class="btn ghost sm vc-mute" hidden>Mute</button><button type="button" class="btn ghost sm vc-mode" hidden title="Switch between voice activated and push to talk">🎙️ Auto</button><button type="button" class="btn ghost sm vc-ptt" hidden title="Hold to talk (or hold the space bar)">Hold to talk</button><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button></div>
+        <label class="lr-opt"><input type="checkbox" class="vc-hear"${hear ? ' checked' : ''}> Hear the voice room</label>
+        <p class="lr-vmsg note vc-msg" hidden></p><p class="note vc-inv" hidden>🎥 The host invited you on stream. <a href="/studio/">Open the Studio</a> to join with your camera, mic or screen.</p></div>`;
+  let hearing = !compact && hear; if (hearing) VC.hearOn++;
+  const draw = () => {
+    if (!el.isConnected) return;
+    const n = VC.list.length; if (onCount) onCount(n);
+    q('.vc-n').textContent = bar ? (VC.inVoice ? `You're in · ${n} ${n === 1 ? 'person' : 'people'} in it` : n ? `${n} ${n === 1 ? 'member' : 'members'} in it now` : 'Nobody in it yet, start the talk') : n ? (compact ? n : `${n} in voice`) : '';
+    if (bar) { q('.vc-avs').innerHTML = VC.list.slice(0, 4).map(v => `<span class="lr-av" title="${esc(v.name)}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span>`).join('') + (n > 4 ? `<span class="lr-av more">+${n - 4}</span>` : ''); el.classList.toggle('vc-on', VC.inVoice); }
+    q('.vc-join').hidden = VC.inVoice; q('.vc-leave').hidden = !VC.inVoice; q('.vc-mute').hidden = !VC.inVoice;
+    q('.vc-mute').textContent = bar ? (VC.myMuted ? '🔇 Unmute' : '🎙️ Mute') : compact ? (VC.myMuted ? '🔇' : '🎙️') : VC.myMuted ? 'Unmute' : 'Mute'; q('.vc-mute').classList.toggle('on', VC.myMuted);
+    if (bar && startMuted) q('.vc-n').textContent = VC.msg || (VC.inVoice ? (VC.hostMuted ? 'Muted by host' : VC.myMuted ? 'Muted' : 'Mic on') : 'Join muted');
+    if (compact) { el.classList.toggle('vc-on', VC.inVoice); el.title = VC.msg || ''; if (VC.msg) q('.vc-join').title = VC.msg; return; }
+    q('.vc-mode').hidden = !VC.inVoice; q('.vc-mode').textContent = VC.ptt ? '✋ Push to talk' : '🎙️ Auto (voice activated)'; q('.vc-mode').classList.toggle('on', !VC.ptt);
+    q('.vc-ptt').hidden = !VC.inVoice || !VC.ptt; q('.vc-ptt').classList.toggle('on', VC.ptt && VC.pttDown);
+    const m = q('.vc-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
+    q('.vc-l').innerHTML = n ? VC.list.map(v => `<div class="lr-vrow${v.me ? ' me' : ''}" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span><b>${esc(v.name)}${v.me ? ' (you)' : ''}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted || v.hostMuted ? '<small>🔇</small>' : ''}</div>`).join('') : '<p class="note">Nobody is talking yet. Join voice to talk with the host and the room.</p>';
+  };
+  draw.el = el; VC.uis.add(draw); run(); tick();
+  q('.vc-join').onclick = () => joinFromUI(q('.vc-join'), startMuted);
+  q('.vc-leave').onclick = () => leave(false);
+  q('.vc-mute').onclick = toggleMute;
+  if (!compact) {
+    q('.vc-hear').onchange = e => { const on = e.target.checked; if (on !== hearing) { hearing = on; VC.hearOn += on ? 1 : -1; unlock(); tick(); } };
+    q('.vc-mode').onclick = () => setPtt(!VC.ptt);
+    const ptb = q('.vc-ptt'); ptb.onpointerdown = () => pd(true); ptb.onpointerup = ptb.onpointerleave = () => pd(false);
+    const ringT = setInterval(() => { if (!el.isConnected) { clearInterval(ringT); if (hearing) { VC.hearOn--; hearing = false; } return; }
+      VC.voice.forEach((v, u) => { const r = el.querySelector(`.lr-vrow[data-u="${CSS.escape(u)}"]`); if (r) r.classList.toggle('talk', !!(v.lvl && v.lvl() > .08)); });
+      const me = el.querySelector('.lr-vrow.me'); if (me) me.classList.toggle('talk', !!(VC.myLvl && VC.mic && VC.mic.enabled && VC.myLvl() > .08)); }, 150);
+  }
+  return () => { VC.uis.delete(draw); if (hearing) { VC.hearOn--; hearing = false; } };
+}
+export { dock as voiceDock };

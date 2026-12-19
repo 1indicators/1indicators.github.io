@@ -1,0 +1,3 @@
+# Fonts never change name-wise: cache them for a year so page changes never redraw text in a fallback font (J 4:48pm ET 17 Dec)
+/assets/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
