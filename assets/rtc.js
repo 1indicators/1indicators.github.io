@@ -191,10 +191,18 @@ export function stage(box) {
   const ovEl = box.querySelector('.lr-ovs'), q = s => ovEl.querySelector(s); let tmrT = 0, ovCur = null;
   // ANIMATIONS (J 10:07pm ET 17 Dec "custom animations that have to do with the website and the bull"): played once on every screen
   let animAt = null, animT = 0;
+  if(!document.getElementById('indSignalStyles')){const styles=document.createElement('style');styles.id='indSignalStyles';styles.textContent='@keyframes indPulse{from{transform:scaleY(.3);opacity:.5}to{transform:scaleY(1);opacity:1}}';document.head.append(styles)}
   const playAnim = an => {
     const el = q('.lr-anim'), A = '/assets/anim/', B = '/assets/emblem-green.png', G = '/assets/emblem-gold.png', t = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), tx = an.text ? t(an.text) : '';
     const lt = (tone, kick, title, sub, img = B) => `<div class="l3 ${tone.split(' ').map(x => 'l3-' + x).join(' ')}"><i class="l3-bar"></i><div class="l3-p"><span class="l3-ic"><i class="l3-ring"></i><img src="${img}" alt=""></span><div class="l3-tx"><small>${kick}</small><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div><i class="l3-shine"></i></div></div>`;
+    const signalCard=(tone,heading,label,symbol)=>[4.8,lt(tone,heading,label,tx,tone==='gold'?G:B).replace('<i class="l3-shine">','<span style="display:inline-flex;align-items:center;gap:.3cqw;padding:0 1.3cqw;color:'+(tone==='red'?'#ff727c':tone==='gold'?'#ffce67':'#81ff89')+';font:800 2.9cqw system-ui"><b>'+symbol+'</b>'+[1,2,3].map(j=>'<i style="width:.24cqw;height:'+(symbol==='↘'?4-j:symbol==='―'?1:j)*.64+'cqw;background:currentColor;animation:indPulse .9s '+(.12*j)+'s alternate infinite"></i>').join('')+'</span><i class="l3-shine">')];
     const T = {
+      tap:signalCard('gold','KEY LEVEL','LEVEL TOUCHED','◎'),
+      breakout:signalCard('green','PRICE ACTION','BREAKOUT','↗'),
+      reject:signalCard('red','PRICE ACTION','LEVEL REJECTED','↘'),
+      partial:signalCard('green','TRADE UPDATE','PARTIAL EXIT','◔'),
+      trail:signalCard('gold','RISK UPDATE','STOP ADJUSTED','⇡'),
+      flat:signalCard('green','TRADE UPDATE','POSITION CLOSED','―'),
       intro: [5.2, `<div class="ti"><i class="ti-grid"></i><i class="ti-line"></i><img class="ti-bull" src="${B}" alt=""><b class="ti-word"><span>#1</span> INDICATORS</b><span class="ti-live"><i></i>LIVE${tx ? ' · ' + tx : ''}</span></div><div class="sg sg-out"><i></i><i></i><i></i></div>`],
       open: [5, `<i class="la-edge"></i>` + lt('green', '9:30 ET · NEW YORK', 'MARKET IS OPEN', tx || "Let's work.")],
       charge: [1.9, `<div class="sg"><i></i><i></i><i></i><img src="${B}" alt=""></div>`],
