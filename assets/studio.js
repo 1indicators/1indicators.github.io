@@ -122,7 +122,7 @@ function setupWorkspace(admin) {
     const musicPane=group('Music'),musicButton=button('♫ Music',async()=>{
       show('Music');if(musicPlayer)return;
       musicButton.disabled=true;
-      try{const {music}=await import('./studio-music.js?v=3');musicPane.replaceChildren();musicPlayer=music(musicPane,{
+      try{const {music}=await import('./studio-music.js?v=4');musicPane.replaceChildren();musicPlayer=music(musicPane,{
         async attach(audio,level){
           if(role==='guest'||(!role&&lastLive))throw Error('Only the lead can send music.');
           if(!musicGain){
@@ -346,7 +346,7 @@ const SA = {}, sndOn = (() => { try { return JSON.parse(localStorage.getItem('on
 function ensureMix(){if(!mixC){mixC=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});mixD=mixC.createMediaStreamDestination()}}
 function sysMix() {
   const keys = Object.keys(SA).filter(k => SA[k]);
-  if (!keys.length && !musicGain) { const was = S.sys; S.sys = null; return was !== null; }
+  if (!keys.length) { const was = S.sys; S.sys = null; return was !== null; }
   ensureMix();
   mixC.resume().catch(() => {});
   SCR_KEYS.forEach(k => { const n = mixN[k];
@@ -383,7 +383,13 @@ async function pickScene(s) {
 async function startPeer() {
   peer = new Peer(); peer.onstate = st => { if (st === 'failed' && live()) say('The connection dropped. Leave and join again.', true); };
   const list = Object.entries(S).filter(([, t]) => t).map(([k, t]) => { names[k] = k + '-' + uid8(); return { k, track: t, name: names[k] }; });
-  if (list.length) { const m = await peer.push(list.map(x => ({ track: x.track, name: x.name }))); list.forEach((x, i) => { mids[x.k] = m[i]; }); } else await peer.open();
+  if (!list.length) await peer.open();
+  // The RTC endpoint accepts at most four tracks per negotiation.
+  for (let offset=0; offset<list.length; offset+=4) {
+    const batch=list.slice(offset,offset+4);
+    const m=await peer.push(batch.map(x=>({track:x.track,name:x.name})));
+    batch.forEach((x,i)=>{mids[x.k]=m[i]});
+  }
 }
 // a source switched on while "Going live…" was still connecting: send it now
 async function catchUp() { for (const k of Object.keys(S)) if (live() && (S[k] ? !mids[k] : mids[k])) await send(k, S[k]).catch(() => {}); }
