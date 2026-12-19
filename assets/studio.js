@@ -182,13 +182,18 @@ function setupWorkspace(admin) {
   const icons=['M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3','M3 6h12v12H3zM15 10l6-4v12l-6-4','M3 4h18v13H3zM12 17v4m-5 0h10','M5 4v16m7-16v16m7-16v16M2 8h6m1 8h6m1-6h6','M4 21v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M6 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0M17 4q6 3 0 7m1 4q4 1 3 6','M4 12h1m6 0h1m6 0h1'];
   [...dock.children].forEach((b,i)=>{const label=make('span','',b.textContent);b.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="'+icons[i]+'"/></svg>';b.append(label)});
   const change=(b,on,label)=>{b.classList.toggle('active',!!on);b.setAttribute('aria-pressed',String(!!on));if(b.lastChild.textContent!==label)b.lastChild.textContent=label};
-  function syncWorkspace(){const state=curScene(),pause=autoMute&&['soon','brb'].includes(state);change(quickMic,S.mic&&S.mic.enabled,!S.mic?'Mic off':pause?'Paused':muted?'Unmute':'Mic on');change(quickCamera,S.cam,S.cam?'Cam on':'Camera');change(quickScreen,S.screen,S.screen?'Stop share':'Screen');sceneText.textContent=namesByScene[state]||state;persons.hidden=!$('#stPeople').hidden;foot.querySelector('.ws-route').textContent=ytS?'YouTube · '+(ytSt?.status||'Connecting'):role?'On stream':'Preview';if(!admin)$('#stKpi').hidden=true;}
+  function syncWorkspace(){const state=curScene(),pause=autoMute&&['soon','brb'].includes(state);change(quickMic,S.mic&&S.mic.enabled,!S.mic?'Mic off':pause?'Paused':muted?'Unmute':'Mic on');change(quickCamera,S.cam,S.cam?'Cam on':'Camera');change(quickScreen,S.screen,S.screen?'Stop share':'Screen');sceneText.textContent=namesByScene[state]||state;persons.hidden=!$('#stPeople').hidden;foot.querySelector('.ws-route').textContent=ytS?(ytSt.status==='live'?'Sending to YouTube':'Connecting to YouTube'):role?(ytSt.status==='error'?'YouTube error · See settings':'On stream'):'Preview';if(!admin)$('#stKpi').hidden=true;}
   setInterval(syncWorkspace,500);syncWorkspace();
   const updateHealth=async()=>{const pc=peer?.pc,state=role&&pc?pc.connectionState:'Offline';let rows=['Connection  ·  '+state];for(const key of ['cam',...SCR_KEYS]){const track=S[key];if(!track)continue;const t=track.getSettings();rows.push((key==='cam'?'Camera':key)+'  ·  '+(t.width||'–')+' × '+(t.height||'–')+'  ·  '+Math.round(t.frameRate||0)+' fps')}
     if(role&&pc)try{const data=await pc.getStats();data.forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&Number.isFinite(r.currentRoundTripTime)) rows.push('Round trip  ·  '+Math.round(r.currentRoundTripTime*1000)+' ms');if(r.type==='outbound-rtp'&&r.kind==='video'&&r.framesPerSecond)rows.push('Sending  ·  '+r.framesPerSecond+' fps')})}catch{}
     stats.replaceChildren(...rows.map(t=>make('p','',t)));signal.firstChild.textContent=role?state:'Stream health';};updateHealth();setInterval(updateHealth,3500);
-  const summary=make('div','ws-summary'),start=button('Start broadcast',()=>{if(role||lastLive||!isStaff||$('#stGo').disabled){pop.close();return}const arm=summary.querySelector('input[type=checkbox]');if(arm&&!arm.disabled){ytWant=arm.checked;ytPaint()}pop.close();goLive()},'ws-key ws-start');group('Ready to go live?',summary,start);
-  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen;if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
+  const summary=make('div','ws-summary');
+  const launch=both=>{if(role||lastLive||!isStaff||$('#stGo').disabled||ytS||(!S.cam&&!S.screen)||(both&&!ytHas))return;ytWant=both;ytPaint();pop.close();goLive()};
+  const start=button('Start members only',()=>launch(false)),both=button('▶ Start members + YouTube',()=>launch(true),'ws-key ws-start');
+  const ytLink=button('YouTube settings',()=>show('YouTube'));group('Ready to go live?',summary,both,start,ytLink);
+  const sendNow=button('Send to YouTube',()=>{if(role!=='lead'||!isStaff||ytS||ytWant||!ytHas)return;ytWant=true;ytPaint();ytGo()});sendNow.hidden=true;sendNow.title='Send the active members broadcast to the configured YouTube stream';foot.prepend(sendNow);
+  setInterval(()=>{sendNow.hidden=role!=='lead'||!isStaff||!ytHas||!!ytS||ytWant},400);
+  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen||!!ytS;both.disabled=start.disabled||!ytHas;ytLink.hidden=!!ytHas;if(ytS)summary.append(make('p','note','Finish the current YouTube feed before starting another.'));else if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
   const fitWorkspace=()=>{const r=grid.getBoundingClientRect();grid.style.setProperty('--workH',Math.max(530,innerHeight-r.top-scrollY-12)+'px')};new ResizeObserver(fitWorkspace).observe(top);addEventListener('resize',fitWorkspace);for(const q of ['#stMsg','#stBan'])new ResizeObserver(fitWorkspace).observe($(q));fitWorkspace();
 }
 
@@ -507,6 +512,7 @@ const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.entries()].filter(([k]) 
 async function ytGo() {
   if (ytS || role !== 'lead') return;
   const sp = await ytSupport(); if (!sp.ok) { ytWant = false; ytSt = { status: 'error', msg: sp.why }; ytPaint(); return; }
+  if(ytS||!ytWant||role!=='lead')return;
   let scheduled=false;const flight=++ytFlight;
   ytS = ytStart({ box: $('#stStage'), tracks: ytTracks, on: st => { if(flight!==ytFlight)return;ytSt = st;
       if(!scheduled&&st.status==='live'&&!st.msg){scheduled=true;setTimeout(()=>{if(flight===ytFlight&&role==='lead'&&ytS&&ytWant&&ytMetaPush&&$('#stYmT')?.value.trim())ytMetaSave(true)},20000)}
@@ -644,12 +650,11 @@ function newYTTitle(){const title=$('#stYmT');title.value=todaysYTTitle();title.
 function addYtCheck(summary){
   if(!isStaff)return;
   const row=document.createElement('div');row.className='ws-ytcheck';
-  row.innerHTML='<label for="wsYtDraft" class="ws-label">YouTube title</label><input id="wsYtDraft" maxlength="100"><div class="ws-time-row"><button type="button" class="ws-key">↻ Refresh for today</button><label><input type="checkbox"> Send to YouTube</label></div><p class="note"></p>';
-  summary.append(row);const draft=row.querySelector('#wsYtDraft'),arm=row.querySelector('input[type=checkbox]'),note=row.querySelector('p'),source=$('#stYmT');
+  row.innerHTML='<label for="wsYtDraft" class="ws-label">YouTube title</label><input id="wsYtDraft" maxlength="100"><div class="ws-time-row"><button type="button" class="ws-key">↻ Refresh for today</button></div><p class="note"></p>';
+  summary.append(row);const draft=row.querySelector('#wsYtDraft'),note=row.querySelector('p'),source=$('#stYmT');
   draft.value=source.value;draft.oninput=()=>{source.value=draft.value;source.dispatchEvent(new Event('input'))};row.querySelector('button').onclick=()=>{draft.value=newYTTitle();update()};
-  arm.checked=!!(ytWant||ytS);arm.disabled=!ytHas||!!ytS;
-  function update(){note.textContent=!ytHas?'Connect YouTube in More → YouTube to enable sending.':!arm.checked?'Members only. YouTube is off.':ytMetaPush?'Members + YouTube. The title and saved description will be sent when the feed starts.':'Members + YouTube. Automatic title updates are off in YouTube settings.';}
-  arm.onchange=update;update();
+  function update(){note.textContent=!ytHas?'Connect a YouTube stream in settings first.':(ytMetaPush?'The YouTube option sends this title and the saved description. ':'Automatic title updates are off. ')+'Enable Auto-start on your linked YouTube stream for automatic broadcasting.';}
+  update();
 }
 function ytExtras() {
   const el = $('#stYtX'); if (!el) return;
@@ -669,7 +674,7 @@ function ytExtras() {
       <p class="note" id="stAsMsg"></p><p class="note">Kept in this browser.</p></div>`;
   $('#stYmToday').onclick=newYTTitle;
   $('#stYmT').oninput=()=>{$('#stYmT').dataset.edited='1'};
-  $('#stYmT').value = ytMeta.title||todaysYTTitle(); $('#stYmD').value = ytMeta.description;
+  $('#stYmT').value = (!ytMeta.title||ytMeta.title.includes(' | Live ES Futures & Key Levels | '))?todaysYTTitle():ytMeta.title; $('#stYmD').value = ytMeta.description;
   $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
   $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
   const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS'), CM = $('#stAsCm');
