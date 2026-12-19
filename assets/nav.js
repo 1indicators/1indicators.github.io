@@ -439,13 +439,13 @@ header.top .menu a.nav-wait{white-space:nowrap;background:linear-gradient(110deg
 header.top .menu a.nav-wait:hover{box-shadow:0 0 28px #39ff1452}
 header.top .menu :is(a.on,.cio>a.on):not(.btn,.login,.medrop a){color:#86ff61;text-shadow:0 0 14px #39ff1466}
 @media(min-width:861px){
- header.top .menu :is(a.nav-main,.cio>a)::after{content:'';position:absolute;inset:auto 0 -8px;width:100%;height:2px;background:linear-gradient(90deg,#39ff14,#2fe6c8);border-radius:3px;filter:none;opacity:0;transform:scaleX(0);transform-origin:left;box-shadow:0 0 9px #39ff1466;transition:transform .22s ease,opacity .18s;pointer-events:none}
+ header.top .menu :is(a.nav-main,.cio>a)::after{display:block!important;content:'';position:absolute;inset:auto 0 -8px;width:100%;height:2px;background:linear-gradient(90deg,#39ff14,#2fe6c8);border-radius:3px;filter:none;opacity:0;transform:scaleX(0);transform-origin:left;box-shadow:0 0 9px #39ff1466;transition:transform .22s ease,opacity .18s;pointer-events:none}
  header.top .menu :is(a.nav-main,.cio>a):is(:hover,:focus-visible,.on)::after{opacity:1;transform:scaleX(1)}
 }
 @media(min-width:861px) and (max-width:1050px){header.top .menu{gap:15px}header.top .menu a.nav-wait{padding-inline:14px}}
 @media(max-width:860px){
  header.top .menu :is(a.nav-main,.cio>a).on{background:linear-gradient(90deg,#39ff1419,transparent);box-shadow:inset 3px 0 #6bff45;padding-left:14px}
- header.top #m:checked ~ .menu{animation:navReveal .26s cubic-bezier(.2,.75,.25,1)}
+ header.top #m:checked ~ .menu{background:linear-gradient(145deg,#101712,#070a09 70%)!important;animation:navReveal .26s cubic-bezier(.2,.75,.25,1)}
  @keyframes navReveal{from{opacity:0;translate:0 -10px}to{opacity:1;translate:0 0}}
 }
 @media(prefers-reduced-motion:reduce){header.top #m:checked ~ .menu{animation:none}header.top .menu :is(a.nav-main,.cio>a)::after{transition:none}}
