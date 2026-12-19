@@ -119,10 +119,12 @@ function setupWorkspace(admin) {
   group('Stream health',stats);signal.append(link('Stream health'));
   const sceneText=make('strong','');tools.append(sceneText,link('Layout'));if(isStaff)tools.append(link('Overlays'),link('Animations'));
   if(isStaff){
-    const musicPane=group('Music'),musicButton=button('♫ Music',async()=>{
-      show('Music');if(musicPlayer)return;
-      musicButton.disabled=true;
-      try{const {music}=await import('./studio-music.js?v=4');musicPane.replaceChildren();musicPlayer=music(musicPane,{
+    const musicPane=group('Music'),sources=make('div','ws-sources'),mini=make('div','ws-mini');
+    sources.append(...left.children);left.classList.add('with-music');left.append(sources,mini);
+    const expand=()=>show('Music');more.append(button('Music',expand));
+    async function mountMusic(){
+      mini.replaceChildren(make('span','ws-label','Loading music…'));
+      try{const {music}=await import('./studio-music.js?v=5');musicPane.replaceChildren();mini.replaceChildren();musicPlayer=music(musicPane,{mini,expand,
         async attach(audio,level){
           if(role==='guest'||(!role&&lastLive))throw Error('Only the lead can send music.');
           if(!musicGain){
@@ -134,9 +136,10 @@ function setupWorkspace(admin) {
           if(live()&&(!mids.music||!musicSent)){await send('music',S.music);musicSent=true}
         },
         volume(value){musicGain.gain.setTargetAtTime(value,mixC.currentTime,.015)},
-        status(on){musicOn=on;musicButton.textContent=on?'♫ Playing':'♫ Music';musicButton.classList.toggle('active',on)}
-      })}catch(e){musicPane.textContent='Could not load music. '+e.message}finally{musicButton.disabled=false}
-    });tools.append(musicButton);
+        status(on){musicOn=on}
+      })}catch(e){musicPane.textContent='Could not load music. '+e.message;mini.replaceChildren(button('Retry music',mountMusic))}
+    }
+    mountMusic();
   }
   monitor.append(stage);frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
   const foot=make('div','ws-info ws-foot');foot.append(make('span','','Members'),make('span','ws-route'),box.querySelector('.st-kpiw'));center.append(foot);
