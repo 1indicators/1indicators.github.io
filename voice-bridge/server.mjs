@@ -24,26 +24,43 @@ if(!token||!key||key.length<40||![guild,room].every(x=>/^\d{15,22}$/.test(x||'')
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildVoiceStates]});
 let conn,pipe,player,channel,active=false;
 const users=new Map(),speakers=new Map(),now=()=>Math.floor(Date.now()/1000);
-function remove(id){const s=speakers.get(id);if(!s)return;speakers.delete(id);s.stream.destroy();s.decoder.delete()}
+function remove(id){const s=speakers.get(id);if(!s)return;speakers.delete(id);s.stream?.destroy();s.decoder?.delete()}
 function reset(){active=false;for(const id of [...speakers.keys()])remove(id);for(const s of users.values())s.terminate();users.clear();player?.stop(true);pipe?.destroy();}
 function fail(){reset();console.error('Voice gateway disconnected. Restart required.');process.exit(1)}
 function allowed(id){const v=channel?.guild.voiceStates.cache.get(id);return v?.channelId===room&&!v.mute&&!v.deaf}
 function share(id){
- const decoder=new OpusScript(48000,2,OpusScript.Application.VOIP),stream=conn.receiver.subscribe(id,{end:{behavior:EndBehaviorType.Manual}});
- const s={decoder,stream,q:[],rest:new Int16Array(0)};speakers.set(id,s);
- stream.on('data',packet=>{if(!active||!allowed(id)||!users.size)return;try{
-  const data=decoder.decode(packet),mono=mono24(new Int16Array(data.buffer,data.byteOffset,data.byteLength/2));
-  const buf=new Int16Array(s.rest.length+mono.length);buf.set(s.rest);buf.set(mono,s.rest.length);let j=0;
-  while(j+480<=buf.length){pushFrame(s.q,buf.slice(j,j+480));j+=480}s.rest=buf.slice(j);
- }catch{remove(id)}});
- const stop=()=>{if(speakers.get(id)===s)remove(id)};stream.on('error',stop);stream.on('close',stop);
+ const s={q:[],rest:new Int16Array(0),last:0,errors:0};speakers.set(id,s);
+ function subscribe(){
+  if(speakers.get(id)!==s||!present(id)||s.stream)return;
+  const decoder=new OpusScript(48000,2,OpusScript.Application.VOIP);
+  const stream=conn.receiver.subscribe(id,{end:{behavior:EndBehaviorType.Manual}});
+  s.decoder=decoder;s.stream=stream;
+  const recover=()=>{
+   if(speakers.get(id)!==s||s.stream!==stream)return;
+   s.stream=null;s.decoder=null;stream.destroy();decoder.delete();s.rest=new Int16Array(0);s.q.length=0;
+   if(!s.errors++)console.warn('Discord receive stream restarting');
+   setTimeout(subscribe,400);
+  };
+  stream.on('error',recover);stream.on('close',recover);
+  stream.on('data',packet=>{
+   if(!active||s.stream!==stream||!allowed(id)||!users.size)return;
+   try{
+    const data=decoder.decode(packet),mono=mono24(new Int16Array(Uint8Array.from(data).buffer));
+    if(!mono.length)return;
+    if(!s.last)console.log('Discord audio decoded for website');s.last=Date.now();s.errors=0;
+    const buf=new Int16Array(s.rest.length+mono.length);buf.set(s.rest);buf.set(mono,s.rest.length);let j=0;
+    while(j+480<=buf.length){pushFrame(s.q,buf.slice(j,j+480));j+=480}s.rest=buf.slice(j);
+   }catch{if(!s.errors++)console.warn('Dropped invalid Discord audio packet');if(s.errors>=5){s.errors=0;recover()}}
+  });
+ }
+ s.resume=subscribe;subscribe();
 }
 const mac=value=>createHmac('sha256',key).update(value).digest('hex');
 async function preference(id,action,rev){
  const user=mac('member-pref/v1/'+guild+'/'+room+'/'+id);
  const body=JSON.stringify({user,guild,room,action,rev,time:Date.now()});
  const response=await fetch(origin+'/api/voice-pref',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json','X-Voice-Signature':mac('voice-pref/v1/'+body)},body});
- if(!response.ok)throw Error('Preference request failed');
+ if(!response.ok){console.warn('Preference lookup status',response.status);throw Error('Preference request failed')}
  const result=await response.json();if(typeof result.enabled!=='boolean')throw Error('Bad response');return result.enabled;
 }
 const present=id=>active&&channel?.members.has(id)&&!channel.members.get(id).user.bot;
@@ -74,7 +91,25 @@ client.on('interactionCreate',async i=>{
  }catch{content='Could not confirm your saved choice. Please retry. If you want sharing off, use /stopvoice again before rejoining.'}
  await i.editReply({content}).catch(()=>{});
 });
-const server=http.createServer((req,res)=>{res.writeHead(req.url==='/health'&&active?200:503);res.end(active?'ready':'offline')});
+
+// Return only live room labels and sharing state to the authenticated site server.
+function serveRoom(req,res){
+ res.setHeader('Cache-Control','no-store');
+ if(req.url==='/roster'&&req.method==='POST'&&active){
+  const stamp=req.headers['x-room-time'],sig=req.headers['x-room-signature'];
+  if(/^\d{13}$/.test(stamp)&&Math.abs(Date.now()-Number(stamp))<30000&&/^[0-9a-f]{64}$/.test(sig)&&timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(mac('roster/v1/'+guild+'/'+room+'/'+stamp),'hex'))){
+   const people=[];
+   for(const [id,m] of channel.members){if(m.user.bot)continue;
+    const s=speakers.get(id);
+    people.push({name:s?m.displayName:'Discord member',state:!s?'Not linked':!allowed(id)?'Muted':Date.now()-s.last<2400?'Speaking':'Linked'});
+   }
+   res.setHeader('Content-Type','application/json');res.end(JSON.stringify({people}));return;
+  }
+  res.writeHead(403);res.end();return;
+ }
+ res.writeHead(req.url==='/health'&&active?200:503);res.end(active?'ready':'offline');
+}
+const server=http.createServer(serveRoom);
 const wss=new WebSocketServer({server,path:'/voice',maxPayload:2048,perMessageDeflate:false});
 wss.on('connection',(ws,req)=>{
  if(!active||req.headers.origin!==origin||wss.clients.size>35)return ws.terminate();
@@ -88,7 +123,7 @@ wss.on('connection',(ws,req)=>{
   if(sig.length!==mac.length||!timingSafeEqual(mac,sig))return ws.terminate();
   const g=JSON.parse(grant);if(!valid(g,nonce,guild,room,now())||(id&&id!==g.id))return ws.terminate();
   nonce='';id=g.id;exp=g.exp;speak=g.speak;if(!speak)q.length=0;
-  if(users.get(id)!==ws){if(users.size>=25||users.has(id))return ws.terminate();ws.frames=()=>speak&&exp>now()?q:[];ws.valid=()=>exp>now();users.set(id,ws);if(users.size===1)for(const peer of channel.members.keys())restore(peer)}
+  if(users.get(id)!==ws){if(users.size>=25||users.has(id))return ws.terminate();ws.frames=()=>speak&&exp>now()?q:[];ws.valid=()=>exp>now();users.set(id,ws);console.log('Website voice connected');if(users.size===1)for(const peer of channel.members.keys())restore(peer)}
   ws.send(JSON.stringify({ready:true,speak}));
  }catch{ws.terminate()}});
 });
@@ -102,6 +137,7 @@ client.once('clientReady',async()=>{
   conn=joinVoiceChannel({channelId:room,guildId:guild,adapterCreator:g.voiceAdapterCreator,selfDeaf:false,selfMute:false});
   conn.on('error',fail);conn.on(VoiceConnectionStatus.Disconnected,fail);await entersState(conn,VoiceConnectionStatus.Ready,30000);
   player=createAudioPlayer();player.on('error',fail);conn.subscribe(player);active=true;
+  conn.receiver.speaking.on('start',id=>speakers.get(id)?.resume());
   for(const id of channel.members.keys())restore(id);
   console.log('Voice room connected. Automatic linking is ready.');
   ensureVoicePanel(channel,client.user.id).then(status=>console.log('Voice controls '+status)).catch(e=>console.warn('Voice controls unavailable',Number(e.code)||'check chat permissions'));
@@ -112,7 +148,7 @@ client.once('clientReady',async()=>{
    if(outbound){if(!pipe){pipe=new PassThrough({highWaterMark:15360});player.play(createAudioResource(pipe,{inputType:StreamType.Raw}))}if(pipe.writableLength<15360)pipe.write(Buffer.from(stereo48(outbound).buffer));silence=0}
    else if(pipe){if(++silence<12)pipe.write(Buffer.alloc(3840));else{pipe.end();pipe=null}}
    const incoming=mix([...speakers].filter(([id])=>allowed(id)).map(([,s])=>s.q),480);
-   if(incoming)for(const s of web)if(s.bufferedAmount<4800)s.send(incoming);
+   if(incoming)for(const s of web)if(s.bufferedAmount<4800){s.send(Buffer.from(incoming.buffer));if(!s.heard){s.heard=true;console.log('Return audio sent to website')}}
   },20);
   server.listen(Number(PORT),'0.0.0.0');
  }catch{fail()}
