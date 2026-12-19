@@ -33,7 +33,6 @@ const ALL = [
   ['/members/props/', '.pt-nf2', 'New account', 'Add each account you buy: firm, size, eval or straight to funded, the profit target and drawdown. Add receipts so you have them at tax time.', 'Prop tracker'],
   ['/members/props/', '.pt-board', 'Your accounts', 'Each card fills up from the trades you log in the Journal. When it hits the target, the Funded or Payout button lights up. Edit ▾ on a card has everything else.', 'Prop tracker'],
   ['/members/props/', '.pt-more2', 'Prop statistics', 'By firm, the account timeline, statistics and a summary sheet with a tax estimate. Open any of them here.', 'Prop tracker'],
-  ['/members/live/', '#lvout', 'Livestream', 'Morning Breakdown and the other streams, with the chat beside it. Keep watching in a mini player while you use the other tabs. (ALL-ACCESS)', 'Livestream'],
   ['/members/resources/', '.rxc-setup', 'Get set up', 'The Discord quickstart walks you through the Discord step by step. This tutorial lives here too if you want it again.', 'Resources'],
   ['/members/resources/', '.rxc-cvs', 'Courses', 'Futures 101, the #1STRAT course, the Trading Toolkit and the monthly Trading Psychology series. Each has the videos and key points.', 'Resources'],
   ['/members/resources/', '', 'You\'re all set ✅', 'That\'s the whole site. Need me again? Tap me in the bottom right corner any time, or replay this tour from the Website tutorial card here on Resources. Good trading.', 'Resources']];

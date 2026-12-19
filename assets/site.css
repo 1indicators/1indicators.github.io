@@ -6451,3 +6451,5 @@ html body:not(#_) .hx-qx .hx-q em{display:none!important}
 @media(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23){
  html body:not(#_) .hx .hx-mid>.hx-bull{display:grid;place-items:center;padding:0!important;overflow:hidden}
  .hx .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-width:170px}}
+/* gauges beside the heat map: three across (J 6:24am ET 19 Dec) */
+@media(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23){html body:not(#_) .hx .hx-mid>.hx-ga .hxga{grid-template-columns:repeat(3,minmax(0,1fr))}}

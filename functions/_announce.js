@@ -11,7 +11,7 @@ const sset = (d, k, v) => d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) O
 
 export function liveMessage(env, own, ping, test) {
   const pre = ping === 'everyone' ? '@everyone ' : ping === 'here' ? '@here ' : '';
-  const site = SITE(env) + '/members/live/';
+  const site = SITE(env) + '/members/'; // the Dashboard is the live room (J 19 Dec)
   const content = test
     ? `🧪 Test from the website: "We're live" posts will show up in this channel.`
     : own.privacy === 'unlisted'

@@ -448,7 +448,7 @@
       FL.innerHTML = '<div class="lvfbar"><span class="lvdot"><i></i>LIVE</span><button type="button" data-back title="Back to Live">⤢</button><button type="button" data-x title="Close">✕</button></div><div class="lvframe"></div>';
       document.body.append(FL); window.__mzFL = FL;
       FL.querySelector('[data-x]').onclick = () => { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; };
-      FL.querySelector('[data-back]').onclick = () => document.querySelector('.subnav a[href="/members/live/"]')?.click();
+      FL.querySelector('[data-back]').onclick = () => document.querySelector('.subnav a[href="/members/"]')?.click(); // the Dashboard is the live room now (J 6:24am ET 19 Dec)
       const place = () => {
         const sl = (FL._slots || {})[document.body.dataset.page], on = !!(sl && sl.isConnected && sl.offsetParent);
         const miniOk = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
@@ -567,7 +567,7 @@
     // J's drawing (6:02am ET 19 Dec) REPLACES the above: alerts, news, daily quote down the left; gauges, the big Livestream / Game plan box and
     // the heat map in the middle; the voice room (Join, volume, Mute, everyone's picture) over a tall Discord / Live chat box on the right
     // J 6:16am ET 19 Dec: narrower sides, the stream up top in the middle and sized to its picture, the gauges short and on top of the heat map
-    const DEF = { alerts: [0, 0, 3, 14], news: [0, 14, 3, 20], quote: [0, 34, 3, 3], stream: [3, 0, 15, 23], gauge: [3, 23, 15, 4], heat: [3, 27, 15, 10], voice: [18, 0, 4, 7], bull: [22, 0, 2, 7], chat: [18, 7, 6, 30] }; // J 6:23am ET 19 Dec: small bull top right, beside the voice room // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
+    const DEF = { quote: [0, 0, 3, 3], alerts: [0, 3, 3, 14], news: [0, 17, 3, 20], stream: [3, 0, 15, 25], gauge: [3, 25, 7, 12], heat: [10, 25, 8, 12], voice: [18, 0, 4, 7], bull: [22, 0, 2, 7], chat: [18, 7, 6, 30] }; // J 6:23am ET 19 Dec: small bull top right, beside the voice room; 6:24am: quote top left, gauges | heat map side by side under the stream // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
     // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
@@ -682,7 +682,7 @@
         for (const o in LY.it) { const q = LY.it[o]; if (o === 'gauge' || q.y >= bot + d) continue;
           for (const r in LY.it) { const w = LY.it[r]; if (r !== o && r !== 'gauge' && w.y >= bot + d && w.y < q.y + q.h && q.y < w.y + w.h && w.x < q.x + q.w && q.x < w.x + w.w) w.y = q.y + q.h; } }
         g.h += d; gb.style.removeProperty('--gk'); fitRows(); }
-      streamFit(); level(); pinQuote(); };
+      streamFit(); if (over()) { g.h += Math.ceil((ga2.scrollHeight - ga2.clientHeight) / LY.rh); lyApply(); } level(); pinQuote(); };
     // the daily quote is a TINY strip at the bottom of its column and the box over it (news) runs down to it (J 6:21am ET 19 Dec)
     const pinQuote = () => { const q = LY.it.quote; if (!q) return; const R = lyRows(); if (q.y + q.h < R) return; const H = 3;
       const ab = Object.keys(LY.it).filter(o => o !== 'quote' && LY.it[o].x < q.x + q.w && q.x < LY.it[o].x + LY.it[o].w && LY.it[o].y + LY.it[o].h <= q.y)
@@ -692,10 +692,10 @@
     // needs for its width; the last box under it in its column (the heat map) gives or takes the rows, never going under 9 rows; when the screen is too short for that the page scrolls a little (the stream stays a full 16:9 picture)
     const streamFit = () => { const sb = mid.querySelector('[data-b=stream]'), sq = LY.it.stream, hd = sb && sb.querySelector('.hmh'); if (!sb || !sq || !hd || !sb.clientWidth) return;
       const below = Object.keys(LY.it).filter(o => o !== 'stream' && LY.it[o].y >= sq.y + sq.h && LY.it[o].x >= sq.x && LY.it[o].x + LY.it[o].w <= sq.x + sq.w).sort((a, b) => LY.it[a].y - LY.it[b].y);
-      if (!below.length) return; const last = LY.it[below[below.length - 1]];
+      if (!below.length) return; const lastY = Math.max(...below.map(o => LY.it[o].y)), row = below.filter(o => LY.it[o].y === lastY).map(o => LY.it[o]), last = { h: Math.min(...row.map(q => q.h)) };
       const want = (sb.clientWidth - 28) * 9 / 16 + hd.offsetHeight + 34; let d = Math.ceil(want / LY.rh) - sq.h;
       if (!d) return; const take = Math.max(Math.min(d, last.h - 9), d < 0 ? d : 0); // a shorter stream gives its rows to the heat map
-      sq.h += d; below.forEach(o => { LY.it[o].y += d; }); last.h -= take; lyApply(); };
+      sq.h += d; below.forEach(o => { LY.it[o].y += d; }); row.forEach(q => { q.h -= take; }); lyApply(); };
     let afT = 0; addEventListener("resize", () => { clearTimeout(afT); afT = setTimeout(autoFit, 120); }); addEventListener('mtab', () => { if (document.body.dataset.page === 'home') setTimeout(autoFit, 60); });
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
@@ -856,7 +856,7 @@
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
     let LIVE = null, ROOM = false;
     const dashLive = () => { const box = $('hxlv'), L = LIVE; if (!box || !L) return;
-      if (ROOM) { $('hxlvs').innerHTML = '<span class="hxlive"><i></i>LIVE NOW</span> <a class="hxjoin" href="/members/live/">Chat ›</a>'; if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
+      if (ROOM) { $('hxlvs').innerHTML = '<span class="hxlive"><i></i>LIVE NOW</span>'; if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
         /* the live room stream plays right here (J 7:58pm ET 17 Dec); voice stays on the Livestream page */
         if (box._lr && box.querySelector('.hxlr')) return;
         box.innerHTML = '<div class="hxvid hxlr"></div>'; const slot = box.querySelector('.hxlr');
@@ -999,7 +999,6 @@
       ['/members/journal/', 'Journal', 'journal', 'Log trades|Report card|Streaks|Badges', false],
       ['/members/props/', 'Prop Tracker', 'props', 'Every account|Payouts|Break-even|Tax sheet', !t2],
       ['/members/tools/', 'Trading Plan', 'tools', 'Risk per trade|Max stops|Prop accounts', false],
-      ['/members/live/', 'Livestream', 'live', 'Live with the team', !t2],
       ['/members/calendar/', 'Calendar', 'calendar', 'News|Streams|Holidays|Rolls', false],
       ['/members/resources/', 'Resources', 'resources', 'Quickstart|Courses|Videos', false]];
     const bull = document.querySelector('.dbull');
@@ -1111,7 +1110,7 @@
   };
   show(TABS[location.pathname] ? location.pathname : '/members/', false);
   // website tutorial (J 2:14am ET 15 Dec): asks members to take it the first time in; replay from Resources
-  window.__mShow = show; if (!GUEST) import('/assets/tour.js?v=9').catch(() => {});
+  window.__mShow = show; if (!GUEST) import('/assets/tour.js?v=10').catch(() => {});
   document.querySelector('.subnav')?.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (a.closest('.sn-tg') || !document.contains(out)) return; /* nav.js swaps the page (one switch, not two); a listener left by an older page does nothing (J 12:36am ET 17 Dec "not seamless") */
