@@ -573,7 +573,7 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
       if (el._lr) { el._lr(); el._lr = null; }
       clearInterval(el._rt);
       if (R && R.live) { clearTimeout(el._t); if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
-        try { const m = await import('/assets/liveroom.js?v=33'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
+        try { const m = await import('/assets/liveroom.js?v=34'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
       el._rt = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) return; let n = null; try { n = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* */ } if (n && n.live) liveTab(el); }, 15000); }
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
@@ -1027,7 +1027,7 @@ body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;
         $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
         if (!lcOn && !GUEST) { lcOn = true; import('/assets/livechat.js?v=10').then(C => C.mount($('hxlc'), { title: 'Stream chat', page: 'home', onUnread: chatCount('live') })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
       el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
-      import('/assets/voice.js?v=13').then(V => {
+      import('/assets/voice.js?v=14').then(V => {
         V.mountVoice($('hxvcp'), { panel: true });
         if (!GUEST && $('hxTheaterVoice')) {
           const bar=$('hxTheaterVoice'); V.mountVoice(bar,{bar:true,startMuted:true});
@@ -1136,7 +1136,7 @@ body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;
         miniKey();
         if (box._lr || pendingRoom || !isHome()) return;
         box.innerHTML='<div class="hxvid hxlr"></div>'; const slot = pendingRoom = box.firstElementChild;
-        J('/api/rtc').then(R=>import('/assets/liveroom.js?v=33').then(m=>{
+        J('/api/rtc').then(R=>import('/assets/liveroom.js?v=34').then(m=>{
           if (!R?.live || !ROOM || !slot.isConnected || !isHome()) return;
           currentRoom=slot; staffRoom=!!R.me?.host; audience=R.watching; badge();
           box._lr=m.mount(slot,R,()=>{dockRoom(); currentRoom=null; box._lr=null; ROOM=false; dashLive();},{page:'home',mini:true,floating:()=>!!studioMini,count:n=>{if(staffRoom && ROOM){audience=n;badge();}}}); miniKey();
