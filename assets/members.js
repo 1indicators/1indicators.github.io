@@ -1010,7 +1010,7 @@
       }
       miniKey();
     };
-    if(t2){
+    if(t2 && !GUEST){
       const sheet=document.createElement('style');sheet.textContent=`
 .hx-lv>.hmh:has(.show-tools){flex-wrap:wrap;gap:5px;flex-shrink:0;height:auto!important;min-height:32px}
 .hx-lv:has(.show-tools){container-type:inline-size}
