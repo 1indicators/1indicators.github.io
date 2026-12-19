@@ -39,6 +39,33 @@
     .card .home-glass { transition:transform .25s,filter .25s }
     .card:hover .home-glass { transform:translateY(-3px); filter:drop-shadow(0 0 8px #6aff4866) }
   }
+  #member-tour { margin-top:48px; scroll-margin-top:130px; text-align:left }
+  #member-tour h3 { font-size:clamp(26px,3vw,40px); letter-spacing:-.05em; margin:0 0 20px }
+  #member-tour .mt-grid { display:grid; grid-template-columns:26% minmax(0,1fr); gap:22px }
+  #member-tour .mt-menu { display:grid; gap:10px; align-content:start }
+  #member-tour button { text-align:left; color:#e4eeeb; background:#121716; border:1px solid #343c3b; border-radius:12px; padding:18px; cursor:pointer; line-height:1.4; font-family:inherit; font-weight:700; font-size:14px }
+  #member-tour button:hover,#member-tour button[aria-pressed=true] { color:#89ff54; background:#142214; border-color:#74f944 }
+  #member-tour button:focus-visible { outline:2px solid white; outline-offset:2px }
+  #member-tour button span { display:block; color:#adb8b3; font:400 13px/1.5 InterV,system-ui,sans-serif; margin-top:6px }
+  #member-tour [hidden] { display:none }
+  #member-tour .mt-frame { border:1px solid #36433f; background:linear-gradient(132deg,#17251d,#0c1110 52%); padding:14px; border-radius:19px }
+  #member-tour .mt-label { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; color:#b7c3bd; font:700 11px/1.5 monospace; letter-spacing:1px; padding:1px 5px 13px; text-transform:uppercase }
+  #member-tour b { color:#89ff54 }
+  #member-tour img { width:100%; height:auto; display:block; border-radius:10px }
+  #member-tour p { margin:15px 0 0; font-size:16px; color:#abb1af; line-height:1.55 }
+  #member-tour .mt-sample { background:#090d10; border-radius:10px; padding:5%; display:grid; grid-template-columns:1fr 1fr; gap:12px; min-height:320px; align-content:center }
+  #member-tour .mt-sample div { background:#101719; border:1px solid #253732; border-radius:11px; padding:18px; color:#c3cfca; font-size:15px }
+  #member-tour .mt-sample b { display:block; margin-bottom:8px }
+  #member-tour progress { display:block; margin-top:10px; width:100%; height:8px; accent-color:#80fa42 }
+  @media(max-width:760px){
+    #member-tour .mt-grid { grid-template-columns:minmax(0,1fr); gap:14px }
+    #member-tour .mt-menu { grid-template-columns:1fr 1fr }
+    #member-tour button { padding:12px; font-size:13px }
+    #member-tour .mt-frame { padding:9px }
+    #member-tour .mt-label { font-size:10px; letter-spacing:0 }
+    #member-tour .mt-sample { grid-template-columns:1fr; padding:8px; gap:7px }
+    #member-tour .mt-sample div { padding:10px; font-size:14px }
+  }
 </style>
 </head>
 <body>
@@ -130,6 +157,73 @@
     <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H43V42H5ZM15 5V15M33 5V15M5 20H43M15 31L21 36L33 25"/></svg></div><h3>Calendar</h3><p>High and medium impact news and trade recaps, day by day.</p></div>
     <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12Q14 4 4 8V37Q14 33 24 41Q34 33 44 37V8Q34 4 24 12V41M10 16L17 18M31 18L38 16"/></svg></div><h3>Resources</h3><p>The courses (all four with ALL-ACCESS), the Discord quickstart and past trade recaps.</p></div>
   </div>
+  <div id="member-tour">
+    <h3>Take a look inside.</h3>
+    <div class="mt-grid">
+      <div class="mt-menu" role="group" aria-label="Member Zone previews">
+        <button type="button" aria-pressed="false" aria-controls="mt-panel-0">#1DASHBOARD<span>Your session on one screen</span></button>
+        <button type="button" aria-pressed="true" aria-controls="mt-panel-1">Trade Journal<span>Review trades and weekly stats</span></button>
+        <button type="button" aria-pressed="false" aria-controls="mt-panel-2">Trading Plan<span>Compare risk across markets</span></button>
+        <button type="button" aria-pressed="false" aria-controls="mt-panel-3">Prop tracker<span>Track accounts and payouts</span></button>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div id="mt-panel-0" hidden>
+          <div class="mt-frame">
+            <div class="mt-label"><b>● #1DASHBOARD</b><span>ALL-ACCESS &nbsp; / &nbsp; Illustrative preview</span></div>
+            <div class="mt-sample">
+              <div><b>Morning Breakdown</b>8:30 AM ET · Weekdays with MikeFizz</div>
+              <div><b>RADAR alerts</b>ES · NQ · YM · GC · CL</div>
+              <div><b>Futures Daily Digest</b>ES game plan and Market Maker audio</div>
+              <div><b>Economic calendar</b>Upcoming releases and countdowns</div>
+            </div>
+          </div>
+          <p>Follow the Morning Breakdown, check the economic calendar and keep RADAR alerts in view.</p>
+        </div>
+        <div id="mt-panel-1">
+          <div class="mt-frame">
+            <div class="mt-label"><b>● Trade Journal</b><span>Both tiers &nbsp; / &nbsp; Sample data</span></div>
+            <img src="/assets/inside/journal.jpg?v=1" width="1420" height="760" loading="lazy" alt="Sample Trade Journal showing trade metrics, an equity curve and a calendar">
+          </div>
+          <p>Import trades or upload a chart screenshot. Review your entries, exits and weekly results in one place.</p>
+        </div>
+        <div id="mt-panel-2" hidden>
+          <div class="mt-frame">
+            <div class="mt-label"><b>● Trading Plan</b><span>Both tiers &nbsp; / &nbsp; Illustrative preview</span></div>
+            <div class="mt-sample">
+              <div><b>Drawdown allowance</b>$2,500</div>
+              <div><b>Losses budgeted</b>10 × $250</div>
+              <div><b>MES · 1 contract</b>50 point stop · $250 risk</div>
+              <div><b>MNQ · 1 contract</b>125 point stop · $250 risk</div>
+            </div>
+          </div>
+          <p>See how contract size and stop distance fit your own drawdown limits.</p>
+        </div>
+        <div id="mt-panel-3" hidden>
+          <div class="mt-frame">
+            <div class="mt-label"><b>● Prop tracker</b><span>ALL-ACCESS &nbsp; / &nbsp; Illustrative preview</span></div>
+            <div class="mt-sample">
+              <div><b>Evaluation 01</b>Target progress · 65%<progress aria-label="Evaluation progress" value="65" max="100"></progress></div>
+              <div><b>Funded 02</b>Payout progress · 80%<progress aria-label="Payout progress" value="80" max="100"></progress></div>
+              <div><b>Account fees</b>Evaluation · $100<br>Reset · $50</div>
+              <div><b>Receipts</b>2 expenses recorded<br>$150 total fees</div>
+            </div>
+          </div>
+          <p>Track evaluation fees, resets and payouts across your prop accounts.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const buttons = document.querySelectorAll('#member-tour button');
+      buttons.forEach(button => button.addEventListener('click', () => {
+        buttons.forEach(item => {
+          item.setAttribute('aria-pressed', String(item === button));
+          document.getElementById(item.getAttribute('aria-controls')).hidden = item !== button;
+        });
+      }));
+    })();
+  </script>
 </section>
 
 
