@@ -40,6 +40,6 @@ export async function ensureVoicePanel(channel,bot){
   if(page.size<100)break;
   before=page.last().id;
  }
- await channel.send({content:'🎙️ **Website Voice Connection**\nEnable Auto-Link to let people in the #1Indicators website voice room hear your unmuted mic whenever you’re in **TRADING LIVESTREAMS**, including now. Your choice is saved. Disable stops sharing and turns off future linking.',allowedMentions:{parse:[]},flags:4096,components:[{type:1,components:[{type:2,style:3,custom_id:enableId,label:'Enable Auto-Link'},{type:2,style:4,custom_id:disableId,label:'Disable'}]}]});
+ await channel.send({content:'🎙️ **Website Voice Connection**\nEnable Auto-Link to let people in the #1Indicators website voice room see your display name and hear your unmuted mic whenever you’re in **TRADING LIVESTREAMS**, including now. Your choice is saved. Disable stops sharing and turns off future linking.',allowedMentions:{parse:[]},flags:4096,components:[{type:1,components:[{type:2,style:3,custom_id:enableId,label:'Enable Auto-Link'},{type:2,style:4,custom_id:disableId,label:'Disable'}]}]});
  return 'posted';
 }
