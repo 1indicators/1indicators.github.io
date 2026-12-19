@@ -14,8 +14,20 @@
 <link rel="icon" type="image/png" href="../favicon.png?v=4">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=713">
+<link rel="modulepreload" href="/assets/admin-overview.js?v=1">
+<style>
+html.admin-loading,html.admin-loading body{background:#080a0b!important;overflow:hidden}
+html.admin-loading body>:is(.top,.tkr,.pagehead,.foot,#adm){display:none!important}
+#admin-loading{display:none}
+html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:14px;background:#080a0b;color:#bfcac3;font:500 14px system-ui}
+#admin-loading::before{content:'';width:25px;height:25px;border:2px solid #26352c;border-top-color:#94fa68;border-radius:50%;animation:adminSpin .8s linear infinite}
+@keyframes adminSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#admin-loading::before{animation:none}}
+</style>
+<script>document.documentElement.classList.add('admin-loading')</script>
 </head>
 <body>
+<div id="admin-loading" role="status">Loading portal…</div>
 <div class="tkr" data-ph></div>
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
@@ -33,6 +45,7 @@
 <script>
 (async () => {
   const el = document.getElementById('adm');
+  try {
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = c => '$' + (c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   let r, d;
@@ -237,8 +250,20 @@
     if (res.ok) setTimeout(() => location.reload(), 1800); else { b.disabled = false; b.textContent = 'Try again'; }
   });
   if(d.role==='owner') {
-    try { const home=await import('/assets/admin-overview.js?v=1');refreshOwner=home.mount(el,d,{money,esc}); }
+    let timer;
+    try {
+      const home = await Promise.race([
+        import('/assets/admin-overview.js?v=1'),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Overview load timed out')), 12000); })
+      ]);
+      refreshOwner=home.mount(el,d,{money,esc});
+    }
     catch(error){console.error('Overview unavailable. Using standard admin portal.',error);}
+    finally { clearTimeout(timer); }
+  }
+  } finally {
+    document.documentElement.classList.remove('admin-loading');
+    document.getElementById('admin-loading')?.remove();
   }
 })();
 </script>
