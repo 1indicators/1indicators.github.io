@@ -6,6 +6,7 @@ import { adminList, rates, withdrawRequests } from '../_referrals.js';
 import { staffOf, staffList, SECTIONS } from '../_staff.js';
 import { acList } from '../_acodes.js';
 import { discordAccess } from '../_access.js';
+import { extLoad } from '../_extsales.js';
 
 export const isAdmin = (env, user) => !!user && String(env.ADMIN_EMAILS || '').toLowerCase()
   .split(/[,\s]+/).filter(Boolean).includes(user.email);
@@ -40,6 +41,7 @@ export async function onRequestGet(context) {
   const pSubs = needStripe ? every(env, 'subscriptions?status=all&limit=100&expand[]=data.customer') : Promise.resolve(NONE);
   const pInv = needStripe ? every(env, 'invoices?status=paid&limit=100&expand[]=data.discounts.promotion_code') : Promise.resolve(NONE);
   const pPay = needStripe ? every(env, 'invoice_payments?limit=100').catch(() => NONE) : Promise.resolve(NONE);
+  const pOut = needStripe ? extLoad(env).catch(e => (console.error('outside sales', e.message), { members: [], pays: [] })) : Promise.resolve({ members: [], pays: [] });
   const pRef = needStripe ? every(env, 'refunds?limit=100').catch(() => NONE) : Promise.resolve(NONE);
   pSubs.catch(() => {}); pInv.catch(() => {});
   // Site accounts (D1)
@@ -107,6 +109,20 @@ export async function onRequestGet(context) {
         name: [u.first_name, u.last_name].filter(Boolean).join(' '), email: u.email || '', userId: u.id, discordId: u.discord_id || null, discord: u.discord_username || null });
     }));
   } catch (e) { console.error('discord members', e.message); }
+  // Outside sales (J 12:17pm ET 19 Dec): Discord Server Shop and Whop members typed into the admin, counted like Stripe ones
+  const OUT = await pOut;
+  for (const m of OUT.members) {
+    const on = m.status === 'active';
+    if (on) { if (m.tier === 1) members.tier1++; else members.tier2++; if (m.every === 'month') members.mrr += m.amount || 0; }
+    list.push({ id: 'x:' + m.id, xid: m.id, src: m.src, external: true, billing: m.src, outside: true, status: on ? 'active' : 'canceled', tier: m.tier,
+      cancelAtPeriodEnd: false, amount: m.amount || 0, every: m.every, canceledAt: m.ended || null, created: m.started, started: m.started,
+      periodEnd: m.renews || null, endedAt: m.ended || null, reason: null, product: m.product, note: m.note,
+      name: m.name || '', email: m.email || '', userId: null, discordId: null, discord: m.discord || null });
+  }
+  { // a site account already shown from the outside list doesn't show twice
+    const seen = new Set(OUT.members.flatMap(m => [m.email && m.email.toLowerCase(), m.discord && m.discord.toLowerCase()]).filter(Boolean));
+    for (let i = others.length - 1; i >= 0; i--) { const o = others[i]; if ((o.email && seen.has(o.email.toLowerCase())) || (o.discord && seen.has(o.discord.toLowerCase()))) others.splice(i, 1); }
+  }
   const cancelled30 = subs.filter(s => s.status === 'canceled' && (s.ended_at || s.canceled_at || 0) > now - 30 * DAY).length;
 
   // Paid invoices = money in (Stripe)
@@ -144,6 +160,16 @@ export async function onRequestGet(context) {
       kind: i.billing_reason === 'subscription_create' ? 'new' : i.billing_reason === 'subscription_cycle' ? 'renewal' : i.billing_reason === 'subscription_update' ? 'change' : 'other',
       promo: codes.join(', '), discord: u.discord_username || null,
     });
+  }
+  const memOf = {}; for (const m of OUT.members) memOf[m.id] = m;
+  for (const p of OUT.pays) {
+    const m = memOf[p.mid] || {};
+    revenue.allTime += p.amount;
+    if (p.at > now - 30 * DAY) revenue.last30 += p.amount;
+    if (p.at >= startOfMonth) revenue.thisMonth += p.amount;
+    byMonth[monthKey(p.at)] = (byMonth[monthKey(p.at)] || 0) + p.amount;
+    sales.push({ id: 'xp:' + p.id, src: p.src, refunded: 0, at: p.at, name: m.name || '', email: m.email || '', tier: m.tier || null, amount: p.amount, currency: 'usd',
+      sub: m.id ? 'x:' + m.id : null, cust: m.id ? 'x:' + m.id : null, kind: p.kind === 'once' ? 'new' : p.kind || 'renewal', promo: '', discord: m.discord || null });
   }
   for (let k = 11; k >= 0; k--) {
     const dt = new Date(); dt.setUTCDate(1); dt.setUTCMonth(dt.getUTCMonth() - k);

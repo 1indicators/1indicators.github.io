@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="../favicon.png?v=4">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=713">
-<link rel="modulepreload" href="/assets/admin-overview.js?v=1">
+<link rel="modulepreload" href="/assets/admin-overview.js?v=2">
 <style>
 html.admin-loading,html.admin-loading body{background:#080a0b!important;overflow:hidden}
 html.admin-loading body>:is(.top,.tkr,.pagehead,.foot,#adm){display:none!important}
@@ -62,13 +62,13 @@ html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:gr
   const live = x => ['active', 'trialing', 'past_due'].includes(x.status);
   const btn = (a, label, x, extra = '') => `<button class="act" data-a="${a}" data-sub="${esc(x.id)}" data-discord="${esc(x.discordId || '')}" data-user="${esc(x.userId || '')}" data-who="${esc(x.name || x.email)}" ${extra}>${label}</button>`;
   const mrows = [...d.list, ...(d.others || []).sort((a, b) => b.tier - a.tier || String(a.name || a.email).localeCompare(String(b.name || b.email)))].map(x => `<tr class="${live(x) ? '' : 'dim'}"><td><b>${esc(x.name || '—')}</b><br><small>${esc(x.email)}</small></td><td>${tn(x.tier)}</td><td>${st(x)}</td>
-    <td>${x.external ? (x.billing === 'discord' ? 'Discord Server Shop' : x.billing === 'whop' ? 'Whop' : '<span class="t2c">Free access</span>') + (x.note ? '<br><small>' + esc(x.note) + '</small>' : '') : live(x) ? (x.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + dt(x.periodEnd) : 'Ended ' + dt(x.endedAt)}</td>
-    <td>${x.discord ? '@' + esc(x.discord) : '<span class="warnc">not linked</span>'}</td>
+    <td>${x.external ? (x.billing === 'discord' ? 'Discord Server Shop' : x.billing === 'whop' ? 'Whop' : '<span class="t2c">Free access</span>') + (x.outside ? '<br><small>' + money(x.amount) + (x.every === 'once' ? ' one-time' : '/mo') + (live(x) ? (x.periodEnd ? ' · renews ' + dt(x.periodEnd) : '') : ' · ended ' + dt(x.endedAt)) + (x.product ? ' · ' + esc(x.product) : '') + '</small>' : '') + (x.note ? '<br><small>' + esc(x.note) + '</small>' : '') : live(x) ? (x.cancelAtPeriodEnd ? 'Ends ' : 'Renews ') + dt(x.periodEnd) : 'Ended ' + dt(x.endedAt)}</td>
+    <td>${x.discord ? '@' + esc(x.discord) : x.outside ? '—' : '<span class="warnc">not linked</span>'}</td>
     <td class="acts">${live(x) && !x.external ? [
       x.tier === 2 ? btn('switch', 'Move to Tier 1', x, 'data-tier="1"') : btn('switch', 'Move to Tier 2', x, 'data-tier="2"'),
       x.cancelAtPeriodEnd ? btn('resume', 'Undo cancel', x) : btn('cancel_end', 'Cancel at period end', x),
       btn('cancel_now', 'Cancel now', x),
-    ].join('') : ''}${x.discordId && !x.external ? btn('sync_role', 'Re-sync role', x) + btn('unlink', 'Unlink Discord', x) : ''}</td></tr>`).join('');
+    ].join('') : ''}${x.outside && d.role === 'owner' ? (x.every !== 'once' && live(x) ? btn('ext_pay', 'Log a payment', x, 'data-id="' + x.xid + '" data-amt="' + x.amount + '"') : '') + (live(x) ? btn('ext_end', 'Mark cancelled', x, 'data-id="' + x.xid + '"') : '') + btn('ext_del', 'Remove', x, 'data-id="' + x.xid + '"') : ''}${x.discordId && !x.external ? btn('sync_role', 'Re-sync role', x) + btn('unlink', 'Unlink Discord', x) : ''}</td></tr>`).join('');
   const refRows = (d.referrals || []).map(x => `<tr class="${x.active ? '' : 'dim'}"><td><b>${esc(x.code)}</b>${x.active ? '' : '<br><small class="warnc">off</small>'}</td>
     <td><b>${esc(x.first_name || '—')}</b><br><small>${esc(x.email || '')}${x.discord_username ? ' · @' + esc(x.discord_username) : ''}</small></td>
     <td class="num">${x.referred}</td><td class="num">${money(x.sales)}</td><td class="num">${money(x.earned)}</td><td class="num">${money(x.available)}</td><td class="num">${money(x.held)}</td><td class="num">${money(x.paidOut)}</td>
@@ -104,6 +104,14 @@ html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:gr
     <div class="ad-p" data-pg="sales"><div id="sdash"><p class="note">Loading the sales dashboard…</p></div></div>
     <div class="ad-p" data-pg="members"><h3>Memberships</h3>
     ${mrows ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Billing</th><th>Discord</th><th>Actions</th></tr></thead><tbody>${mrows}</tbody></table></div>` : '<p class="note">No website members yet.</p>'}
+    <h3 style="margin-top:26px" class="own">Outside sales (Discord Server Shop &amp; Whop)</h3>
+    <p class="note own">People who pay through the Discord Server Shop or Whop. Add them here and they count in the sales numbers, revenue and memberships like website buyers. Their first payment is logged on the start date; use Log a payment on their row for each renewal. Kept private in the site database.</p>
+    <form id="extf" class="assign own"><select name="src"><option value="whop">Whop</option><option value="discord">Discord Server Shop</option></select>
+      <input name="name" maxlength="80" placeholder="Name" required><input name="email" type="email" maxlength="120" placeholder="Email (optional)"><input name="discord" maxlength="60" placeholder="Discord name (optional)">
+      <select name="tier"><option value="2">Tier 2 · ALL-ACCESS</option><option value="1">Tier 1 · INDICATORS</option></select>
+      <input name="amount" inputmode="decimal" placeholder="Price, like 49" required style="max-width:120px"><select name="every"><option value="month">Every month</option><option value="once">One-time</option></select>
+      <label class="note">Started <input name="started" type="date" required></label><label class="note">Renews <input name="renews" type="date"></label>
+      <input name="note" maxlength="200" placeholder="Note (optional)"><button class="btn sm" type="submit">Add</button></form>
     </div><div class="ad-p own" data-pg="queue"><h3>Give access</h3>
     <p class="note">Set anyone to Tier 1 or Tier 2 (staff, giveaways, partners, or to move a member up or down). Your pick wins right away over whatever they pay for or hold in Discord, on their next page load. Remove puts them back to their own plan. They need a site account; their Discord role follows once Discord is linked.</p>
     <form id="grant" class="assign"><input name="email" type="email" placeholder="Their site account email" required>
@@ -156,7 +164,7 @@ html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:gr
     drawTeam(); }
   import('/assets/wlq.js?v=1').then(W => W.mount(document.getElementById('wlq'), d, { esc, money })).catch(e => console.error(e));
   import('/assets/tvq.js?v=1').then(T => T.mount(document.getElementById('tvq'), d.tv || [], { esc })).catch(e => console.error(e));
-  import('/assets/sales.js?v=5').then(S => { const sb = document.getElementById('sdash'); S.mount(sb, d, { money, esc });
+  import('/assets/sales.js?v=6').then(S => { const sb = document.getElementById('sdash'); S.mount(sb, d, { money, esc });
     // live refresh (J 1:44am ET 16 Dec): new numbers every 2 minutes while the tab is open, or on the refresh button; never while you type in the search
     let busy = false;
     const pull = async (force) => { if (busy || document.hidden) return; const q = sb.querySelector('.sd-q'); if (!force && q && (q.value || document.activeElement === q)) return;
@@ -173,6 +181,9 @@ html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:gr
     switch: b => `Move ${b.dataset.who} to Tier ${b.dataset.tier}? Stripe charges or credits the difference for the rest of this month, and their Discord role changes.`,
     sync_role: b => `Re-check ${b.dataset.who}'s Discord role against their plan?`,
     unlink: b => `Unlink ${b.dataset.who}'s Discord and remove their tier roles?`,
+    ext_del: b => `Remove ${b.dataset.who} and all their logged payments from the outside sales? Nothing changes in Discord or Whop.`,
+    ext_end: b => `Mark ${b.dataset.who} as cancelled from today? Their past payments stay counted. Nothing changes in Discord or Whop.`,
+    ext_pay: b => { const dd = (prompt(`Date ${b.dataset.who} paid (YYYY-MM-DD):`, new Date().toISOString().slice(0, 10)) || '').trim(); if (!dd) return null; const am = (prompt('Amount paid in dollars:', (+b.dataset.amt / 100).toFixed(2)) || '').trim(); if (!am) return null; b._date = dd; b._amt = am; return `Log a ${money(Math.round(+am * 100))} payment from ${b.dataset.who} on ${dd}?`; },
     code_off: b => `Switch off the code ${b.dataset.who}? New buyers can't use it. People who already joined with it keep earning the member credit.`,
     code_on: b => `Switch the code ${b.dataset.who} back on?`,
     code_delete: b => `Delete the code ${b.dataset.who}? Buyers can't use it anymore. People who already joined with it still earn for the member.`,
@@ -226,6 +237,14 @@ html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:gr
     catch { res = { error: 'network error' }; }
     toast(res);
   });
+  document.getElementById('extf')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, body = { action: 'ext_add' }; for (const k of ['src', 'name', 'email', 'discord', 'tier', 'amount', 'every', 'started', 'renews', 'note']) body[k] = f[k].value;
+    let res;
+    try { res = await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
+    catch { res = { error: 'network error' }; }
+    toast(res);
+  });
   document.getElementById('assign').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target, body = { action: 'assign_code', code: f.code.value, email: f.email.value };
@@ -239,7 +258,7 @@ html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:gr
     const b = e.target.closest('button.act'); if (!b) return;
     const q = ask[b.dataset.a](b);
     if (!q || !confirm(q)) return;
-    const body = { action: b.dataset.a, code: b._new, id: b.dataset.id, email: b.dataset.email, sub: b.dataset.sub, invoice: b.dataset.invoice, tier: b.dataset.tier === undefined ? undefined : +b.dataset.tier, discordId: b.dataset.discord, userId: b.dataset.user };
+    const body = { action: b.dataset.a, code: b._new, id: b.dataset.id, email: b.dataset.email, sub: b.dataset.sub, invoice: b.dataset.invoice, tier: b.dataset.tier === undefined ? undefined : +b.dataset.tier, discordId: b.dataset.discord, userId: b.dataset.user, date: b._date, amount: b._amt };
     b.disabled = true; b.textContent = 'Working…';
     let res;
     try { res = await (await fetch('/api/admin-action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
@@ -253,7 +272,7 @@ html.admin-loading #admin-loading{position:fixed;inset:0;z-index:9999;display:gr
     let timer;
     try {
       const home = await Promise.race([
-        import('/assets/admin-overview.js?v=1'),
+        import('/assets/admin-overview.js?v=2'),
         new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Overview load timed out')), 12000); })
       ]);
       refreshOwner=home.mount(el,d,{money,esc});

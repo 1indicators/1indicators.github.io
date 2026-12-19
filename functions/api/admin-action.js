@@ -8,6 +8,7 @@ import { getUserByEmail, normEmail, db, notifyPurchases, sendEmail, TERMS_VERSIO
 import { wlTable, discordDM } from '../_waitlist.js';
 import { staffOf, staffTable, SECTIONS } from '../_staff.js';
 import { acAdd, acDel } from '../_acodes.js';
+import { extTable, extAddOne } from '../_extsales.js';
 
 async function paymentIntentOf(env, invoiceId) {
   try {
@@ -136,6 +137,34 @@ export async function onRequestPost(context) {
         if (b.action === 'exp_stop') { await d.prepare("UPDATE expenses SET ended = ? WHERE id = ? AND rep IS NOT NULL AND rep != ''").bind(nowS, id).run(); return json({ ok: true, ended: nowS, message: 'Stopped. Past payments stay counted.' }); }
         await d.prepare('DELETE FROM expenses WHERE id = ?').bind(id).run();
         return json({ ok: true, message: 'Expense removed.' });
+      }
+      // outside sales (Discord Server Shop + Whop), head admin only: add one, add many (import), remove, mark cancelled, log a payment
+      case 'ext_add': case 'ext_import': {
+        const d = await extTable(env), list = b.action === 'ext_import' ? (Array.isArray(b.members) ? b.members.slice(0, 200) : []) : [b];
+        if (!list.length) return json({ error: 'Nothing to add.' }, 400);
+        const ids = [];
+        try { for (const m of list) ids.push(await extAddOne(d, m, user.email)); } catch (e) { return json({ error: e.message, added: ids.length }, 400); }
+        return json({ ok: true, ids, message: ids.length === 1 ? 'Added.' : ids.length + ' added.' });
+      }
+      case 'ext_del': {
+        const d = await extTable(env), id = Number(b.id); if (!Number.isInteger(id)) return json({ error: 'Missing member.' }, 400);
+        await d.prepare('DELETE FROM ext_pay WHERE mid = ?').bind(id).run();
+        await d.prepare('DELETE FROM ext_members WHERE id = ?').bind(id).run();
+        return json({ ok: true, message: 'Removed, with their payments.' });
+      }
+      case 'ext_end': {
+        const d = await extTable(env), id = Number(b.id); if (!Number.isInteger(id)) return json({ error: 'Missing member.' }, 400);
+        await d.prepare("UPDATE ext_members SET status = 'cancelled', ended = ? WHERE id = ?").bind(Math.floor(Date.now() / 1000), id).run();
+        return json({ ok: true, message: 'Marked as cancelled. Their past payments stay counted.' });
+      }
+      case 'ext_pay': {
+        const d = await extTable(env), id = Number(b.id); if (!Number.isInteger(id)) return json({ error: 'Missing member.' }, 400);
+        const m = await d.prepare('SELECT * FROM ext_members WHERE id = ?').bind(id).first(); if (!m) return json({ error: 'Missing member.' }, 400);
+        const at = Math.floor(Date.parse(String(b.date || '') + 'T17:00:00Z') / 1000), amount = Math.round(Number(b.amount ?? m.amount / 100) * 100);
+        if (!Number.isFinite(at)) return json({ error: 'Pick a date.' }, 400);
+        if (!(amount > 0)) return json({ error: 'Type an amount above 0.' }, 400);
+        await d.prepare('INSERT INTO ext_pay (mid, src, at, amount, kind, product, by, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, m.src, at, amount, 'renewal', m.product, user.email, Math.floor(Date.now() / 1000)).run();
+        return json({ ok: true, message: 'Payment added.' });
       }
       // employee admins: head admin only (checked above). Switch sections on and off, pause or remove an employee.
       case 'staff_save': {

@@ -22,15 +22,15 @@ const card=(i,t,v,s)=>'<button class="stat" data-open="'+i+'"><div class="split"
  const now=Number(data.now)||Math.floor(Date.now()/1000),day=86400,cut=now-days*day,sales=data.sales||[],subs=(data.list||[]).filter(x=>['active','trialing','past_due'].includes(x.status)),others=data.others||[],all=subs.concat(others);
  const waiting=(data.waitlist||[]).filter(x=>x.status==='wait').length,tv=(data.tv||[]).filter(x=>x.status==='pending').length,wd=(data.withdrawals||[]).length;
  pending=waiting+tv;drawNav();
- const mrr=subs.reduce((v,s)=>v+(s.cancelAtPeriodEnd?0:s.amount||0),0),a=Array(days).fill(0);let total=0,prev=0;
+ const mrr=subs.reduce((v,s)=>v+(s.cancelAtPeriodEnd||s.every==='once'?0:s.amount||0),0),a=Array(days).fill(0);let total=0,prev=0;
  for(const s of sales){if(s.at>now||s.at<cut-days*day)continue;const net=s.amount-(s.refunded||0);if(s.at<cut)prev+=net;else{total+=net;a[Math.min(days-1,Math.floor((s.at-cut)/day))]+=net}}
  const delta=prev?(total-prev)/Math.abs(prev)*100:0,label=prev===total?'No change':!prev?'New':(delta>0?'↗ ':'↘ ')+Math.abs(delta).toFixed(1)+'%';
- stats.innerHTML=card(1,'Net revenue',cash(total),'<span class="up '+(total<prev?'lower':'')+'">'+label+'</span> <small>vs prior '+days+' days</small>')+card(1,'Monthly recurring',cash(mrr),'<small>Stripe · current run rate</small>')+card(3,'Active memberships',all.length,'<small>'+subs.length+' Stripe · '+others.length+' other</small>')+card(2,'Waitlist',waiting,'<small>Pending approval →</small>');
+ stats.innerHTML=card(1,'Net revenue',cash(total),'<span class="up '+(total<prev?'lower':'')+'">'+label+'</span> <small>vs prior '+days+' days</small>')+card(1,'Monthly recurring',cash(mrr),'<small>Stripe + Whop · current run rate</small>')+card(3,'Active memberships',all.length,'<small>'+subs.filter(x=>!x.outside).length+' Stripe · '+(others.length+subs.filter(x=>x.outside).length)+' other</small>')+card(2,'Waitlist',waiting,'<small>Pending approval →</small>');
  const count=n=>'<b class="sum">'+n+'</b>';
  q('.queue .badge').textContent=(pending+wd)+' open';q('#attention').innerHTML=row(2,'Waitlist','Awaiting manual approval',count(waiting)).replace('class="row"','class="row" data-jump="wait"')+row(2,'TradingView access','Pending requests',count(tv),'blue').replace('class="row"','class="row" data-jump="tv"')+row(4,'Payout requests','Awaiting review',count(wd),'amber').replace('class="row"','class="row" data-jump="pay"');
  const tiers=[2,1].map(t=>all.filter(x=>+x.tier===t).length),totalT=tiers[0]+tiers[1];q('.hole b').textContent=all.length;q('.donut').style.background=totalT?'conic-gradient(var(--lime) 0 '+(tiers[0]*100/totalT)+'%,var(--mint) 0)':'#263131';
  root.querySelectorAll('.labels b').forEach((x,i)=>x.textContent=tiers[i]);const free=others.filter(x=>x.billing==='free').length;
- q('.plans + .note').textContent=subs.length+' Stripe · '+(others.length-free)+' external · '+free+' free'+(all.length>totalT?' · '+(all.length-totalT)+' unclassified':'');
+ q('.plans + .note').textContent=subs.filter(x=>!x.outside).length+' Stripe · '+(others.length-free+subs.filter(x=>x.outside).length)+' external · '+free+' free'+(all.length>totalT?' · '+(all.length-totalT)+' unclassified':'');
  const activityRows=[];const add=(at,i,t,s)=>{if(+at>0&&at<=now)activityRows.push({at,i,t,s})};
  for(const x of sales)add(x.at,1,({new:'New membership',renewal:'Membership renewed',change:'Plan changed'})[x.kind]||'Payment received',cash(x.amount-(x.refunded||0)));
  for(const x of data.waitlist||[]){add(x.created,2,'Waitlist signup','Tier '+Number(x.tier));if(x.decided_at)add(x.decided_at,2,x.status==='ok'?'Waitlist approved':'Waitlist decision','Tier '+Number(x.tier))}
@@ -39,7 +39,7 @@ const card=(i,t,v,s)=>'<button class="stat" data-open="'+i+'"><div class="split"
  activity=activityRows.sort((a,b)=>b.at-a.at).map(x=>row(x.i,esc(x.t),esc(x.s+' · '+new Date(x.at*1000).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})),'',x.i===4?'amber':x.i===3?'blue':''));
  q('#events').innerHTML=activity.slice(0,3).join('')||'<p class="muted">No recent activity.</p>';q('[data-open="9"]').hidden=activity.length<=3;
  fresh.classList.toggle('test',data.mode!=='live');fresh.textContent=(data.mode==='live'?'Live payments':'TEST MODE')+' · '+new Date(now*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' ↻';
- q('#footnote').textContent='Revenue includes website payments after refunds. Memberships include active, trialing and past-due subscriptions plus external and free access.'+(data.capped?' Stripe results are limited to the latest 1,000 records.':'');
+ q('#footnote').textContent='Revenue includes website payments after refunds plus Whop and Discord Server Shop sales added by hand. Memberships include active, trialing and past-due subscriptions plus external and free access.'+(data.capped?' Stripe results are limited to the latest 1,000 records.':'');
  period.value=days;ranges.innerHTML=[7,30,90].map(n=>'<button class="'+(n===days?'on':'')+'" aria-pressed="'+(n===days)+'" data-days="'+n+'">'+n+'D</button>').join('');
  const fmt=t=>new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric'}),date=i=>fmt(now-i*day);
  dates.textContent=fmt(cut)+' – '+date(0)+(total===0&&!a.some(Boolean)?' · No net revenue':'');avg.textContent=cash(Math.round(total/days))+' / day average';

@@ -1,6 +1,6 @@
 // Admin sales dashboard (J 2:44am ET 15 Dec: "a better and more comprehensive sales dashboard").
 // Everything is worked out in the browser from /api/admin: d.sales (paid invoices), d.list (subscriptions), d.signups.
-// Website (Stripe) sales only: Whop and Discord Server Shop money never reaches Stripe.
+// Stripe sales plus outside sales (Whop, Discord Server Shop) typed into the admin (src set on those rows).
 import { enhance } from '/assets/sales-fx.js?v=1';
 const DAY = 86400;
 const PER = [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['mtd', 'This month'], ['ytd', 'This year'], ['12m', '12M'], ['all', 'All']];
@@ -260,11 +260,11 @@ export function mount(box, d, { money, esc }) {
         <button type="button" class="btn ghost sm" data-csv>Export CSV</button></div>
         ${list.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Date</th><th>Buyer</th><th>Plan</th><th>Type</th><th class="num">Paid</th><th>Promo</th><th>Discord</th><th></th></tr></thead><tbody>${list.slice(0, S.more).map(s => `<tr><td>${dshort(s.at)}</td>
           <td><b>${esc(s.name || '—')}</b><br><small>${esc(s.email)}</small></td><td>${tn(s.tier)}</td><td><span class="sd-kt" style="--c:${KC[s.kind]}">${KIND[s.kind] || esc(s.kind)}</span></td>
-          <td class="num">${money(s.amount)}${s.refunded ? `<br><small class="warnc">−${money(s.refunded)} refunded</small>` : ''}</td><td>${esc(s.promo || '')}</td><td>${s.discord ? '@' + esc(s.discord) : '<span class="warnc">not linked</span>'}</td>
-          <td>${s.refunded >= s.amount || !s.amount ? '' : `<button class="act" data-a="refund" data-invoice="${esc(s.id)}" data-max="${s.amount - s.refunded}" data-who="${esc(s.name || s.email)}">Refund</button>`}</td></tr>`).join('')}</tbody></table></div>
+          <td class="num">${money(s.amount)}${s.refunded ? `<br><small class="warnc">−${money(s.refunded)} refunded</small>` : ''}</td><td>${s.src ? `<span class="sd-kt" style="--c:#8fa3ff">${s.src === 'whop' ? 'Whop' : 'Discord Shop'}</span>` : esc(s.promo || '')}</td><td>${s.discord ? '@' + esc(s.discord) : '<span class="warnc">not linked</span>'}</td>
+          <td>${s.src || s.refunded >= s.amount || !s.amount ? '' : `<button class="act" data-a="refund" data-invoice="${esc(s.id)}" data-max="${s.amount - s.refunded}" data-who="${esc(s.name || s.email)}">Refund</button>`}</td></tr>`).join('')}</tbody></table></div>
           ${list.length > S.more ? `<button type="button" class="btn ghost sm sd-more" data-more>Show ${Math.min(50, list.length - S.more)} more</button>` : ''}` : '<p class="note">No payments match.</p>'}
       </div>
-      <p class="note">Website (Stripe) money only, after refunds${d.capped ? ', newest 1,000 payments' : ''}. Whop and Discord Server Shop sales aren't in Stripe, so they aren't here. Churn = plans that ended in the period ÷ plans active at its start. Lifetime value = average per member ÷ monthly churn (a rough guide).</p>
+      <p class="note">Website (Stripe) money after refunds${d.capped ? ', newest 1,000 payments' : ''}, plus the Whop and Discord Server Shop sales added under Memberships › Outside sales. Churn = plans that ended in the period ÷ plans active at its start. Lifetime value = average per member ÷ monthly churn (a rough guide).</p>
     </div>`;
     const keep = document.activeElement && document.activeElement.classList.contains('sd-q');
     box.querySelectorAll('[data-tab-go]').forEach(x => x.onclick = () => { S.tab = x.dataset.tabGo; SS('oneind_sd_tab', S.tab); box.firstElementChild.dataset.view = S.tab;
