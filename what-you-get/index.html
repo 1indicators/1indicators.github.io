@@ -15,13 +15,65 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=695">
 <link rel="stylesheet" href="../assets/cio.css?v=32">
+<style>
+  /* Explore: example trading week */
+  #calendar-preview {scroll-margin-top:180px;container-type:inline-size;--glow:linear-gradient(90deg,#39ff14,#2fe6c8);background:radial-gradient(ellipse at top left,#39ff1410,transparent 58%),#070b09;border:1px solid #39ff1445;border-radius:16px;color:#f6faf9;padding:clamp(12px,2vw,25px);text-align:left;box-shadow:0 12px 42px #0005}
+  #calendar-preview .cw-header,#calendar-preview .cw-title {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #calendar-preview .cw-header strong {font-size:clamp(20px,4cqi,30px);font-weight:800;letter-spacing:-.045em;background:var(--glow);background-clip:text;color:transparent}
+  #calendar-preview .cw-header span {font-size:11px;letter-spacing:1px;font-weight:700;color:#91fa78;text-transform:uppercase}
+  #calendar-preview .cw-week {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:19px 0 23px}
+  #calendar-preview button {display:grid;justify-items:center;gap:4px;padding:12px 0;background:#121716;border:1px solid #343c3b;border-radius:12px;color:#b7c5c1;font:inherit;font-size:12px;font-weight:650;cursor:pointer;text-transform:uppercase}
+  #calendar-preview button strong {font-size:24px;line-height:1.25;color:#fff}
+  #calendar-preview button:hover {border-color:#74f944;background:#142214;color:#89ff54}
+  #calendar-preview button[aria-pressed=true] {background:linear-gradient(120deg,#39ff14,#2fe6c8);border-color:transparent;color:#061309;box-shadow:0 0 22px #39ff142b}
+  #calendar-preview button[aria-pressed=true] strong {color:inherit}
+  #calendar-preview button[aria-pressed=true] i {background:#082914}
+  @media(prefers-reduced-motion:no-preference){
+    #calendar-preview button {transition:transform .2s,border-color .2s,box-shadow .2s}
+    #calendar-preview button:hover {transform:translateY(-2px)}
+    #calendar-preview .cw-event {animation:cwReveal .3s ease-out backwards}
+    #calendar-preview .cw-event:nth-child(3){animation-delay:45ms}
+    #calendar-preview .cw-event:nth-child(4){animation-delay:90ms}
+    @keyframes cwReveal {from{opacity:0;transform:translateY(5px)}}
+  }
+  #calendar-preview button:focus-visible {outline:2px solid white;outline-offset:2px}
+  #calendar-preview .cw-dots {display:flex;gap:4px;padding-top:3px}
+  #calendar-preview i {display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--event)}
+  #calendar-preview .cw-title {font-size:16px;font-weight:750;margin-bottom:10px}
+  #calendar-preview .cw-title small {font-size:12px;color:#89ff54;font-weight:600}
+  #calendar-preview .cw-event {display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:12px;padding:16px 0;border-top:1px solid #26332e;font-size:15px;line-height:1.4}
+  #calendar-preview .cw-event span {color:#bccec2;font-family:ui-monospace,monospace;font-size:12px;font-variant-numeric:tabular-nums}
+  #calendar-preview .cw-event small {color:var(--event);font-weight:650;font-size:12px;display:flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--event) 9%,transparent);padding:4px 10px;border-radius:20px;justify-self:start}
+  #calendar-preview .cw-hint {font-size:12px;color:#93a9a0;margin-top:9px}
+  @container (max-width:510px){
+    #calendar-preview .cw-week {gap:4px;margin:14px 0}
+    #calendar-preview button {font-size:10px;padding:10px 0}
+    #calendar-preview button strong {font-size:19px}
+    #calendar-preview .cw-event {grid-template-columns:76px 1fr;gap:6px;padding:12px 0;font-size:14px}
+    #calendar-preview .cw-event small {grid-column:2;font-size:11px}
+  }
+#member-tour{display:grid;grid-template-columns:26% minmax(0,1fr);gap:24px;align-items:start;scroll-margin-top:165px;text-align:left}
+#member-tour [hidden]{display:none!important}
+#member-tour .mt-list{display:grid;gap:10px}
+#member-tour .mt-list button{font:inherit;font-size:15px;font-weight:750;line-height:1.4;text-align:left;padding:18px;border-radius:13px;background:#121716;color:#e4eeeb;border:1px solid #343c3b;cursor:pointer}
+#member-tour .mt-list span{display:block;font-size:13px;line-height:1.5;color:#adb8b3;margin-top:6px;font-weight:400}
+#member-tour .mt-list button:is(:hover,[aria-pressed=true]){background:#142214;color:#89ff54;border-color:#74f944}
+#member-tour .mt-list button:focus-visible{outline:2px solid white;outline-offset:2px}
+#member-tour .mt-panels{min-width:0}
+#member-tour .cio-browser,#member-tour .cio-shot,#member-tour .cio-card{margin:0;width:100%;max-width:100%;transform:none;box-sizing:border-box}
+#member-tour .cio-tx,#member-tour .cio-cc{margin:20px 0 0;text-align:left}
+#member-tour h3{font-size:24px;margin:10px 0}
+#member-tour .cio-tx p,#member-tour .cio-cc p{font-size:16px;line-height:1.55}
+#member-tour .cio-shot img{width:100%;height:auto;display:block}
+@media(max-width:800px){#member-tour{grid-template-columns:minmax(0,1fr);gap:16px}#member-tour .mt-list{grid-template-columns:1fr 1fr;gap:8px}#member-tour .mt-list button{font-size:14px;padding:12px}#member-tour .mt-list span{font-size:12px}#member-tour .mt-list button:last-child{grid-column:1/-1}}
+</style>
 </head>
 <body>
 <div class="tkr" data-ph></div>
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/" class=on>Check it out</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/" class=on>Explore</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
 </header>
 
 
@@ -102,12 +154,47 @@
 <section class="cio-band" id="tools">
   <div class="wrap cio-sec">
     <div class="cio-head rv"><span class="cio-no">04</span><p class="kicker">YOUR TOOLS</p><h2>Run your trading <em>like a business.</em></h2><p class=lead>A journal that logs trades from a screenshot, a tracker for every prop account, a plan for how big to trade, and a calendar that knows what moves the market.</p></div>
-    <div class="cio-split cio-tool">
-      <div class="cio-tx rv"><span class="tag both">Both tiers</span><h3>Trade Journal with AI</h3><p>Drop a chart screenshot and the AI reads it: ticker, side, entry, stop, exit and size. You check it and save.</p><ul class="checks"><li>Import from Tradovate, NinjaTrader or TopstepX</li><li>P&amp;L calendar, equity curve, stats by setup</li><li>Weekly report card, streaks and badges</li></ul></div>
-      <figure class="cio-shot rv"><div class="cio-bbar"><i></i><i></i><i></i><span>Member Zone · Journal</span></div><img src="/assets/inside/journal.jpg?v=1" alt="The trade journal: stats, the AI trade reader, P&amp;L calendar and equity curve" loading="lazy" width="1420" height="760"><figcaption>Sample data</figcaption></figure>
+    <div id="member-tour">
+      <div class="mt-list" role="group" aria-label="Explore Member Zone tools">
+        <button type="button" aria-pressed="false" aria-controls="tool-0">#1DASHBOARD<span>Your session on one screen</span></button>
+        <button type="button" aria-pressed="true" aria-controls="tool-1">Trade Journal<span>Review trades and weekly stats</span></button>
+        <button type="button" aria-pressed="false" aria-controls="tool-2">Trading Plan<span>Compare risk across markets</span></button>
+        <button type="button" aria-pressed="false" aria-controls="tool-3">Prop tracker<span>Track accounts and payouts</span></button>
+        <button type="button" aria-pressed="false" aria-controls="tool-4">Calendar<span>News, streams and recaps</span></button>
+      </div>
+      <div class="mt-panels" aria-live="polite">
+        <div id="tool-0" hidden>
+    <div class="cio-browser">
+      <div class="cio-bbar"><i></i><i></i><i></i><span>1indicators.com/members</span></div>
+      <div class="cio-dash">
+        <div class="cio-dtop"><div><small>FUTURES DAILY DIGEST</small><b>PLAN FOR TOMORROW</b></div>
+          <span class="cio-mm">Market Maker audio</span>
+          <a class="cio-copy" href="#plan">View dashboard ↑</a></div>
+        <div class="cio-dgrid">
+          <div class="cio-c w2"><h4>News of the day</h4><p class="bl"></p><p class="bl"></p><p class="bl"></p><p class="bl"></p><p class="bl"></p></div>
+          <div class="cio-c"><h4>Fear &amp; Greed</h4><div class="gauge"><i></i></div></div>
+          <div class="cio-c cio-alerts"><h4>Live alerts <span style="color:#83ff53;font-size:10px">● Preview</span></h4><div class="al" style="--sc:#ff4d4d"><b>ES</b><span class="bl"></span></div><div class="al" style="--sc:#3fa9ff"><b>NQ</b><span class="bl"></span></div><div class="al" style="--sc:#ffd60a"><b>GC</b><span class="bl"></span></div></div>
+          <div class="cio-c w3"><h4>Game plan chart</h4><svg viewBox="0 0 600 120" preserveAspectRatio="none"><g class="cdl"><rect x="10" y="40" width="10" height="14" class="d"/><rect x="29" y="77" width="10" height="37" class="u"/><rect x="48" y="64" width="10" height="32" class="u"/><rect x="67" y="51" width="10" height="27" class="d"/><rect x="86" y="88" width="10" height="22" class="u"/><rect x="105" y="75" width="10" height="17" class="u"/><rect x="124" y="62" width="10" height="40" class="d"/><rect x="143" y="49" width="10" height="35" class="u"/><rect x="162" y="86" width="10" height="30" class="u"/><rect x="181" y="73" width="10" height="25" class="d"/><rect x="200" y="60" width="10" height="20" class="u"/><rect x="219" y="47" width="10" height="15" class="u"/><rect x="238" y="84" width="10" height="38" class="d"/><rect x="257" y="71" width="10" height="33" class="u"/><rect x="276" y="58" width="10" height="28" class="u"/><rect x="295" y="45" width="10" height="23" class="d"/><rect x="314" y="82" width="10" height="18" class="u"/><rect x="333" y="69" width="10" height="41" class="u"/><rect x="352" y="56" width="10" height="36" class="d"/><rect x="371" y="43" width="10" height="31" class="u"/><rect x="390" y="80" width="10" height="26" class="u"/><rect x="409" y="67" width="10" height="21" class="d"/><rect x="428" y="54" width="10" height="16" class="u"/><rect x="447" y="41" width="10" height="39" class="u"/><rect x="466" y="78" width="10" height="34" class="d"/><rect x="485" y="65" width="10" height="29" class="u"/><rect x="504" y="52" width="10" height="24" class="u"/><rect x="523" y="89" width="10" height="19" class="d"/><rect x="542" y="76" width="10" height="14" class="u"/><rect x="561" y="63" width="10" height="37" class="u"/><rect x="580" y="50" width="10" height="32" class="d"/></g><line x1="0" x2="600" y1="58" y2="58" class="ga"/><line x1="0" x2="600" y1="96" y2="96" class="gb"/></svg></div>
+          <div class="cio-c"><h4>Levels ladder</h4><p class="bl lv"></p><p class="bl lv"></p><p class="bl lv"></p><p class="bl lv"></p><p class="bl lv"></p></div>
+        </div>
+        <div class="cio-blur-note">Preview. The real numbers are for members.</div>
+      </div>
     </div>
-    <div class="cio-split cio-tool flip cio-stack">
-      <figure class="cio-shot rv"><div class="cio-bbar"><i></i><i></i><i></i><span>Member Zone · Prop tracker</span></div><div class="mk mk-pt" role="img" aria-label="The prop firm tracker: up or down for the year, payouts, spent, and account cards with progress bars">
+    <div class="cio-tx"><span class="tag aa">ALL-ACCESS</span><h3>#1DASHBOARD</h3><p>Follow alerts, read the daily plan and watch the stream in one place. <a href="#plan">See the full dashboard preview ↑</a></p></div>
+        </div>
+        <div id="tool-1">
+      <figure class="cio-shot"><div class="cio-bbar"><i></i><i></i><i></i><span>Member Zone · Journal</span></div><img src="/assets/inside/journal.jpg?v=1" alt="The trade journal: stats, the AI trade reader, P&amp;L calendar and equity curve" loading="lazy" width="1420" height="760"><figcaption>Sample data</figcaption></figure>
+      <div class="cio-tx"><span class="tag both">Both tiers</span><h3>Trade Journal with AI</h3><p>Drop a chart screenshot and the AI reads it: ticker, side, entry, stop, exit and size. You check it and save.</p><ul class="checks"><li>Import from Tradovate, NinjaTrader or TopstepX</li><li>P&amp;L calendar, equity curve, stats by setup</li><li>Weekly report card, streaks and badges</li></ul></div>
+        </div>
+        <div id="tool-2" hidden>
+      <figure class="cio-card"><div class="cio-shot"><div class="mk mk-pl" role="img" aria-label="Trading Plan: risk per trade, losers before the drawdown and the stop for each ticker">
+        <p class="mk-t">MY 50K PLAN</p>
+        <div class="mk-stats"><div><b class="g">$250</b><small>risk per trade</small></div><div><b class="g">10</b><small>losers before the drawdown</small></div><div><b>6</b><small>winners to the target</small></div></div>
+        <table class="mk-tb"><tr><th>TICKER</th><th>SIZE</th><th>STOP</th><th>RISK</th></tr><tr><td class="g">MES</td><td>1</td><td class="g">50 pts</td><td>−$250</td></tr><tr><td class="g">NQ</td><td>1</td><td class="g">12.5 pts</td><td>−$250</td></tr><tr><td class="g">MNQ</td><td>1</td><td class="g">125 pts</td><td>−$250</td></tr><tr><td class="g">GC</td><td>1</td><td class="g">2.5 pts</td><td>−$250</td></tr></table>
+      </div><figcaption>Sample data</figcaption></div><figcaption class="cio-cc"><span class="tag both">Both tiers</span><h3>Trading Plan</h3><p>Set the account, the drawdown and how many losers you can take. It gives your risk per trade and the stop for each ticker you trade.</p></figcaption></figure>
+        </div>
+        <div id="tool-3" hidden>
+      <figure class="cio-shot"><div class="cio-bbar"><i></i><i></i><i></i><span>Member Zone · Prop tracker</span></div><div class="mk mk-pt" role="img" aria-label="The prop firm tracker: up or down for the year, payouts, spent, and account cards with progress bars">
         <div class="mk-hero"><small>2026 · YOU'RE UP</small><b>+$17,906</b><span>$20,650 in payouts − $2,744 spent · break-even on <em>Mar 12</em></span></div>
         <div class="mk-stats"><div><small>PAYOUTS</small><b class="g">$20,650</b></div><div><small>SPENT</small><b class="r">$2,744</b></div><div><small>AFTER TAX</small><b class="g">+$13,430</b></div></div>
         <div class="mk-accs">
@@ -116,16 +203,76 @@
           <div class="mk-acc"><p><i class="c3">LU</i><b>50K</b></p><small>Next payout</small><span class="mk-bar"><s style="width:62%"></s></span><p class="mk-num"><b>+$1,250</b> / $2,000</p></div>
         </div>
       </div><figcaption>Sample data. Not affiliated with any prop firm.</figcaption></figure>
-      <div class="cio-tx rv"><span class="tag aa">ALL-ACCESS</span><h3>Prop firm tracker</h3><p>Every account, reset, fee and payout in one place. Tag journal trades to an account and it fills toward its target.</p><ul class="checks"><li>Up or down for the year, and your break-even day</li><li>Eval, funded and live at a glance</li><li>Receipts kept, plus a tax estimate</li></ul></div>
+      <div class="cio-tx"><span class="tag aa">ALL-ACCESS</span><h3>Prop firm tracker</h3><p>Every account, reset, fee and payout in one place. Tag journal trades to an account and it fills toward its target.</p><ul class="checks"><li>Up or down for the year, and your break-even day</li><li>Eval, funded and live at a glance</li><li>Receipts kept, plus a tax estimate</li></ul></div>
+        </div>
+        <div id="tool-4" hidden>
+      <div id="calendar-preview">
+        <div class="cw-header"><strong>December 14–18</strong><span>Sample week · ET</span></div>
+        <div class="cw-week" role="group" aria-label="Choose a day">
+          <button type="button" aria-label="Monday, December 14, 2 events" aria-controls="cw-14" aria-pressed="false">Mon<strong>14</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ffd071"></i><i style="--event:#70ff48"></i></span></button>
+          <button type="button" aria-label="Tuesday, December 15, 3 events" aria-controls="cw-15" aria-pressed="true">Tue<strong>15</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ff878c"></i><i style="--event:#2fe6c8"></i><i style="--event:#b9ffac"></i></span></button>
+          <button type="button" aria-label="Wednesday, December 16, 3 events" aria-controls="cw-16" aria-pressed="false">Wed<strong>16</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#2fe6c8"></i><i style="--event:#ff878c"></i><i style="--event:#ff878c"></i></span></button>
+          <button type="button" aria-label="Thursday, December 17, 2 events" aria-controls="cw-17" aria-pressed="false">Thu<strong>17</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ffd071"></i><i style="--event:#ffd071"></i></span></button>
+          <button type="button" aria-label="Friday, December 18, 2 events" aria-controls="cw-18" aria-pressed="false">Fri<strong>18</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ffd071"></i><i style="--event:#70ff48"></i></span></button>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <div id="cw-14" hidden>
+            <div class="cw-title">Monday, Dec 14<small>2 events</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>9:45 AM</span><strong>Flash PMI</strong><small><i></i>Medium impact</small></div>
+            <div class="cw-event" style="--event:#70ff48"><span>All day</span><strong>Contract roll</strong><small><i></i>Contract</small></div>
+          </div>
+          <div id="cw-15">
+            <div class="cw-title">Tuesday, Dec 15<small>3 events</small></div>
+            <div class="cw-event" style="--event:#ff878c"><span>8:30 AM</span><strong>Retail sales</strong><small><i></i>High impact</small></div>
+            <div class="cw-event" style="--event:#2fe6c8"><span>9:15 AM</span><strong>Morning livestream</strong><small><i></i>Stream</small></div>
+            <div class="cw-event" style="--event:#b9ffac"><span>Post-close</span><strong>Trade recap</strong><small><i></i>Recap</small></div>
+          </div>
+          <div id="cw-16" hidden>
+            <div class="cw-title">Wednesday, Dec 16<small>3 events</small></div>
+            <div class="cw-event" style="--event:#2fe6c8"><span>9:15 AM</span><strong>Morning livestream</strong><small><i></i>Stream</small></div>
+            <div class="cw-event" style="--event:#ff878c"><span>2:00 PM</span><strong>FOMC statement</strong><small><i></i>High impact</small></div>
+            <div class="cw-event" style="--event:#ff878c"><span>2:30 PM</span><strong>Fed press conference</strong><small><i></i>High impact</small></div>
+          </div>
+          <div id="cw-17" hidden>
+            <div class="cw-title">Thursday, Dec 17<small>2 events</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>8:30 AM</span><strong>Philly Fed survey</strong><small><i></i>Medium impact</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>8:30 AM</span><strong>Jobless claims</strong><small><i></i>Medium impact</small></div>
+          </div>
+          <div id="cw-18" hidden>
+            <div class="cw-title">Friday, Dec 18<small>2 events</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>10:00 AM</span><strong>Consumer sentiment</strong><small><i></i>Medium impact</small></div>
+            <div class="cw-event" style="--event:#70ff48"><span>All day</span><strong>Quad witching</strong><small><i></i>Contract</small></div>
+          </div>
+        </div>
+        <div class="cw-hint">Select a day to preview its schedule. All times Eastern.</div>
+      </div>
+      <div class="cio-tx"><span class="tag both">Both tiers</span><h3>Calendar</h3><p>See market holidays, early closes, contract rolls and expirations. ALL-ACCESS adds economic releases, livestreams and trade recaps.</p></div>
+      <script>
+        (() => {
+          const days = document.querySelectorAll('#calendar-preview button');
+          days.forEach(day => day.addEventListener('click', () => {
+            days.forEach(item => {
+              item.setAttribute('aria-pressed', String(item === day));
+              document.getElementById(item.getAttribute('aria-controls')).hidden = item !== day;
+            });
+          }));
+        })();
+      </script>
+        </div>
+      </div>
     </div>
-    <div class="cio-duo">
-      <figure class="cio-card rv"><div class="cio-shot"><div class="mk mk-pl" role="img" aria-label="Trading Plan: risk per trade, losers before the drawdown and the stop for each ticker">
-        <p class="mk-t">MY 50K PLAN</p>
-        <div class="mk-stats"><div><b class="g">$250</b><small>risk per trade</small></div><div><b class="g">10</b><small>losers before the drawdown</small></div><div><b>6</b><small>winners to the target</small></div></div>
-        <table class="mk-tb"><tr><th>TICKER</th><th>SIZE</th><th>STOP</th><th>RISK</th></tr><tr><td class="g">MES</td><td>1</td><td class="g">50 pts</td><td>−$250</td></tr><tr><td class="g">NQ</td><td>1</td><td class="g">12.5 pts</td><td>−$250</td></tr><tr><td class="g">MNQ</td><td>1</td><td class="g">125 pts</td><td>−$250</td></tr><tr><td class="g">GC</td><td>1</td><td class="g">2.5 pts</td><td>−$250</td></tr></table>
-      </div><figcaption>Sample data</figcaption></div><figcaption class="cio-cc"><span class="tag both">Both tiers</span><h3>Trading Plan</h3><p>Set the account, the drawdown and how many losers you can take. It gives your risk per trade and the stop for each ticker you trade.</p></figcaption></figure>
-      <figure class="cio-card rv"><div class="cio-shot"><div class="mk mk-cal" role="img" aria-label="Calendar: news, streams, market holidays, contract dates and trade recaps"><p class="mk-t">THIS WEEK <span>DEC 14 – 18</span></p><div class="mk-week"><div class="mk-day"><p><b>MON</b><span>14</span></p><ul><li class="a"><i></i>9:45 Flash PMI</li><li class="c"><i></i>Contract roll</li></ul><em class="g">+$190</em></div><div class="mk-day now"><p><b>TUE</b><span>15</span></p><ul><li class="r"><i></i>8:30 Retail Sales</li><li class="p"><i></i>9:15 Livestream</li><li class="v"><i></i>▶ Trade recap</li></ul><em class="g">+$540</em></div><div class="mk-day"><p><b>WED</b><span>16</span></p><ul><li class="r"><i></i>2:00 FOMC</li><li class="r"><i></i>2:30 Powell</li><li class="p"><i></i>9:15 Livestream</li></ul></div><div class="mk-day"><p><b>THU</b><span>17</span></p><ul><li class="a"><i></i>8:30 Philly Fed</li><li class="a"><i></i>8:30 Jobless Claims</li></ul></div><div class="mk-day"><p><b>FRI</b><span>18</span></p><ul><li class="a"><i></i>10:00 Sentiment</li><li class="o"><i></i>Quad witching</li></ul></div></div><p class="mk-key"><span class="r"><i></i>High</span><span class="a"><i></i>Medium</span><span class="p"><i></i>Stream</span><span class="v"><i></i>Recap</span><span class="c"><i></i>Contract</span></p></div><figcaption>Sample data</figcaption></div><figcaption class="cio-cc"><span class="tag both">Both tiers</span><h3>Calendar</h3><p>Medium and high impact news, streams, holidays, early closes, rolls and expiry. Days with a trade recap play it in one tap.</p></figcaption></figure>
-    </div>
+    <script>
+      (() => {
+        const menu = document.querySelectorAll('#member-tour .mt-list button');
+        menu.forEach(button => button.addEventListener('click', () => {
+          menu.forEach(item => {
+            item.setAttribute('aria-pressed', String(item === button));
+            document.getElementById(item.getAttribute('aria-controls')).hidden = item !== button;
+          });
+        }));
+        if (location.hash === '#calendar-preview') document.querySelector('#member-tour [aria-controls="tool-4"]').click();
+      })();
+    </script>
   </div>
 </section>
 
