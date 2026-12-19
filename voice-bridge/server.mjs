@@ -92,24 +92,26 @@ client.on('interactionCreate',async i=>{
  await i.editReply({content}).catch(()=>{});
 });
 
-// Return only live room labels and sharing state to the authenticated site server.
-function serveRoom(req,res){
- res.setHeader('Cache-Control','no-store');
- if(req.url==='/roster'&&req.method==='POST'&&active){
-  const stamp=req.headers['x-room-time'],sig=req.headers['x-room-signature'];
-  if(/^\d{13}$/.test(stamp)&&Math.abs(Date.now()-Number(stamp))<30000&&/^[0-9a-f]{64}$/.test(sig)&&timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(mac('roster/v1/'+guild+'/'+room+'/'+stamp),'hex'))){
-   const people=[];
-   for(const [id,m] of channel.members){if(m.user.bot)continue;
-    const s=speakers.get(id);
-    people.push({name:s?m.displayName:'Discord member',state:!s?'Not linked':!allowed(id)?'Muted':Date.now()-s.last<2400?'Speaking':'Linked'});
-   }
-   res.setHeader('Content-Type','application/json');res.end(JSON.stringify({people}));return;
-  }
-  res.writeHead(403);res.end();return;
+// Send only the current room over the same signed path as preference updates.
+let lastFeed='',lastFeedAt=0,publishing=false,reported=false;
+async function publishRoom(){
+ if(!active||publishing)return;
+ const people=[];
+ for(const [id,m] of channel.members){if(m.user.bot)continue;
+  const s=speakers.get(id);
+  people.push({name:s?m.displayName:'Discord member',state:!s?'Not linked':!allowed(id)?'Muted':Date.now()-s.last<3000?'Speaking':'Linked'});
  }
- res.writeHead(req.url==='/health'&&active?200:503);res.end(active?'ready':'offline');
+ const view=JSON.stringify(people),time=Date.now();
+ if(view===lastFeed&&(!people.length||time-lastFeedAt<12000))return;
+ publishing=true;
+ try{
+  const body=JSON.stringify({guild,room,action:'roster',time,people});
+  const r=await fetch(origin+'/api/voice-pref',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json','X-Voice-Signature':mac('voice-pref/v1/'+body)},body});
+  if(!r.ok||!(await r.json()).ok)throw Error();
+  if(!lastFeed||reported)console.log('Voice roster synchronized');lastFeed=view;lastFeedAt=time;reported=false;
+ }catch{if(!reported)console.warn('Voice roster delayed');reported=true}finally{publishing=false}
 }
-const server=http.createServer(serveRoom);
+const server=http.createServer((req,res)=>{res.writeHead(req.url==='/health'&&active?200:503,{'Cache-Control':'no-store'});res.end(active?'ready':'offline')});
 const wss=new WebSocketServer({server,path:'/voice',maxPayload:2048,perMessageDeflate:false});
 wss.on('connection',(ws,req)=>{
  if(!active||req.headers.origin!==origin||wss.clients.size>35)return ws.terminate();
@@ -140,6 +142,7 @@ client.once('clientReady',async()=>{
   conn.receiver.speaking.on('start',id=>speakers.get(id)?.resume());
   for(const id of channel.members.keys())restore(id);
   console.log('Voice room connected. Automatic linking is ready.');
+  setInterval(publishRoom,2000);publishRoom();
   ensureVoicePanel(channel,client.user.id).then(status=>console.log('Voice controls '+status)).catch(e=>console.warn('Voice controls unavailable',Number(e.code)||'check chat permissions'));
   setInterval(()=>{
    if(!active||conn.state.status!==VoiceConnectionStatus.Ready)return;

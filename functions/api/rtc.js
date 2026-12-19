@@ -425,15 +425,12 @@ export async function onRequestPost(context) {
       // ---- the voice room ----
       case 'discord_roster': {
         if(!bridgeReady(env)||await kicked())return json({people:[]});
-        const enc=new TextEncoder(),stamp=String(Date.now());
-        const key=await crypto.subtle.importKey('raw',enc.encode(env.VOICE_BRIDGE_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-        const data='roster/v1/'+env.GUILD_ID+'/'+env.VOICE_CHANNEL+'/'+stamp;
-        const signature=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(data))),n=>n.toString(16).padStart(2,'0')).join('');
         try{
-          const r=await fetch(env.VOICE_BRIDGE_URL.replace('wss://','https://').replace(/\/voice$/,'/roster'),{method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),headers:{'X-Room-Time':stamp,'X-Room-Signature':signature}});
-          if(r.ok){const {people}=await r.json();if(Array.isArray(people))return json({people})}
+          const r=await d.prepare('SELECT stamp,people FROM voice_presence WHERE id=1').first();
+          if(r&&Date.now()-r.stamp<28000)return json({people:JSON.parse(r.people)});
+          if(r&&r.people!=='[]')await d.prepare('DELETE FROM voice_presence WHERE id=1 AND stamp=?').bind(r.stamp).run();
         }catch{}
-        return json({people:[],unavailable:true});
+        return json({people:[]});
       }
       case 'bridge_grant': return await bridgeGrant(env,d,uid,b);
       case 'voice_join': {
