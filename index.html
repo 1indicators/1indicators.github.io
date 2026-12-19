@@ -283,5 +283,62 @@ s.addEventListener('mouseenter',function(){hold=true});s.addEventListener('mouse
  document.documentElement.addEventListener('pointerleave',()=>{bull.classList.remove('rb-near');bull.style.removeProperty('--rx');bull.style.removeProperty('--ry')});
 })();
 </script>
+<style>
+body .ab-b{background:radial-gradient(circle at 50% 25%,#214837,#07100e 72%);box-shadow:0 0 0 1px #65ff94,0 0 22px #38ff8544}
+body .ab-b:after{content:'';position:absolute;inset:-6px;border:1px solid #59ffa26b;border-radius:50%;pointer-events:none}
+body .ab-p{border-radius:24px;background:radial-gradient(ellipse at top right,#10352b66,transparent 48%),#090d0f;border:1px solid #396456;box-shadow:0 22px 80px #000c,0 0 30px #20dc8a12;overflow:hidden}
+@media(min-width:601px){body .ab-p{width:min(438px,94vw);height:min(650px,calc(100dvh - 115px))}}
+body .ab-p .ab-h{padding:18px 18px 14px;gap:13px;background:linear-gradient(115deg,#162820,#0a1514);border-bottom:1px solid #254337}
+body .ab-h svg{width:50px;height:50px;background:#091310;border:1px solid #416b51;border-radius:16px}
+body .ab-h b{font-size:18px;letter-spacing:-.5px}
+body .ab-p .ab-m{padding:18px;gap:14px;min-height:0}
+body .ab-p .ab-m .a{background:#121b1c;border:1px solid #263737;border-radius:5px 18px 18px 18px;color:#e6f2ee;line-height:1.55;padding:13px 15px;font-size:14px}
+body .ab-p .ab-m .u{border-radius:18px 5px 18px 18px;background:linear-gradient(110deg,#95ff53,#44eac0);box-shadow:none}
+body .ab-p .ab-c{gap:7px;padding:0 16px 13px}
+body .ab-p .ab-c:not(:empty):not(:has([data-logx])):before{content:'QUICK QUESTIONS';flex:0 0 100%;font:700 10px/2 monospace;letter-spacing:1.6px;color:#95acaa}
+body .ab-p .ab-c button:not([data-logx]):not(.go){flex:1 1 40%;border-radius:12px;background:#101918;border:1px solid #294039;color:#dcf8ec;font:600 12px/1.35 Inter,system-ui;text-align:left;padding:11px;min-height:44px}
+body .ab-p .ab-c button:hover{border-color:#77ff89!important;color:#87ff99!important;background:#15291f!important}
+body .ab-p .ab-f{padding:6px;margin:0 14px;background:#060a0c;border:1px solid #324844;border-radius:18px;align-items:center}
+body .ab-p .ab-f:focus-within{border-color:#63e99d;box-shadow:0 0 14px #43f98714}
+body .ab-p .ab-f textarea{background:transparent!important;border:none!important;box-shadow:none!important;min-width:0;font-size:16px}
+body .ab-p .ab-f button{border-radius:13px;background:linear-gradient(115deg,#8bff43,#2eecc5);height:42px;box-shadow:none}
+body .ab-p .ab-fine{font-size:10px;color:#9aa9a6;padding:10px 12px 13px}
+body .rb-sample{align-self:center;background:transparent;border:1px dashed #38765a;border-radius:24px;padding:9px 16px;color:#85f9ba;font:600 12px system-ui;cursor:pointer;margin:0 0 10px}
+@media(prefers-reduced-motion:no-preference){
+body .ab-b:after{animation:rbRing 3s ease-out infinite}
+body .ab-p:has(.a.t) .ab-h svg rect[fill="#39ff14"],body:has(.ab-p .a.t) .ab-b svg rect[fill="#39ff14"]{animation:rbEyes .65s ease-in-out infinite alternate}
+body .ab-p .ab-m .a:last-child:not(.t){animation:rbReply .28s ease-out}
+@keyframes rbReply{from{opacity:0;translate:0 5px}}
+@keyframes rbEyes{from{filter:drop-shadow(0 0 2px #8eff42)}to{fill:#efffff;filter:drop-shadow(0 0 8px #45ff88)}}
+@keyframes rbRing{0%{scale:.92;opacity:1}70%,100%{scale:1.22;opacity:0}}
+}
+@media(max-height:650px){body .ab-p .ab-h{padding:8px 14px}body .ab-p .ab-c{max-height:24vh}body .ab-p .ab-m{padding:8px}body .ab-p .ab-h svg{width:35px;height:35px}}
+</style>
+<script>
+(()=>{
+ if(!location.hostname.endsWith('.1indicators.pages.dev')||location.search!=='?chat=preview')return;
+ const start=()=>{
+  const launcher=document.querySelector('.ab-b');if(!launcher)return;
+  observer.disconnect();
+  const show=()=>{
+   const panel=document.querySelector('.ab-p');if(!panel||panel.querySelector('.rb-sample'))return;
+   const messages=panel.querySelector('.ab-m'),demo=document.createElement('button');
+   demo.className='rb-sample';demo.type='button';demo.textContent='▷  Play sample reply';
+   panel.querySelector('.ab-c').before(demo);
+   demo.onclick=()=>{
+    if(panel.querySelector('.a.t'))return;
+    messages.querySelectorAll('[data-sample]').forEach(n=>n.remove());
+    const add=(cls,text)=>{const n=document.createElement('div');n.className=cls;n.dataset.sample='';n.textContent=text;messages.append(n);messages.scrollTop=messages.scrollHeight;return n};
+    add('u','I already have a membership. How do I get in?');
+    const reply=add('a t','');reply.innerHTML='<i></i><i></i><i></i>';demo.disabled=true;
+    setTimeout(()=>{demo.disabled=false;if(!reply.isConnected)return;reply.className='a';reply.textContent='Sign in with the Discord account linked to your membership. Once verified, you’ll go straight to the Member Zone and skip the waitlist.';messages.scrollTop=messages.scrollHeight},1800);
+   };
+  };
+  launcher.addEventListener('click',()=>requestAnimationFrame(show));
+  if(!document.querySelector('.ab-p'))launcher.click();show();
+ };
+ const observer=new MutationObserver(start);observer.observe(document.body,{childList:true});start();
+})();
+</script>
 </body>
 </html>
