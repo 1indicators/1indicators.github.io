@@ -242,8 +242,47 @@ PGI.forEach(f => f());
   const go = () => {
     const sn = document.querySelector('nav.subnav'); if (!sn || sn.classList.contains('sn-tg')) return;
     // Set the order before the mobile dropdown copies the links.
+    if (!document.getElementById('member-zone-ui')) {
+      const sheet=document.createElement('style');sheet.id='member-zone-ui';sheet.textContent=`
+/* Shared Member Zone controls. Preserve widget sizing, status colours and rank artwork. */
+body:has(#mout){--zone-line:#2a3931;--zone-ink:#f1f6f3;--zone-muted:#b9c7c0;--zone-glow:linear-gradient(112deg,#9bfa65,#38efb0);--zone-face:#0d1411;--zone-radius:16px}
+body:has(#mout) :is(.sn-wrap,.mewrap.mz:not(.cio)) :is(.subnav.sn-tg,.sn-ddb,.sn-ddm,.medrop){background:#0b110f!important;border:1px solid var(--zone-line)!important;border-radius:var(--zone-radius)!important;color:var(--zone-ink)}
+body:has(#mout) .sn-wrap :is(.sn-pill,.sn-ddm a.on),body:has(#mout) .mewrap.mz:not(.cio) .medrop a[aria-current=page]{background:var(--zone-glow)!important;color:#07120c!important;border-radius:11px!important}
+body:has(#mout) .sn-wrap .sn-tg>a.on{color:#07120c!important}
+body:has(#mout) .sn-wrap :is(.subnav>a,.sn-ddb,.sn-ddm a),body:has(#mout) .mewrap.mz:not(.cio) .medrop a{font-family:inherit;font-size:13px!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;min-height:44px;align-items:center;gap:7px;line-height:1.25}
+body:has(#mout) .sn-wrap .sn-ddm a,body:has(#mout) .mewrap.mz:not(.cio) .medrop a{display:flex;border-radius:10px;padding-inline:12px}
+body:has(#mout) :is(.sn-wrap,.mewrap.mz:not(.cio)) .ti{display:inline-block!important;width:17px;height:17px;flex:none;vertical-align:middle;color:inherit}
+body:has(#mout) .sn-ddl{display:inline-flex;align-items:center;gap:8px}
+body:has(#mout) .sn-wrap .sn-ddm{max-width:calc(100vw - 40px);max-height:65dvh;overflow-y:auto;padding:5px}
+body:has(#mout) .sn-wrap :is(a,button):focus-visible,#mout .mpane :is(button,a,summary):focus-visible{outline:2px solid #a6ff88;outline-offset:2px}
+#mout .mpane :is(.hx-ttl,.jr-hr1 h2,.tl h2,.cal-head h2,.rxc-head h2){font-family:inherit;font-weight:800;line-height:1.08;letter-spacing:-.035em;color:var(--zone-ink);text-transform:uppercase;font-size:clamp(29px,3.6vw,52px)!important}
+#mout .mpane :is(.dcard,.pt-blk,.tl-card,.cal-card,.mcard,.rxc-card,.lvchat,.lvplayer,.lkd-card,.wl-app){border-radius:var(--zone-radius)!important}
+#mout .mpane :is(.dcard,.tl-card,.cal-card,.mcard:not(.acrank,.plancard),.lvchat,.lkd-card){border-color:var(--zone-line)!important;background-color:var(--zone-face)}
+#mout .mpane :is(.jr-stw,.jr-list,.pt-ins,.pt-board,.tl-card,.cal-card,.mcard) > h3{color:var(--zone-ink);font-weight:750;letter-spacing:.025em;font-size:14px!important}
+#mout .mpane :is(.jr-views,.pt-insv,.jr-eqp,.jr-rcv,.pt-yrs,.density,.hxseg,.pt-bff .pt-seg3,.jJump,.phoneNav),#mout #jumpPlan{border-radius:14px!important;border-color:var(--zone-line)!important;background-color:#0b110f!important}
+#mout .mpane :is(.jr-views,.pt-insv,.jr-eqp,.jr-rcv,.pt-yrs,.density,.hxseg,.pt-bff .pt-seg3,.jJump,.phoneNav) button,#mout #jumpPlan button{border-radius:10px!important;line-height:1.25;font-weight:700}
+#mout .mpane :is(.jr-views,.pt-insv,.jr-eqp,.jr-rcv,.pt-yrs,.density,.hxseg,.pt-bff .pt-seg3) button:is(.on,[aria-pressed=true]){background:var(--zone-glow)!important;color:#07120c!important;box-shadow:none!important}
+#mout .mpane :is(.jJump,.phoneNav) button[aria-current=true],#mout #jumpPlan button[aria-current=true]{color:#a6ff88!important;background:#203b29!important}
+@media(max-width:700px){#mout .mpane :is(.jr-views,.pt-insv,.jr-eqp,.jr-rcv,.pt-yrs,.density,.hxseg,.pt-bff .pt-seg3,.cal-nav,.jJump,.phoneNav) button,#mout #jumpPlan button{min-height:44px!important;font-size:12px!important;white-space:normal!important}#mout .mpane :is(.cal-nav,.hxseg){height:auto;flex-wrap:wrap}body:has(#mout) .sn-ddm a{min-height:46px!important}}
+`;document.head.append(sheet);
+    }
     const calendarTab = sn.querySelector(':scope > a[href="/members/calendar/"]');
-    if (calendarTab) sn.append(calendarTab);
+    if (calendarTab && !sn.querySelector('a[href="/members/resources/"]')) {
+      const link = document.createElement('a'); link.href='/members/resources/';link.textContent='Resources';
+      if(location.pathname===link.pathname)link.classList.add('on');
+      sn.insertBefore(link, sn.querySelector('.tsep') || calendarTab);
+    }
+    if (calendarTab) {
+      const lockedSection=sn.querySelector('.tsep');
+      if(lockedSection) sn.insertBefore(calendarTab,lockedSection); else sn.append(calendarTab);
+    }
+    const TI = { '/members/resources/':'<path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/>', '/members/': '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>', '/members/digest/': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>', '/members/journal/': '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4"/>', '/members/props/': '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>', '/members/live/': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5z"/>', '/members/playbook/': '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>', '/members/tools/': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h0M16 11h0M8 14h2M12 14h0M16 14h0M8 17h2M12 17h4"/>', '/members/calendar/': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2"/>', '/members/recaps/': '<path d="M4 6h12v12H4zM16 10l4-2v8l-4-2M8 10l3 2-3 2z"/>' };
+    function zoneIcon(link) {
+      const path=TI[link.getAttribute('href')];
+      if(path && !link.querySelector('.ti'))link.insertAdjacentHTML('afterbegin','<svg class="ti" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>');
+    }
+    sn.querySelectorAll(':scope>a').forEach(zoneIcon);
+    sn.setAttribute('aria-label','Member Zone');
     sn.classList.add('sn-tg'); { const w = document.createElement('div'); w.className = 'sn-wrap'; sn.before(w); w.append(sn); const mv = () => { const bl = sn.querySelector(':scope>.nbull'); if (bl) w.append(bl); pb(); }; /* the bull keeps its size and height but sits at the right edge of the page box, under the bell (J 12:49-12:52am ET 17 Dec) */ const pb = () => { const bl = w.querySelector(':scope>.nbull'); if (!bl || !w.isConnected) return; bl.style.left = ''; if (!bl.offsetWidth) return; const p = w.parentElement, pr = p.getBoundingClientRect(), right = Math.min(pr.right - parseFloat(getComputedStyle(p).paddingRight), (pr.left + pr.right) / 2 + 758); /* same spot on every tab: the #1DASHBOARD box is wider on big screens, so cap at the other tabs' box (1516px) (J 12:55am ET 17 Dec) */ bl.style.left = Math.round(right - w.getBoundingClientRect().left - bl.offsetWidth) + 'px'; }; mv(); new MutationObserver(mv).observe(sn, { childList: true }); addEventListener('resize', pb); addEventListener('mtab', pb); if (window.ResizeObserver) new ResizeObserver(pb).observe(w); setTimeout(pb, 300); } /* the bull sits beside the tabs, outside the scrolling bar (J 2:59pm ET 16 Dec) */ const pill = document.createElement('span'); pill.className = 'sn-pill'; pill.setAttribute('aria-hidden', 'true'); sn.prepend(pill);
     const put = (a, anim) => { if (!a) { pill.style.opacity = '0'; return; } pill.style.transition = anim ? '' : 'none'; pill.style.opacity = '1'; pill.style.left = a.offsetLeft + 'px'; pill.style.width = a.offsetWidth + 'px'; if (!anim) { void pill.offsetWidth; pill.style.transition = ''; } };
     /* window too narrow for the tabs = one drop-down button with the tab you're on (J 3:02pm ET 16 Dec) */
@@ -251,13 +290,25 @@ PGI.forEach(f => f());
     const tabs = [...sn.querySelectorAll(':scope>a')];
     dd.innerHTML = '<button type="button" class="sn-ddb" aria-haspopup="true" aria-expanded="false"><span class="sn-ddl"></span><span class="sn-ddc" aria-hidden="true">▾</span></button><div class="sn-ddm" role="menu">' + tabs.map((a, i) => '<a href="' + a.getAttribute('href') + '" data-i="' + i + '" role="menuitem"' + (a.classList.contains('on') ? ' class="on"' : '') + '>' + a.innerHTML + '</a>').join('') + '</div>';
     wrap.append(dd); const ddb = dd.querySelector('.sn-ddb');
-    const lab = () => { const a = sn.querySelector('a.on') || tabs.find(x => new URL(x.href).pathname === location.pathname); dd.querySelectorAll('.sn-ddm a').forEach((m, i) => m.classList.toggle('on', tabs[i] === a)); dd.querySelector('.sn-ddl').innerHTML = a ? a.innerHTML : 'Member Zone'; };
+    const lab = () => {
+      const a=sn.querySelector('a.on') || tabs.find(x=>x.pathname===location.pathname);
+      const mark=(el,active)=>active?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current');
+      const items=dd.querySelectorAll('.sn-ddm a');
+      [...sn.querySelectorAll(':scope>a')].forEach((link,i)=>{
+        const m=items[i]; if(!m) return;
+        tabs[i]=link;mark(link,link===a);mark(m,link===a);
+        m.classList.toggle('on',link===a);m.setAttribute('href',link.getAttribute('href'));
+        if(m.innerHTML!==link.innerHTML)m.innerHTML=link.innerHTML;
+      });
+      document.querySelectorAll('.mewrap.mz:not(.cio) .medrop a').forEach(link=>{zoneIcon(link);mark(link,link.pathname===(a?.pathname||location.pathname))});
+      dd.querySelector('.sn-ddl').innerHTML=a?a.innerHTML:'Member Zone';
+    };
     const shut = () => { dd.classList.remove('open'); ddb.setAttribute('aria-expanded', 'false'); };
     ddb.addEventListener('click', e => { e.stopPropagation(); const o = !dd.classList.contains('open'); dd.classList.toggle('open', o); ddb.setAttribute('aria-expanded', String(o)); });
     dd.querySelector('.sn-ddm').addEventListener('click', e => { const m = e.target.closest('a[data-i]'); if (!m || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); shut(); const a = tabs[+m.dataset.i]; if (a && !a.classList.contains('on')) { dd.querySelectorAll('.sn-ddm a').forEach(x => x.classList.toggle('on', x === m)); a.click(); lab(); } });
     document.addEventListener('click', e => { if (!dd.contains(e.target)) shut(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
     const fit = () => { if (!sn.isConnected) return; wrap.classList.remove('sn-coll'); const need = sn.scrollWidth > sn.clientWidth + 1; wrap.classList.toggle('sn-coll', need); if (!need) shut(); };
-    lab(); new MutationObserver(lab).observe(sn, { subtree: true, attributes: true, attributeFilter: ['class'] }); fit(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 400);
+    lab(); new MutationObserver(lab).observe(sn, { childList:true, subtree: true, attributes: true, attributeFilter: ['class'] }); fit(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(()=>{ lab();fit(); },400); addEventListener('mtab',lab);
     const on = () => sn.querySelector('a.on'); put(on(), false); const see = () => { const a = on(); if (!a || sn.scrollWidth <= sn.clientWidth) return; if (a.offsetLeft < sn.scrollLeft + 4 || a.offsetLeft + a.offsetWidth > sn.scrollLeft + sn.clientWidth - 4) sn.scrollLeft = Math.max(0, a.offsetLeft - 8); }; see(); setTimeout(see, 300); /* the tab you're on is always fully in view */
     addEventListener('resize', () => put(on(), false)); if (window.ResizeObserver) { const ro = new ResizeObserver(() => put(on(), false)); ro.observe(sn); sn.querySelectorAll('a').forEach(x => ro.observe(x)); } /* the dashboard badge and icons arrive later */ if (document.fonts) document.fonts.ready.then(() => put(on(), false));
     sn.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault();
