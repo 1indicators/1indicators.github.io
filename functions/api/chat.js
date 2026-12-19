@@ -3,6 +3,7 @@
 // GET  /api/chat?ch=ID        -> the newest 50 messages of that channel
 // POST /api/chat (form: ch, text, file?) -> posts in Discord under the member's Discord name and picture
 // POST /api/chat (form: action=name, name)  -> members without Discord pick a website username (shown as "name · web")
+import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin, updateUser } from '../_lib.js';
 import { accessFor, awardWebXp } from '../_access.js';
 import { voiceChannels, isAnnounce, P, guildChannels, guildRolesFull, guildMember, pickChannels, permsFor, FIXED_GROUP, fixedIds, timedOut, readMessages, shapeMessage, webhookFor, hookName, replyLine, get as dget, bust, avatarUrl } from '../_chat.js';
@@ -70,7 +71,23 @@ export async function onRequestGet(context) {
     const msgs = await readMessages(env, ch);
     // posts this member sent from the site can be deleted by them (J 1:42pm ET 14 Dec)
     let mine = new Set(); try { mine = new Set(((await (await db(env)).prepare('SELECT msg_id FROM chat_posts WHERE uid = ? AND channel = ?').bind(w.user.id, ch).all()).results || []).map(r => r.msg_id)); } catch { /* no posts yet */ }
-    return json({ channel: ch, messages: msgs.filter(m => m.type === 0 || m.type === 19 || m.type === 20).map(m => { const x = shapeMessage(m, names); if (mine.has(m.id)) x.mine = true; return x; }).reverse() });
+    // Match only verified site posts or linked Discord IDs. Never return account details.
+    const badges = new Map();
+    try {
+      const ids = [...new Set(msgs.filter(m => !m.webhook_id && !m.author?.bot).map(m => m.author?.id).filter(Boolean))];
+      const posts = msgs.filter(m => m.webhook_id).map(m => m.id);
+      const marks = a => a.map(() => '?').join(',') || 'NULL';
+      if (ids.length + posts.length) {
+        const sql = 'SELECT u.email,u.discord_id,NULL AS post,s.active FROM users u LEFT JOIN staff s ON s.email=lower(u.email) WHERE u.discord_id IN (' + marks(ids) + ')' +
+          ' UNION ALL SELECT u.email,NULL,p.msg_id,s.active FROM chat_posts p JOIN users u ON u.id=p.uid LEFT JOIN staff s ON s.email=lower(u.email) WHERE p.channel=? AND p.msg_id IN (' + marks(posts) + ')';
+        const rows = await (await db(env)).prepare(sql).bind(...ids,ch,...posts).all();
+        for (const r of rows.results || []) {
+          const badge = isAdmin(env,r) ? 'Admin' : r.active === 1 ? 'Staff' : '';
+          if (badge) badges.set(r.post ? 'p'+r.post : 'd'+r.discord_id,badge);
+        }
+      }
+    } catch { /* Optional badges must never block chat. */ }
+    return json({ channel: ch, messages: msgs.filter(m => m.type === 0 || m.type === 19 || m.type === 20).map(m => { const x = shapeMessage(m, names); x.author.badge = badges.get(m.webhook_id ? 'p'+m.id : 'd'+m.author?.id) || ''; if (mine.has(m.id)) x.mine = true; return x; }).reverse() });
   } catch (e) { return json({ error: 'discord', detail: String(e.message || e) }, 502); }
 }
 

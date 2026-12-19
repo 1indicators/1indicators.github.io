@@ -52,6 +52,7 @@ export async function join(track) {
     if (track) { VC.mic = track.clone(); stopIt = () => VC.mic && VC.mic.stop(); }
     else { const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: micOpts('', 'discord') }), 'discord'); VC.mic = cm.track; stopIt = cm.stop; VC.myLvl = meter(cm.stream); }
     VC.micStop = stopIt;
+    if (VC.myMuted || VC.hostMuted || VC.ptt) VC.mic.enabled = false;
     const name = 'v-' + uid8(); [VC.micMid] = await ensurePeer().push([{ track: VC.mic, name }]);
     const r = await api('voice_join', { session: VC.peer.session, track: name, mid: VC.micMid, muted: VC.myMuted });
     VC.inVoice = true; VC.loud = true; applyMic(); dock(); run(); await sync(r.voice || []);
@@ -105,6 +106,12 @@ function dock() {
 
 // DASHBOARD VOICE BOX (J 6:02am ET 19 Dec, his drawing): Join, a volume slider and Mute across the top, then a circle with the
 // profile picture of everyone in the room (green ring = talking right now) and how many are in it.
+async function joinFromUI(button, muted = false) {
+  if (VC.inVoice || VC.joining) return;
+  if (muted) { VC.myMuted = true; VC.ptt = VC.pttDown = false; }
+  VC.joining = true; button.disabled = true;
+  try { unlock(); await join(); } finally { VC.joining = false; button.disabled = false; }
+}
 function mountPanel(el) {
   const q = s => el.querySelector(s);
   el.innerHTML = `<div class="vcp"><div class="vcp-ctl"><button type="button" class="btn sm vc-join">🎙️ Join</button><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button>
@@ -127,7 +134,7 @@ function mountPanel(el) {
     const m = q('.vcp-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
   };
   draw.el = el; VC.uis.add(draw); run(); tick();
-  q('.vc-join').onclick = () => { unlock(); join(); };
+  q('.vc-join').onclick = () => joinFromUI(q('.vc-join'));
   q('.vc-leave').onclick = () => leave(false);
   q('.vc-mute').onclick = () => { if (VC.inVoice) toggleMute(); };
   const ringT = setInterval(() => { if (!el.isConnected) { clearInterval(ringT); return; }
@@ -136,7 +143,7 @@ function mountPanel(el) {
   return () => { VC.uis.delete(draw); };
 }
 
-export function mountVoice(el, { compact = false, hear = true, bar = false, panel = false, onCount = null } = {}) {
+export function mountVoice(el, { compact = false, hear = true, bar = false, startMuted = false, panel = false, onCount = null } = {}) {
   if (panel) return mountPanel(el);
   const q = s => el.querySelector(s);
   if (bar) compact = true;
@@ -156,6 +163,7 @@ export function mountVoice(el, { compact = false, hear = true, bar = false, pane
     if (bar) { q('.vc-avs').innerHTML = VC.list.slice(0, 4).map(v => `<span class="lr-av" title="${esc(v.name)}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span>`).join('') + (n > 4 ? `<span class="lr-av more">+${n - 4}</span>` : ''); el.classList.toggle('vc-on', VC.inVoice); }
     q('.vc-join').hidden = VC.inVoice; q('.vc-leave').hidden = !VC.inVoice; q('.vc-mute').hidden = !VC.inVoice;
     q('.vc-mute').textContent = bar ? (VC.myMuted ? '🔇 Unmute' : '🎙️ Mute') : compact ? (VC.myMuted ? '🔇' : '🎙️') : VC.myMuted ? 'Unmute' : 'Mute'; q('.vc-mute').classList.toggle('on', VC.myMuted);
+    if (bar && startMuted) q('.vc-n').textContent = VC.msg || (VC.inVoice ? (VC.hostMuted ? 'Muted by host' : VC.myMuted ? 'Muted' : 'Mic on') : 'Join muted');
     if (compact) { el.classList.toggle('vc-on', VC.inVoice); el.title = VC.msg || ''; if (VC.msg) q('.vc-join').title = VC.msg; return; }
     q('.vc-mode').hidden = !VC.inVoice; q('.vc-mode').textContent = VC.ptt ? '✋ Push to talk' : '🎙️ Auto (voice activated)'; q('.vc-mode').classList.toggle('on', !VC.ptt);
     q('.vc-ptt').hidden = !VC.inVoice || !VC.ptt; q('.vc-ptt').classList.toggle('on', VC.ptt && VC.pttDown);
@@ -163,7 +171,7 @@ export function mountVoice(el, { compact = false, hear = true, bar = false, pane
     q('.vc-l').innerHTML = n ? VC.list.map(v => `<div class="lr-vrow${v.me ? ' me' : ''}" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span><b>${esc(v.name)}${v.me ? ' (you)' : ''}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted || v.hostMuted ? '<small>🔇</small>' : ''}</div>`).join('') : '<p class="note">Nobody is talking yet. Join voice to talk with the host and the room.</p>';
   };
   draw.el = el; VC.uis.add(draw); run(); tick();
-  q('.vc-join').onclick = () => { unlock(); join(); };
+  q('.vc-join').onclick = () => joinFromUI(q('.vc-join'), startMuted);
   q('.vc-leave').onclick = () => leave(false);
   q('.vc-mute').onclick = toggleMute;
   if (!compact) {
