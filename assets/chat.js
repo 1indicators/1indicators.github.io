@@ -93,13 +93,14 @@ export async function mount(root, opts = {}) {
 
   // unread: a dot, and once the server has counted them, the NUMBER of new messages (J 2:06pm ET 14 Dec)
   const counts = {};
-  const isUnread = c => !c.locked && c !== cur && c.last && (!seen[c.id] || big(c.last, seen[c.id]));
+  const isUnread = c => !c.locked && (c !== cur || (opts.stack && root.hidden)) && c.last && (!seen[c.id] || big(c.last, seen[c.id]));
   const dots = () => { let total = 0; root.querySelectorAll('.cx-ch').forEach(b => { const c = chans.find(x => x.id === b.dataset.ch), un = isUnread(c), d = b.querySelector('.cx-dot');
     b.classList.toggle('on', c === cur); b.classList.toggle('unread', un);
     const n = un && seen[c.id] ? counts[c.id] : 0; if (d) { d.textContent = n ? (n >= 50 ? '50+' : n) : ''; d.classList.toggle('n', !!n); } if (un) total += n || 1; });
+    opts.onUnread?.(total);
     document.dispatchEvent(new CustomEvent('cxunread', { detail: total })); };
   const msgHtml = (m, prev) => {
-    const join = prev && prev.author.id === m.author.id && prev.author.name === m.author.name && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60e3 && !m.ref;
+    const join = prev && prev.author.id === m.author.id && prev.author.name === m.author.name && prev.author.badge === m.author.badge && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60e3 && !m.ref;
     const link = `https://discord.com/channels/${G}/${cur.id}/${m.id}`;
     const files = m.files.map(f => f.type === 'image' ? `<a class="cx-img" href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy"${f.w ? ` width="${f.w}" height="${f.h}"` : ''}></a>`
       : f.type === 'video' ? `<video class="cx-vid" src="${esc(f.url)}" controls preload="metadata"></video>` : `<a class="cx-file" href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name)}</a>`).join('');
@@ -107,11 +108,12 @@ export async function mount(root, opts = {}) {
     const reacts = m.reactions.length ? `<div class="cx-reacts">${m.reactions.map(r => `<a href="${link}" target="_blank" rel="noopener" title="React in Discord">${r.id ? `<img src="https://cdn.discordapp.com/emojis/${r.id}.${r.anim ? 'gif' : 'webp'}?size=32" alt=":${esc(r.name)}:">` : esc(r.e)} ${r.n}</a>`).join('')}</div>` : '';
     /* name colours (J 12:45am ET 17 Dec): everyone green, J blue, MikeFizz magenta. Only real Discord accounts get the admin colours (site posts never do) */
     const nmc = m.author.app || m.author.bot ? '' : /jpeezy/i.test(m.author.name) ? ' class="nm-j"' : /mike\s*fizz/i.test(m.author.name) ? ' class="nm-m"' : '';
-    const tag = m.author.app ? '<span class="cx-tag app">APP</span>' : m.author.bot ? '<span class="cx-tag">BOT</span>' : '';
-    return `<article class="cx-msg${join ? ' join' : ''}" data-id="${m.id}">
-      ${join ? `<time class="cx-side-time">${new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>` : `<img class="cx-av" src="${esc(m.author.avatar)}" alt="" loading="lazy">`}
+    const badge = opts.stack && ['Admin','Staff'].includes(m.author.badge) ? m.author.badge : '';
+    const tag = badge ? '<span class="cx-tag verified">'+badge+'</span>' : m.author.app ? '<span class="cx-tag app">APP</span>' : m.author.bot ? '<span class="cx-tag">BOT</span>' : '';
+    return `<article class="cx-msg${badge ? ' verified' : ''}${join ? ' join' : ''}" data-id="${m.id}">
+      ${join ? `<time class="cx-side-time" title="${esc(new Date(m.at).toLocaleString())}">${new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>` : `<img class="cx-av" src="${esc(m.author.avatar)}" alt="" loading="lazy">`}
       <div class="cx-body">${m.ref ? `<div class="cx-ref"${m.ref.id ? ` data-to="${esc(m.ref.id)}"` : ''}>↪ <b>${esc(m.ref.name)}</b> ${esc(m.ref.text)}</div>` : ''}
-      ${join ? '' : `<div class="cx-who"><b${nmc}>${esc(m.author.name)}</b>${tag}<time>${when(m.at)}</time></div>`}
+      ${join ? '' : `<div class="cx-who"><b${nmc}>${esc(m.author.name)}</b>${tag}<time title="${esc(new Date(m.at).toLocaleString())}">${when(m.at)}</time></div>`}
       ${m.text ? `<div class="cx-text">${fmt(m.text)}${m.edited ? ' <small class="cx-ed">(edited)</small>' : ''}</div>` : ''}${m.stickers.length ? `<div class="cx-text note">[sticker: ${esc(m.stickers.join(', '))}]</div>` : ''}
       ${files}${embeds}${reacts}</div>
       <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}${m.mine ? '<button type="button" class="cx-edit" title="Edit your post">✏️ Edit</button><button type="button" class="cx-del" title="Delete your post">🗑 Delete</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
@@ -129,10 +131,10 @@ export async function mount(root, opts = {}) {
     try {
       const r = await (await fetch('/api/chat?ch=' + cur.id, { credentials: 'same-origin' })).json();
       if (r.messages && r.channel === cur.id) {
-        const sig = m => m.id + m.reactions.map(x => x.n).join() + (m.edited ? 'e' : '');
+        const sig = m => m.id + (m.author.badge || '') + m.reactions.map(x => x.n).join() + (m.edited ? 'e' : '');
         if (!first && box.querySelector('.cx-eform')) { /* editing a post: the next poll redraws */ } else if (first || r.messages.map(sig).join() !== msgs.map(sig).join()) { msgs = r.messages; draw(!first); }
         const last = msgs.length ? msgs[msgs.length - 1].id : null;
-        if (last) { seen[cur.id] = last; cur.last = big(last, cur.last) ? last : cur.last; ls.set(SEEN, seen); dots(); }
+        if (last && !(opts.stack && root.hidden)) { seen[cur.id] = last; cur.last = big(last, cur.last) ? last : cur.last; ls.set(SEEN, seen); dots(); }
       } else if (first) box.innerHTML = '<p class="note cx-none">This channel didn\'t load. Try again in a minute.</p>';
     } catch { if (first) box.innerHTML = '<p class="note cx-none">This channel didn\'t load. Try again in a minute.</p>'; }
     busy = false;
@@ -164,9 +166,35 @@ export async function mount(root, opts = {}) {
     box.scrollTop = box.scrollHeight;
   };
   const closeChat = () => { wrap.classList.remove('chat'); document.documentElement.classList.remove('cx-lock'); };
-  $('.cx-back').onclick = () => { if (opts.stack) return closeChat(); if (history.state && history.state.cxchat) history.back(); else closeChat(); };
-  addEventListener('popstate', () => { if (!(history.state && history.state.cxchat)) closeChat(); });
-  addEventListener('mtab', () => { if (document.body.dataset.page !== 'channels') closeChat(); });
+  const picker = $('.cx-back');
+  const menu = on => { wrap.classList.toggle('picking',on); picker.setAttribute('aria-expanded',String(on)); };
+  if (opts.stack) {
+    picker.textContent = '⌄'; picker.setAttribute('aria-label','Choose channel'); menu(false);
+    $('.cx-head > div').onclick = () => picker.click();
+    wrap.addEventListener('click', e => { if (!e.target.closest('.cx-head,.cx-side')) menu(false); });
+    wrap.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+    $('.cx-side').addEventListener('click', () => menu(false));
+    const jump = document.createElement('button'); jump.type='button'; jump.className='chat-latest'; jump.hidden=true; box.after(jump);
+    let pending=0, latest='';
+    const update = () => {
+      if (!box.clientHeight) return;
+      const rows=Array.from(box.querySelectorAll('.cx-msg')), id=rows.at(-1)?.dataset.id || '';
+      const prev=rows.findIndex(r=>r.dataset.id===latest);
+      if (!id || prev<0) pending=0; else if (latest!==id) pending+=rows.length-prev-1;
+      latest=id;
+      jump.hidden=box.scrollHeight-box.clientHeight-box.scrollTop<45;
+      if (jump.hidden) pending=0;
+      jump.textContent='↓ '+(pending ? pending+' new · ' : '')+'Jump to latest';
+    };
+    jump.onclick=()=>{box.scrollTop=box.scrollHeight;update()};
+    box.addEventListener('scroll',update,{passive:true});
+    new MutationObserver(update).observe(box,{childList:true});
+    new ResizeObserver(update).observe(box);
+    new MutationObserver(()=>{menu(false);if(!root.hidden){dots();tick();}}).observe(root,{attributes:true,attributeFilter:['hidden']});
+  }
+  $('.cx-back').onclick = () => { if (opts.stack) return menu(!wrap.classList.contains('picking')); if (history.state && history.state.cxchat) history.back(); else closeChat(); };
+  addEventListener('popstate', () => { if (!opts.stack && !(history.state && history.state.cxchat)) closeChat(); });
+  addEventListener('mtab', () => { if (!opts.stack && document.body.dataset.page !== 'channels') closeChat(); });
   root.querySelector('.cx-side').addEventListener('click', e => { const b = e.target.closest('.cx-ch'); if (b) { pick(chans.find(c => c.id === b.dataset.ch)); openChat(true); } });
   box.addEventListener('click', e => {
     const s = e.target.closest('.cspoil'); if (s) s.classList.add('show');
@@ -227,7 +255,7 @@ export async function mount(root, opts = {}) {
   // live: this channel every 8s, the others' unread dots every 30s (only while the tab is open and visible)
   const tick = () => { if (!document.hidden && root.offsetParent && !cur.locked) load(false); };
   const listTick = async () => {
-    if (document.hidden || !root.offsetParent) return;
+    if (document.hidden || (!root.offsetParent && !(opts.stack && root.hidden && root.parentElement?.offsetParent))) return;
     const q = chans.filter(isUnread).filter(c => seen[c.id]).map(c => c.id + ':' + seen[c.id]).join(',');
     try { const r = await (await fetch('/api/chat' + (q ? '?seen=' + q : ''), { credentials: 'same-origin' })).json(); (r.channels || []).forEach(n => { const c = chans.find(x => x.id === n.id); if (c) c.last = n.last; });
       for (const k in counts) delete counts[k]; Object.assign(counts, r.counts || {}); dots(); } catch { /* next time */ }
@@ -236,5 +264,5 @@ export async function mount(root, opts = {}) {
   timer = setInterval(tick, 8000); listTimer = setInterval(listTick, 30000); setTimeout(listTick, 1200);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   const deep = location.hash.slice(1) && chans.some(c => c.id === location.hash.slice(1));
-  pick(cur); if (deep) openChat(true);
+  pick(cur); if (deep || opts.stack) openChat(true);
 }
