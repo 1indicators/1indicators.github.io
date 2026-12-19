@@ -52,4 +52,50 @@ if(typeof process!=='undefined'&&process.versions?.node){
  const unit=new Processor(),out=new Float32Array(480);unit.port.onmessage({data:audio.buffer});unit.process([],[[out]]);
  check(out.some(v=>Math.abs(v)>0.01),'worklet plays return audio');
 }
+
+// Simulate a continuously transmitting web client and a failing Discord player.
+import {discordOutput} from './output.mjs';
+{
+ const emitter=()=>{const listeners={};return {
+   on(k,fn){(listeners[k]??=[]).push(fn)},
+   emit(k,...args){for(const fn of listeners[k]||[])fn(...args)}
+ }};
+ let t=0, created=0, latest, status=[];
+ const player={...emitter(),state:{status:'idle'},play(resource){
+   const old=this.state;this.state={status:'playing',resource};this.emit('stateChange',old,this.state);
+ },stop(){const old=this.state;this.state={status:'idle'};this.emit('stateChange',old,this.state)}};
+ const create=()=>{
+   created++;
+   const pipe={...emitter(),writableLength:0,writes:[],write(x){this.writes.push(x)},end(){this.writableEnded=true},destroy(){this.destroyed=true;this.emit('close')}};
+   return latest={pipe,resource:{playbackDuration:0,ended:false}};
+ };
+ const quiet=new Uint8Array(3840),input=new Int16Array(480).fill(111),after=new Int16Array(480).fill(222);
+ const output=discordOutput({player,create,encode:stereo48,quiet,clock:()=>t,report:s=>status.push(s)});
+ output.tick(null);check(!created,'no idle player when room is empty');
+ output.tick(input);const original=latest;
+ check(created===1&&latest.pipe.writes[0][0]===111,'first microphone frame starts output');
+ for(let i=0;i<100;i++){t+=20;latest.resource.playbackDuration+=20;output.tick(input)}
+ check(created===1&&status.length===1,'healthy player keeps advancing');
+ player.stop();t+=20;output.tick(after);
+ check(created===2&&original.pipe.destroyed&&latest.pipe.writes[0][0]===222,'idle with continuing input starts fresh audio');
+ original.pipe.emit('close');original.pipe.emit('error',new Error('late'));player.emit('error',{resource:original.resource});
+ player.emit('stateChange',{resource:original.resource},{status:'idle'});t+=20;output.tick(after);
+ check(created===2&&!latest.pipe.destroyed,'stale callbacks cannot stop the replacement');
+ const stalled=latest;stalled.pipe.writableLength=15360;
+ for(let i=0;i<28;i++){t+=20;output.tick(input)}
+ check(created===2&&stalled.pipe.writes.length===2,'brief backpressure bounds the queue');
+ t+=20;output.tick(after);
+ check(created===3&&stalled.pipe.destroyed&&latest.pipe.writes.length===1&&latest.pipe.writes[0][0]===222,'stalled player drops backlog and resumes with current frame');
+ latest.pipe.destroyed=true;t+=20;output.tick(after);check(created===4,'destroyed pipe recovers');
+ latest.resource.ended=true;t+=20;output.tick(after);check(created===5,'ended encoder recovers');
+ const errorResource=latest.resource;player.emit('error',{resource:errorResource});t+=20;output.tick(input);
+ check(created===5&&latest.pipe.destroyed,'player error has a bounded retry delay');
+ t+=180;output.tick(after);check(created===6,'output recovers after player error');
+ for(let i=0;i<12;i++){t+=20;output.tick(null)}
+ check(latest.pipe.writableEnded&&latest.pipe.writes.slice(1).every(x=>x===quiet),'quiet shutdown never repeats speech');
+ player.stop();output.tick(null);check(created===6,'silence cannot restart playback');
+ t+=20;output.tick(after);check(created===7,'new talk burst starts normally');
+ latest.pipe.emit('error',new Error('broken'));t+=220;output.tick(input);check(created===8,'stream error recovers');
+ output.stop();check(latest.pipe.destroyed&&player.state.status==='idle','shutdown releases player');
+}
 export const result=count+' checks passed';console.log(result);

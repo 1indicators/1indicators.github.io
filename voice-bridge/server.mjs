@@ -3,6 +3,7 @@ import http from 'node:http';
 import {autoLinks,voiceCommand,ensureVoicePanel} from './auto.mjs';
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {PassThrough} from 'node:stream';
+import {discordOutput} from './output.mjs';
 import {WebSocketServer,WebSocket} from 'ws';
 import {Client,GatewayIntentBits,MessageFlags,ChannelType} from 'discord.js';
 import {joinVoiceChannel,VoiceConnectionStatus,createAudioPlayer,createAudioResource,StreamType,entersState,EndBehaviorType} from '@discordjs/voice';
@@ -22,10 +23,10 @@ if(process.env.BRIDGE_MODE==='standby'){
 }else{
 if(!token||!key||key.length<40||![guild,room].every(x=>/^\d{15,22}$/.test(x||''))||new URL(origin).protocol!=='https:')throw Error('Check voice service configuration');
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildVoiceStates]});
-let conn,pipe,player,channel,active=false;
+let conn,output,player,channel,active=false;
 const users=new Map(),speakers=new Map(),now=()=>Math.floor(Date.now()/1000);
 function remove(id){const s=speakers.get(id);if(!s)return;speakers.delete(id);s.stream?.destroy();s.decoder?.delete()}
-function reset(){active=false;for(const id of [...speakers.keys()])remove(id);for(const s of users.values())s.terminate();users.clear();player?.stop(true);pipe?.destroy();}
+function reset(){active=false;for(const id of [...speakers.keys()])remove(id);for(const s of users.values())s.terminate();users.clear();output?.stop();player?.stop(true);}
 function fail(){reset();console.error('Voice gateway disconnected. Restart required.');process.exit(1)}
 function allowed(id){const v=channel?.guild.voiceStates.cache.get(id);return v?.channelId===room&&!v.mute&&!v.deaf}
 function share(id){
@@ -141,7 +142,13 @@ client.once('clientReady',async()=>{
   }
   conn=joinVoiceChannel({channelId:room,guildId:guild,adapterCreator:g.voiceAdapterCreator,selfDeaf:false,selfMute:false});
   conn.on('error',fail);conn.on(VoiceConnectionStatus.Disconnected,fail);await entersState(conn,VoiceConnectionStatus.Ready,30000);
-  player=createAudioPlayer();player.on('error',fail);conn.subscribe(player);active=true;
+  player=createAudioPlayer();
+  output=discordOutput({player, quiet:Buffer.alloc(3840), encode:frame=>Buffer.from(stereo48(frame).buffer),
+   create(){
+    const pipe=new PassThrough({highWaterMark:15360});
+    return {pipe,resource:createAudioResource(pipe,{inputType:StreamType.Raw})};
+   },report:message=>console.log(message)});
+  conn.subscribe(player);active=true;
   conn.receiver.speaking.on('start',id=>speakers.get(id)?.resume());
   for(const id of channel.members.keys())restore(id);
   console.log('Voice room connected. Automatic linking is ready.');
@@ -151,14 +158,13 @@ client.once('clientReady',async()=>{
    if(!active||conn.state.status!==VoiceConnectionStatus.Ready)return;
    const web=[...users.values()].filter(s=>s.readyState===WebSocket.OPEN&&s.valid());
    const outbound=mix(web.map(s=>s.frames()),480);
-   if(outbound){if(!pipe){pipe=new PassThrough({highWaterMark:15360});player.play(createAudioResource(pipe,{inputType:StreamType.Raw}))}if(pipe.writableLength<15360)pipe.write(Buffer.from(stereo48(outbound).buffer));silence=0}
-   else if(pipe){if(++silence<12)pipe.write(Buffer.alloc(3840));else{pipe.end();pipe=null}}
+   output.tick(outbound);
    const incoming=mix([...speakers].filter(([id])=>allowed(id)).map(([,s])=>s.q),480);
    if(incoming)for(const s of web)if(s.bufferedAmount<4800){s.send(Buffer.from(incoming.buffer));if(!s.heard){s.heard=true;console.log('Return audio sent to website')}}
   },20);
   server.listen(Number(PORT),'0.0.0.0');
  }catch{fail()}
 });
-let silence=0;client.on('error',fail);client.on('shardDisconnect',fail);client.login(token).catch(fail);
+client.on('error',fail);client.on('shardDisconnect',fail);client.login(token).catch(fail);
 
 }

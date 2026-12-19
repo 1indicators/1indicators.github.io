@@ -10,7 +10,10 @@ const VC = window.__vc || (window.__vc = {
 });
 const notify = () => VC.uis.forEach(f => { try { f(); } catch { /* gone */ } });
 const msg = t => { VC.msg = t || ''; notify(); };
-const ensurePeer = () => { if (!VC.peer) { VC.peer = new Peer(); VC.peer.onstate = s => { if (s === 'failed') { try { VC.peer.end(); } catch { /* */ } VC.peer = null; dropAll(); if (VC.inVoice) leave(true,true).then(()=>join(null,true)); } }; } return VC.peer; };
+const ensurePeer = () => { if (!VC.peer) { const peer=VC.peer = new Peer(); peer.onstate = s => { if (VC.peer!==peer)return; if (s === 'failed') { try { VC.peer.end(); } catch { /* */ } VC.peer = null; dropAll(); if (VC.inVoice) {
+      const studio=VC.studioMic;VC.pttDown=false;
+      leave(true,true).then(()=>{if(studio){msg('Voice disconnected. Rejoin with your Studio microphone.');return;}return join(null,true)});
+    } } }; } return VC.peer; };
 const dropAll = () => { VC.voice.forEach(v => v.audio && v.audio.remove()); VC.voice.clear(); };
 const hearing = () => VC.inVoice || VC.hearOn > 0;
 const applyMic = () => { if (VC.mic) VC.mic.enabled = VC.inVoice && !VC.hostMuted && (VC.ptt ? VC.pttDown : !VC.myMuted); };
@@ -126,10 +129,46 @@ export async function restoreVoice(saved, manual = false) {
 }
 
 
+// Serialize local mute changes. A later room poll repairs a lost write.
+let muteJob=null;
+function syncMute(){
+ const peer=VC.peer, session=peer?.session;
+ if(!VC.inVoice||!session)return;
+ if(muteJob?.session===session)return muteJob.done;
+ const job=muteJob={session};
+ const current=()=>VC.inVoice&&VC.peer===peer&&peer.session===session;
+ job.done=(async()=>{
+   while(current()){
+     const muted=VC.myMuted;
+     try {await api('voice_mute',{session,muted});}
+     catch {if(current()&&muted!==VC.myMuted)continue;
+       if(current())msg('Syncing microphone…');return;}
+     if(!current())return;
+     if(VC.msg==='Syncing microphone…')msg('');
+     if(muted===VC.myMuted)return;
+   }
+ })().finally(()=>{if(muteJob===job)muteJob=null});
+ return job.done;
+}
+function resumeAudio(){
+ if(!hearing()&&!VC.liveOn)return;
+ if(link?.ctx?.state==='suspended')link.ctx.resume().catch(()=>{});
+ for(const v of VC.voice.values())if(v.audio?.paused)v.audio.play().catch(()=>{});
+}
+if(!VC.recoveryEvents){VC.recoveryEvents=true;
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeAudio()});
+ addEventListener('online',resumeAudio);
+ addEventListener('pointerdown',resumeAudio,{passive:true});
+}
+
 async function sync(list) {
   VC.list = list;
   const mine = list.find(v => v.me);
   if (VC.inVoice && (!mine || mine.sess !== VC.peer?.session)) { await leave(true); msg('You were removed from the voice room.'); }
+  if(VC.inVoice && mine && mine.sess===VC.peer?.session && !muteJob){
+    if(!!mine.muted!==VC.myMuted)syncMute();
+    else if(VC.msg==='Syncing microphone…')msg('');
+  }
   VC.hostMuted = !!(mine && mine.hostMuted); if(VC.hostMuted&&(link||retryTimer))unlink();applyMic();maybeLink();
   const skip = VC.skip(), everyone = list.filter(v => !v.me && v.sess && v.track && !skip.has(v.uid)); // people on the stream are heard through the stream
   // VOICE ON STREAM (J 12:53am ET 18 Dec): while live, the voices the host put on the stream are heard by everyone watching it
@@ -137,13 +176,21 @@ async function sync(list) {
   const others = hearing() ? everyone : onStream;
   if (!hearing() && !onStream.length) { if (VC.voice.size) { const mids = [...VC.voice.values()].map(v => v.mid).filter(Boolean); dropAll(); if (VC.peer && mids.length) VC.peer.close(mids); } return notify(); }
   const want = new Map(others.map(v => [v.uid, v]));
-  for (const [u, v] of VC.voice) if (!want.has(u) || want.get(u).track !== v.track) { v.audio && v.audio.remove(); if (v.mid && VC.peer) VC.peer.close([v.mid]); VC.voice.delete(u); }
+  for (const [u, v] of VC.voice) if (!want.has(u) || want.get(u).track !== v.track || want.get(u).sess !== v.session || v.remote?.readyState === 'ended') { v.audio && v.audio.remove(); if (v.mid && VC.peer) VC.peer.close([v.mid]); VC.voice.delete(u); }
   const add = others.filter(v => !VC.voice.has(v.uid));
-  if (add.length) { add.forEach(v => VC.voice.set(v.uid, { track: v.track }));
-    const got = await ensurePeer().pull(add.map(v => ({ session: v.sess, name: v.track }))).catch(() => []);
-    add.forEach(v => { const g = got.find(x => x.name === v.track); if (!g || !g.track) { VC.voice.delete(v.uid); return; }
-      const s = new MediaStream([g.track]), a = new Audio(); a.dataset.voicePersist = ''; a.autoplay = true; a.srcObject = s; a.volume = VC.vol; document.body.append(a); a.play().catch(() => {}); VC.voice.set(v.uid, { track: v.track, mid: g.mid, audio: a, lvl: meter(s) }); }); }
-  others.forEach(v => { const x = VC.voice.get(v.uid); if (x && x.audio) x.audio.muted = v.hostMuted || v.muted; });
+  if (add.length) { const peer=ensurePeer();
+    add.forEach(v => VC.voice.set(v.uid, { track:v.track,session:v.sess }));
+    const got = await peer.pull(add.map(v => ({ session: v.sess, name: v.track }))).catch(() => []);
+    if(VC.peer!==peer)return;
+    add.forEach(v => { const g = got.find(x => x.name === v.track); const slot=VC.voice.get(v.uid);
+      if(slot?.track!==v.track||slot.session!==v.sess||!g?.track||g.track.readyState==='ended'){
+        if(g?.mid)peer.close([g.mid]);if(slot?.track===v.track&&slot.session===v.sess)VC.voice.delete(v.uid);return;
+      }
+      const s = new MediaStream([g.track]), a = new Audio(); a.dataset.voicePersist = ''; a.muted=!!(v.hostMuted||v.muted); a.autoplay = true; a.srcObject = s; a.volume = VC.vol; document.body.append(a); a.play().catch(() => {}); VC.voice.set(v.uid, { track: v.track, session:v.sess, remote:g.track, mid: g.mid, audio: a, lvl: meter(s) }); }); }
+  others.forEach(v => { const x = VC.voice.get(v.uid); if (x && x.audio) {
+    x.audio.muted = v.hostMuted || v.muted;
+    if(x.audio.paused&&!x.audio.muted)x.audio.play().catch(()=>{});
+  }});
   notify();
 }
 async function tick() {
@@ -163,7 +210,7 @@ export async function join(track,recover=false) {
   try {
     VC.studioMic = !!track; let stopIt;
     if (track) { VC.mic = track.clone(); stopIt = () => VC.mic && VC.mic.stop(); }
-    else { const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: micOpts('', 'discord') }), 'discord'); VC.mic = cm.track; stopIt = cm.stop; VC.myLvl = meter(cm.stream); }
+    else { const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: {...micOpts('', 'light'),autoGainControl:true} }), 'light'); VC.mic = cm.track; stopIt = cm.stop; VC.myLvl = meter(cm.stream); }
     VC.micStop = stopIt;
     if (VC.myMuted || VC.hostMuted || VC.ptt) VC.mic.enabled = false;
     const name = 'v-' + uid8(); [VC.micMid] = await ensurePeer().push([{ track: VC.mic, name }]);
@@ -179,7 +226,7 @@ export async function leave(quiet,recover=false) {
   if (!hearing()) { dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; }
   notify();
 }
-export const toggleMute = async () => { VC.myMuted = !VC.myMuted; VC.ptt = !VC.myMuted && !!VC.resumePtt; VC.resumePtt = false; VC.pttDown = false; applyMic(); notify(); await api('voice_mute', { session:VC.peer?.session, muted: VC.myMuted }).catch(() => {}); };
+export const toggleMute = async () => { VC.myMuted = !VC.myMuted; VC.ptt = !VC.myMuted && !!VC.resumePtt; VC.resumePtt = false; VC.pttDown = false; applyMic(); notify(); await syncMute(); };
 export const setWatch = f => { VC.watch = f || (() => false); };
 export const setSkip = f => { VC.skip = f || (() => new Set()); };
 export const unlock = () => { VC.loud = true; VC.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); };
@@ -187,9 +234,9 @@ export const inVoice = () => VC.inVoice;
 // volume of the other voices, 0-1 (the Dashboard voice box slider), kept for the visit and in this browser
 export const setVol = v => { VC.vol = Math.max(0, Math.min(1, +v || 0)); if(link?.volume)link.volume.gain.value=VC.vol; VC.voice.forEach(x => { if (x.audio) x.audio.volume = VC.vol; }); try { localStorage.setItem('oneind_vc_vol', VC.vol); } catch { /* private */ } };
 try { const v = localStorage.getItem('oneind_vc_vol'); if (v !== null && !VC.volRead) { VC.vol = Math.max(0, Math.min(1, +v)); } VC.volRead = 1; } catch { /* private */ }
-// AUTO by default (J 12:55am ET 18 Dec "have a auto not push to talk"): the mic opens when you speak (noise gate). Push to talk only if you switch to it.
+// AUTO by default (J 12:55am ET 18 Dec "have a auto not push to talk"): browser noise suppression without a second speech gate. Push to talk only if you switch to it.
 const pd = v => { if (!VC.inVoice || !VC.ptt) return; VC.pttDown = v; applyMic();notify(); };
-export const setPtt = on => { VC.resumePtt = false; VC.ptt = !!on; VC.pttDown = false; VC.myMuted = false; applyMic(); notify(); if (VC.inVoice) api('voice_mute', {session:VC.peer?.session, muted:false}).catch(()=>{}); };
+export const setPtt = on => { VC.resumePtt = false; VC.ptt = !!on; VC.pttDown = false; VC.myMuted = false; applyMic(); notify(); syncMute(); };
 if (!VC.keys) { VC.keys = 1;
   addEventListener('keydown', e => { if (e.code === 'Space' && VC.inVoice && VC.ptt && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) pd(true); } });
   addEventListener('keyup', e => { if (e.code === 'Space' && VC.inVoice && VC.ptt) { e.preventDefault(); pd(false); } });
@@ -251,7 +298,7 @@ function mountPanel(el) {
     const n = VC.list.length;
     if(head)head.textContent=discordPeople.length? (n+' site · '+discordPeople.length+' Discord') : n ? `${n} in the room` : 'Empty';
     q('.vc-join').hidden = VC.inVoice; q('.vc-leave').hidden = !VC.inVoice;
-    const mb = q('.vc-mute'); mb.disabled = !VC.inVoice; mb.textContent = VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; mb.classList.toggle('on', VC.inVoice && VC.myMuted);
+    const mb = q('.vc-mute'); mb.disabled = !VC.inVoice || VC.hostMuted; mb.textContent = VC.hostMuted ? 'Host muted' : VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; mb.classList.toggle('on', VC.inVoice && VC.myMuted);
     el.classList.toggle('vc-on', VC.inVoice);
     const key = VC.list.map(v => v.uid + (v.avatar || '') + (v.muted || v.hostMuted ? 'm' : '')).join('|');
     if (key !== draw.k) { draw.k = key;
@@ -291,7 +338,7 @@ export function mountVoice(el, { compact = false, hear = true, bar = false, star
     q('.vc-mute').textContent = bar ? (VC.myMuted ? '🔇 Unmute' : '🎙️ Mute') : compact ? (VC.myMuted ? '🔇' : '🎙️') : VC.myMuted ? 'Unmute' : 'Mute'; q('.vc-mute').classList.toggle('on', VC.myMuted);
     if (bar && startMuted) q('.vc-n').textContent = VC.msg || (VC.inVoice ? (VC.hostMuted ? 'Muted by host' : VC.myMuted ? 'Muted' : 'Mic on') : 'Join muted · Discord linked');
     if (compact) { el.classList.toggle('vc-on', VC.inVoice); el.title = VC.msg || ''; if (VC.msg) q('.vc-join').title = VC.msg; return; }
-    q('.vc-mode').hidden = !VC.inVoice; q('.vc-mode').textContent = VC.ptt ? '✋ Push to talk' : '🎙️ Auto (voice activated)'; q('.vc-mode').classList.toggle('on', !VC.ptt);
+    q('.vc-mode').hidden = !VC.inVoice; q('.vc-mode').textContent = VC.ptt ? '✋ Push to talk' : '🎙️ Auto (open mic)'; q('.vc-mode').classList.toggle('on', !VC.ptt);
     q('.vc-ptt').hidden = !VC.inVoice || !VC.ptt; q('.vc-ptt').classList.toggle('on', VC.ptt && VC.pttDown);
     const m = q('.vc-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
     q('.vc-l').innerHTML = n ? VC.list.map(v => `<div class="lr-vrow${v.me ? ' me' : ''}" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span><b>${esc(v.name)}${v.me ? ' (you)' : ''}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted || v.hostMuted ? '<small>🔇</small>' : ''}</div>`).join('') : '<p class="note">Join to talk from the website.</p>';
