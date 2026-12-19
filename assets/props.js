@@ -94,6 +94,53 @@ html body #mout #ptout:is(#ptout) .pt-ndd .pt-g,html body #mout #ptout:is(#ptout
 #ptout .pt-board .pt-ac2.slim:focus-within{outline:2px solid #8afb78;outline-offset:2px}
 #ptout .pt-board .pt-ac2.slim .pt-ah span{overflow-wrap:anywhere}
 #ptout .pt-board .pt-ac2.slim .brief strong{text-align:right}
+}
+/* Short labels and roomy hit areas on narrow phones. Stack ledger records inside their panel. */
+@media screen and (max-width:480px){
+html body #mout #ptout .pt.jr.jx .pt-insv,html body #mout #ptout .pt.jr.jx .pt-bff .pt-seg3{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;border-radius:14px!important;padding:5px!important;width:100%!important;height:auto!important;min-width:0!important;box-sizing:border-box!important;background:#0a100e!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-insv,.pt-bff .pt-seg3) button{display:flex!important;align-items:center;justify-content:center;text-align:center;border-radius:9px!important;border:1px solid #28372e!important;font:650 12px/1.25 system-ui!important;white-space:normal!important;min-width:0!important;min-height:44px!important;padding:5px!important;letter-spacing:0!important;box-shadow:none!important;text-wrap:balance}
+html body #mout #ptout .pt.jr.jx :is(.pt-insv,.pt-bff .pt-seg3) button:not(.on){background:#121a16!important;color:#d4ded7!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-insv,.pt-bff .pt-seg3) button.on{background:linear-gradient(110deg,#92fb62,#39e6ac)!important;color:#061109!important}
+html body #mout #ptout .pt.jr.jx .pt-bff{flex:1 0 100%!important;width:100%!important;flex-wrap:wrap!important}html body #mout #ptout .pt.jr.jx .pt-bff :is(select,input){width:100%!important;max-width:100%!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-bh,.pt-chd,.pt-top1 h3,.pt-reph,.pt-rep summary,.pt-fer,.pt-herw,.pt-bulk2){margin-inline:0!important;max-width:100%!important;min-width:0!important;flex-wrap:wrap!important;white-space:normal!important;height:auto!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-hero,.jr-st,.pt-kpi,.pt-fh,.pt-pgl,.pt-ah,.pt-prev) :is(b,small,span){max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;height:auto!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-split section,.pt-fpop,.pt-side,.pt-sheet,.pt-rep,.pt-tx2,.pt-scr,.pt-repw){width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q),html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q) :is(tbody,tfoot){display:block!important;width:100%!important;min-width:0!important;max-width:100%!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt) thead{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q) :is(tbody,tfoot) tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;border-bottom:1px solid #29352e!important;padding:10px 0!important;height:auto!important;align-items:center}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q) td{display:block!important;position:static!important;width:auto!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;padding:2px!important;height:auto!important;border:0!important;background:none!important;font-size:12px!important;text-align:left!important}
+html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(2),html body #mout #ptout .pt.jr.jx td[colspan],html body #mout #ptout .pt.jr.jx .pt-rept td:first-child,html body #mout #ptout .pt.jr.jx .pt-rept td:last-child{grid-column:1/-1}
+html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(2){grid-row:1;font-weight:700}html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(3){grid-column:1/-1;grid-row:3;color:#bbc9c0}html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(4){text-align:right!important;font-weight:750}
+html body #mout #ptout .pt.jr.jx .pt-rept td::before{display:block;font:600 11px/1.4 system-ui;color:#a6baac;margin-bottom:2px}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(1):not([colspan])::before{content:'Firm'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(2):not([colspan])::before{content:'Account'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(3):not([colspan])::before{content:'Size'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(4):not([colspan])::before{content:'Type'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(5):not([colspan])::before{content:'Status'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(6):not([colspan])::before{content:'Bought'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(7):not([colspan])::before{content:'Ended'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(8):not([colspan])::before{content:'Spent'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(9):not([colspan])::before{content:'Paid out'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(10):not([colspan])::before{content:'Net'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(11):not([colspan])::before{content:'Receipts'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(2)::before{content:'Spent'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(3)::before{content:'Paid out'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(4)::before{content:'Net'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(5)::before{content:'Receipts'}
+html body #mout #ptout .pt.jr.jx .pt-q td:nth-child(even){text-align:right!important}html body #mout #ptout .pt.jr.jx .pt-q td:nth-child(3)::before{content:'Est. ';color:#a6baac}html body #mout #ptout .pt.jr.jx .pt-reph>*{max-width:100%!important;flex-wrap:wrap!important}
+html body #mout #ptout .pt.jr.jx .pt-fer{display:flex!important;gap:5px!important}html body #mout #ptout .pt.jr.jx .pt-fer input:not([type=color]){flex:1 1 65%!important}html body #mout #ptout .pt.jr.jx .pt-herw input{max-width:100%!important;width:100%!important}
+html body #mout #ptout .pt.jr.jx .pt-ndd .pt-step button,html body #mout #ptout .pt.jr.jx .pt-ndd .pt-sz button{padding-inline:5px!important}
+html body #mout #ptout .pt.jr.jx .pt-ch,html body #mout #ptout .pt.jr.jx .pt-tl{min-width:0!important;width:100%!important;max-width:100%!important;height:auto!important}html body #mout #ptout .pt.jr.jx :is(.pt-tlw,.pt-stg>.jr-card){padding-inline:2px!important}
+}
+#ptout .firmFold{display:none!important}
+@media screen and (max-width:700px){
+#ptout .pt-board.grouped .pt-cl .pt-ac2{order:var(--firm-order)!important}
+html body #mout #ptout:is(#ptout) .pt.jr.jx .pt-board.grouped .pt-cl .pt-ac2.firmClosed{display:none!important}
+#ptout .pt-board.grouped .pt-cl .firmFold{display:grid!important;grid-template-columns:minmax(0,1fr) 16px;gap:3px 6px;align-items:center;text-align:left;color:#eff7f3;border:1px solid #2b3932;background:#101914;border-radius:12px;padding:10px 12px;width:100%;min-width:0;scroll-margin-top:64px;overflow-wrap:anywhere}
+#ptout .firmFold strong{font-size:14px}#ptout .firmFold span{font-size:12px;color:#b9ccbe;grid-column:1}#ptout .firmFold:after{content:'⌄';grid-column:2;grid-row:1/3;color:#a0fa7e;font-size:21px}#ptout .firmFold[aria-expanded=true]:after{transform:rotate(180deg)}#ptout .firmFold[aria-expanded=true]{border-color:#61965a!important}
+html body #mout #ptout:is(#ptout) .jr.pt .density button{min-width:0!important;padding:3px!important;font:650 12px system-ui!important}
+html body #mout #ptout .jr.pt .pt-byf>h3{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center}#ptout .pt-byf .pt-bff{grid-column:1/-1;grid-row:2;margin:0!important}#ptout .pt-byf h3 [data-fe]{grid-column:2;grid-row:1}
+html body #mout #ptout:is(#ptout) .jr.pt .pt-insv button[data-iv]{font-size:12px!important;padding-inline:6px!important;letter-spacing:0!important}
 }`;
   el.append(phoneStyle);
   const load = async () => {
@@ -323,19 +370,55 @@ html body #mout #ptout:is(#ptout) .pt-ndd .pt-g,html body #mout #ptout:is(#ptout
   // Per-device display preference. Expanding one account never changes other accounts.
   const densityKey = 'oneind_prop_mobile_density';
   const expandedCards = new Set();
-  let compact = true;
-  try { compact = localStorage.getItem(densityKey) !== 'expanded'; } catch {}
-  function wireDensity(board) {
+  let view, openFirm;
+  try { view = localStorage.getItem(densityKey); } catch {}
+  const views = ['groups','compact','expanded'];
+  function wireDensity(board, accs) {
     const modes = document.createElement('div');
     modes.className = 'density';
     modes.setAttribute('role', 'group');
     modes.setAttribute('aria-label', 'Account card view');
-    modes.innerHTML = '<button type="button">Compact</button><button type="button">Expanded</button>';
+    modes.innerHTML = '<button type="button">Groups</button><button type="button">Compact</button><button type="button">Expanded</button>';
     board.querySelector('.pt-bh').after(modes);
     const cards = board.querySelectorAll('.pt-ac2');
+    if (!views.includes(view)) view = cards.length >= 8 ? 'groups' : 'compact';
+    const byKey = new Map(accs.map(a => [a.key, a]));
+    const groups = new Map();
+    cards.forEach(c => {
+      const a = byKey.get(c.dataset.ak);
+      if (!a) return;
+      const id = JSON.stringify([a.stage,a.firm]);
+      if (!groups.has(id)) groups.set(id, {id,firm:a.firm,items:[]});
+      groups.get(id).items.push(c);
+      if(c.classList.contains('open')) openFirm = id;
+    });
+    groups.forEach(({id,firm,items}, key) => {
+      const b = document.createElement('button');
+      b.type='button'; b.className='firmFold';
+      const ready=items.filter(c=>c.classList.contains('ready')).length;
+      const selected=items.filter(c=>c.querySelector('[data-sel]:checked')).length;
+      const label=document.createElement('strong'); label.textContent=firm;
+      const info=document.createElement('span');
+      info.textContent=items.length+' account'+(items.length===1?'':'s')+' · '+ready+' at target'+(selected?' · '+selected+' selected':'');
+      b.append(label,info);groups.get(key).button=b;
+      const order=2*Array.from(groups.keys()).indexOf(id);
+      b.style.order=order; items.forEach(c=>c.style.setProperty('--firm-order',order+1));
+      items[0].before(b);
+      b.onclick=()=>{
+        openFirm=openFirm===id?null:id;
+        paint();
+        if(b.getBoundingClientRect().top<60)b.scrollIntoView({block:'start',behavior:'instant'});
+      };
+    });
     function paint() {
+      const compact = view !== 'expanded';
+      board.classList.toggle('grouped',view==='groups');
+      groups.forEach(({id,items,button})=>{
+        button.setAttribute('aria-expanded',String(openFirm===id));
+        items.forEach(c=>c.classList.toggle('firmClosed',id!==openFirm));
+      });
       board.classList.toggle('dense', compact);
-      [...modes.children].forEach((b, i) => b.setAttribute('aria-pressed', String(compact === (i === 0))));
+      [...modes.children].forEach((b, i) => b.setAttribute('aria-pressed', String(view === views[i])));
       cards.forEach(c => {
         const folded = compact && !expandedCards.has(c.dataset.ak) && !c.classList.contains('open');
         c.classList.toggle('slim', folded);
@@ -343,13 +426,13 @@ html body #mout #ptout:is(#ptout) .pt-ndd .pt-g,html body #mout #ptout:is(#ptout
       });
     }
     [...modes.children].forEach((b, i) => b.onclick = () => {
-      compact = i === 0;
+      view = views[i]; openFirm = null;
       expandedCards.clear();
-      try { localStorage.setItem(densityKey, compact ? 'compact' : 'expanded'); } catch {}
+      try { localStorage.setItem(densityKey, view); } catch {}
       paint();
     });
     cards.forEach(c => c.addEventListener('click', e => {
-      if (!MF.phone() || !compact || e.target.closest('input,label,summary,.pt-hist,.pt-emenu,a')) return;
+      if (!MF.phone() || view === 'expanded' || e.target.closest('input,label,summary,.pt-hist,.pt-emenu,a')) return;
       const opening = c.classList.contains('slim');
       if (!opening && !e.target.closest('.foldOne')) return;
       if (opening) expandedCards.add(c.dataset.ak);
@@ -362,7 +445,7 @@ html body #mout #ptout:is(#ptout) .pt-ndd .pt-g,html body #mout #ptout:is(#ptout
   }
   function wireBoard() {
     const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
-    wireDensity(bx);
+    wireDensity(bx, accs);
     S.sel = S.sel || new Set();
     bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); const fa = bx.querySelector('[data-foldall]'); if (fa) { const ks = [...bx.querySelectorAll('details.pt-sg')].map(x => x.dataset.sg), all = ks.every(k => f.has(k)); fa.dataset.foldall = all ? 0 : 1; fa.textContent = all ? '▸ Open all' : '▾ Fold all'; } });
     bx.querySelector('[data-foldall]')?.addEventListener('click', e => { const fold = e.currentTarget.dataset.foldall === '1', ks = ['eval', 'funded', 'live', 'blown']; LS('oneind_prop_fold', fold ? JSON.stringify(ks) : null); bx.querySelectorAll('details.pt-sg').forEach(d => { d.ontoggle = null; d.open = !fold; }); const fa = e.currentTarget; fa.dataset.foldall = fold ? 0 : 1; fa.textContent = fold ? '▸ Open all' : '▾ Fold all'; setTimeout(() => bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); }), 0); }); /* J 11:22pm ET 16 Dec: Fold all in place, no redraw glitch */
