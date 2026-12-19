@@ -742,7 +742,7 @@
     // SCREEN FIT (J 2:17am ET 15 Dec "fit to your computer screen the best it can, keeping the integrity of the info"): Default 1 also
     // stretches or squeezes its ROW height so the whole dashboard lands on one screen. Rows never go under 62% or over 150% of normal,
     // so text and charts stay readable; a screen too short for that just scrolls. A saved template keeps its own rows.
-    const autoFit = () => { hx.classList.toggle('port', PORT()); document.body.classList.toggle('hxport', PORT() && document.body.dataset.page === 'home'); if (PORT() !== wasPort && !hx.classList.contains('edit') && !document.body.classList.contains('hxfull')) { tplApply(); return; }
+    const autoFit = () => { if(hx.classList.contains('wide-show'))return; hx.classList.toggle('port', PORT()); document.body.classList.toggle('hxport', PORT() && document.body.dataset.page === 'home'); if (PORT() !== wasPort && !hx.classList.contains('edit') && !document.body.classList.contains('hxfull')) { tplApply(); return; }
       if (!autoZ || usingT || document.body.classList.contains('hxfull') || !matchMedia(WQ).matches || hx.classList.contains('edit') || !el.offsetWidth) return;
       const z = zAuto(); if (Math.abs(z - (+hx.dataset.z || 1)) > .01) zset(z); lyDefault();
       if (PORT()) { const itp = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; itp[k] = { x, y, w, h }; } { const cw = mid.clientWidth / 24, n = Math.max(3, Math.min(6, Math.ceil(ALW / cw))); if (itp.alerts && itp.news && cw && itp.news.x === itp.alerts.x + itp.alerts.w) { const e = itp.news.x + itp.news.w; itp.alerts.w = n; itp.news.x = itp.alerts.x + n; itp.news.w = e - itp.news.x; } } // J 6:54am: alerts only as wide as the text const gb0 = mid.querySelector('[data-b=gauge]'); if (gb0) gb0.style.removeProperty('--gk');
@@ -1014,6 +1014,7 @@
       const sheet=document.createElement('style');sheet.textContent=`
 .hx-lv>.hmh:has(.show-tools){flex-wrap:wrap;gap:5px;flex-shrink:0;height:auto!important;min-height:32px}
 .hx-lv:has(.show-tools){container-type:inline-size}
+@media(min-width:900px){body:not(.stream-wide) .hx-lv>.hmh:has(.show-tools){zoom:clamp(1,calc(.91 / var(--z,1)),2)}}
 .show-tools{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;pointer-events:auto}
 html body .hx .show-tools button{display:inline-flex;align-items:center;gap:4px;background:#101e1b!important;border:1px solid #345449!important;border-radius:8px!important;color:#d7f9e8;font:650 12px Inter,system-ui!important;cursor:pointer;padding:6px 9px!important;min-height:29px;white-space:nowrap;text-transform:none;letter-spacing:0}
 html body .hx .show-tools button[hidden]{display:none!important}
@@ -1029,15 +1030,15 @@ body.stream-wide{overflow:hidden!important}
 html body.stream-wide .hx.wide-show{zoom:1!important}
 html body.stream-wide .hx.wide-show>.hx-mid{position:fixed!important;inset:0!important;z-index:90010!important;display:grid!important;grid-template-columns:minmax(0,1fr) clamp(290px,25vw,435px)!important;grid-template-rows:minmax(0,1fr)!important;gap:10px!important;padding:12px!important;background:#050708!important;width:100vw!important;height:100dvh!important;box-sizing:border-box!important;overflow:hidden!important}
 html body.stream-wide .hx.wide-show>.hx-mid>:not(.hx-chat,.hx-lv){display:none!important}
-html body.stream-wide .hx.wide-show>.hx-mid>:is(.hx-lv,.hx-chat){position:relative!important;display:flex!important;flex-direction:column!important;grid-row:1!important;grid-column:1!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;max-width:none!important;max-height:none!important;transform:none!important;zoom:1!important}
-html body.stream-wide .hx.wide-show>.hx-mid>.hx-chat{grid-column:2!important}
+html body.stream-wide #mout:not(#_) .hx.wide-show>.hx-mid>:is(.hx-lv,.hx-chat){position:relative!important;display:flex!important;flex-direction:column!important;grid-row:1!important;grid-column:1!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;max-width:none!important;max-height:none!important;transform:none!important;zoom:1!important}
+html body.stream-wide #mout:not(#_) .hx.wide-show>.hx-mid>.hx-chat{grid-column:2!important}
 html body.stream-wide .wide-show #hxlv{display:flex!important;flex:1;min-height:0;align-items:center;justify-content:center;background:black}
 html body.stream-wide .wide-show #hxlv>.hxvid{width:100%!important;height:100%!important;max-height:100%!important}
 body.stream-wide .lvfloat.docked{z-index:90011!important;position:fixed!important}
 body.stream-wide :is(.ab-b,.hxfx){visibility:hidden}
 body .lvfloat.mini{z-index:90015!important}body .lvfloat.mini .hxlr{position:absolute;inset:30px 0 0;width:100%;height:auto}
 body .lvfloat .lvfbar .stream-label{color:#a5ff99;font:750 11px Inter,system-ui;letter-spacing:1px;margin-right:auto}
-@media(max-width:800px){html body.stream-wide .hx.wide-show>.hx-mid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,54fr) minmax(0,46fr)!important;padding:5px!important}html body.stream-wide .hx.wide-show>.hx-mid>.hx-chat{grid-column:1!important;grid-row:2!important}}
+@media(max-width:800px){html body.stream-wide .hx.wide-show>.hx-mid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,54fr) minmax(0,46fr)!important;padding:5px!important}html body.stream-wide #mout:not(#_) .hx.wide-show>.hx-mid>.hx-chat{grid-column:1!important;grid-row:2!important}}
 `;el.append(sheet);
       tray=document.createElement('span');tray.className='show-tools';
       tray.innerHTML='<button type="button" data-replay hidden></button><button type="button" data-wide aria-pressed="false">▭ Theater</button><button type="button" data-mini hidden title="Float the player over other member tools">▣ Mini player</button>';
