@@ -6454,3 +6454,5 @@ body.hxfull .hx .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-wid
 @media(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23){html body:not(#_) .hx .hx-mid>.hx-ga .hxga{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* J 6:28am ET 19 Dec: Fill window / Full screen back at the TOP RIGHT of the dashboard head (title stays centred) */
 @media(min-width:701px){html body:not(#_):not(#_) .hx-head>.hxfbs{position:absolute;left:auto;top:auto;right:0;bottom:2px;display:flex;gap:6px;margin:0}}
+/* J 6:31am ET 19 Dec: game plan its own box (desktop bottom right); phones: after alerts | news */
+@media(max-width:760px){html body:not(#_) .hx .hx-mid>.hx-gp{grid-column:1/-1;grid-row:5;height:auto;min-height:320px}html body:not(#_) .hx .hx-mid>:is(.hx-ga,.hx-hm){grid-row:6}html body:not(#_) .hx .hx-mid>.hx-qx{grid-row:7}}
