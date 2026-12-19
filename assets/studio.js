@@ -91,6 +91,7 @@ async function enableDevice(key){
   }catch{say('Allow access to your '+(cam?'camera':'microphone')+' to use it.',true);sel.value='';if(cam)$('#stCamOn').checked=false}finally{sel.disabled=false}
 }
 
+let musicPlayer=null, musicGain=null, musicSource=null, musicMonitor=null, musicSent=false;
 function setupWorkspace(admin) {
   const grid=$('#stGrid'), left=grid.querySelector('.st-dock'), center=grid.querySelector('.st-main'), right=grid.querySelector('.st-chatw'), top=box.querySelector('.st-top');
   document.body.classList.add('workspace');
@@ -117,6 +118,26 @@ function setupWorkspace(admin) {
   const home=make('a','ws-key','Livestream page and settings ↗');home.href='/members/live/';home.target='_blank';home.rel='noopener';more.append(home,make('p','note','1 Starting soon · 2 Trading desk · 3 Be right back · M Mute · F Full screen'));
   group('Stream health',stats);signal.append(link('Stream health'));
   const sceneText=make('strong','');tools.append(sceneText,link('Layout'));if(isStaff)tools.append(link('Overlays'),link('Animations'));
+  if(isStaff){
+    const musicPane=group('Music'),musicButton=button('♫ Music',async()=>{
+      show('Music');if(musicPlayer){musicPlayer.open();return}
+      musicButton.disabled=true;
+      try{const {music}=await import('./studio-music.js?v=1');musicPane.replaceChildren();musicPlayer=music(musicPane,{
+        async attach(audio,level){
+          if(role==='guest'||(!role&&lastLive))throw Error('Only the lead can send music.');
+          if(!musicGain){
+            ensureMix();musicGain=mixC.createGain();musicGain.gain.value=level;
+            musicSource=mixC.createMediaElementSource(audio);musicSource.connect(musicGain);musicGain.connect(mixD);
+            musicMonitor=mixC.createGain();musicGain.connect(musicMonitor);musicMonitor.connect(mixC.destination);
+          }
+          await mixC.resume();const changed=sysMix();
+          if(live()&&(changed||!mids.sys||!musicSent)){await send('sys',S.sys);musicSent=true}
+        },
+        volume(value){musicGain.gain.setTargetAtTime(value,mixC.currentTime,.015)},
+        status(on){musicButton.textContent=on?'♫ Playing':'♫ Music';musicButton.classList.toggle('active',on)}
+      })}catch(e){musicPane.textContent='Could not load music. '+e.message}finally{musicButton.disabled=false}
+    });tools.append(musicButton);pop.addEventListener('close',()=>musicPlayer?.close());
+  }
   monitor.append(stage);frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
   const foot=make('div','ws-info ws-foot');foot.append(make('span','','Members'),make('span','ws-route'),box.querySelector('.st-kpiw'));center.append(foot);
 
@@ -193,7 +214,7 @@ function setupWorkspace(admin) {
   const ytLink=button('YouTube settings',()=>show('YouTube'));group('Ready to go live?',summary,both,start,ytLink);
   const sendNow=button('Send to YouTube',()=>{if(role!=='lead'||!isStaff||ytS||ytWant||!ytHas)return;ytWant=true;ytPaint();ytGo()});sendNow.hidden=true;sendNow.title='Send the active members broadcast to the configured YouTube stream';foot.prepend(sendNow);
   setInterval(()=>{sendNow.hidden=role!=='lead'||!isStaff||!ytHas||!!ytS||ytWant},400);
-  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen||!!ytS;both.disabled=start.disabled||!ytHas;ytLink.hidden=!!ytHas;if(ytS)summary.append(make('p','note','Finish the current YouTube feed before starting another.'));else if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
+  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];if(musicGain)items.push('Music  ·  '+(box.querySelector('.ws-tools .active')?.textContent==='♫ Playing'?'Playing':'Paused'));summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen||!!ytS;both.disabled=start.disabled||!ytHas;ytLink.hidden=!!ytHas;if(ytS)summary.append(make('p','note','Finish the current YouTube feed before starting another.'));else if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
   const fitWorkspace=()=>{const r=grid.getBoundingClientRect();grid.style.setProperty('--workH',Math.max(530,innerHeight-r.top-scrollY-12)+'px')};new ResizeObserver(fitWorkspace).observe(top);addEventListener('resize',fitWorkspace);for(const q of ['#stMsg','#stBan'])new ResizeObserver(fitWorkspace).observe($(q));fitWorkspace();
 }
 
@@ -322,10 +343,11 @@ const applyMute = () => { const s = curScene(), off = muted || (autoMute && (s =
 // SCREEN SOUND (J 10:07pm ET 17 Dec sketch "toggle on/off sound for each"): every shared screen's sound goes through one mixer,
 // each with its own on/off, and members get the mix as one "screen sound" track.
 const SA = {}, sndOn = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_scrsnd') || '{}'); } catch { return {}; } })(); let mixC = null, mixD = null; const mixN = {};
+function ensureMix(){if(!mixC){mixC=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});mixD=mixC.createMediaStreamDestination()}}
 function sysMix() {
   const keys = Object.keys(SA).filter(k => SA[k]);
-  if (!keys.length) { const was = S.sys; S.sys = null; return was !== null; }
-  if (!mixC) { mixC = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); mixD = mixC.createMediaStreamDestination(); }
+  if (!keys.length && !musicGain) { const was = S.sys; S.sys = null; return was !== null; }
+  ensureMix();
   mixC.resume().catch(() => {});
   SCR_KEYS.forEach(k => { const n = mixN[k];
     if (n && n.t !== SA[k]) { try { n.src.disconnect(); n.g.disconnect(); } catch { /* gone */ } delete mixN[k]; }
@@ -389,6 +411,7 @@ async function goLive() {
   $('#stGo').disabled = false; paint(); preview(); people(); ytPaint();
 }
 async function joinStream() {
+  musicPlayer?.stop();
   if (!S.cam && !S.screen && !S.mic) { say('Turn on a camera, mic or screen first.', true); return; }
   say('Joining…'); $('#stJoin').disabled = true;
   try {
@@ -401,6 +424,7 @@ async function joinStream() {
   $('#stJoin').disabled = false; paint(); preview(); people();
 }
 function stopAll(msg, keepYt) {
+  musicPlayer?.stop();musicSent=false;
   if (ytS && !keepYt) { ytS.stop(); ytS = null; }
   role = null; clearInterval(beatT); if (peer) peer.end(); peer = null; prog.stop(); Object.keys(mids).forEach(k => delete mids[k]);
   voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); if (msg) say(msg); paint(); preview(); people();
