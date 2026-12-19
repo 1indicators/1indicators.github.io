@@ -300,7 +300,7 @@ const mode=new URLSearchParams(location.search).get('view');let compact=mode?mod
 function cardView(bx){const sw=document.createElement('div');sw.className='density';sw.innerHTML='<button type="button">Compact</button><button type="button">Expanded</button>';bx.querySelector('.pt-bh').after(sw);
 function paint(){bx.classList.toggle('dense',compact);[...sw.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(compact===(i===0))));bx.querySelectorAll('.pt-ac2').forEach(c=>{const slim=compact&&!unfolded.has(c.dataset.ak)&&!c.classList.contains('open');c.classList.toggle('slim',slim);c.querySelector('.brief').setAttribute('aria-expanded',String(!slim))})}
 ;[...sw.children].forEach((b,i)=>b.onclick=()=>{compact=i===0;unfolded.clear();localStorage.setItem('propPreviewView',compact?'compact':'full');paint()});
-bx.querySelectorAll('.pt-ac2').forEach(c=>{c.addEventListener('click',ev=>{if(ev.target.closest('input,label,summary,details,a'))return;if(c.classList.contains('slim')){unfolded.add(c.dataset.ak);paint()}else if(ev.target.closest('.foldOne')){unfolded.delete(c.dataset.ak);paint();c.scrollIntoView({block:'center'})}})});paint()}
+bx.querySelectorAll('.pt-ac2').forEach(c=>{c.addEventListener('click',ev=>{if(ev.target.closest('input,label,summary,.pt-hist,.pt-emenu,a'))return;if(c.classList.contains('slim')){unfolded.add(c.dataset.ak);paint()}else if(ev.target.closest('.foldOne')){unfolded.delete(c.dataset.ak);paint();c.scrollIntoView({block:'nearest',behavior:'instant'})}})});paint()}
   function wireBoard() {
     const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
     cardView(bx); S.sel = S.sel || new Set();
@@ -456,7 +456,7 @@ bx.querySelectorAll('.pt-ac2').forEach(c=>{c.addEventListener('click',ev=>{if(ev
     const __im = new Map(); root.querySelectorAll('img[src]').forEach(i => { if (i.complete && i.naturalWidth) { const a = __im.get(i.src) || []; a.push(i); __im.set(i.src, a); } }); /* keep already-loaded pictures across a redraw so they never blink (J 11:58pm ET 16 Dec "flickering") */
     draw0();
     root.querySelectorAll('img[src]').forEach(n => { const a = __im.get(n.src), o = a && a.shift(); if (!o) return; [...o.attributes].forEach(x => o.removeAttribute(x.name)); [...n.attributes].forEach(x => o.setAttribute(x.name, x.value)); n.replaceWith(o); }); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', false, ':scope > .pt-bh']]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
-    const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
+    const back = () => { if (!h0) return; if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
   // first load only: the big hero number and the tiles roll up to their value
