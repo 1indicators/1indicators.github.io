@@ -26,4 +26,15 @@ await manager.choose('person','disable','2');await manager.restore('person');che
 manager=autoLinks({...settings,preference:(_,a)=>a==='read'?new Promise(r=>late=r):Promise.resolve(false)});
 const delayed=manager.restore('person');manager.left('person');late(true);await delayed;check(!live,'no stale shares after leave');
 const racing=manager.restore('person');await manager.choose('person','disable','3');late(true);await racing;check(!live,'stop overrides pending auto join');
+import {voiceCommand,ensureVoicePanel} from './auto.mjs';
+const posts=new Map(),chat={permissionsFor:()=>({has:()=>true}),messages:{fetch:async()=>posts},send:async data=>{posts.set('one',{author:{id:'bot'},components:[{components:data.components[0].components.map(c=>({customId:c.custom_id}))}]})}};
+check(await ensureVoicePanel(chat,'bot')==='posted','initial post');
+check(await ensureVoicePanel(chat,'bot')==='found','restart reuses post');
+const button={guildId:'g',channelId:'r',user:{bot:false},message:posts.get('one'),isChatInputCommand:()=>false,isButton:()=>true,customId:'oneind:voice:enable'};
+const action=x=>voiceCommand({...button,...x},'g','r','bot');
+check(action({})==='autovoice','enable');check(action({customId:'oneind:voice:disable'})==='stopvoice','disable');
+check(!action({channelId:'elsewhere'})&&!action({guildId:'elsewhere'})&&!action({message:{author:{id:'other'}}}),'scoped buttons');
+check(action({isChatInputCommand:()=>true,commandName:'sharevoice'})==='sharevoice','existing command');
+here=false;manager=autoLinks(settings);check(await manager.choose('person','enable','4')==='saved'&&!live,'preselect outside call');
+here=true;await manager.restore('person');check(live,'saved button starts on join');
 export const result=count+' checks passed';console.log(result);
