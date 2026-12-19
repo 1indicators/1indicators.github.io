@@ -403,7 +403,7 @@ PGI.forEach(f => f());
         const hd = document.querySelector('header.top'); let at = hd;
         const scripts = [];
         [...d.body.children].forEach(x => { if (x.matches('header.top, .tkr')) return; if (x.tagName === 'SCRIPT') { scripts.push(x); return; }
-          const y = document.importNode(x, true); y.dataset.pgn = '1'; at.after(y); at = y; });
+          const y = document.importNode(x, true); y.dataset.pgn = '1'; y.querySelectorAll('script').forEach(sc => { scripts.push(sc); sc.remove(); }); at.after(y); at = y; }); /* scripts inside a section (the home launch countdown) run too: they didn't on a click-through (J 7:04am ET 19 Dec) */
         // the menu: highlight the page you're on (same link the new page marks)
         { const on = d.querySelector('header.top .menu a.on'); const op = on ? new URL(on.getAttribute('href'), url).pathname : '';
           document.querySelectorAll('header.top .menu a').forEach(a => { if (a.closest('.medrop') || a.classList.contains('login') || a.classList.contains('btn')) return; let pth = ''; try { pth = new URL(a.href).pathname; } catch { /* skip */ }
