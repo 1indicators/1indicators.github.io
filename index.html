@@ -42,6 +42,36 @@
 </style>
 </head>
 <body>
+<style>
+#brandIntro{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse at center,#08120e 0%,#020504 28%,#000 65%);pointer-events:none;animation:introExit .96s both}
+#brandIntro div{position:relative;text-align:center;animation:introRise .42s cubic-bezier(.18,.8,.28,1) both;color:white;font:900 clamp(23px,6vw,34px)/1.15 Inter,Arial,sans-serif;letter-spacing:-.045em}
+#brandIntro img{display:block;width:94px;height:94px;margin:0 auto 15px;filter:drop-shadow(0 0 18px #72ff4230)}
+#brandIntro b{color:#84ff43}
+#brandIntro div:after{content:'';position:absolute;left:-10%;width:120%;bottom:-16px;height:2px;background:linear-gradient(90deg,transparent,#91ff39 22%,#52ff83,#1becc6 78%,transparent);filter:drop-shadow(0 0 5px #60ff8a);animation:introTrace .55s .08s cubic-bezier(.35,0,.2,1) both}
+@keyframes introTrace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes introRise{from{opacity:0;transform:translateY(7px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes introExit{0%,65%{opacity:1}100%{opacity:0;visibility:hidden}}
+#introReplay{position:fixed;bottom:22px;left:18px;z-index:99999;border:1px solid #76ff7899;background:#080e0cf5;color:#abff93;border-radius:25px;padding:12px 18px;font:700 14px Arial;cursor:pointer}
+</style>
+<template id="brandIntroTemplate"><div id="brandIntro" aria-hidden="true"><div><img src="assets/emblem-green.png" alt="" fetchpriority="high">#<b>1</b> INDICATORS</div></div></template>
+<script>
+(()=>{
+ const demo=location.hostname.endsWith('.1indicators.pages.dev') && new URLSearchParams(location.search).has('replay');
+ const play=()=>{
+  document.getElementById('brandIntro')?.remove();
+  const layer=document.getElementById('brandIntroTemplate').content.firstElementChild.cloneNode(true);
+  document.body.append(layer);
+  layer.addEventListener('animationend',e=>{if(e.target===layer)layer.remove()});
+  setTimeout(()=>layer.remove(),1300);
+ };
+ if(demo){
+  const button=document.createElement('button');button.id='introReplay';button.textContent='↻ Replay intro';button.onclick=play;document.body.append(button);
+ }
+ if(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ try{if(sessionStorage.getItem('seenBrandIntro'))return;sessionStorage.setItem('seenBrandIntro','1')}catch{return}
+ play();
+})();
+</script>
 <div class="tkr" data-ph></div>
 <header class="top">
   <a class="brand" href=""><img src="assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
