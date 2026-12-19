@@ -83,7 +83,7 @@ const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : nul
 const SCR = ['screen', 'screen2', 'screen3', 'screen4'];
 // OVERLAYS (J 9:07pm ET 17 Dec "look at what popular services offer"; StreamYard-style): banner / scrolling ticker, a chat message
 // shown on the stream, logo, countdown, brand color. Drawn on every viewer (and in the Studio's YouTube/recording mix).
-const ANIMS = ['intro', 'charge', 'target', 'stop', 'aplus', 'rain', 'cta', 'open', 'welive', 'grid', 'onair', 'locked', 'bulllive', 'soaw', 'long', 'short', 'be', 'levels', 'news', 'run', 'green'];
+const ANIMS = ['intro', 'charge', 'target', 'stop', 'aplus', 'rain', 'cta', 'open', 'welive', 'grid', 'onair', 'locked', 'bulllive', 'soaw', 'long', 'short', 'be', 'levels', 'news', 'run', 'green', 'tap', 'breakout', 'reject', 'partial', 'trail', 'flat'];
 const BSTY = ['brand', 'dark', 'red', 'gold', 'glass', 'light', 'blue', 'purple', 'neon', 'news'], LOGOP = ['tl', 'tr', 'bl', 'br'], BANP = ['bl', 'bc', 'br', 'tl', 'tc', 'tr'];
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 function cleanOv(o) {
@@ -93,7 +93,7 @@ function cleanOv(o) {
   out.scroll = !!o.scroll; out.style = BSTY.includes(o.style) ? o.style : 'brand';
   out.color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#39ff14';
   for (const prop of ['soonStyle','brbStyle']) out[prop] = Number.isInteger(o[prop]) && o[prop]>=0 && o[prop]<5 ? o[prop] : (prop==='soonStyle'?1:3);
-  out.sceneClock = o.sceneClock && ['soon','brb'].includes(o.sceneClock.scene) && Number.isFinite(o.sceneClock.until) && o.sceneClock.until>now() ? {scene:o.sceneClock.scene,until:Math.min(now()+300,Math.floor(o.sceneClock.until))} : null;
+  out.sceneClock = o.sceneClock && ['soon','brb'].includes(o.sceneClock.scene) && Number.isFinite(o.sceneClock.until) && o.sceneClock.until>now() ? {scene:o.sceneClock.scene,until:Math.min(now()+26*3600,Math.floor(o.sceneClock.until))} : null;
   out.logo = !!o.logo; out.logoAt = LOGOP.includes(o.logoAt) ? o.logoAt : 'tr';
   out.names = o.names !== false;
   out.anim = o.anim && typeof o.anim === 'object' && ANIMS.includes(o.anim.k) ? { k: o.anim.k, text: str(o.anim.text, 60), at: +o.anim.at || now() } : null; /* J 10:07pm ET 17 Dec: bull + website animations */

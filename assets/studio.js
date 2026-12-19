@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=20';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=21';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=10';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
@@ -134,9 +134,20 @@ function setupWorkspace(admin) {
   if(isStaff){
     const looks={soon:['Circuit Charge','Neon Horizon','Gold Standard','Redline','Blue Pulse'],brb:['Teal Sentinel','Midnight Drive','Silver Reserve','Pit Stop','Night Vision']};
     const style=make('select','ws-look');style.setAttribute('aria-label','Scene style');
-    const timer=button('+ Countdown',()=>show('Countdown'));
-    const times=group('Countdown',make('p','note','The timer disappears at zero. You control when the scene changes.'));
-    for(const min of [1,3,5,0])times.append(button(min?min+' min':'Turn off',()=>{pop.close();const s=curScene();if(looks[s])ovSave({sceneClock:min?{scene:s,until:Math.floor(Date.now()/1000)+60*min}:null})}));
+    const etZone='America/New_York';
+    const hhmm=new Intl.DateTimeFormat('en-GB',{timeZone:etZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    const etDay=new Intl.DateTimeFormat('en-US',{timeZone:etZone,weekday:'short',month:'short',day:'numeric'});
+    const etTime=new Intl.DateTimeFormat('en-US',{timeZone:etZone,hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+    const times=group('Countdown'),target=make('input','ws-clock'),clockLabel=make('label','ws-label','Count down to · Eastern time'),targetHint=make('p','note'),clockRow=make('div','ws-time-row'),presets=make('div','ws-presets');
+    target.type='time';target.id='wsTargetET';target.step='60';clockLabel.htmlFor=target.id;targetHint.setAttribute('aria-live','polite');
+    let chosenEnd=0;
+    const setClock=until=>{const s=curScene();if(!looks[s])return;pop.close();ovSave({sceneClock:until?{scene:s,until}:null})};
+    const useTime=button('Start countdown',()=>{if(chosenEnd<=Date.now()){targetHint.textContent='That time passed. Choose a new time.';useTime.disabled=true;return}setClock(chosenEnd/1000)},'ws-key ws-start');
+    const showTarget=()=>{const now=Date.now();useTime.disabled=!chosenEnd||chosenEnd<=now;targetHint.textContent=useTime.disabled?'Choose a time.':(etDay.format(chosenEnd)===etDay.format(now)?'Today':'Tomorrow')+' · '+etDay.format(chosenEnd)+' at '+etTime.format(chosenEnd)};
+    target.oninput=()=>{chosenEnd=0;if(target.value){const now=Date.now(),limit=now+26*3600000;for(let ms=(Math.floor(now/60000)+1)*60000;ms<=limit;ms+=60000){if(hhmm.format(ms)===target.value){chosenEnd=ms;break}}}showTarget()};
+    const timer=button('+ Countdown',()=>{const tm=ovNow?.sceneClock,now=Date.now();chosenEnd=tm?.scene===curScene()&&tm.until*1000>now?tm.until*1000:(Math.floor(now/60000)+5)*60000;target.value=hhmm.format(chosenEnd);showTarget();show('Countdown')});
+    clockRow.append(target,useTime);times.append(clockLabel,clockRow,targetHint,make('b','ws-label','Quick timers'),presets,make('p','note','Passed times roll forward to the next occurrence. At zero, the timer disappears and you stay on this scene.'));
+    for(const min of [1,3,5,0])presets.append(button(min?min+' min':'Turn off',()=>setClock(min?Math.floor(Date.now()/1000)+60*min:0)));
     info.insertBefore(style,signal);info.insertBefore(timer,signal);
     const refreshStyle=()=>{const s=curScene();timer.hidden=style.hidden=!looks[s];if(!looks[s])return;
       if(style.dataset.scene!==s){style.dataset.scene=s;style.replaceChildren(...looks[s].map((n,i)=>new Option(n,i)))}
@@ -152,8 +163,16 @@ function setupWorkspace(admin) {
     try{const saved=JSON.parse(localStorage.studioQuick||'null');if(Array.isArray(saved)&&saved.length===6&&new Set(saved).size===6&&saved.every(k=>ANIMS.some(a=>a[0]===k)))fav=saved}catch{}
     const save=button('Save favorites',()=>{if(draft.length!==6)return;fav=draft.slice();try{localStorage.studioQuick=JSON.stringify(fav)}catch{}render();pop.close()},'ws-key ws-start');config.append(help,choices,save);
     function pins(){help.textContent=draft.length+' of 6 selected. Unpin a button to replace it.';save.disabled=draft.length!==6;choices.replaceChildren();for(const [key,ic,label,desc] of ANIMS){const i=draft.indexOf(key),b=button((i<0?'':keys[i]+' · ')+label,()=>{if(i>=0)draft.splice(i,1);else if(draft.length<6)draft.push(key);pins()});b.title=desc;b.classList.toggle('active',i>=0);b.disabled=i<0&&draft.length>=6;choices.append(b)}}
-    function render(){quick.replaceChildren();fav.forEach((key,i)=>{const [,,label,desc]=ANIMS.find(a=>a[0]===key);const b=button('',async()=>{b.disabled=true;try{await ovSave({anim:{k:key,text:caption.value.trim(),at:Date.now()/1000}})}finally{setTimeout(()=>b.disabled=false,400)}});b.title=desc;b.append(make('kbd','',keys[i]),make('span','',label));quick.append(b)})}
+    function render(){quick.replaceChildren();fav.forEach((key,i)=>{const [,,label,desc]=ANIMS.find(a=>a[0]===key);const b=button('',async()=>{b.disabled=true;try{await fireEffect(key,caption.value.trim())}finally{setTimeout(()=>b.disabled=false,400)}});b.title=desc;b.append(make('kbd','',keys[i]),make('span','',label));quick.append(b)})}
     const row=make('div','ws-quick-head');row.append(make('b','ws-label','Quick Play'),caption,button('Customize',()=>{draft=fav.slice();pins();show('Quick Play')}));strip.append(row,quick);center.insertBefore(strip,dock);render();
+    const fxPanel=make('div','ws-effects'),fxHead=make('div','ws-quick-head'),fxList=make('div','ws-effects-list'),cat=make('select','ws-look');cat.setAttribute('aria-label','Animation category');
+    const categories=[['Trade updates',['tap','breakout','reject','partial','trail','flat']],...ANGRP.map(([name,list])=>[name,list.filter(k=>!['tap','breakout','reject','partial','trail','flat'].includes(k))])];
+    categories.forEach(([name],i)=>cat.add(new Option(name,i)));
+    function updateEffects(){fxList.replaceChildren();for(const key of categories[+cat.value][1]){const [,ic,label,desc]=ANIMS.find(a=>a[0]===key);const b=button('',async()=>{b.disabled=true;try{await fireEffect(key,caption.value.trim())}finally{setTimeout(()=>b.disabled=false,400)}});b.append(make('span','',ic),make('b','',label));b.title=desc;fxList.append(b)}}
+    const collapse=button('−',()=>{fxList.hidden=!fxList.hidden;collapse.textContent=fxList.hidden?'+':'−';collapse.setAttribute('aria-expanded',String(!fxList.hidden));try{localStorage.fxFold=fxList.hidden?'1':'0'}catch{}});collapse.setAttribute('aria-label','Toggle animation buttons');collapse.setAttribute('aria-expanded','true');
+    try{if(categories[+localStorage.fxGroup])cat.value=localStorage.fxGroup;if(localStorage.fxFold==='1')collapse.click()}catch{}
+    cat.onchange=()=>{try{localStorage.fxGroup=cat.value}catch{}if(fxList.hidden)collapse.click();updateEffects()};
+    fxHead.append(make('b','ws-label','Effects'),cat,collapse);fxPanel.append(fxHead,fxList);right.append(fxPanel);updateEffects();
     addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||document.hidden||pop.open||e.target.closest('input,textarea,select,[contenteditable]')||(!role&&lastLive))return;const i=keys.indexOf(e.key.toUpperCase());if(i>=0&&e.key.length===1){e.preventDefault();quick.children[i]?.click()}});
   }
   const room=right.querySelector('.st-vcard');right.prepend(room);right.prepend(make('strong','ws-chat-title','Live chat'));right.querySelector('[data-ct=site]').textContent='Members';right.querySelector('[data-ct=yt]').textContent='YouTube';
@@ -163,13 +182,18 @@ function setupWorkspace(admin) {
   const icons=['M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3','M3 6h12v12H3zM15 10l6-4v12l-6-4','M3 4h18v13H3zM12 17v4m-5 0h10','M5 4v16m7-16v16m7-16v16M2 8h6m1 8h6m1-6h6','M4 21v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M6 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0M17 4q6 3 0 7m1 4q4 1 3 6','M4 12h1m6 0h1m6 0h1'];
   [...dock.children].forEach((b,i)=>{const label=make('span','',b.textContent);b.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="'+icons[i]+'"/></svg>';b.append(label)});
   const change=(b,on,label)=>{b.classList.toggle('active',!!on);b.setAttribute('aria-pressed',String(!!on));if(b.lastChild.textContent!==label)b.lastChild.textContent=label};
-  function syncWorkspace(){const state=curScene(),pause=autoMute&&['soon','brb'].includes(state);change(quickMic,S.mic&&S.mic.enabled,!S.mic?'Mic off':pause?'Paused':muted?'Unmute':'Mic on');change(quickCamera,S.cam,S.cam?'Cam on':'Camera');change(quickScreen,S.screen,S.screen?'Stop share':'Screen');sceneText.textContent=namesByScene[state]||state;persons.hidden=!$('#stPeople').hidden;foot.querySelector('.ws-route').textContent=ytS?'YouTube · '+(ytSt?.status||'Connecting'):role?'On stream':'Preview';if(!admin)$('#stKpi').hidden=true;}
+  function syncWorkspace(){const state=curScene(),pause=autoMute&&['soon','brb'].includes(state);change(quickMic,S.mic&&S.mic.enabled,!S.mic?'Mic off':pause?'Paused':muted?'Unmute':'Mic on');change(quickCamera,S.cam,S.cam?'Cam on':'Camera');change(quickScreen,S.screen,S.screen?'Stop share':'Screen');sceneText.textContent=namesByScene[state]||state;persons.hidden=!$('#stPeople').hidden;foot.querySelector('.ws-route').textContent=ytS?(ytSt.status==='live'?'Sending to YouTube':'Connecting to YouTube'):role?(ytSt.status==='error'?'YouTube error · See settings':'On stream'):'Preview';if(!admin)$('#stKpi').hidden=true;}
   setInterval(syncWorkspace,500);syncWorkspace();
   const updateHealth=async()=>{const pc=peer?.pc,state=role&&pc?pc.connectionState:'Offline';let rows=['Connection  ·  '+state];for(const key of ['cam',...SCR_KEYS]){const track=S[key];if(!track)continue;const t=track.getSettings();rows.push((key==='cam'?'Camera':key)+'  ·  '+(t.width||'–')+' × '+(t.height||'–')+'  ·  '+Math.round(t.frameRate||0)+' fps')}
     if(role&&pc)try{const data=await pc.getStats();data.forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&Number.isFinite(r.currentRoundTripTime)) rows.push('Round trip  ·  '+Math.round(r.currentRoundTripTime*1000)+' ms');if(r.type==='outbound-rtp'&&r.kind==='video'&&r.framesPerSecond)rows.push('Sending  ·  '+r.framesPerSecond+' fps')})}catch{}
     stats.replaceChildren(...rows.map(t=>make('p','',t)));signal.firstChild.textContent=role?state:'Stream health';};updateHealth();setInterval(updateHealth,3500);
-  const summary=make('div','ws-summary'),start=button('Start broadcast',()=>{if(role||lastLive||!isStaff||$('#stGo').disabled){pop.close();return}pop.close();goLive()},'ws-key ws-start');group('Ready to go live?',summary,start);
-  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length,'Destination  ·  Members'+(ytS||ytWant?' + YouTube':'' )];summary.replaceChildren(...items.map(x=>make('p','',x)));start.disabled=!S.cam&&!S.screen;if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
+  const summary=make('div','ws-summary');
+  const launch=both=>{if(role||lastLive||!isStaff||$('#stGo').disabled||ytS||(!S.cam&&!S.screen)||(both&&!ytHas))return;ytWant=both;ytPaint();pop.close();goLive()};
+  const start=button('Start members only',()=>launch(false)),both=button('▶ Start members + YouTube',()=>launch(true),'ws-key ws-start');
+  const ytLink=button('YouTube settings',()=>show('YouTube'));group('Ready to go live?',summary,both,start,ytLink);
+  const sendNow=button('Send to YouTube',()=>{if(role!=='lead'||!isStaff||ytS||ytWant||!ytHas)return;ytWant=true;ytPaint();ytGo()});sendNow.hidden=true;sendNow.title='Send the active members broadcast to the configured YouTube stream';foot.prepend(sendNow);
+  setInterval(()=>{sendNow.hidden=role!=='lead'||!isStaff||!ytHas||!!ytS||ytWant},400);
+  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen||!!ytS;both.disabled=start.disabled||!ytHas;ytLink.hidden=!!ytHas;if(ytS)summary.append(make('p','note','Finish the current YouTube feed before starting another.'));else if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
   const fitWorkspace=()=>{const r=grid.getBoundingClientRect();grid.style.setProperty('--workH',Math.max(530,innerHeight-r.top-scrollY-12)+'px')};new ResizeObserver(fitWorkspace).observe(top);addEventListener('resize',fitWorkspace);for(const q of ['#stMsg','#stBan'])new ResizeObserver(fitWorkspace).observe($(q));fitWorkspace();
 }
 
@@ -441,7 +465,7 @@ async function poll() {
   if (role === 'guest' && !(lastLive.people || []).some(p => p.uid === me)) { stopAll('The lead took you off the stream.'); return; }
   if (role && was !== sig(lastLive)) { preview(); people(); applyMute(); }
   paint();
-  if (r.ytm && !ytMeta.loaded) { ytMeta = { ...r.ytm, loaded: 1 }; const t = $('#stYmT'), dd = $('#stYmD'); if (t && !t.value) t.value = r.ytm.title || ''; if (dd && !dd.value) dd.value = r.ytm.description || ''; }
+  if (r.ytm && !ytMeta.loaded) { ytMeta = { ...r.ytm, loaded: 1 }; const t = $('#stYmT'), dd = $('#stYmD'); if (t && !t.dataset.edited) t.value = r.ytm.title || todaysYTTitle(); if (dd && !dd.value) dd.value = r.ytm.description || ''; }
   const list = (r.voice || []).filter(v => !v.me); vsNow = r.vs || vsNow; voiceNow = list;
   if ($('#stVsAll')) $('#stVsAll').checked = !!vsNow.all;
   $('#stVn').textContent = String(list.length); $('#stVn').classList.toggle('on', list.length > 0);
@@ -488,10 +512,15 @@ const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.entries()].filter(([k]) 
 async function ytGo() {
   if (ytS || role !== 'lead') return;
   const sp = await ytSupport(); if (!sp.ok) { ytWant = false; ytSt = { status: 'error', msg: sp.why }; ytPaint(); return; }
-  ytS = ytStart({ box: $('#stStage'), tracks: ytTracks, on: st => { ytSt = st; if (st.status === 'off' || st.status === 'error') { ytS = null; if (st.status === 'error') ytWant = false; } ytPaint(); } });
+  if(ytS||!ytWant||role!=='lead')return;
+  let scheduled=false;const flight=++ytFlight;
+  ytS = ytStart({ box: $('#stStage'), tracks: ytTracks, on: st => { if(flight!==ytFlight)return;ytSt = st;
+      if(!scheduled&&st.status==='live'&&!st.msg){scheduled=true;setTimeout(()=>{if(flight===ytFlight&&role==='lead'&&ytS&&ytWant&&ytMetaPush&&$('#stYmT')?.value.trim())ytMetaSave(true)},20000)}
+      if (st.status === 'off' || st.status === 'error') { ytS = null; if (st.status === 'error') ytWant = false; } ytPaint(); } });
   ytPaint();
 }
-function ytStop() { ytWant = false; if (ytS) ytS.stop(); ytS = null; if (cardUntil) { cardUntil = 0; endCard(false); } ytPaint(); }
+let ytFlight=0;
+function ytStop() { ytFlight++;ytWant = false; if (ytS) ytS.stop(); ytS = null; if (cardUntil) { cardUntil = 0; endCard(false); } ytPaint(); }
 function ytPaint() {
   const el = $('#stYt'); if (!el) return;
   const help = '<p class="note">In YouTube: Go live, then Stream, then Select stream key, then <b>Create new stream key</b> and pick <b>HLS</b>. Copy the <b>Stream URL</b> (it starts with https) and paste it here. It is saved on the site only and never shown again.</p>';
@@ -508,7 +537,7 @@ function ytPaint() {
   el.innerHTML = `<div class="st-vbtns"><button type="button" class="btn ${on || ytWant ? '' : 'ghost'} sm" id="stYtGo">${cardUntil && on ? '■ Stop now (skip the card)' : on ? '■ Stop YouTube now' : ytWant ? 'Cancel' : role === 'lead' ? '▶ Send to YouTube' : '▶ Send to YouTube when live'}</button>${on && !cardUntil && autoStop.card ? `<button type="button" class="btn ghost sm" id="stYtCard">🎬 End YouTube with the card (${cardMins()} min)</button>` : ''}${isHead ? '<button type="button" class="btn ghost sm" id="stYtKey">Change key</button>' : ''}</div>
     <p class="note st-yts ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</p>${ytSt.msg ? `<p class="note ${st === 'error' ? 'bad' : ''}">${esc(ytSt.msg)}</p>` : ''}
     <p class="note">This tab mixes what members see (with everyone's sound, not the voice room) and sends it to YouTube. YouTube runs about 10 to 20 seconds behind. Keep this window open; it can sit behind other windows.</p>`;
-  $('#stYtGo').onclick = () => { if (ytS || ytWant) { ytStop(); return; } ytWant = true; ytSt = { status: 'off', msg: '' }; if (ytMetaPush && $('#stYmT') && $('#stYmT').value.trim()) setTimeout(() => ytMetaSave(true), 20000); if (role === 'lead') ytGo(); else ytPaint(); };
+  $('#stYtGo').onclick = () => { if (ytS || ytWant) { ytStop(); return; } ytWant = true; ytSt = { status: 'off', msg: '' }; if (role === 'lead') ytGo(); else ytPaint(); };
   const yc = $('#stYtCard'); if (yc) yc.onclick = () => { cardStart(); say(`YouTube shows the end card for ${cardMins()} min, then stops. The site stream keeps going.`); };
   const k = $('#stYtKey'); if (k) k.onclick = () => { ytEdit = true; ytPaint(); };
 }
@@ -611,13 +640,29 @@ async function ytMetaSave(push) { const t = $('#stYmT'), dsc = $('#stYmD'); if (
   const m = $('#stYmMsg'); m.textContent = push ? 'Sending to YouTube…' : 'Saving…'; m.className = 'note';
   try { await api('yt_meta', { ...ytMeta, push }); m.textContent = push ? '✓ Title and description are on YouTube.' : '✓ Saved.'; m.className = 'note ok'; }
   catch (e) { m.textContent = push ? metaErr(e.code) : e.message; m.className = 'note bad'; } }
+function todaysYTTitle(){
+  const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date());
+  const showName=$('#stTitle').value.replace(/[<>]/g,'').trim()||'The Morning Breakdown';
+  const tail=' | Live ES Futures & Key Levels | '+day;
+  return showName.slice(0,100-tail.length).trimEnd()+tail;
+}
+function newYTTitle(){const title=$('#stYmT');title.value=todaysYTTitle();title.dispatchEvent(new Event('input'));const m=$('#stYmMsg');m.className='note ok';m.textContent='Updated for today in Eastern time. Your description is unchanged.';return title.value}
+function addYtCheck(summary){
+  if(!isStaff)return;
+  const row=document.createElement('div');row.className='ws-ytcheck';
+  row.innerHTML='<label for="wsYtDraft" class="ws-label">YouTube title</label><input id="wsYtDraft" maxlength="100"><div class="ws-time-row"><button type="button" class="ws-key">↻ Refresh for today</button></div><p class="note"></p>';
+  summary.append(row);const draft=row.querySelector('#wsYtDraft'),note=row.querySelector('p'),source=$('#stYmT');
+  draft.value=source.value;draft.oninput=()=>{source.value=draft.value;source.dispatchEvent(new Event('input'))};row.querySelector('button').onclick=()=>{draft.value=newYTTitle();update()};
+  function update(){note.textContent=!ytHas?'Connect a YouTube stream in settings first.':(ytMetaPush?'The YouTube option sends this title and the saved description. ':'Automatic title updates are off. ')+'Enable Auto-start on your linked YouTube stream for automatic broadcasting.';}
+  update();
+}
 function ytExtras() {
   const el = $('#stYtX'); if (!el) return;
   el.innerHTML = `<div class="st-ytx"><h5>Stream title &amp; description</h5>
-      <input id="stYmT" maxlength="100" placeholder="YouTube title, like: The Morning Breakdown | ES live levels" aria-label="YouTube title">
+      <button type="button" class="ws-key" id="stYmToday">↻ Refresh for today · ET</button><input id="stYmT" maxlength="100" placeholder="YouTube title, like: The Morning Breakdown | ES live levels" aria-label="YouTube title">
       <textarea id="stYmD" rows="4" maxlength="5000" placeholder="YouTube description" aria-label="YouTube description"></textarea>
       <div class="st-vbtns"><button type="button" class="btn sm" id="stYmP">Push to YouTube now</button><button type="button" class="btn ghost sm" id="stYmS">Save</button></div>
-      <label class="st-chk"><input type="checkbox" id="stYmA"${ytMetaPush ? ' checked' : ''}> Push it automatically when I press Send</label>
+      <label class="st-chk"><input type="checkbox" id="stYmA"${ytMetaPush ? ' checked' : ''}> Update YouTube automatically when the feed starts</label>
       <p class="note" id="stYmMsg"></p></div>
     <div class="st-ytx"><h5>⏱ Auto stop</h5>
       <div class="st-asr"><select id="stAsM" aria-label="Auto stop"><option value="off">Off</option><option value="at">At a time (New York)</option><option value="after">After a length</option></select>
@@ -627,7 +672,9 @@ function ytExtras() {
       <div class="st-asr"><select id="stAsCm" aria-label="End card minutes">${[1, 2, 3, 5, 10].map(n => `<option value="${n}">${n} min, then YouTube stops</option>`).join('')}</select></div>
       <div class="st-asr"><select id="stAsS" aria-label="End card look">${YTE_STYLES.map(([v, t]) => `<option value="${v}">End card: ${t}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="stAsP">Preview</button></div>
       <p class="note" id="stAsMsg"></p><p class="note">Kept in this browser.</p></div>`;
-  $('#stYmT').value = ytMeta.title; $('#stYmD').value = ytMeta.description;
+  $('#stYmToday').onclick=newYTTitle;
+  $('#stYmT').oninput=()=>{$('#stYmT').dataset.edited='1'};
+  $('#stYmT').value = (!ytMeta.title||ytMeta.title.includes(' | Live ES Futures & Key Levels | '))?todaysYTTitle():ytMeta.title; $('#stYmD').value = ytMeta.description;
   $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
   $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
   const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS'), CM = $('#stAsCm');
@@ -706,6 +753,7 @@ function dragSetup() {
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
 }
 // ---- BANNERS & OVERLAYS (StreamYard-style) ----
+async function fireEffect(k,text){const anim={k,text,at:Date.now()/1000};if(!role&&!lastLive){stg.overlay({...ovNow,anim});return}if(!role&&lastLive){say('Join the stream to play an effect.',true);return}await ovSave({anim})}
 const ovSave = async patch => { try { const r = await api('overlay', { ov: patch }); ovNow = r.ov; if (lastLive) lastLive.ov = r.ov; preview(); ovBox(); if (patch.auto) autoBox(); } catch (e) { say(e.code === 'notlead' ? 'Only the lead can change the overlays while live.' : e.message, true); } };
 let bEdit = null;
 const bDesign = o => { const r = (k, lab, min, max, d, unit) => { const val = o[k] ?? d; return `<span>${lab}</span><div class="st-bdr"><input type="range" data-bd="${k}" min="${min}" max="${max}" step="1" value="${val}"><output>${k === 'banW' && !+val ? 'Auto' : val + unit}</output></div>`; },
@@ -769,10 +817,11 @@ const ANIMS = [['intro', '🐂', 'Intro', 'Full-screen title: the bull, #1 INDIC
   ['bulllive', '🐃', 'Bull is live', 'Bottom: THE BULL IS LIVE. with the standing circuit bull'], ['soaw', '🗽', 'So are we', "MARKET'S OPEN. SO ARE WE. with the bull on the left"], ['locked', '🎯', 'Locked in', 'Target reticle on the bull: LOCKED IN. (REC · LIVE TRADING)'],
   ['long', '🟢', 'Long', 'Trade call card: LONG with candles climbing + your text'], ['short', '🔴', 'Short', 'Trade call card: SHORT with candles falling + your text'], ['be', '🛡️', 'Breakeven', 'Cyan lower third: STOP TO BREAKEVEN · Risk off. Free trade.'],
   ['levels', '📏', 'Levels', 'Neon level lines sweep across + #1STRAT LEVELS LOADED'], ['news', '⚠️', 'News alert', 'Hazard-striped NEWS ALERT bar on top + your text'], ['run', '🐂', 'Bull run', 'Stinger: the circuit bull charges across the screen'],
-  ['green', '💚', 'Green day', 'Full screen close: SESSION CLOSED · GREEN DAY']];
+  ['green', '💚', 'Green day', 'Full screen close: SESSION CLOSED · GREEN DAY'],
+  ["tap","◎","Level tap","Level touched"], ["breakout","↗","Breakout","Breakout"], ["reject","↘","Rejection","Level rejected"], ["partial","◔","Partial exit","Partial exit"], ["trail","⇡","Stop moved","Stop adjusted"], ["flat","―","Flat","Position closed"]];
 /* J 11:17pm ET 17 Dec "categorize each animation for different things": one labeled, colored group per job */
-const ANGRP = [['Going live', ['intro', 'welive', 'grid', 'onair', 'bulllive', 'soaw'], 'live'], ['Market', ['open', 'levels', 'news', 'green'], 'mkt'], ['Trade call', ['long', 'short', 'aplus'], 'call'],
-  ['Trade result', ['target', 'be', 'stop'], 'res'], ['Hype', ['charge', 'run', 'locked', 'rain'], 'hype'], ['Promo', ['cta'], 'promo']];
+const ANGRP = [['Going live', ['intro', 'welive', 'grid', 'onair', 'bulllive', 'soaw'], 'live'], ['Market', ['open', 'levels', 'news', 'green', 'tap','breakout','reject'], 'mkt'], ['Trade call', ['long', 'short', 'aplus'], 'call'],
+  ['Trade result', ['target', 'be', 'stop','partial','trail','flat'], 'res'], ['Hype', ['charge', 'run', 'locked', 'rain'], 'hype'], ['Promo', ['cta'], 'promo']];
 function anBox() {
   const el = $('#stAn'); if (!el) return; if (!isStaff) { el.closest('section').hidden = true; if ($('#stAnTop')) $('#stAnTop').hidden = true; return; }
   const AN = Object.fromEntries(ANIMS.map(a => [a[0], a]));
@@ -784,7 +833,7 @@ function anBox() {
     top.querySelectorAll('.st-antab').forEach(b => b.onclick = () => pick(b.dataset.ag)); pick(cur); }
   el.innerHTML = `<p class="note st-anhint">Text here goes on the next animation you play.</p>` + `
     <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation"><div id="stAuto2" class="st-auto"></div>`;
-  document.querySelectorAll('#stAnTop [data-an], #stAn [data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
+  document.querySelectorAll('#stAnTop [data-an], #stAn [data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await fireEffect(b.dataset.an,$('#stAnT').value.trim()); });
 }
 // ---- AUTO-PLAY: animations on a timer (J 10:37pm ET 17 Dec). Rules are saved with the overlays; the lead's Studio plays them while live. ----
 const etNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
@@ -837,6 +886,7 @@ export async function start() {
   if (!r.me || !(r.me.host || r.me.invited)) { box.innerHTML = '<p class="note">The studio is for the head admin and employees, and for members the host invites on stream.</p>'; return; }
   studioAdmin=!!r.me.head; me = r.me.uid; isHead = !!r.me.head || !!r.me.host; /* J 11:39pm ET 17 Dec: employees get every Studio control */ isStaff = !!r.me.host; lastLive = r.live || null;
   ui(); stg = stage($('#stStage')); ovNow = r.ov || null;
+  if(r.ytm)ytMeta={...r.ytm,loaded:1};
   ytChatTabs(); ytExtras();
   mountChat($('#stChat'), { title: 'Stream chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
   dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
