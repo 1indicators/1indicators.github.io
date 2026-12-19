@@ -551,7 +551,40 @@
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
     // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
     // the bull lives top right of the dashboard, the size buttons sit beside it at the bottom of that row (J 11:53am 14 Dec)
-    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) { top.append(bull); const bb = el.querySelector('[data-b=bull]'); if (bb && !bb.querySelector('.dbull')) bb.append(bull.cloneNode(true)); } const bot = document.createElement('div'); bot.className = 'hx-bot'; bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
+    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) { top.append(bull); const bb = el.querySelector('[data-b=bull]'); if (bb && !bb.querySelector('.dbull')) bb.append(bull.cloneNode(true)); } const bot = document.createElement('div'); bot.className = 'hx-bot'; bot.append(el.querySelector('.hxz')); const head = el.querySelector('.hx-head');
+      head.insertBefore(bot, head.querySelector('.hxfbs'));
+      head.classList.add('dashboard-tools');
+      if (!document.getElementById('dashboard-tools-style')) {
+        const style = document.createElement('style');
+        style.id = 'dashboard-tools-style';
+        style.textContent = `
+@media (min-width:1101px), (min-width:900px) and (max-aspect-ratio:20/23) {
+  html body.tabs-h:not(.hxfull) #mout .hx .hx-head.dashboard-tools,
+  html body.tabs-h:not(.hxfull) .hx .hx-head.dashboard-tools {
+    height:auto!important; min-height:0; margin:0 0 4px!important; padding:9px 12px;
+    display:flex; align-items:center!important; justify-content:space-between!important;
+    flex-wrap:wrap; gap:8px; zoom:calc(1 / var(--z,1));
+    border:1px solid #2c4039; border-radius:15px;
+    background:linear-gradient(110deg,#121b19,#101415 60%); box-shadow:0 6px 24px #0005;
+  }
+  .dashboard-tools .hx-bot {margin:0;min-width:0}
+  .dashboard-tools .hx-bot>.hxz {zoom:1;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+  html body.tabs-h:not(#_):not(#_) .hx .dashboard-tools>.hxfbs {
+    position:static; align-self:center; align-items:center; margin:0 0 0 auto; gap:6px;
+  }
+  html body.tabs-h:not(#_) .hx .dashboard-tools :is(button,select){
+    height:36px; padding:0 11px!important; font:600 12px Inter,system-ui!important;
+    background:#171e20!important; border:1px solid #303b3b!important; border-radius:9px!important; color:#e6eeed;
+  }
+  html body.tabs-h:not(#_) .hx .dashboard-tools button:is(:hover,.on,:focus-visible){background:#172c20!important;border-color:#70f794!important;color:#91ff93}
+  html body.tabs-h:not(#_) .hx .dashboard-tools button[data-z=tsave],html body.tabs-h:not(#_) .hx .dashboard-tools button[data-z=tok]{background:linear-gradient(105deg,#8bff3e,#29eac2)!important;color:#04100a!important;font-weight:800!important}
+  .dashboard-tools #hxzv{color:#90ff77;font:700 14px monospace}
+  .dashboard-tools .hxzsep{background:#34403e}
+  .dashboard-tools .hxtpl select{min-width:125px;max-width:170px}
+  .dashboard-tools .hxz button[data-z=tdel][data-sure="1"]{color:#ff6666;border-color:#ff6666!important}
+}`;
+        document.head.append(style);
+      } }
     // the game plan lives INSIDE the stream box now: one big box with a Livestream / Game plan switch (J's drawing, 6:02am ET 19 Dec)
     const WQ = '(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23)'; // the free grid: desktops, and tall screens from 900px wide
     const hx = el.querySelector('.hx'), ZK = 'oneind_home_zoom', zclamp = v => Math.min(1.4, Math.max(.45, Math.round(v * 100) / 100));
