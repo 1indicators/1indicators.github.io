@@ -4,7 +4,7 @@
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=22';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=10';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink } from './voice.js?v=12';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
@@ -930,7 +930,8 @@ export async function start() {
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
   else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); }
-  $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { if (!S.mic) { say('Pick a microphone first.', true); return; } await vJoin(S.mic); } vPaint(); poll(); };
+  mountLink($('#stVJoin').parentElement);
+$('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { if (!S.mic) { say('Pick a microphone first.', true); return; } await vJoin(S.mic); } vPaint(); poll(); };
   $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
