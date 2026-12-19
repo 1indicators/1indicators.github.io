@@ -551,7 +551,7 @@
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
     // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
     // the bull lives top right of the dashboard, the size buttons sit beside it at the bottom of that row (J 11:53am 14 Dec)
-    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) top.append(bull); const bot = document.createElement('div'); bot.className = 'hx-bot'; { const fb = el.querySelector('.hxfbs'); if (fb) bot.append(fb); } bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
+    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) { top.append(bull); const bb = el.querySelector('[data-b=bull]'); if (bb && !bb.querySelector('.dbull')) bb.append(bull.cloneNode(true)); } const bot = document.createElement('div'); bot.className = 'hx-bot'; { const fb = el.querySelector('.hxfbs'); if (fb) bot.append(fb); } bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
     // the game plan lives INSIDE the stream box now: one big box with a Livestream / Game plan switch (J's drawing, 6:02am ET 19 Dec)
     { const lv = el.querySelector('.hx-lv'), gp = el.querySelector('.hx-gp'); if (lv && gp) lv.append(gp); }
     const WQ = '(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23)'; // the free grid: desktops, and tall screens from 900px wide
@@ -567,7 +567,7 @@
     // J's drawing (6:02am ET 19 Dec) REPLACES the above: alerts, news, daily quote down the left; gauges, the big Livestream / Game plan box and
     // the heat map in the middle; the voice room (Join, volume, Mute, everyone's picture) over a tall Discord / Live chat box on the right
     // J 6:16am ET 19 Dec: narrower sides, the stream up top in the middle and sized to its picture, the gauges short and on top of the heat map
-    const DEF = { alerts: [0, 0, 3, 14], news: [0, 14, 3, 20], quote: [0, 34, 3, 3], stream: [3, 0, 16, 23], gauge: [3, 23, 16, 4], heat: [3, 27, 16, 10], voice: [19, 0, 5, 7], chat: [19, 7, 5, 30] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
+    const DEF = { alerts: [0, 0, 3, 14], news: [0, 14, 3, 20], quote: [0, 34, 3, 3], stream: [3, 0, 15, 23], gauge: [3, 23, 15, 4], heat: [3, 27, 15, 10], voice: [18, 0, 4, 7], bull: [22, 0, 2, 7], chat: [18, 7, 6, 30] }; // J 6:23am ET 19 Dec: small bull top right, beside the voice room // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
     // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
