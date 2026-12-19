@@ -116,7 +116,7 @@ export async function mount(root, opts = {}) {
       ${join ? '' : `<div class="cx-who"><b${nmc}>${esc(m.author.name)}</b>${tag}<time title="${esc(new Date(m.at).toLocaleString())}">${when(m.at)}</time></div>`}
       ${m.text ? `<div class="cx-text">${fmt(m.text)}${m.edited ? ' <small class="cx-ed">(edited)</small>' : ''}</div>` : ''}${m.stickers.length ? `<div class="cx-text note">[sticker: ${esc(m.stickers.join(', '))}]</div>` : ''}
       ${files}${embeds}${reacts}</div>
-      <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}${m.mine ? '<button type="button" class="cx-edit" title="Edit your post">✏️ Edit</button><button type="button" class="cx-del" title="Delete your post">🗑 Delete</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
+      <span class="cx-acts">${cur.canSend ? '<button type="button" class="cx-rep" title="Reply">↩ Reply</button>' : ''}${m.mine ? '<button type="button" class="cx-edit" title="Edit your post">✏️ Edit</button>' : ''}${m.mine || info.canModerate ? '<button type="button" class="cx-del" title="Delete from Discord and the website">🗑 Delete</button>' : ''}<a class="cx-reply" href="${link}" target="_blank" rel="noopener" title="Open in Discord">↗</a></span></article>`;
   };
   const draw = keep => {
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -202,11 +202,11 @@ export async function mount(root, opts = {}) {
     if (mm && phone() && !e.target.closest('a,button,video,.cx-ref')) { const was = mm.classList.contains('sel'); box.querySelectorAll('.cx-msg.sel').forEach(x => x.classList.remove('sel')); if (!was) mm.classList.add('sel'); }
     const db = e.target.closest('.cx-del');
     if (db) { const el = db.closest('.cx-msg'), id = el.dataset.id;
-      if (db.dataset.sure !== '1') { db.dataset.sure = '1'; db.textContent = 'Delete? Tap again'; setTimeout(() => { db.dataset.sure = ''; db.textContent = '🗑 Delete'; }, 4000); return; }
+      if (db.dataset.sure !== '1') { db.dataset.sure = '1'; db.textContent = 'Delete from Discord too? Confirm'; setTimeout(() => { db.dataset.sure = ''; db.textContent = '🗑 Delete'; }, 4000); return; }
       db.disabled = true; db.textContent = 'Deleting…';
       const fd = new FormData(); fd.append('action', 'delete'); fd.append('ch', cur.id); fd.append('msg', id);
       fetch('/api/chat', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' })).then(r => {
-        if (r.ok) { msgs = msgs.filter(x => x.id !== id); el.remove(); } else { db.disabled = false; db.dataset.sure = ''; db.textContent = '⚠️ Didn\'t delete'; }
+        if (r.ok) { msgs = msgs.filter(x => x.id !== id); el.remove(); } else { db.disabled = false; db.dataset.sure = ''; db.textContent = r.error==='permission'?'Bot needs Manage Messages':'Delete failed'; }
       }); return; }
     // edit your own site post in place (J 7:51pm ET 14 Dec): Enter saves, Shift+Enter new line, Esc cancels
     const eb = e.target.closest('.cx-edit');
