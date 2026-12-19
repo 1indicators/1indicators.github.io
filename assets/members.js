@@ -571,7 +571,8 @@
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
     // (and a wide one only on wide screens); the other kind of screen shows its own default.
-    const DEFP = { stream: [0, 0, 18, 25], bull: [18, 0, 6, 7], alerts: [18, 7, 6, 18], gauge: [0, 25, 7, 9], heat: [0, 34, 7, 11], voice: [7, 25, 7, 9], news: [7, 34, 7, 11], plan: [0, 45, 14, 14], chat: [14, 25, 10, 34] }; // J's 2nd vertical drawing 6:52am // J 6:51am: no quote, game plan bottom left under gauges/heat + news (shorter) // J's vertical-screen drawing 6:46am ET 19 Dec (game plan not in the drawing: parked at the bottom) // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
+    const DEFP = { stream: [0, 0, 18, 25], alerts: [18, 0, 6, 25], /* J 6:54am: no bull on the vertical layout */ gauge: [0, 25, 7, 9], heat: [0, 34, 7, 11], voice: [7, 25, 7, 9], news: [7, 34, 7, 11], plan: [0, 45, 14, 14], chat: [14, 25, 10, 34] }; // J's 2nd vertical drawing 6:52am // J 6:51am: no quote, game plan bottom left under gauges/heat + news (shorter) // J's vertical-screen drawing 6:46am ET 19 Dec (game plan not in the drawing: parked at the bottom) // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
+    const ALW = 222; // px the live alerts rows need (ticker, arrow, label, price)
     const PORT = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
     const BUILT = {};
     const LY = { it: {}, rh: RH0 };
@@ -660,7 +661,7 @@
     const autoFit = () => { hx.classList.toggle('port', PORT()); document.body.classList.toggle('hxport', PORT() && document.body.dataset.page === 'home'); if (PORT() !== wasPort && !hx.classList.contains('edit') && !document.body.classList.contains('hxfull')) { tplApply(); return; }
       if (!autoZ || usingT || document.body.classList.contains('hxfull') || !matchMedia(WQ).matches || hx.classList.contains('edit') || !el.offsetWidth) return;
       const z = zAuto(); if (Math.abs(z - (+hx.dataset.z || 1)) > .01) zset(z); lyDefault();
-      if (PORT()) { const itp = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; itp[k] = { x, y, w, h }; } const gb0 = mid.querySelector('[data-b=gauge]'); if (gb0) gb0.style.removeProperty('--gk');
+      if (PORT()) { const itp = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; itp[k] = { x, y, w, h }; } { const cw = mid.clientWidth / 24, n = Math.max(3, Math.min(6, Math.ceil(ALW / cw))); if (itp.alerts && itp.stream && cw) { itp.alerts.x = 24 - n; itp.alerts.w = n; itp.stream.w = 24 - n; } } // J 6:54am: alerts only as wide as the text const gb0 = mid.querySelector('[data-b=gauge]'); if (gb0) gb0.style.removeProperty('--gk');
         fitting = true; fitCore(itp, innerHeight - (mid.getBoundingClientRect().top + scrollY) - 14, z, 1700);
         fitting = false; { const st = LY.it.stream, al = LY.it.alerts, ch = LY.it.chat; if (st && al && ch && al.x >= st.x + st.w && ch.x < st.x + st.w && ch.x + ch.w > st.x + st.w) { const sb = st.y + st.h, ce = ch.y + ch.h; ch.y = sb; ch.h = ce - sb; al.h = sb - al.y; lyApply(); } } // the chat starts right under the stream, alerts end there
         { const q = LY.it.quote, h = LY.it.heat; if (q && h && q.x === h.x && q.y === h.y + h.h) { const end = q.y + q.h, n = Math.min(q.h, Math.ceil(56 / LY.rh)); q.h = n; q.y = end - n; h.h = q.y - h.y; lyApply(); } } return; } // vertical: the quote stays a thin strip, the heat map takes the rest

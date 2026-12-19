@@ -6471,3 +6471,5 @@ html body:not(#_):not(#_) .hx-head>.hx-ttl{display:none}
 /* J 6:52am ET 19 Dec "the bull is messed up" (vertical): one bull only, centred in its box; the tab-bar bull is hidden there */
 @media(min-width:900px){html body.hxport[data-page=home]:not(#_):not(#_) .sn-wrap>.nbull{display:none!important}
 html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull>.dbull{position:relative!important;inset:auto!important;margin:auto!important;width:min(78%,210px)!important;max-width:none!important;transform:none!important;display:block!important}}
+/* J 6:54am ET 19 Dec "take out the bull" on the vertical layout (box and tab-bar bull) */
+@media(min-width:900px){html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull{display:none!important}}
