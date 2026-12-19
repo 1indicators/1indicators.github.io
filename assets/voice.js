@@ -15,11 +15,48 @@ const dropAll = () => { VC.voice.forEach(v => v.audio && v.audio.remove()); VC.v
 const hearing = () => VC.inVoice || VC.hearOn > 0;
 const applyMic = () => { if (VC.mic) VC.mic.enabled = VC.inVoice && !VC.hostMuted && (VC.ptt ? VC.pttDown : !VC.myMuted); };
 
+// A separate audio connection keeps Discord out of the program/recording buses.
+let link=null,linkURL='',linkNotice='';
+function unlink(reason=''){
+ const old=link;link=null;linkNotice=reason;
+ if(old){old.ws?.close();old.node?.disconnect();old.src?.disconnect();old.ctx?.close().catch(()=>{})}notify();
+}
+function setLinkURL(url){if(url!==linkURL&&link)unlink();linkURL=url||''}
+async function connectLink(){
+ if(link)return unlink();
+ if(!linkURL||!VC.inVoice||VC.hostMuted||!VC.mic||!VC.peer?.session)return;
+ if(!confirm('Link your mic to the Discord livestream voice channel? Everyone in that channel can hear you when unmuted. You will hear Discord speakers who opt in. Use headphones. Disconnect at any time.'))return;
+ const x=link={ready:false,send:false};linkNotice='';notify();
+ const fail=()=>{if(link===x)unlink('Discord disconnected · Retry')};
+ try{
+  const ctx=x.ctx=new AudioContext({sampleRate:24000});await ctx.resume();
+  await ctx.audioWorklet.addModule('/assets/discord-voice-worklet.js?v=1');
+  if(link!==x)return;
+  x.src=ctx.createMediaStreamSource(new MediaStream([VC.mic]));x.node=new AudioWorkletNode(ctx,'voice-link',{channelCount:1,outputChannelCount:[1]});
+  x.volume=ctx.createGain();x.volume.gain.value=VC.vol;x.src.connect(x.node).connect(x.volume).connect(ctx.destination);
+  const ws=x.ws=new WebSocket(linkURL);ws.binaryType='arraybuffer';ws.onclose=ws.onerror=fail;
+  x.node.onprocessorerror=fail;
+  x.node.port.onmessage=e=>{if(link===x&&x.ready&&x.send&&VC.inVoice&&VC.mic?.enabled&&!VC.hostMuted&&ws.readyState===1&&ws.bufferedAmount<4800)ws.send(e.data)};
+  ws.onmessage=async e=>{if(link!==x)return;try{
+   if(typeof e.data!=='string'){if(x.ready&&VC.inVoice&&e.data.byteLength===960)x.node.port.postMessage(e.data,[e.data]);return}
+   const r=JSON.parse(e.data);if(r.nonce){const grant=await api('bridge_grant',{nonce:r.nonce,session:VC.peer.session});if(link===x&&ws.readyState===1)ws.send(JSON.stringify(grant))}
+   else if(r.ready){x.ready=true;x.send=r.speak;notify()}
+  }catch{fail()}};
+ }catch{fail()}
+}
+export function mountLink(el){
+ const b=document.createElement('button');b.type='button';b.className='btn ghost sm';b.hidden=true;b.style.cssText='max-width:100%;font-size:11px;margin:4px 0;white-space:normal';
+ el.append(b);b.onclick=connectLink;
+ const draw=()=>{b.hidden=!VC.inVoice||!linkURL||VC.hostMuted;b.textContent=link?(link.ready?('Discord · '+(!VC.mic?.enabled?'Muted':link.send?'Mic on':'Syncing')+' · Disconnect'):'Connecting · Cancel'):linkNotice||'Link Discord voice';b.style.color=link?.ready?'#93fa76':'';b.setAttribute('aria-pressed',String(!!link?.ready))};
+ draw.el=el;VC.uis.add(draw);draw();return ()=>{VC.uis.delete(draw);b.remove()};
+}
+addEventListener('pagehide',()=>unlink());
+
 async function sync(list) {
   VC.list = list;
   const mine = list.find(v => v.me);
   if (VC.inVoice && !mine) { await leave(true); msg('You were removed from the voice room.'); }
-  VC.hostMuted = !!(mine && mine.hostMuted); applyMic();
+  VC.hostMuted = !!(mine && mine.hostMuted); if(VC.hostMuted&&link)unlink();applyMic();
   const skip = VC.skip(), everyone = list.filter(v => !v.me && v.sess && v.track && !skip.has(v.uid)); // people on the stream are heard through the stream
   // VOICE ON STREAM (J 12:53am ET 18 Dec): while live, the voices the host put on the stream are heard by everyone watching it
   const vs = VC.vs, onStream = VC.liveOn && vs && VC.watch() ? everyone.filter(v => vs.all || vs.on.includes(v.uid)) : [];
@@ -37,7 +74,7 @@ async function sync(list) {
 }
 async function tick() {
   if (VC.busy) return; VC.busy = true;
-  try { const r = await state(); if (r && !r.error) { VC.invited = !!(r.me && r.me.invited); VC.vs = r.vs || null; VC.liveOn = !!(r.live && r.live.on !== false); await sync(r.voice || []); } } catch { /* next time */ }
+  try { const r = await state(); if (r && !r.error) { setLinkURL(r.voiceLink); VC.invited = !!(r.me && r.me.invited); VC.vs = r.vs || null; VC.liveOn = !!(r.live && r.live.on !== false); await sync(r.voice || []); } } catch { /* next time */ }
   VC.busy = false;
 }
 function run() { // poll while anyone looks at a voice panel, hears the room, or is in it
@@ -61,7 +98,7 @@ export async function join(track) {
   notify();
 }
 export async function leave(quiet) {
-  VC.inVoice = false; if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; if (VC.micMid && VC.peer) VC.peer.close([VC.micMid]); VC.micMid = null; VC.myLvl = null;
+  VC.inVoice = false; unlink(); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; if (VC.micMid && VC.peer) VC.peer.close([VC.micMid]); VC.micMid = null; VC.myLvl = null;
   if (!quiet) await api('voice_leave').catch(() => {});
   if (!hearing()) { dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; }
   notify();
@@ -72,10 +109,10 @@ export const setSkip = f => { VC.skip = f || (() => new Set()); };
 export const unlock = () => { VC.loud = true; VC.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); };
 export const inVoice = () => VC.inVoice;
 // volume of the other voices, 0-1 (the Dashboard voice box slider), kept for the visit and in this browser
-export const setVol = v => { VC.vol = Math.max(0, Math.min(1, +v || 0)); VC.voice.forEach(x => { if (x.audio) x.audio.volume = VC.vol; }); try { localStorage.setItem('oneind_vc_vol', VC.vol); } catch { /* private */ } };
+export const setVol = v => { VC.vol = Math.max(0, Math.min(1, +v || 0)); if(link?.volume)link.volume.gain.value=VC.vol; VC.voice.forEach(x => { if (x.audio) x.audio.volume = VC.vol; }); try { localStorage.setItem('oneind_vc_vol', VC.vol); } catch { /* private */ } };
 try { const v = localStorage.getItem('oneind_vc_vol'); if (v !== null && !VC.volRead) { VC.vol = Math.max(0, Math.min(1, +v)); } VC.volRead = 1; } catch { /* private */ }
 // AUTO by default (J 12:55am ET 18 Dec "have a auto not push to talk"): the mic opens when you speak (noise gate). Push to talk only if you switch to it.
-const pd = v => { if (!VC.inVoice || !VC.ptt) return; VC.pttDown = v; applyMic(); notify(); };
+const pd = v => { if (!VC.inVoice || !VC.ptt) return; VC.pttDown = v; applyMic();notify(); notify(); };
 export const setPtt = on => { VC.ptt = !!on; VC.pttDown = false; if (!on) VC.myMuted = false; applyMic(); notify(); };
 if (!VC.keys) { VC.keys = 1;
   addEventListener('keydown', e => { if (e.code === 'Space' && VC.inVoice && VC.ptt && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) pd(true); } });
@@ -90,7 +127,7 @@ function dock() {
   if (VC.dock && VC.dock.isConnected) return;
   const d = document.createElement('div'); d.className = 'vcdock'; d.hidden = true; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Voice room');
   d.innerHTML = `<a class="vcd-l" href="/members/" title="Open the voice room on the Dashboard"><i class="vcd-dot" aria-hidden="true"></i><span><b>In voice</b><small class="vcd-n"></small></span></a><span class="vcd-avs"></span><button type="button" class="vcd-m" title="Mute or unmute your mic"></button><button type="button" class="vcd-x" title="Leave the voice room">Leave</button>`;
-  document.body.append(d); VC.dock = d;
+  document.body.append(d); VC.dock = d; mountLink(d);
   d.querySelector('.vcd-m').onclick = () => toggleMute();
   d.querySelector('.vcd-x').onclick = () => leave(false);
   d.querySelector('.vcd-l').onclick = e => { const a = document.querySelector('.subnav a[href="/members/"]'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); a.click(); } };
@@ -133,7 +170,7 @@ function mountPanel(el) {
         : '<p class="note">Nobody in the room yet. Join and start the talk.</p>'; }
     const m = q('.vcp-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
   };
-  draw.el = el; VC.uis.add(draw); run(); tick();
+  mountLink(el.firstElementChild);draw.el = el; VC.uis.add(draw); run(); tick();
   q('.vc-join').onclick = () => joinFromUI(q('.vc-join'));
   q('.vc-leave').onclick = () => leave(false);
   q('.vc-mute').onclick = () => { if (VC.inVoice) toggleMute(); };
@@ -170,7 +207,7 @@ export function mountVoice(el, { compact = false, hear = true, bar = false, star
     const m = q('.vc-msg'); m.hidden = !VC.msg; m.textContent = VC.msg; q('.vc-inv').hidden = !VC.invited;
     q('.vc-l').innerHTML = n ? VC.list.map(v => `<div class="lr-vrow${v.me ? ' me' : ''}" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0])}</span><b>${esc(v.name)}${v.me ? ' (you)' : ''}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted || v.hostMuted ? '<small>🔇</small>' : ''}</div>`).join('') : '<p class="note">Nobody is talking yet. Join voice to talk with the host and the room.</p>';
   };
-  draw.el = el; VC.uis.add(draw); run(); tick();
+  mountLink(el.firstElementChild);draw.el = el; VC.uis.add(draw); run(); tick();
   q('.vc-join').onclick = () => joinFromUI(q('.vc-join'), startMuted);
   q('.vc-leave').onclick = () => leave(false);
   q('.vc-mute').onclick = toggleMute;
