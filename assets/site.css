@@ -6467,3 +6467,7 @@ html body:not(#_):not(#_) .hx-head>.hx-ttl{display:none}
 @media(min-width:900px){html body:not(#_) .hx.port .hx-mid>.hx-bull{display:grid;place-items:center;padding:0!important;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#0d1a0e,#050806 70%)}html body:not(#_) .hx.port .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-width:170px}}
 /* J 6:46am ET 19 Dec: phone chat box much shorter */
 @media(max-width:760px){html body:not(#_):not(#_) .hx .hx-mid>.hx-chat{height:440px!important;max-height:440px;overflow:hidden;display:flex;flex-direction:column}html body:not(#_):not(#_) .hx .hx-mid>.hx-chat>:last-child{flex:1;min-height:0}}
+@media(min-width:900px){html body:not(#_):not(#_) .hx.port .hx-mid>.hx-qx{display:none!important}} /* J 6:51am ET 19 Dec: no quote on the vertical layout */
+/* J 6:52am ET 19 Dec "the bull is messed up" (vertical): one bull only, centred in its box; the tab-bar bull is hidden there */
+@media(min-width:900px){html body.hxport[data-page=home]:not(#_):not(#_) .sn-wrap>.nbull{display:none!important}
+html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull>.dbull{position:relative!important;inset:auto!important;margin:auto!important;width:min(78%,210px)!important;max-width:none!important;transform:none!important;display:block!important}}
