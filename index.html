@@ -129,6 +129,44 @@
 
 <section class="wins" id="wins">
   <div class="wins-head"><div class="wrap"><p class="kicker">REAL TRADES</p><h2>Real trades. <em>Real levels.</em></h2></div></div>
+  <style>
+#wins{scroll-margin-top:78px}
+#wins .market-tabs{display:flex;justify-content:center;gap:clamp(4px,1vw,10px);margin:0 auto 22px;flex-wrap:wrap}
+.market-tabs button{cursor:pointer;background:#101415;border:1px solid #303839;color:#d8e3df;border-radius:24px;min-height:42px;padding:0 clamp(9px,2vw,23px);font-size:13px;font-family:inherit;font-weight:700;transition:background .2s,border-color .2s}
+.market-tabs button:hover{border-color:#77fc85}
+.market-tabs button[aria-pressed=true]{background:linear-gradient(110deg,#8aff36,#1cebc4);color:#03130a;border-color:transparent;box-shadow:0 0 22px #53ff8526}
+#wins [hidden]{display:none!important}
+#wins .market-results{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 5vw 24px;justify-content:safe center;scrollbar-color:#42755b transparent;scrollbar-width:thin}
+#wins .market-results .wn{margin:0;flex:0 0 min(78vw,410px);width:min(78vw,410px);scroll-snap-align:center;cursor:zoom-in;border-radius:16px;overflow:hidden;border:1px solid #37624e;background:#0d1111}
+#wins .market-results img{width:100%;height:auto;display:block}
+#wins .wn:is(:hover,:focus-visible),.tlb figure img{box-shadow:0 0 24px #5dff9633;outline:1px solid #71ffa080}
+</style>
+<div class="market-tabs" role="group" aria-label="Filter trades by market" hidden></div>
+<div class="market-results" hidden></div>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+ const root=document.querySelector('#wins'), strip=root.querySelector('.wins-mq'), tabs=root.querySelector('.market-tabs'), results=root.querySelector('.market-results');
+ const originals=[...strip.querySelectorAll('.wn:not([aria-hidden])')];
+ if(!window.tradeLightbox)return;
+ const symbol=f=>f.querySelector('.wn-s').textContent.trim();
+ for(const name of ['All',...new Set(originals.map(symbol))]){
+  const btn=document.createElement('button'); btn.type='button';btn.textContent=name;btn.setAttribute('aria-pressed',name==='All');tabs.append(btn);
+  btn.onclick=()=>{
+   for(const el of tabs.children)el.setAttribute('aria-pressed',el===btn);
+   strip.hidden=name!=='All';results.hidden=!strip.hidden;results.replaceChildren();
+   if(!strip.hidden)return;
+   const cards=originals.filter(f=>symbol(f)===name).map(f=>f.cloneNode(true));
+   cards.forEach((f,i)=>{
+    f.tabIndex=0;f.setAttribute('role','button');f.setAttribute('aria-label','Enlarge '+f.querySelector('img').alt);
+    f.onclick=()=>window.tradeLightbox(cards,i);
+    f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}};
+    results.append(f);
+   });results.scrollLeft=0;
+  };
+ }
+ tabs.hidden=false;
+});
+</script>
   <div class="wins-row wins-mq"><div class="wq-t"><figure class="wn"><img src="assets/wins/w19.jpg" alt="ES long trade chart on TradingView, +149.5 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+149.5 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w9.jpg?v=11" alt="ES long trade chart on TradingView, +114 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+127 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w10.jpg?v=11" alt="NQ short trade chart on TradingView, +2285.8 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+2305.75 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w11.jpg?v=11" alt="GC long trade chart on TradingView, +58.7 points" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+59.8 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w12.jpg?v=11" alt="YM long trade chart on TradingView, +991 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+1010 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w13.jpg?v=11" alt="CL short trade chart on TradingView, +4.3 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+4.78 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w14.jpg?v=11" alt="ES long trade chart on TradingView, +369.3 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+387.25 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w15.jpg?v=11" alt="GC short trade chart on TradingView, +90 points" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+101.9 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w16.jpg?v=11" alt="NQ long trade chart on TradingView, +500.5 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+531.25 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w17.jpg?v=11" alt="YM short trade chart on TradingView, +698 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+715 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w18.jpg?v=11" alt="CL long trade chart on TradingView, +3.7 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+3.79 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w9.jpg?v=11" alt="" data-a="ES long trade chart on TradingView, +114 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+127 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w10.jpg?v=11" alt="" data-a="NQ short trade chart on TradingView, +2285.8 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+2305.75 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w11.jpg?v=11" alt="" data-a="GC long trade chart on TradingView, +58.7 points" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+59.8 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w12.jpg?v=11" alt="" data-a="YM long trade chart on TradingView, +991 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+1010 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w13.jpg?v=11" alt="" data-a="CL short trade chart on TradingView, +4.3 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+4.78 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w14.jpg?v=11" alt="" data-a="ES long trade chart on TradingView, +369.3 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+387.25 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w15.jpg?v=11" alt="" data-a="GC short trade chart on TradingView, +90 points" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+101.9 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w16.jpg?v=11" alt="" data-a="NQ long trade chart on TradingView, +500.5 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+531.25 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w17.jpg?v=11" alt="" data-a="YM short trade chart on TradingView, +698 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+715 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w18.jpg?v=11" alt="" data-a="CL long trade chart on TradingView, +3.7 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+3.79 pts</b></figcaption></figure></div></div>
   <div class="wrap"><div class="t4t t4t-w"><b>BUILT BY TRADERS, <em>FOR TRADERS.</em></b><p>We're a team of traders, not a software company. Every indicator, level and tool here is something we built because we needed it on our own charts first.</p></div></div>
   <div class="wrap apc apv" id="aplus">
