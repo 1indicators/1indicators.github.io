@@ -847,7 +847,7 @@
       $('hxgpt').textContent = ((w.planDay || '').split(' ')[0] || 'The') + (w.planDay ? "'s game plan" : ' game plan');
       const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0];
       try { const m = await import('/assets/digest-view.js?v=31'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
-        box.innerHTML = (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '') + (g ? g.html : ''); m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
+        box.innerHTML = g ? g.html : (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : ''); /* J 6:36am ET 19 Dec: no lean text or legend, the chart gets the whole box */ m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself
     let LIVE = null, ROOM = false;

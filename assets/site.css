@@ -6456,3 +6456,4 @@ body.hxfull .hx .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-wid
 @media(min-width:701px){html body:not(#_):not(#_) .hx-head>.hxfbs{position:absolute;left:auto;top:auto;right:0;bottom:2px;display:flex;gap:6px;margin:0}}
 /* J 6:31am ET 19 Dec: game plan its own box (desktop bottom right); phones: after alerts | news */
 @media(max-width:760px){html body:not(#_) .hx .hx-mid>.hx-gp{grid-column:1/-1;grid-row:5;height:auto;min-height:320px}html body:not(#_) .hx .hx-mid>:is(.hx-ga,.hx-hm){grid-row:6}html body:not(#_) .hx .hx-mid>.hx-qx{grid-row:7}}
+html body:not(#_) .hx #hxgp .lgd{display:none!important} /* J 6:36am ET 19 Dec: game plan box = chart only */
