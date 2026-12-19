@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=21';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=22';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=10';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
@@ -91,6 +91,7 @@ async function enableDevice(key){
   }catch{say('Allow access to your '+(cam?'camera':'microphone')+' to use it.',true);sel.value='';if(cam)$('#stCamOn').checked=false}finally{sel.disabled=false}
 }
 
+let musicPlayer=null, musicGain=null, musicSource=null, musicDest=null, musicSent=false, musicOn=false;
 function setupWorkspace(admin) {
   const grid=$('#stGrid'), left=grid.querySelector('.st-dock'), center=grid.querySelector('.st-main'), right=grid.querySelector('.st-chatw'), top=box.querySelector('.st-top');
   document.body.classList.add('workspace');
@@ -117,6 +118,26 @@ function setupWorkspace(admin) {
   const home=make('a','ws-key','Livestream page and settings ↗');home.href='/members/live/';home.target='_blank';home.rel='noopener';more.append(home,make('p','note','1 Starting soon · 2 Trading desk · 3 Be right back · M Mute · F Full screen'));
   group('Stream health',stats);signal.append(link('Stream health'));
   const sceneText=make('strong','');tools.append(sceneText,link('Layout'));if(isStaff)tools.append(link('Overlays'),link('Animations'));
+  if(isStaff){
+    const musicPane=group('Music'),musicButton=button('♫ Music',async()=>{
+      show('Music');if(musicPlayer)return;
+      musicButton.disabled=true;
+      try{const {music}=await import('./studio-music.js?v=4');musicPane.replaceChildren();musicPlayer=music(musicPane,{
+        async attach(audio,level){
+          if(role==='guest'||(!role&&lastLive))throw Error('Only the lead can send music.');
+          if(!musicGain){
+            ensureMix();musicGain=mixC.createGain();musicGain.gain.value=level;
+            musicSource=mixC.createMediaElementSource(audio);musicDest=mixC.createMediaStreamDestination();musicSource.connect(musicGain);musicGain.connect(musicDest);
+            musicGain.connect(mixC.destination);
+          }
+          await mixC.resume();S.music=musicDest.stream.getAudioTracks()[0];
+          if(live()&&(!mids.music||!musicSent)){await send('music',S.music);musicSent=true}
+        },
+        volume(value){musicGain.gain.setTargetAtTime(value,mixC.currentTime,.015)},
+        status(on){musicOn=on;musicButton.textContent=on?'♫ Playing':'♫ Music';musicButton.classList.toggle('active',on)}
+      })}catch(e){musicPane.textContent='Could not load music. '+e.message}finally{musicButton.disabled=false}
+    });tools.append(musicButton);
+  }
   monitor.append(stage);frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
   const foot=make('div','ws-info ws-foot');foot.append(make('span','','Members'),make('span','ws-route'),box.querySelector('.st-kpiw'));center.append(foot);
 
@@ -193,7 +214,7 @@ function setupWorkspace(admin) {
   const ytLink=button('YouTube settings',()=>show('YouTube'));group('Ready to go live?',summary,both,start,ytLink);
   const sendNow=button('Send to YouTube',()=>{if(role!=='lead'||!isStaff||ytS||ytWant||!ytHas)return;ytWant=true;ytPaint();ytGo()});sendNow.hidden=true;sendNow.title='Send the active members broadcast to the configured YouTube stream';foot.prepend(sendNow);
   setInterval(()=>{sendNow.hidden=role!=='lead'||!isStaff||!ytHas||!!ytS||ytWant},400);
-  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen||!!ytS;both.disabled=start.disabled||!ytHas;ytLink.hidden=!!ytHas;if(ytS)summary.append(make('p','note','Finish the current YouTube feed before starting another.'));else if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
+  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];if(musicGain)items.push('Music  ·  '+(musicOn?'Playing':'Paused'));summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen||!!ytS;both.disabled=start.disabled||!ytHas;ytLink.hidden=!!ytHas;if(ytS)summary.append(make('p','note','Finish the current YouTube feed before starting another.'));else if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
   const fitWorkspace=()=>{const r=grid.getBoundingClientRect();grid.style.setProperty('--workH',Math.max(530,innerHeight-r.top-scrollY-12)+'px')};new ResizeObserver(fitWorkspace).observe(top);addEventListener('resize',fitWorkspace);for(const q of ['#stMsg','#stBan'])new ResizeObserver(fitWorkspace).observe($(q));fitWorkspace();
 }
 
@@ -322,10 +343,11 @@ const applyMute = () => { const s = curScene(), off = muted || (autoMute && (s =
 // SCREEN SOUND (J 10:07pm ET 17 Dec sketch "toggle on/off sound for each"): every shared screen's sound goes through one mixer,
 // each with its own on/off, and members get the mix as one "screen sound" track.
 const SA = {}, sndOn = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_scrsnd') || '{}'); } catch { return {}; } })(); let mixC = null, mixD = null; const mixN = {};
+function ensureMix(){if(!mixC){mixC=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});mixD=mixC.createMediaStreamDestination()}}
 function sysMix() {
   const keys = Object.keys(SA).filter(k => SA[k]);
   if (!keys.length) { const was = S.sys; S.sys = null; return was !== null; }
-  if (!mixC) { mixC = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); mixD = mixC.createMediaStreamDestination(); }
+  ensureMix();
   mixC.resume().catch(() => {});
   SCR_KEYS.forEach(k => { const n = mixN[k];
     if (n && n.t !== SA[k]) { try { n.src.disconnect(); n.g.disconnect(); } catch { /* gone */ } delete mixN[k]; }
@@ -361,7 +383,13 @@ async function pickScene(s) {
 async function startPeer() {
   peer = new Peer(); peer.onstate = st => { if (st === 'failed' && live()) say('The connection dropped. Leave and join again.', true); };
   const list = Object.entries(S).filter(([, t]) => t).map(([k, t]) => { names[k] = k + '-' + uid8(); return { k, track: t, name: names[k] }; });
-  if (list.length) { const m = await peer.push(list.map(x => ({ track: x.track, name: x.name }))); list.forEach((x, i) => { mids[x.k] = m[i]; }); } else await peer.open();
+  if (!list.length) await peer.open();
+  // The RTC endpoint accepts at most four tracks per negotiation.
+  for (let offset=0; offset<list.length; offset+=4) {
+    const batch=list.slice(offset,offset+4);
+    const m=await peer.push(batch.map(x=>({track:x.track,name:x.name})));
+    batch.forEach((x,i)=>{mids[x.k]=m[i]});
+  }
 }
 // a source switched on while "Going live…" was still connecting: send it now
 async function catchUp() { for (const k of Object.keys(S)) if (live() && (S[k] ? !mids[k] : mids[k])) await send(k, S[k]).catch(() => {}); }
@@ -389,6 +417,7 @@ async function goLive() {
   $('#stGo').disabled = false; paint(); preview(); people(); ytPaint();
 }
 async function joinStream() {
+  musicPlayer?.stop();
   if (!S.cam && !S.screen && !S.mic) { say('Turn on a camera, mic or screen first.', true); return; }
   say('Joining…'); $('#stJoin').disabled = true;
   try {
@@ -401,6 +430,7 @@ async function joinStream() {
   $('#stJoin').disabled = false; paint(); preview(); people();
 }
 function stopAll(msg, keepYt) {
+  musicPlayer?.stop();musicSent=false;
   if (ytS && !keepYt) { ytS.stop(); ytS = null; }
   role = null; clearInterval(beatT); if (peer) peer.end(); peer = null; prog.stop(); Object.keys(mids).forEach(k => delete mids[k]);
   voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); if (msg) say(msg); paint(); preview(); people();
@@ -508,7 +538,7 @@ const hearSave = () => { try { localStorage.setItem('oneind_studio_hear', JSON.s
 const vAudio = u => { const x = voice.get(u) || (window.__vc && window.__vc.voice.get(u)); return x || null; };
 const hearApply = () => voiceNow.forEach(v => { const x = vAudio(v.uid); if (x && x.audio) x.audio.muted = !!v.hostMuted || hearOff.has(v.uid); });
 const vsTracks = () => voiceNow.filter(v => (vsNow.all || vsNow.on.includes(v.uid)) && !v.hostMuted && !v.muted).map(v => { const x = voice.get(v.uid) || (window.__vc && window.__vc.voice.get(v.uid)); return x && x.audio && x.audio.srcObject && x.audio.srcObject.getAudioTracks()[0]; });
-const ytTracks = () => [S.mic, S.sys, ...[...prog.audio.entries()].filter(([k]) => !prog.hushed(k)).map(([, a]) => a && a.srcObject && a.srcObject.getAudioTracks()[0]), ...vsTracks()].filter(Boolean);
+const ytTracks = () => [S.mic, S.sys, S.music, ...[...prog.audio.entries()].filter(([k]) => !prog.hushed(k)).map(([, a]) => a && a.srcObject && a.srcObject.getAudioTracks()[0]), ...vsTracks()].filter(Boolean);
 async function ytGo() {
   if (ytS || role !== 'lead') return;
   const sp = await ytSupport(); if (!sp.ok) { ytWant = false; ytSt = { status: 'error', msg: sp.why }; ytPaint(); return; }
