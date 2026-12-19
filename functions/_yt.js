@@ -64,3 +64,30 @@ export async function ytViewers(env) {
   const n = ((await v.json()).items || []).reduce((a, x) => a + (+((x.liveStreamingDetails || {}).concurrentViewers) || 0), 0);
   return { live: true, viewers: n, video: items[0].id };
 }
+// Public, embeddable completed shows only. Never expose Studio metadata to members.
+export async function panelVideo(env, channel, current) {
+  const key = new Request('https://cache.1indicators/panel-v1/' + encodeURIComponent(channel) + '/' + (current || 'archive'));
+  const cache = typeof caches !== 'undefined' && caches.default;
+  const hit = cache && await cache.match(key); if (hit) return hit.json();
+  const token = await accessToken(env); if (!token) return {};
+  const query = async path => {
+    const res = await fetch('https://www.googleapis.com/youtube/v3/' + path, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(4000) });
+    return res.ok ? (await res.json()).items || [] : [];
+  };
+  const result = {};
+  if (current) {
+    const [clip] = await query('videos?part=liveStreamingDetails,status&id=' + encodeURIComponent(current));
+    const info = clip?.liveStreamingDetails;
+    if (clip?.status?.privacyStatus !== 'private' && info?.actualStartTime && !info.actualEndTime && info.concurrentViewers != null) result.viewers = Number(info.concurrentViewers);
+  } else {
+    const shows = await query('liveBroadcasts?part=id,snippet,status&broadcastStatus=completed&broadcastType=all&maxResults=50');
+    const ids = shows.filter(s => s.status?.privacyStatus === 'public' && s.snippet?.channelId === channel && s.snippet?.actualEndTime).map(s => s.id);
+    if (ids.length) {
+      const videos = await query('videos?part=liveStreamingDetails,status,snippet&id=' + ids.join(','));
+      result.archive = videos.filter(v => v.status?.privacyStatus === 'public' && v.status.embeddable && v.liveStreamingDetails?.actualEndTime && v.snippet?.channelId === channel)
+        .map(v => ({ id:v.id, title:v.snippet.title, ended:v.liveStreamingDetails.actualEndTime })).sort((a,b)=>Date.parse(b.ended)-Date.parse(a.ended));
+    }
+  }
+  if (cache) await cache.put(key,new Response(JSON.stringify(result),{headers:{'Cache-Control':'max-age='+(current ? 45 : 600),'Content-Type':'application/json'}}));
+  return result;
+}
