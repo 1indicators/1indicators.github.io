@@ -6486,3 +6486,30 @@ html body:not(#_) .hx-chat .cx-msgs,html body:not(#_) .hx-chat .cx-side{overflow
 html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar,html body:not(#_) .hx-chat .cx-side::-webkit-scrollbar{width:6px;display:block}
 html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-thumb,html body:not(#_) .hx-chat .cx-side::-webkit-scrollbar-thumb{background:#39ff14;border-radius:6px}
 html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .hx-chat .cx-side::-webkit-scrollbar-track{background:#0b120c}
+
+/* Narrow screens: give each dashboard panel its own usable row. */
+@media screen and (max-width:700px){
+ html body #mout .hx .hx-mid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto!important}
+ html body #mout .hx .hx-mid>:is(.hx-lv,.hx-vcp,.hx-chat,.hx-al,.hx-news,.hx-gp,.hx-ga,.hx-hm,.hx-qx){grid-column:1/-1!important;grid-row:auto!important;min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box}
+ html body #mout .hx .hx-mid>.hx-lv{order:1!important}
+ html body #mout .hx .hx-mid>.hx-vcp{order:2!important}
+ html body #mout .hx .hx-mid>.hx-chat{order:3!important}
+ html body #mout .hx .hx-mid>.hx-al{order:4!important}
+ html body #mout .hx .hx-mid>.hx-news{order:5!important}
+ html body #mout .hx .hx-mid>.hx-gp{order:6!important}
+ html body #mout .hx .hx-mid>.hx-ga{order:7!important}
+ html body #mout .hx .hx-mid>.hx-hm{order:8!important}
+ html body #mout .hx .hx-mid>.hx-qx{order:9!important}
+ html body #mout .hx .hx-mid>.hx-vcp{height:auto!important;min-height:min-content!important}
+ #mout .hx-vcp .vcp-ctl{flex-wrap:wrap!important;gap:6px!important;height:auto!important}
+ #mout .hx-vcp .vcp-ctl :is(.vc-join,.vc-leave){flex:1 0 100%!important;max-width:100%;white-space:normal}
+ #mout .hx-vcp .vcp-vol{flex:1 1 80px!important;min-width:0}
+ #mout .hx-vcp .vcp-vol input{width:100%!important;min-width:0}
+ #mout .hx-vcp .vc-mute{min-height:40px}
+ #mout .hx-news>.hxseg{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.36fr)!important;height:auto!important;width:100%!important;border-radius:12px!important;box-sizing:border-box}
+ #mout .hx-news>.hxseg button{min-width:0!important;min-height:40px;height:auto!important;padding:5px 3px!important;font-size:clamp(11px,3vw,13px)!important;white-space:normal!important;line-height:1.25;border-radius:9px!important}
+ .cio-shot .cio-bbar{height:auto!important;gap:5px;flex-wrap:wrap}
+ .cio-shot .cio-bbar>span{flex:1 1 105px;min-width:0;white-space:normal!important;overflow-wrap:anywhere;font-size:11px!important;line-height:1.4;text-wrap:balance}
+ #cioTl h4 .live{width:auto!important;max-width:100%;flex:none;white-space:nowrap}
+ .pagehead:has(#findfaq)>h1{font-size:clamp(30px,9vw,38px)!important;line-height:1.12!important;text-wrap:balance}
+}
