@@ -5,7 +5,7 @@
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=19';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=10';
-import { mount as mountChat } from './livechat.js?v=8';
+import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=10';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
@@ -14,6 +14,7 @@ const $ = s => document.querySelector(s);
 const box = $('#studio');
 const S = { cam: null, mic: null, screen: null, sys: null, screen2: null, screen3: null, screen4: null }; // local MediaStreamTracks
 const names = {}, mids = {};
+let studioAdmin=false;
 let isStaff = true, peer = null, role = null /* null | 'lead' | 'guest' */, scene = 'soon', started = 0, beatT = 0, muted = false, autoMute = true, snd = 'discord', gateDb = 10, micSens = null, phones = false, hearA = null, me = null, lastLive = null, isHead = false;
 const voice = new Map(); // uid -> { mid, audio, row }
 const live = () => !!role;
@@ -69,13 +70,72 @@ const ui = () => {
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
 
 async function devices() {
-  try { const t = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); t.getTracks().forEach(x => x.stop()); } catch { /* asked below */ }
-  const ds = await navigator.mediaDevices.enumerateDevices();
-  const fill = (sel, kind) => { const v = sel.value; sel.innerHTML = '<option value="">Off</option>' + ds.filter(d => d.kind === kind).map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || (kind === 'videoinput' ? 'Camera ' : 'Mic ') + (i + 1))}</option>`).join(''); sel.value = v; };
-  fill($('#stCamSel'), 'videoinput'); fill($('#stMicSel'), 'audioinput');
-  if (!$('#stCamSel').value && $('#stCamSel').options[1]) { $('#stCamSel').selectedIndex = 1; await setCam(); }
-  if (!$('#stMicSel').value && $('#stMicSel').options[1]) { $('#stMicSel').selectedIndex = 1; await setMic(); }
+  const ds=await navigator.mediaDevices.enumerateDevices();
+  for(const [id,kind,label] of [['#stCamSel','videoinput','Camera'],['#stMicSel','audioinput','Mic']]){
+    const sel=$(id),current=sel.value, options=ds.filter(d=>d.kind===kind&&d.deviceId);
+    sel.replaceChildren(new Option('Off','')); if(!options.length)sel.add(new Option('Enable '+label,'ask'));
+    options.forEach((d,i)=>sel.add(new Option(d.label||label+' '+(i+1),d.deviceId)));
+    sel.value=current;if(sel.selectedIndex<0)sel.selectedIndex=0;
+  }
 }
+async function enableDevice(key){
+  const cam=key==='cam',sel=$(cam?'#stCamSel':'#stMicSel');if(sel.disabled)return;
+  sel.disabled=true;
+  try {
+    if(sel.options.length<2 || sel.options[1]?.value==='ask'){
+      const t=await navigator.mediaDevices.getUserMedia({video:cam,audio:!cam});t.getTracks().forEach(x=>x.stop());await devices();
+    }
+    if(!sel.options[1]||sel.options[1].value==='ask')throw Error('No device available');
+    sel.value=cam&&lastCam&&[...sel.options].some(o=>o.value===lastCam)?lastCam:sel.options[1].value;
+    if(cam)await setCam();else await setMic();
+  }catch{say('Allow access to your '+(cam?'camera':'microphone')+' to use it.',true);sel.value='';if(cam)$('#stCamOn').checked=false}finally{sel.disabled=false}
+}
+
+function setupWorkspace(admin) {
+  const grid=$('#stGrid'), left=grid.querySelector('.st-dock'), center=grid.querySelector('.st-main'), right=grid.querySelector('.st-chatw'), top=box.querySelector('.st-top');
+  document.body.classList.add('workspace');
+  grid.className='studio-columns'; left.className='studio-left'; center.className='studio-center'; right.className='studio-right'; top.className='studio-header';
+  const make=(tag,cls,text)=>{const x=document.createElement(tag);x.className=cls;if(text)x.textContent=text;return x};
+  const button=(label,fn,cls='ws-key')=>{const b=make('button',cls,label);b.type='button';b.onclick=fn;return b};
+  const brand=make('a','ws-logo');brand.href='/members/live/';brand.title='Return to Livestream';brand.innerHTML='<img src="/assets/emblem-green.png" width="34" alt=""> Studio';top.prepend(brand);
+  const stage=$('#stStage'), frame=make('div','ws-frame'), info=make('div','ws-info'), monitor=make('div','ws-monitor'), tools=make('div','ws-tools'), dock=make('div','ws-dock');
+  const scenes=box.querySelector('.st-topsc');left.prepend(scenes);scenes.prepend(make('b','ws-label','Scenes'));
+  scenes.hidden=!isStaff;const namesByScene={soon:'Starting soon',live:'Trading desk',brb:'Be right back'};
+  ['soon','live','brb'].forEach((key,i)=>{const b=scenes.querySelector('[data-sc='+key+']');if(!b)return;b.title=namesByScene[key]+' ('+(i+1)+')';b.replaceChildren(make('i','',key==='soon'?'SOON':key==='brb'?'BRB':'▂▅▃▆▅▇'),make('span','',namesByScene[key]),make('kbd','',String(i+1)));b.parentElement.append(b)});
+  top.insertBefore($('#stChatT'),$('#stFs'));$('#stChatT').querySelector('span').textContent='';
+  info.append($('#stDot'));const signal=make('span','ws-health');info.append(signal,$('#stFs'));
+  const stats=make('div','ws-details');const focus=button('Focus',()=>{grid.classList.toggle('ws-focus');focus.textContent=grid.classList.contains('ws-focus')?'Exit focus':'Focus'});info.append(focus);
+  const pop=make('dialog','ws-pop'), heading=make('div','ws-info'), title=make('strong',''), body=make('div','ws-panels');heading.append(title,button('Close ✕',()=>pop.close()));pop.append(heading,body);box.append(pop);
+  const panels={};function group(label,...nodes){const pane=make('div','ws-pane');pane.hidden=true;pane.append(...nodes);body.append(pane);panels[label]=pane;return pane}
+  function show(label){for(const [k,p] of Object.entries(panels))p.hidden=k!==label;title.textContent=label;if(!pop.open)pop.showModal();body.scrollTop=0;}
+  const link=label=>button(label,()=>show(label));
+  const caps=$('#stCamsC');group('Layout',$('#stLayW'),caps);const micCard=$('#stEq').closest('section'),ovCard=$('#stOv').closest('section');
+  [micCard,ovCard,$('#stYtG')].forEach(p=>p.classList.add('pan-open'));
+  group('Audio',micCard);group('Overlays',ovCard);group('YouTube',$('#stYtG'));group('Animations',$('#stAnTop'),$('#stAn').closest('section'));
+  const persons=make('p','note','On-stream participants and their controls appear here during a broadcast.');group('People',persons,$('#stPeople'));
+  const more=group('More',link('Stream health'),link('Layout'),link('Audio'));if(isStaff)more.append(link('Animations'),link('Overlays'),link('YouTube'));
+  const home=make('a','ws-key','Livestream page and settings ↗');home.href='/members/live/';home.target='_blank';home.rel='noopener';more.append(home,make('p','note','1 Starting soon · 2 Trading desk · 3 Be right back · M Mute · F Full screen'));
+  group('Stream health',stats);signal.append(link('Stream health'));
+  const sceneText=make('strong','');tools.append(sceneText,link('Layout'));if(isStaff)tools.append(link('Overlays'),link('Animations'));
+  monitor.append(stage);frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
+  const foot=make('div','ws-info ws-foot');foot.append(make('span','','Members'),make('span','ws-route'),box.querySelector('.st-kpiw'));center.append(foot);
+  const room=right.querySelector('.st-vcard');right.prepend(room);right.prepend(make('strong','ws-chat-title','Live chat'));right.querySelector('[data-ct=site]').textContent='Members';right.querySelector('[data-ct=yt]').textContent='YouTube';
+  const old=box.querySelector('.st-toplive');old.style.setProperty('display','none','important');
+  const quickMic=button('Mic',()=>S.mic?$('#stMute').click():enableDevice('mic')),quickCamera=button('Camera',()=>S.cam?$('#stCamOn').click():enableDevice('cam')),quickScreen=button('Screen',()=>$('#stScr').click());
+  dock.append(quickMic,quickCamera,quickScreen,link('Audio'),link('People'),link('More'));
+  const icons=['M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3','M3 6h12v12H3zM15 10l6-4v12l-6-4','M3 4h18v13H3zM12 17v4m-5 0h10','M5 4v16m7-16v16m7-16v16M2 8h6m1 8h6m1-6h6','M4 21v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M6 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0M17 4q6 3 0 7m1 4q4 1 3 6','M4 12h1m6 0h1m6 0h1'];
+  [...dock.children].forEach((b,i)=>{const label=make('span','',b.textContent);b.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="'+icons[i]+'"/></svg>';b.append(label)});
+  const change=(b,on,label)=>{b.classList.toggle('active',!!on);b.setAttribute('aria-pressed',String(!!on));if(b.lastChild.textContent!==label)b.lastChild.textContent=label};
+  function syncWorkspace(){const state=curScene(),pause=autoMute&&['soon','brb'].includes(state);change(quickMic,S.mic&&S.mic.enabled,!S.mic?'Mic off':pause?'Paused':muted?'Unmute':'Mic on');change(quickCamera,S.cam,S.cam?'Cam on':'Camera');change(quickScreen,S.screen,S.screen?'Stop share':'Screen');sceneText.textContent=namesByScene[state]||state;persons.hidden=!$('#stPeople').hidden;foot.querySelector('.ws-route').textContent=ytS?'YouTube · '+(ytSt?.status||'Connecting'):role?'On stream':'Preview';if(!admin)$('#stKpi').hidden=true;}
+  setInterval(syncWorkspace,500);syncWorkspace();
+  const updateHealth=async()=>{const pc=peer?.pc,state=role&&pc?pc.connectionState:'Offline';let rows=['Connection  ·  '+state];for(const key of ['cam',...SCR_KEYS]){const track=S[key];if(!track)continue;const t=track.getSettings();rows.push((key==='cam'?'Camera':key)+'  ·  '+(t.width||'–')+' × '+(t.height||'–')+'  ·  '+Math.round(t.frameRate||0)+' fps')}
+    if(role&&pc)try{const data=await pc.getStats();data.forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&Number.isFinite(r.currentRoundTripTime)) rows.push('Round trip  ·  '+Math.round(r.currentRoundTripTime*1000)+' ms');if(r.type==='outbound-rtp'&&r.kind==='video'&&r.framesPerSecond)rows.push('Sending  ·  '+r.framesPerSecond+' fps')})}catch{}
+    stats.replaceChildren(...rows.map(t=>make('p','',t)));signal.firstChild.textContent=role?state:'Stream health';};updateHealth();setInterval(updateHealth,3500);
+  const summary=make('div','ws-summary'),start=button('Start broadcast',()=>{if(role||lastLive||!isStaff||$('#stGo').disabled){pop.close();return}pop.close();goLive()},'ws-key ws-start');group('Ready to go live?',summary,start);
+  $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length,'Destination  ·  Members'+(ytS||ytWant?' + YouTube':'' )];summary.replaceChildren(...items.map(x=>make('p','',x)));start.disabled=!S.cam&&!S.screen;if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
+  const fitWorkspace=()=>{const r=grid.getBoundingClientRect();grid.style.setProperty('--workH',Math.max(530,innerHeight-r.top-scrollY-12)+'px')};new ResizeObserver(fitWorkspace).observe(top);addEventListener('resize',fitWorkspace);for(const q of ['#stMsg','#stBan'])new ResizeObserver(fitWorkspace).observe($(q));fitWorkspace();
+}
+
 
 let stg, prog;
 const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
@@ -290,7 +350,7 @@ function paint() {
   $('#stGo').textContent = role === 'lead' ? 'End stream' : role === 'guest' ? 'Leave the stream' : other ? 'Take over' : 'Go live';
   $('#stGo').classList.toggle('end', !!role); $('#stGo').classList.toggle('ghost', !!other);
   const elsewhere = other && (lastLive.hostUid === me || (lastLive.people || []).some(p => p.uid === me)); // this account is on the stream from another tab or computer
-  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere || role !== 'guest';
+  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere || !!other;
   { const tl = document.querySelector('.st-toplive'); if (tl) tl.hidden = !!other || role === 'guest'; } /* J 12:57am ET 18 Dec "if someone is already hosting it should just have a join button" */ /* J 10:55pm ET 17 Dec: the Livestream switch top right is the Go live / End button */
   $('#stDot').classList.toggle('off', !role);
   const t = role ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : 0, p = v => String(v).padStart(2, '0');
@@ -337,7 +397,7 @@ async function poll() {
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null;
   if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { const au = JSON.stringify((ovNow || {}).auto || []) !== JSON.stringify(r.ov.auto || []); ovNow = r.ov; if (isStaff) { ovBox(); if (au) autoBox(); } preview(); }
-  { const k = $('#stKpi'); k.hidden = !(role && typeof r.watching === 'number'); if (!k.hidden) k.innerHTML = `👁 ${r.watching} watching${ytv && ytv.live ? ` <span class="st-ytv">▶ ${ytv.viewers} on YouTube</span>` : ''}`; }
+  { const k = $('#stKpi'); k.hidden = !(studioAdmin && role && typeof r.watching === 'number'); if (!k.hidden) k.innerHTML = `👁 ${r.watching} watching${ytv && ytv.live ? ` <span class="st-ytv">▶ ${ytv.viewers} on YouTube</span>` : ''}`; }
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
   if (role === 'guest' && !lastLive) { stopAll('The stream ended.'); return; }
   if (role === 'guest' && !(lastLive.people || []).some(p => p.uid === me)) { stopAll('The lead took you off the stream.'); return; }
@@ -684,7 +744,7 @@ function anBox() {
     let cur = 'live'; try { cur = localStorage.getItem('oneind_studio_antab') || 'live'; } catch { /* */ } if (!ANGRP.some(g => g[2] === cur)) cur = 'live';
     const pick = k => { top.querySelectorAll('[data-ag]').forEach(x => x.classList.toggle('on', x.dataset.ag === k)); try { localStorage.setItem('oneind_studio_antab', k); } catch { /* */ } };
     top.querySelectorAll('.st-antab').forEach(b => b.onclick = () => pick(b.dataset.ag)); pick(cur); }
-  el.innerHTML = `<p class="note st-anhint">Animation buttons are top right, above the chat. Text here goes on the next one you play.</p>` + `
+  el.innerHTML = `<p class="note st-anhint">Text here goes on the next animation you play.</p>` + `
     <input id="stAnT" maxlength="60" placeholder="Custom text (optional), like: +30 points on ES" aria-label="Text for the animation"><div id="stAuto2" class="st-auto"></div>`;
   document.querySelectorAll('#stAnTop [data-an], #stAn [data-an]').forEach(b => b.onclick = async () => { b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); await ovSave({ anim: { k: b.dataset.an, text: $('#stAnT').value.trim(), at: Math.floor(Date.now() / 1000) } }); });
 }
@@ -737,13 +797,13 @@ export async function start() {
   const r = await state();
   if (r.error === 'signin') { box.innerHTML = '<p class="note">Log in first.</p>'; return; }
   if (!r.me || !(r.me.host || r.me.invited)) { box.innerHTML = '<p class="note">The studio is for the head admin and employees, and for members the host invites on stream.</p>'; return; }
-  me = r.me.uid; isHead = !!r.me.head || !!r.me.host; /* J 11:39pm ET 17 Dec: employees get every Studio control */ isStaff = !!r.me.host; lastLive = r.live || null;
+  studioAdmin=!!r.me.head; me = r.me.uid; isHead = !!r.me.head || !!r.me.host; /* J 11:39pm ET 17 Dec: employees get every Studio control */ isStaff = !!r.me.host; lastLive = r.live || null;
   ui(); stg = stage($('#stStage')); ovNow = r.ov || null;
   ytChatTabs(); ytExtras();
   mountChat($('#stChat'), { title: 'Stream chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
   dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
   // keyboard: 1-5 scenes, M mute (not while typing)
-  addEventListener('keydown', e => { if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return; const sc = ['live', 'brb', 'soon'][+e.key - 1]; if (sc && isStaff) { pickScene(sc); e.preventDefault(); } else if (e.key === 'm' || e.key === 'M') { muted = !muted; applyMute(); thumbs(); } });
+  addEventListener('keydown', e => { if (box.querySelector('dialog[open]') || e.repeat || e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return; const sc = ['soon', 'live', 'brb'][+e.key - 1]; if (sc && isStaff) { pickScene(sc); e.preventDefault(); } else if (e.key === 'm' || e.key === 'M') { muted = !muted; applyMute(); thumbs(); } });
   // J 8:46pm ET 17 Dec "stream as big as it can be ... settings below ... a collapsable live chat on the right"
   const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
@@ -753,26 +813,15 @@ export async function start() {
   $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
-  $('#stCamOn').onchange = e => { const sel = $('#stCamSel'); if (e.target.checked) { sel.value = lastCam && [...sel.options].some(o => o.value === lastCam) ? lastCam : (sel.options[1] ? sel.options[1].value : ''); } else sel.value = ''; setCam(); };
+  $('#stCamOn').onchange = e => { if(e.target.checked)return enableDevice('cam');$('#stCamSel').value='';setCam(); };
   $('#stLiveSw').onchange = e => { e.target.checked = !!role; $('#stGo').click(); };
   if ($('#stVsAll')) $('#stVsAll').onchange = async e => { try { vsNow = (await api('voice_stream', { all: e.target.checked })).vs; } catch (x) { e.target.checked = !!vsNow.all; say(x.message, true); } poll(); };
   $('#stVoiceSw').onchange = e => { e.target.checked = vIn(); $('#stVJoin').click(); };
   box.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { const k = b.dataset.snd; sndOn[k] = sndOn[k] === false; try { localStorage.setItem('oneind_studio_scrsnd', JSON.stringify(sndOn)); } catch { /* private */ } sysSync(); });
   sndPaint(); eqBox(); anBox(); autoBox();
-  // ONE SCREEN (J 10:40pm ET 17 Dec "on one screen i should be able to see everything"; 10:46pm "i dont have to see banners and youtube"):
-  // the three columns fill the window; Banners, Mic sound and YouTube open from small tabs under the stream, one at a time
-  document.querySelectorAll('.st-tabs4 [data-pan]').forEach(b => b.onclick = () => { const k = b.dataset.pan, on = !b.classList.contains('on');
-    document.querySelectorAll('.st-tabs4 [data-pan]').forEach(x => x.classList.toggle('on', on && x === b));
-    document.querySelectorAll('.st-below4 > [data-pan]').forEach(x => x.classList.toggle('pan-open', on && x.dataset.pan === k));
-    if (on) setTimeout(() => { const p = document.querySelector(`.st-below4 > [data-pan="${k}"]`); if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); fit(); });
-  const fit = () => { const g = $('#stGrid'); if (!g) return; const top = g.getBoundingClientRect().top + scrollY, h = Math.max(520, innerHeight - top - 14);
-    g.style.setProperty('--sth', h + 'px'); const m = g.querySelector('.st-main'); const gap = parseFloat(getComputedStyle(g).columnGap) || 0; const w = innerWidth >= 1200 && g.classList.contains('st-v4') ? g.clientWidth - 600 - 2 * gap : m.clientWidth, sh = Math.min(w * 9 / 16, h - 74); g.style.setProperty('--stw', Math.floor(sh * 16 / 9) + 'px'); };
-  addEventListener('resize', fit);
+  const fit=()=>window.dispatchEvent(new Event('resize'));
   setInterval(() => { document.querySelectorAll('#stVoice .st-vrow[data-u]').forEach(r => { const x = vAudio(r.dataset.u); r.classList.toggle('talk', !!(x && x.lvl && x.lvl() > .08)); }); }, 150); /* talking icon (J 12:55am ET 18 Dec) */
-  // the side panels BORDER THE STREAM (J 12:43am ET 18 Dec "make sure the boxes border the livestream"): their top and bottom match the stream frame
-  { const st = $('#stStage'), g = $('#stGrid'); if (st && g && window.ResizeObserver) { const edge = () => { const r = st.getBoundingClientRect(), gr = g.getBoundingClientRect();
-      if (r.height > 100) { g.style.setProperty('--sch', Math.round(r.height) + 'px'); g.style.setProperty('--sct', Math.max(0, Math.round(r.top - gr.top)) + 'px'); g.classList.add('st-edge'); } };
-    new ResizeObserver(edge).observe(st); new ResizeObserver(edge).observe(g); } }
+
   { const k = $('#stKpi'), p = $('#stVwP'); let t = 0; /* J 11:44pm ET 17 Dec: click "watching" to see who */
     const load = async () => { try { const r = await (await fetch('/api/rtc?viewers=1', { credentials: 'same-origin' })).json(); const v = r.viewers || [];
       p.innerHTML = `<div class="st-vwh"><b>Watching now</b><small>${v.length}</small></div>` + (v.length ? v.map(x => `<div class="st-vwr">${x.avatar ? `<img src="${esc(x.avatar)}" alt="">` : '<i>👤</i>'}<span>${esc(x.name)}</span><small>${Math.max(1, Math.round((Date.now() / 1000 - x.since) / 60))}m</small></div>`).join('') : '<p class="note">Nobody is watching on the site yet.</p>') + '<p class="note st-vwn">Signed-in members on the Livestream page and Dashboard. YouTube viewers are not listed.</p>'; } catch { p.innerHTML = '<p class="note">Could not load the list.</p>'; } };
@@ -782,14 +831,14 @@ export async function start() {
     f.onclick = () => { o = !c.classList.contains('open'); set(o); try { localStorage.setItem('oneind_studio_vopen', o ? '1' : '0'); } catch { /* */ } }; } } /* J 11:41pm ET 17 Dec: voice room folds, count beside it, chat fills the column */
   { const d = $('#stCamD'); if (d) { try { d.open = localStorage.getItem('oneind_studio_camd') === '1'; } catch { /* */ } d.ontoggle = () => { try { localStorage.setItem('oneind_studio_camd', d.open ? '1' : '0'); } catch { /* */ } }; } } /* J 11:29pm ET 17 Dec: camera size as a dropdown */ fit(); setTimeout(fit, 300);
   // FULL SCREEN MODE (J 11:06pm ET 17 Dec): no site menu or footer, the Studio takes the whole screen
-  const fsOn = on => { document.body.classList.toggle('st-fs', on); if (on && !document.querySelector('.st-tabs4 .on')) { const t = document.querySelector('.st-tabs4 [data-pan=ov]'); if (t) t.click(); } /* fill the room under the stream */ $('#stFs b').textContent = on ? 'Exit full screen' : 'Full screen'; scrollTo(0, 0); setTimeout(fit, 60); setTimeout(fit, 400); };
+  const fsOn = on => { document.body.classList.toggle('st-fs', on);  /* fill the room under the stream */ $('#stFs b').textContent = on ? 'Exit full screen' : 'Full screen'; scrollTo(0, 0); setTimeout(fit, 60); setTimeout(fit, 400); };
   $('#stFs').onclick = async () => { const on = !document.body.classList.contains('st-fs');
     try { if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch { /* browser said no: still use the page mode */ }
     fsOn(on); try { localStorage.setItem('oneind_studio_fs', on ? '1' : ''); } catch { /* */ } };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('st-fs')) fsOn(false); });
-  addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) $('#stFs').click(); });
+  addEventListener('keydown', e => { if (!box.querySelector('dialog[open]') && (e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) $('#stFs').click(); });
   try { if (localStorage.getItem('oneind_studio_fs') === '1') fsOn(true); } catch { /* */ }
-  $('#stCamSel').onchange = setCam; $('#stMicSel').onchange = setMic; $('#stScr').onclick = toggleScreen; box.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => toggleScreenN(b.dataset.scr));
+  $('#stCamSel').onchange = e=>e.target.value==='ask'?enableDevice('cam'):setCam(); $('#stMicSel').onchange = e=>e.target.value==='ask'?enableDevice('mic'):setMic(); $('#stScr').onclick = toggleScreen; box.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => toggleScreenN(b.dataset.scr));
   $('#stAddScr').onclick = () => { const h = ['#stScS3', '#stScS4'].map(q => $(q)).find(e => e.hidden); if (h) h.hidden = false; thumbs(); };
   $('#stMute').onclick = () => { muted = !muted; applyMute(); };
   $('#stAuto').onchange = e => { autoMute = e.target.checked; applyMute(); };
@@ -806,13 +855,14 @@ export async function start() {
   $('#stHear').onclick = () => { if (hearA) { hearA.remove(); hearA = null; $('#stHear').classList.remove('on'); $('#stHear').textContent = '🎧'; $('#stHear').title = 'Hear yourself as members do'; return; }
     if (!S.mic) return; hearA = new Audio(); hearA.srcObject = new MediaStream([S.mic]); hearA.play().catch(() => {}); document.body.append(hearA); $('#stHear').classList.add('on'); $('#stHear').textContent = '🎧 Stop'; $('#stHear').title = 'Stop hearing yourself'; };
   box.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => pickScene(b.dataset.sc));
-  $('#stGo').onclick = goLive; $('#stJoin').onclick = joinStream;
+  $('#stJoin').onclick = joinStream;
   $('#stTitle').onchange = () => role === 'lead' && api('scene', { title: $('#stTitle').value }).catch(() => {});
   pickScene('soon'); paint();
   setInterval(() => { paint(); const l = $('#stLvl'); if (l) l.style.width = Math.min(100, (lvl ? lvl() : 0) * 260) + '%'; }, 250);
   setInterval(poll, 3000); poll();
   addEventListener('beforeunload', e => { if (live()) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('pagehide', () => { if (role === 'guest') fetch('/api/rtc', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"a":"guest_leave"}' }); });
+  setupWorkspace(studioAdmin);
   await devices().catch(() => say('Allow camera and microphone in the browser to use them.', true));
 }
 start();
