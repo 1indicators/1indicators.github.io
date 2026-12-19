@@ -6473,3 +6473,4 @@ html body:not(#_):not(#_) .hx-head>.hx-ttl{display:none}
 html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull>.dbull{position:relative!important;inset:auto!important;margin:auto!important;width:min(78%,210px)!important;max-width:none!important;transform:none!important;display:block!important}}
 /* J 6:54am ET 19 Dec "take out the bull" on the vertical layout (box and tab-bar bull) */
 @media(min-width:900px){html body:not(#_):not(#_) .hx.port .hx-mid>.hx-bull{display:none!important}}
+@media(min-width:900px){html body:not(#_):not(#_) .hx.port .hx-mid>.hx-ga .hxga{grid-template-columns:repeat(6,minmax(0,1fr))}} /* J 7:24am ET 19 Dec vertical: gauges one row of 6 */
