@@ -85,8 +85,8 @@ export function mountLink(el){
 const handoffKey = 'oneind.room.handoff';
 function suspendRoom() {
   const session = VC.peer?.session, me = VC.list.find(v => v.me);
-  if (VC.inVoice && me && session && me.sess === session && !VC.studioMic && matchMedia('(min-width: 768px)').matches) {
-    try { sessionStorage.setItem(handoffKey, JSON.stringify({at: Date.now(), uid: me.uid, track: me.track, discord: wanted, ptt: VC.ptt})); } catch {}
+  if (!VC.signingOut && VC.inVoice && me && session && me.sess === session && !VC.studioMic && matchMedia('(min-width: 768px)').matches) {
+    try { sessionStorage.setItem(handoffKey, JSON.stringify({at: Date.now(), uid: me.uid, track: me.track, discord: wanted, ptt: VC.ptt || VC.resumePtt})); } catch {}
   }
   if (VC.inVoice && session) fetch('/api/rtc', { method:'POST', keepalive:true, credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'voice_leave',session}) }).catch(()=>{});
   endBridge();
@@ -118,7 +118,7 @@ export async function restoreVoice(saved, manual = false) {
       if (permission?.state !== 'granted') return prompt();
     }
     if (VC.inVoice) return;
-    VC.myMuted = true; VC.pttDown = false; VC.ptt = !!saved.ptt;
+    VC.myMuted = true; VC.pttDown = false; VC.ptt = false; VC.resumePtt = !!saved.ptt;
     wanted = saved.discord === true;
     await join(null, true);
     if (!VC.inVoice) prompt();
@@ -174,12 +174,12 @@ export async function join(track,recover=false) {
   notify();
 }
 export async function leave(quiet,recover=false) {
-  VC.inVoice = false; if(recover)unlink();else endBridge(); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; if (VC.micMid && VC.peer) VC.peer.close([VC.micMid]); VC.micMid = null; VC.myLvl = null;
+  if (!recover) VC.resumePtt = false; VC.inVoice = false; if(recover)unlink();else endBridge(); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; if (VC.micMid && VC.peer) VC.peer.close([VC.micMid]); VC.micMid = null; VC.myLvl = null;
   if (!quiet) await api('voice_leave', {session:VC.peer?.session}).catch(() => {});
   if (!hearing()) { dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; }
   notify();
 }
-export const toggleMute = async () => { VC.myMuted = !VC.myMuted; VC.ptt = false; applyMic(); notify(); await api('voice_mute', { session:VC.peer?.session, muted: VC.myMuted }).catch(() => {}); };
+export const toggleMute = async () => { VC.myMuted = !VC.myMuted; VC.ptt = !VC.myMuted && !!VC.resumePtt; VC.resumePtt = false; VC.pttDown = false; applyMic(); notify(); await api('voice_mute', { session:VC.peer?.session, muted: VC.myMuted }).catch(() => {}); };
 export const setWatch = f => { VC.watch = f || (() => false); };
 export const setSkip = f => { VC.skip = f || (() => new Set()); };
 export const unlock = () => { VC.loud = true; VC.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); };
@@ -189,11 +189,13 @@ export const setVol = v => { VC.vol = Math.max(0, Math.min(1, +v || 0)); if(link
 try { const v = localStorage.getItem('oneind_vc_vol'); if (v !== null && !VC.volRead) { VC.vol = Math.max(0, Math.min(1, +v)); } VC.volRead = 1; } catch { /* private */ }
 // AUTO by default (J 12:55am ET 18 Dec "have a auto not push to talk"): the mic opens when you speak (noise gate). Push to talk only if you switch to it.
 const pd = v => { if (!VC.inVoice || !VC.ptt) return; VC.pttDown = v; applyMic();notify(); };
-export const setPtt = on => { VC.ptt = !!on; VC.pttDown = false; if (!on) VC.myMuted = false; applyMic(); notify(); };
+export const setPtt = on => { VC.resumePtt = false; VC.ptt = !!on; VC.pttDown = false; VC.myMuted = false; applyMic(); notify(); if (VC.inVoice) api('voice_mute', {session:VC.peer?.session, muted:false}).catch(()=>{}); };
 if (!VC.keys) { VC.keys = 1;
   addEventListener('keydown', e => { if (e.code === 'Space' && VC.inVoice && VC.ptt && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) pd(true); } });
   addEventListener('keyup', e => { if (e.code === 'Space' && VC.inVoice && VC.ptt) { e.preventDefault(); pd(false); } });
   addEventListener('pagehide', suspendRoom);
+  document.addEventListener('click', e => { VC.signingOut = e.target.closest?.('a[href]')?.pathname === '/auth/logout' && !e.metaKey && !e.ctrlKey; }, true);
+  addEventListener('blur', () => pd(false));
 }
 
 // bar: true (J 2:14am ET 18 Dec "for the voice room it should have a thing to join and say how many members are in it") = a join bar with the head count, under the live chat
@@ -204,7 +206,7 @@ function dock() {
   const d = document.createElement('div'); d.className = 'vcdock'; d.hidden = true; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Voice room');
   d.innerHTML = `<a class="vcd-l" href="/members/" title="Open the voice room on the Dashboard"><i class="vcd-dot" aria-hidden="true"></i><span><b>In voice</b><small class="vcd-n"></small></span></a><span class="vcd-avs"></span><button type="button" class="vcd-m" title="Mute or unmute your mic"></button><button type="button" class="vcd-x" title="Leave the voice room">Leave</button>`;
   document.body.append(d); VC.dock = d; mountLink(d);
-  d.querySelector('.vcd-m').onclick = () => { if(VC.hostMuted) return; if(VC.ptt) VC.myMuted = true; toggleMute(); };
+  d.querySelector('.vcd-m').onclick = () => { if(VC.hostMuted) return; toggleMute(); };
   d.querySelector('.vcd-x').onclick = () => leave(false);
   d.querySelector('.vcd-l').onclick = e => { const a = document.querySelector('.subnav a[href="/members/"]'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); a.click(); } };
   const style = document.createElement('style');
@@ -222,7 +224,7 @@ function dock() {
     const n = VC.list.length;
     d.querySelector('.vcd-n').textContent = `${n} ${n === 1 ? 'person' : 'people'} in the room`;
     d.querySelector('.vcd-avs').innerHTML = VC.list.slice(0, 4).map(v => `<span class="vcd-av" title="${esc(v.name)}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0].toUpperCase())}</span>`).join('');
-    const m = d.querySelector('.vcd-m'); m.disabled = VC.hostMuted; m.textContent = VC.hostMuted ? 'Host muted' : VC.ptt ? 'PTT · Auto mic' : VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; m.classList.toggle('on', VC.myMuted); };
+    const m = d.querySelector('.vcd-m'); m.disabled = VC.hostMuted; m.textContent = VC.hostMuted ? 'Host muted' : VC.ptt ? 'PTT · Mute' : VC.resumePtt ? 'Enable PTT' : VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; m.classList.toggle('on', VC.myMuted); };
   draw.el = document.body; draw.dock = true; VC.uis.add(draw);
   addEventListener('mtab', () => setTimeout(draw, 50)); addEventListener('wgrelayout', () => setTimeout(draw, 50));
   draw(); addEventListener('sitepage', draw); setInterval(draw, 1500);
