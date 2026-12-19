@@ -271,6 +271,7 @@ export function mount(el) {
       if(row.nextElementSibling?.classList.contains('jr-dtr')) group.rows.push(row.nextElementSibling);
     }
     if(!dates.size) return;
+    if(dates.size===1 && !S.singleDaySeen?.has([...dates.keys()][0])){S.singleDaySeen ||= new Set(); const key=[...dates.keys()][0];S.singleDaySeen.add(key);openedDays.add(key)}
     const tools=document.createElement('div');tools.className='dayActions';
     const caption=document.createElement('small'),toggle=document.createElement('button');
     toggle.type='button';tools.append(caption,toggle);list.before(tools);
@@ -278,7 +279,7 @@ export function mount(el) {
       if(!list.offsetWidth)return;
       const rows=[...list.querySelectorAll('.dayRow')];
       const limit=rows.slice(0,10).reduce((h,r)=>h+r.getBoundingClientRect().height,0);
-      if(limit) list.style.setProperty('--dayLimit',Math.ceil(limit)+'px');
+      if(limit) list.style.setProperty('--dayLimit',Math.ceil(limit*10/Math.min(rows.length,10))+'px');
       caption.textContent=dates.size+' trading day'+(dates.size===1?'':'s')+(list.scrollHeight>list.clientHeight+2?' · Scroll ↕':'');
     }
     function paint(){
@@ -295,7 +296,7 @@ export function mount(el) {
       const title=document.createElement('span'),total=document.createElement('strong'),count=document.createElement('small');
       title.textContent=new Date(key+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(dates.size>0&&key.slice(0,4)!==String(new Date().getFullYear())?{year:'2-digit'}:{})});
       count.textContent=g.count+' trade'+(g.count===1?'':'s');title.append(count);
-      total.textContent=money(Math.round(g.net*100)/100);total.className=g.net>0?'pos':g.net<0?'neg':'';
+      total.textContent=money(Math.round(g.net));total.className=g.net>0?'pos':g.net<0?'neg':'';
       btn.append(title,total);cell.append(btn);g.rows[0].before(line);
       btn.onclick=()=>{if(openedDays.has(key))openedDays.delete(key);else openedDays.add(key);paint();if(btn.getBoundingClientRect().bottom>Math.min(innerHeight,list.getBoundingClientRect().bottom)-100&&openedDays.has(key))btn.scrollIntoView({block:'center',behavior:'instant'})};
     });
