@@ -285,7 +285,7 @@ PGI.forEach(f => f());
   function hold(vt) { const b = document.body; b.classList.add('mz-swap'); let q = 0, done = false, res; const pr = new Promise(r => res = r); const end = () => { if (done) return; done = true; mo.disconnect(); clearTimeout(q); clearTimeout(cap); b.classList.remove('mz-swap'); if (b.__mzMin) { b.__mzMin.style.minHeight = ''; b.__mzMin = null; } dispatchEvent(new Event('mtab')); if (!vt) { b.classList.add('mz-in'); setTimeout(() => b.classList.remove('mz-in'), 260); } res(); };
     const mo = new MutationObserver(() => { clearTimeout(q); q = setTimeout(end, 50); }); document.querySelectorAll('body>section.sec').forEach(x => mo.observe(x, { childList: true, subtree: true })); q = setTimeout(end, 120); const cap = setTimeout(end, 600); return pr; }
   async function soft(url) {
-    if (++n > 12) throw 0; /* a full load now and then keeps things fresh */
+    if (++n > 12 && !window.__vc?.inVoice) throw 0; /* a full load now and then keeps things fresh */
     const d = new DOMParser().parseFromString(await page(url), 'text/html'), nb = d.body;
     if (!document.querySelectorAll('body > section.sec').length || !nb.querySelectorAll(':scope > section.sec').length || !nb.querySelector('nav.subnav')) throw 0;
     // SEAMLESS (J 12:36am ET 17 Dec "when i click a tab its not seamless"): with View Transitions the old page stays on screen, frozen,
@@ -363,13 +363,13 @@ PGI.forEach(f => f());
 // Member Zone tabs keep their own switch (above). Anything odd = a normal page load.
 (function () {
   if (window.__siteSoft || !window.fetch || !history.pushState || !window.DOMParser) return; window.__siteSoft = 1;
-  const KEEP = el => el.matches('header.top, .tkr, script');
+  const KEEP = el => el.matches('header.top, .tkr, script, .vcdock, [data-voice-persist]');
   // the kept header's links are written relative to the first page ("pricing/"): pin them to full addresses so they still work after a swap
   const pin = () => { document.querySelectorAll('head link[href]').forEach(l => l.setAttribute('href', l.href)); document.querySelectorAll('header.top a[href], header.top img[src]').forEach(x => { if (x.tagName === 'A') { const h = x.getAttribute('href'); if (h != null && !/^(#|[a-z]+:)/i.test(h)) x.setAttribute('href', x.href); } else x.setAttribute('src', x.src); }); };
   const mark = () => { pin(); [...document.body.children].forEach(x => { if (!KEEP(x)) x.dataset.pgn = '1'; }); };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', mark) : mark();
   const SKIP = /^\/(api|auth|admin|studio|checkout|control|email-designs|pricing-designs|zone-layouts)(\/|$)/;
-  const ok = a => a && a.href && a.origin === location.origin && !a.target && !a.hasAttribute('download') && !a.dataset.full && !SKIP.test(a.pathname)
+  const ok = a => !SKIP.test(location.pathname) && a && a.href && a.origin === location.origin && !a.target && !a.hasAttribute('download') && !a.dataset.full && !SKIP.test(a.pathname)
     && !/\.[a-z0-9]{2,5}$/i.test(a.pathname) && !(a.pathname === location.pathname && a.search === location.search);
   let busy = 0, count = 0;
   document.addEventListener('click', e => {
@@ -381,7 +381,7 @@ PGI.forEach(f => f());
   const run = (old, into) => new Promise(res => { const n = document.createElement('script'); [...old.attributes].forEach(at => n.setAttribute(at.name, at.value));
     if (old.src) { n.async = false; n.onload = n.onerror = () => res(); } n.textContent = old.textContent; into.append(n); if (!old.src) res(); });
   async function go(url) {
-    if (++count > 25) throw 0; busy = 1;
+    if (++count > 25 && !window.__vc?.inVoice) throw 0; busy = 1;
     try {
       const r = await fetch(url, { credentials: 'same-origin' }); if (!r.ok || r.redirected || !/html/.test(r.headers.get('content-type') || '')) throw 0;
       const d = new DOMParser().parseFromString(await r.text(), 'text/html');
@@ -452,4 +452,23 @@ header.top .menu :is(a.on,.cio>a.on):not(.btn,.login,.medrop a){color:#86ff61;te
 `;
   menu.querySelectorAll(':scope > a:not(.btn,.login,[data-mem],.locked)').forEach(a => a.classList.add('nav-main'));
   document.head.append(style);
+})();
+
+// A reload replaces the document. Only import the room for an active, same-tab handoff.
+(() => {
+  function resumeRoom(fromCache = false) {
+    try {
+      const key = 'oneind.room.handoff';
+      const saved = sessionStorage.getItem(key);
+      if (!saved) return;
+      sessionStorage.removeItem(key);
+      if (!matchMedia('(min-width: 768px)').matches || /^\/(auth|api|studio|checkout|logout|account)(\/|$)/.test(location.pathname)) return;
+      const handoff = JSON.parse(saved);
+      if (performance.getEntriesByType('navigation')[0]?.type !== 'reload' && !document.referrer.startsWith(location.origin + '/') && fromCache !== true) return;
+      import('/assets/voice.js?v=14').then(room => room.restoreVoice?.(handoff)).catch(() => {});
+    } catch { /* Storage may be disabled. */ }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resumeRoom, {once:true});
+  else resumeRoom();
+  addEventListener('pageshow', e => { if (e.persisted) resumeRoom(true); });
 })();
