@@ -571,7 +571,7 @@
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
     // (and a wide one only on wide screens); the other kind of screen shows its own default.
-    const DEFP = { gauge: [0, 0, 24, 5], stream: [0, 5, 15, 22], voice: [15, 5, 9, 7], chat: [15, 12, 9, 28], plan: [15, 40, 9, 12], alerts: [0, 27, 7, 16], news: [7, 27, 8, 16], heat: [0, 43, 15, 15], quote: [15, 52, 9, 6] }; // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
+    const DEFP = { stream: [0, 0, 18, 25], bull: [18, 0, 6, 7], alerts: [18, 7, 6, 18], gauge: [0, 25, 7, 18], heat: [0, 43, 7, 13], quote: [0, 56, 7, 3], voice: [7, 25, 7, 9], news: [7, 34, 7, 25], chat: [14, 25, 10, 34], plan: [0, 59, 24, 14] }; // J's vertical-screen drawing 6:46am ET 19 Dec (game plan not in the drawing: parked at the bottom) // J 12:04-12:07pm ET 15 Dec: chat under the stream and down to the bottom, game plan to its right, news | heat map under the plan
     const PORT = () => innerWidth >= 900 && innerHeight >= innerWidth * 1.15;
     const BUILT = {};
     const LY = { it: {}, rh: RH0 };
@@ -657,12 +657,12 @@
     // SCREEN FIT (J 2:17am ET 15 Dec "fit to your computer screen the best it can, keeping the integrity of the info"): Default 1 also
     // stretches or squeezes its ROW height so the whole dashboard lands on one screen. Rows never go under 62% or over 150% of normal,
     // so text and charts stay readable; a screen too short for that just scrolls. A saved template keeps its own rows.
-    const autoFit = () => { if (PORT() !== wasPort && !hx.classList.contains('edit') && !document.body.classList.contains('hxfull')) { tplApply(); return; }
+    const autoFit = () => { hx.classList.toggle('port', PORT()); if (PORT() !== wasPort && !hx.classList.contains('edit') && !document.body.classList.contains('hxfull')) { tplApply(); return; }
       if (!autoZ || usingT || document.body.classList.contains('hxfull') || !matchMedia(WQ).matches || hx.classList.contains('edit') || !el.offsetWidth) return;
       const z = zAuto(); if (Math.abs(z - (+hx.dataset.z || 1)) > .01) zset(z); lyDefault();
       if (PORT()) { const itp = {}; for (const k in DEFP) { const [x, y, w, h] = DEFP[k]; itp[k] = { x, y, w, h }; } const gb0 = mid.querySelector('[data-b=gauge]'); if (gb0) gb0.style.removeProperty('--gk');
         fitting = true; fitCore(itp, innerHeight - (mid.getBoundingClientRect().top + scrollY) - 14, z, 1700);
-        fitting = false; return; }
+        fitting = false; { const q = LY.it.quote, h = LY.it.heat; if (q && h && q.x === h.x && q.y === h.y + h.h) { const end = q.y + q.h, n = Math.min(q.h, Math.ceil(56 / LY.rh)); q.h = n; q.y = end - n; h.h = q.y - h.y; lyApply(); } } return; } // vertical: the quote stays a thin strip, the heat map takes the rest
       const top = mid.getBoundingClientRect().top + scrollY, room = (innerHeight - top - 14) / z;
       const fitRows = () => { LY.rh = Math.max(Math.round(RH0 * .62), Math.min(Math.round(RH0 * 1.5), Math.floor(room / lyRows() * 10) / 10)); lyApply(); };
       // every column ends level: the last box of a column runs down to the bottom of the layout (J 3:43am ET 16 Dec: the game plan stopped short when the gauges pushed the other columns down)

@@ -6463,3 +6463,7 @@ html body:not(#_):not(#_) .hx-head>.hx-ttl{display:none}
 @media(max-width:700px){html body:not(#_):not(#_) .hx-head{display:none}}
 @media(min-width:701px){html body:not(#_):not(#_) .hx>.hx-top{margin:0}html body:not(#_):not(#_) .hx{row-gap:10px}}
 @media(max-width:700px){html body[data-page=home]:not(#_) nav.subnav{margin-bottom:14px!important}}
+/* J 6:46am ET 19 Dec vertical desktop: small bull box top right (beside the stream) */
+@media(min-width:900px){html body:not(#_) .hx.port .hx-mid>.hx-bull{display:grid;place-items:center;padding:0!important;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#0d1a0e,#050806 70%)}html body:not(#_) .hx.port .hx-mid>.hx-bull>.dbull{transform:scale(1.25);width:100%;max-width:170px}}
+/* J 6:46am ET 19 Dec: phone chat box much shorter */
+@media(max-width:760px){html body:not(#_):not(#_) .hx .hx-mid>.hx-chat{height:440px!important;max-height:440px;overflow:hidden;display:flex;flex-direction:column}html body:not(#_):not(#_) .hx .hx-mid>.hx-chat>:last-child{flex:1;min-height:0}}
