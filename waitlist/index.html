@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
-<title>Waitlist | #1 Indicators</title>
+<title>Member access &amp; waitlist | #1 Indicators</title>
 <meta name="description" content="Join the #1 Indicators website waitlist. Public launch January 1st, 2027.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
@@ -14,6 +14,16 @@
 <link rel="icon" type="image/png" href="../favicon.png?v=4">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=711">
+<style>
+#wl{padding:clamp(30px,5vw,65px) 0 75px;max-width:790px;width:92%;margin:auto}
+#wl .mi{text-align:center;color:#f6faf8;--mint:linear-gradient(105deg,#72ff33,#27e9c0)}
+.mi h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.05em;line-height:1.1;margin:0}.mi h1 em{font-style:normal;background:var(--mint);background-clip:text;color:transparent}.mi h2{font-size:clamp(21px,3vw,28px);margin:10px 0;letter-spacing:-.04em}.mi p{font-size:15px;color:#bdccc4;line-height:1.55;margin:12px 0 22px}
+.mi button,.mi a{font:inherit;cursor:pointer;text-decoration:none}.mi .mi-card,.mi article{display:block;border-radius:20px;text-align:left;padding:24px;background:#101614;color:white;border:1px solid #324039}.mi article{max-width:590px;margin:16px auto}.mi article:first-of-type{background:radial-gradient(ellipse at top left,#19341d,transparent 85%),#0c1511;border-color:#477348}
+.mi small{color:#9afe75;font:700 12px monospace;letter-spacing:1px;text-transform:uppercase}.mi .mi-action,.mi .mi-option{display:block;text-align:center;font-weight:800;border-radius:35px;padding:15px;width:100%;margin:15px auto 0;background:var(--mint);color:#061309}.mi .mi-option{background:#142019;border:1px solid #476353;color:white}.mi .mi-link{display:block;background:none;border:0;text-align:center;margin:18px auto 0;color:#c1d2c7;text-decoration:underline;text-underline-offset:4px;font-size:14px}.mi .mi-action:hover,.mi .mi-option:hover{filter:brightness(1.14);box-shadow:0 0 20px #55ff321f}
+.mi .mi-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.mi .mi-card[aria-pressed=true]{background:linear-gradient(140deg,#18351c,#0b1915);border-color:#76ff4d;box-shadow:0 0 25px #53ff2010}.mi .mi-card:hover{border-color:#80ee62}.mi .line,.mi-steps{display:flex;justify-content:space-between;align-items:center}.mi-steps{margin:0 auto 28px;color:#c1cfc6;max-width:540px;font-size:14px}.mi-steps b{color:#78ff52}.mi .circle{width:21px;height:21px;border:1px solid #708377;border-radius:50%;display:grid;place-items:center;font-size:13px}.mi [aria-pressed=true] .circle{background:#82ff58;color:#08180a}.mi .price{font-size:34px;font-weight:800;letter-spacing:-.04em}.mi .price span{font-size:14px;letter-spacing:0;color:#bacac0;font-weight:400}.mi ul{list-style:none;margin:9px 0 0;padding:0}.mi li{margin-top:6px;font-size:14px;color:#d5e0d9}.mi li:before{content:'✓';color:#71ff43;margin-right:8px}.mi details{text-align:left;margin:20px 0 0;border-block:1px solid #304037;padding:14px 0}.mi summary{cursor:pointer;font-weight:700;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}.mi summary:before{content:'+';color:#82ff58}.mi details[open] summary:before{content:'−'}.mi summary strong{margin-left:auto;color:#8cff63}.mi :focus-visible{outline:2px solid white;outline-offset:4px}
+@media(max-width:600px){.mi .mi-grid{grid-template-columns:1fr;gap:10px}.mi .mi-card,.mi article{padding:15px}.mi .price{font-size:25px}.mi .mi-card[aria-pressed=false] ul{display:none}.mi li,.mi-steps,.mi summary{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){#wl .wl-card,.mi article{animation:memberFade .32s ease-out}@keyframes memberFade{from{opacity:0;transform:translateY(8px)}}}
+</style>
 </head>
 <body>
 <div class="tkr" data-ph></div>
@@ -23,11 +33,7 @@
   <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Explore</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
 </header>
 
-<section class="wrap sec pagehead wl-head">
-  <img class="wl-hbull" src="../assets/bulls/head.jpg?v=1" alt="" aria-hidden="true">
-  <p class="kicker">WAITLIST</p>
-  <h1>Public launch <em>January 1st, 2027.</em></h1>
-</section>
+
 <section class="wrap sec wlp" id="wl"><p class="note">Loading…</p></section>
 <footer class="foot">
   <div class="wrap">
@@ -40,6 +46,6 @@
   </div>
 </footer>
 <script src="/assets/nav.js?v=135" defer></script>
-<script type="module">import("/assets/waitlist.js?v=8").then(W => W.mount(document.getElementById("wl")));</script>
+<script type="module">import("/assets/waitlist.js?v=9-entry").then(W => W.mount(document.getElementById("wl")));</script>
 </body>
 </html>
