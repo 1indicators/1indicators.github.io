@@ -45,7 +45,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const here = location.pathname;
   if (here.startsWith('/indicators/')) a.classList.add('on');
   d.innerHTML = '<div><a href="/what-you-get/">Look inside</a><a href="/indicators/1strat/" class="mdi">#1STRAT indicator</a><a href="/indicators/companion/" class="mdi">#1STRAT Companion</a></div>';
-  w.append(a, d); chev(w, d, 'Check it out pages');
+  a.textContent = 'Explore'; w.append(a, d); chev(w, d, 'Explore pages');
 });
 // Top menu: when logged in, show the person's name instead of "Log in".
 (async () => {
@@ -183,7 +183,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
     };
     chev(wrap, drop, 'Your account options', fill);
     wrap.addEventListener('mouseenter', fill); wrap.addEventListener('focusin', fill); wrap.addEventListener('touchstart', fill, { passive: true });
-    if (r.member) { document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.textContent.trim() === 'Join') j.remove(); }); document.querySelectorAll('.jbar').forEach(j => j.remove()); }
+    if (r.member) { document.querySelectorAll('.menu a.btn.sm').forEach(j => { if (j.classList.contains('nav-wait') || j.textContent.trim() === 'Join') j.remove(); }); document.querySelectorAll('.jbar').forEach(j => j.remove()); }
   } catch { /* stays "Log in" */ } finally { document.documentElement.classList.add('who-ok'); } // menu is final: show it (no Log in / Join flash, J 4:39pm ET 17 Dec)
 })();
 // phones: the Join waitlist bar slides in once the first screen is scrolled away
@@ -421,4 +421,35 @@ PGI.forEach(f => f());
     } finally { busy = 0; }
   }
   addEventListener('popstate', e => { if (e.state && e.state.site) location.reload(); });
+})();
+
+// Shared public navigation. Keep account controls and member dropdowns independent.
+(() => {
+  const menu = document.querySelector('header.top .menu');
+  if (!menu || document.getElementById('public-nav-theme')) return;
+  const join = menu.querySelector('a.btn.sm[href$="/waitlist/"]');
+  if (join && join.textContent.trim() === 'Join') {
+    join.classList.add('nav-wait');
+    join.textContent = 'Join waitlist';
+  }
+  const style = document.createElement('style');
+  style.id = 'public-nav-theme';
+  style.textContent = `
+header.top .menu a.nav-wait{white-space:nowrap;background:linear-gradient(110deg,#64ff28,#2fe6c8);color:#041509;box-shadow:0 0 22px #39ff1429,inset 0 1px #ffffff66;font-weight:800;padding-inline:22px}
+header.top .menu a.nav-wait:hover{box-shadow:0 0 28px #39ff1452}
+header.top .menu :is(a.on,.cio>a.on):not(.btn,.login,.medrop a){color:#86ff61;text-shadow:0 0 14px #39ff1466}
+@media(min-width:861px){
+ header.top .menu :is(a.nav-main,.cio>a)::after{display:block!important;content:'';position:absolute;inset:auto 0 -8px;width:100%;height:2px;background:linear-gradient(90deg,#39ff14,#2fe6c8);border-radius:3px;filter:none;opacity:0;transform:scaleX(0);transform-origin:left;box-shadow:0 0 9px #39ff1466;transition:transform .22s ease,opacity .18s;pointer-events:none}
+ header.top .menu :is(a.nav-main,.cio>a):is(:hover,:focus-visible,.on)::after{opacity:1;transform:scaleX(1)}
+}
+@media(min-width:861px) and (max-width:1050px){header.top .menu{gap:15px}header.top .menu a.nav-wait{padding-inline:14px}}
+@media(max-width:860px){
+ header.top .menu :is(a.nav-main,.cio>a).on{background:linear-gradient(90deg,#39ff1419,transparent);box-shadow:inset 3px 0 #6bff45;padding-left:14px}
+ header.top #m:checked ~ .menu{background:linear-gradient(145deg,#101712,#070a09 70%)!important;animation:navReveal .26s cubic-bezier(.2,.75,.25,1)}
+ @keyframes navReveal{from{opacity:0;translate:0 -10px}to{opacity:1;translate:0 0}}
+}
+@media(prefers-reduced-motion:reduce){header.top #m:checked ~ .menu{animation:none}header.top .menu :is(a.nav-main,.cio>a)::after{transition:none}}
+`;
+  menu.querySelectorAll(':scope > a:not(.btn,.login,[data-mem],.locked)').forEach(a => a.classList.add('nav-main'));
+  document.head.append(style);
 })();
