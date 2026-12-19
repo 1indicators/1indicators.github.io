@@ -67,6 +67,7 @@
   const wdRows = (d.withdrawals || []).map(w => `<tr><td>${new Date(w.created * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
     <td><b>${esc(w.first_name || '—')}</b><br><small>${esc(w.email || '')}${w.discord_username ? ' · @' + esc(w.discord_username) : ''}</small></td><td class="num">${money(w.amount_cents)}</td><td>${esc(w.method)}</td>
     <td class="acts"><button class="act" data-a="withdraw_paid" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Mark paid</button><button class="act" data-a="withdraw_reject" data-id="${esc(w.id)}" data-who="${esc(w.first_name || w.email)}" data-amt="${w.amount_cents}">Turn down</button></td></tr>`).join('');
+  let refreshOwner;
   const own = d.role !== 'staff', P = d.perms || {}, can = k => own || !!P[k];
   const AT = [['sales', 'Sales', 0, can('sales') || can('payments')], ['expenses', 'Expenses', 0, can('expenses')], ['queue', 'Waitlist and access', (d.tv || []).filter(x => x.status === 'pending').length, can('queue')], ['members', 'Memberships', (d.list || []).filter(x => x.status !== 'canceled').length + (d.others || []).length, can('members')], ['codes', 'Codes and payouts', (d.withdrawals || []).length, can('codes')], ['tools', own ? 'Bot and chat' : 'Website chat', 0, can('tools')], ['live', 'Livestream', 0, true], ['team', 'Team', (d.staff || []).length, own]].filter(t => t[3]);
   if (!AT.length) { el.innerHTML = '<p class="note">Nothing is switched on for your account yet. Ask the head admin.</p>'; return; }
@@ -147,7 +148,7 @@
     let busy = false;
     const pull = async (force) => { if (busy || document.hidden) return; const q = sb.querySelector('.sd-q'); if (!force && q && (q.value || document.activeElement === q)) return;
       busy = true; sb.classList.add('sd-loading');
-      try { const r2 = await fetch('/api/admin', { credentials: 'same-origin' }); if (r2.ok) { const nd = await r2.json(); const y = scrollY; sb.style.minHeight = sb.offsetHeight + 'px'; S.mount(sb, nd, { money, esc }); scrollTo(0, y); sb.style.minHeight = ''; window.dispatchEvent(new CustomEvent('sd:fresh')); } } catch (e) { console.error(e); }
+      try { const r2 = await fetch('/api/admin', { credentials: 'same-origin' }); if (r2.ok) { const nd = await r2.json(); const y = scrollY; sb.style.minHeight = sb.offsetHeight + 'px'; S.mount(sb, nd, { money, esc }); refreshOwner?.(nd); scrollTo(0, y); sb.style.minHeight = ''; window.dispatchEvent(new CustomEvent('sd:fresh')); } } catch (e) { console.error(e); }
       busy = false; sb.classList.remove('sd-loading'); };
     setInterval(pull, 120000); window.addEventListener('sd:refresh', () => pull(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (window.__sdAt || 0) > 120000) pull(); });
   }).catch(e => { console.error(e); document.getElementById('sdash').innerHTML = '<p class="note">The sales dashboard didn\'t load. Refresh to try again.</p>'; });
@@ -235,6 +236,10 @@
     t.hidden = false; t.scrollIntoView({ block: 'center' });
     if (res.ok) setTimeout(() => location.reload(), 1800); else { b.disabled = false; b.textContent = 'Try again'; }
   });
+  if(d.role==='owner') {
+    try { const home=await import('/assets/admin-overview.js?v=1');refreshOwner=home.mount(el,d,{money,esc}); }
+    catch(error){console.error('Overview unavailable. Using standard admin portal.',error);}
+  }
 })();
 </script>
 
