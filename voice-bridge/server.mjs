@@ -57,7 +57,10 @@ function share(id){
 }
 const mac=value=>createHmac('sha256',key).update(value).digest('hex');
 async function preference(id,action,rev){
- const user=mac('member-pref/v1/'+guild+'/'+room+'/'+id);
+ // Same private TRADING LIVESTREAMS room after Discord channel replacement.
+ // Retain the preference namespace only. Media, grants and buttons use the new channel.
+ const preferenceRoom=guild==='1503855753465696336'&&room==='1583886991056048310'?'1515939701658357921':room;
+ const user=mac('member-pref/v1/'+guild+'/'+preferenceRoom+'/'+id);
  const body=JSON.stringify({user,guild,room,action,rev,time:Date.now()});
  const response=await fetch(origin+'/api/voice-pref',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json','X-Voice-Signature':mac('voice-pref/v1/'+body)},body});
  if(!response.ok){console.warn('Preference lookup status',response.status);throw Error('Preference request failed')}
