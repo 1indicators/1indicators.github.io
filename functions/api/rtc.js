@@ -151,6 +151,21 @@ const L0 = live => (live.layout = live.layout || {});
 // VOICE ON STREAM (J 12:53am ET 18 Dec "a toggle to hear all the voice chat in the stream and a toggle per person"): settings rtc_vs {all, on:[uid]}.
 // all = everyone in the voice room is heard by the stream's viewers (and in YouTube / the recording); else only the people in on.
 async function vsGet(d) { let v = null; try { v = JSON.parse(await S(d, 'rtc_vs') || 'null'); } catch { /* none */ } return { all: !!(v && v.all), on: Array.isArray(v && v.on) ? v.on.filter(x => typeof x === 'string').slice(0, 50) : [] }; }
+// Short grants are bound to one socket, one voice session and the configured guild channel.
+function bridgeReady(env) {
+  return !!(env.VOICE_BRIDGE_KEY?.length>=40 && /^wss:\/\/[a-z0-9.-]+\/voice$/i.test(env.VOICE_BRIDGE_URL||'') && /^\d{15,22}$/.test(env.GUILD_ID||'') && /^\d{15,22}$/.test(env.VOICE_CHANNEL||''));
+}
+async function bridgeGrant(env,d,uid,b){
+  if(!bridgeReady(env))return json({error:'offline'},503);
+  if(!/^[a-f0-9]{48}$/.test(b.nonce||'')||!okName(b.session))return json({error:'bad'},400);
+  const row=await d.prepare('SELECT muted,host_muted FROM rtc_voice WHERE uid=? AND sess=? AND at>=?').bind(uid,b.session,now()-STALE).first();
+  if(!row||row.host_muted)return json({error:'not_in_voice'},403);
+  const enc=new TextEncoder();
+  const key=await crypto.subtle.importKey('raw',enc.encode(env.VOICE_BRIDGE_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sign=async text=>btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(text)))));
+  const grant=JSON.stringify({nonce:b.nonce,id:await sign('member/'+uid),exp:now()+12,guild:env.GUILD_ID,room:env.VOICE_CHANNEL,speak:!row.muted});
+  return json({grant,signature:await sign(grant)});
+}
 async function voiceList(d, uid) {
   await d.prepare('DELETE FROM rtc_voice WHERE at < ?').bind(now() - STALE).run();
   const rows = (await d.prepare('SELECT uid, name, avatar, sess, track, muted, host_muted, host FROM rtc_voice ORDER BY host DESC, at').all()).results || [];
@@ -206,7 +221,7 @@ export async function onRequestGet(context) {
   const raw = await liveState(d), live = await liveOut(d, raw), ytmRaw = w.host ? await S(d, 'rtc_yt_meta') : null;
   if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
   const watching = w.host && live && raw.started ? (await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null))?.n ?? null : undefined;
-  return json({ setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -408,6 +423,7 @@ export async function onRequestPost(context) {
         return json({ ok: true });
       }
       // ---- the voice room ----
+      case 'bridge_grant': return await bridgeGrant(env,d,uid,b);
       case 'voice_join': {
         if (await kicked()) return json({ error: 'kicked' }, 403);
         if (!(await mine(b.session)) || !okName(b.track) || !okMid(String(b.mid || ''))) return json({ error: 'bad' }, 400);
