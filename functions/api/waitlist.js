@@ -1,3 +1,4 @@
+import { ownerSms } from '../_ownerSms.js';
 // GET/POST /api/waitlist -> the website waitlist (J 8:41pm ET 15 Dec).
 // GET  : { on, signedIn, status: null | 'card' | 'wait' | 'ok' | 'no', tier, tv }. No place in line (J 8:48pm: don't tell them their number). ?sid= = back from Stripe.
 // POST : { tv, heard } saves their answers while waiting. Joining itself goes through /api/checkout (card saved, not charged).
@@ -22,6 +23,7 @@ export async function onRequestGet(context) {
       if (cs.client_reference_id === user.id && cs.status === 'complete' && pm) {
         await (await wlTable(context.env)).prepare("UPDATE waitlist SET pm = ?, status = 'wait', created = ? WHERE uid = ?").bind(pm, Math.floor(Date.now() / 1000), user.id).run();
         m = await wlMine(context.env, user.id);
+        if (m?.status === "wait" && cs.livemode === true) ownerSms(context, { type: "site.waitlist", created: m.created, data: { object: { id: sid, tier: m.tier } } });
         await mailWaitlist(context.env, user, m && m.tier);
       }
     } catch { /* they can try again */ }

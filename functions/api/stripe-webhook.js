@@ -1,3 +1,4 @@
+import { ownerSms } from '../_ownerSms.js';
 // POST /api/stripe-webhook  <- Stripe events. Gives or removes the Discord tier role.
 import { verifyStripeSignature, stripe, setTierRole, tierOfPrice, notifyPurchases, getUser, json, firstName, updateUser, db, customerSubs } from '../_lib.js';
 import { tvQueue } from '../_tv.js';
@@ -15,11 +16,13 @@ export async function onRequestPost(context) {
   }
 }
 
-async function handle({ request, env }) {
+async function handle(context) {
+  const { request, env } = context;
   const payload = await request.text();
   const ok = await verifyStripeSignature(env.STRIPE_WEBHOOK_SECRET, payload, request.headers.get('Stripe-Signature'));
   if (!ok) return json({ error: 'bad signature' }, 400);
   const event = JSON.parse(payload);
+  ownerSms(context, event);
   const obj = event.data.object;
 
   if (event.type === 'checkout.session.completed' && obj.mode === 'subscription') {
