@@ -7,7 +7,7 @@ import { api, esc } from './rtc.js?v=19';
 const REACTS = ['👍', '❤️', '😂', '🔥', '🚀', '💯', '👀', '🎯', '😮', '🙏', '💰', '📈', '📉', '🐂', '🐻', '🤝', '👏', '😭', '💀', '🤑', '✅', '❌', '🟢', '🔴'];
 const QUICK = ['👍', '🔥', '😂', '🐂'];
 
-export function mount(el, { title = 'Stream chat', page = null, onShow = null } = {}) {
+export function mount(el, { title = 'Stream chat', page = null, onUnread = null, onShow = null } = {}) {
   el.classList.add('lc');
   el.innerHTML = `<div class="lc-h"><b>${esc(title)}</b><small>Only on the site</small></div>
     <div class="lc-list" role="log" aria-live="polite"><p class="note lc-empty">Loading…</p></div>
@@ -28,11 +28,20 @@ export function mount(el, { title = 'Stream chat', page = null, onShow = null } 
   if (window.ResizeObserver) new ResizeObserver(() => { if (stick) toEnd(); }).observe(list);
   const say = t => { msg.hidden = !t; msg.textContent = t || ''; if (t) setTimeout(() => { if (msg.textContent === t) say(''); }, 4000); };
   const time = t => new Date(t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-  const row = m => `<span class="lc-qr">${QUICK.map(e => `<button type="button" class="lc-q" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}<button type="button" class="lc-add" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button></span><span class="lr-av">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || '?')[0])}</span><div class="lc-b"><div class="lc-t"><b>${esc(m.name)}</b>${m.host ? '<small class="lr-hostt">HOST</small>' : ''}<time>${time(m.at)}</time>${onShow ? '<button type="button" class="lc-show" title="Show this message on the stream" aria-label="Show on stream">📺</button>' : ''}${host ? '<button type="button" class="lc-del" title="Delete this message" aria-label="Delete">✕</button>' : ''}</div>${m.text ? `<p>${esc(m.text)}</p>` : '<p hidden></p>'}${m.pic ? `<a class="lc-pic" href="/api/rtc?chatpic=${m.id}" target="_blank" rel="noopener"><img src="/api/rtc?chatpic=${m.id}" alt="Picture from ${esc(m.name)}" loading="lazy"></a>` : ''}<div class="lc-rx"></div></div>`;
+  const row = m => `<span class="lc-qr">${QUICK.map(e => `<button type="button" class="lc-q" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}<button type="button" class="lc-add" title="Add a reaction" aria-label="Add a reaction">🙂<i>+</i></button></span><span class="lr-av">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || '?')[0])}</span><div class="lc-b"><div class="lc-t"><b>${esc(m.name)}</b>${m.host ? '<small class="lr-hostt">HOST</small>' : ''}<time title="${esc(new Date(m.at * 1000).toLocaleString())}">${time(m.at)}</time>${onShow ? '<button type="button" class="lc-show" title="Show this message on the stream" aria-label="Show on stream">📺</button>' : ''}${host ? '<button type="button" class="lc-del" title="Delete this message" aria-label="Delete">✕</button>' : ''}</div>${m.text ? `<p>${esc(m.text)}</p>` : '<p hidden></p>'}${m.pic ? `<a class="lc-pic" href="/api/rtc?chatpic=${m.id}" target="_blank" rel="noopener"><img src="/api/rtc?chatpic=${m.id}" alt="Picture from ${esc(m.name)}" loading="lazy"></a>` : ''}<div class="lc-rx"></div></div>`;
+  let unread=0, initialized=false;
+  if (onUnread) {
+    jump.textContent='↓ Jump to latest';
+    list.addEventListener('scroll',()=>{if (!stick) jump.hidden=false},{passive:true});
+    new MutationObserver(()=>{if (!el.hidden) { unread=0; onUnread(0); if(stick) pin(); }}).observe(el,{attributes:true,attributeFilter:['hidden']});
+  }
   const add = rows => {
+    const previous=since;
     let fresh = false;
     rows.forEach(m => { since = Math.max(since, m.id); if (list.querySelector(`[data-id="${m.id}"]`)) return;
+      if (onUnread && initialized && el.hidden && +m.id>previous) unread++;
       fresh = true; const d = document.createElement('div'); d.className = 'lc-m' + (m.host ? ' host' : ''); d.dataset.id = m.id; d.innerHTML = row(m); list.append(d); });
+    initialized=true; if (onUnread) onUnread(unread);
     const e = list.querySelector('.lc-empty'); const has = !!list.querySelector('.lc-m');
     if (has && e) e.remove(); else if (!has && e) e.textContent = 'No messages yet. Say hi 👋';
     while (list.querySelectorAll('.lc-m').length > 200) list.querySelector('.lc-m').remove();
