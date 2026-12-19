@@ -54,6 +54,95 @@ export function mount(el, opts = {}) {
   const S = { lay: false, entries: [], trades: [], sample: false, y: new Date().getFullYear(), edit: null, kind: 'buy', firm: '' };
   el.innerHTML = '<div class="jr pt jx"><p class="note">Loading your prop tracker…</p></div>';
   const root = el.firstChild;
+  const phoneStyle = document.createElement('style');
+  phoneStyle.textContent = `#ptout :is(.phoneNav,.density,.foldOne,.brief){display:none}
+@media screen and (max-width:700px){
+html body #mout #ptout:is(#ptout) {min-width:0;--lime:#9afa72;--edge:#29372f;overflow-wrap:anywhere}
+html body #mout #ptout:is(#ptout) :is(.pt-lay,.pt-blk,.pt-ebox,.pt-eright,.pt-eright>.jr-card,.pt-board,.pt-ins,.pt-insp:not([hidden]),.pt-top1,.pt-byf,.pt-stx,.pt-split,.pt-tx2){display:block!important;width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;zoom:1!important;transform:none!important}
+html body #mout #ptout:is(#ptout) .pt-blk{margin:12px 0!important;padding:0!important;position:relative!important;inset:auto!important}
+html body #mout #ptout:is(#ptout) .jr-card{padding:12px!important;border-radius:16px;max-width:100%}
+html body #mout #ptout:is(#ptout) :is(button,summary,.pt-hb,.pt-rcb){min-height:44px!important;touch-action:manipulation;white-space:normal!important;line-height:1.2!important;font-size:13px!important}
+html body #mout #ptout:is(#ptout) summary,html body #mout #ptout:is(#ptout) .pt-hb{display:flex;align-items:center}
+html body #mout #ptout:is(#ptout) :is(input:not([type=checkbox]),select){font-size:16px!important;min-width:0!important;max-width:100%;min-height:44px!important}
+html body #mout #ptout:is(#ptout) input[type=checkbox]{width:22px!important;height:22px!important;flex-shrink:0}
+html body #mout #ptout:is(#ptout) :is(.jr-hd,.jr-hr,.pt-bh,.pt-bulk2,.pt-bff,.pt-reph,.pt-fh,.pt-insh,.pt-wh,.jr-btns,h3){flex-wrap:wrap!important;height:auto!important;gap:7px!important}
+html body #mout #ptout:is(#ptout) .jr-hr2{display:flex!important;justify-content:space-between}html body #mout #ptout:is(#ptout) .jr-hr2>.sp{display:none}
+html body #mout #ptout:is(#ptout) .pt-yrs{flex-wrap:wrap;max-width:100%}html body #mout #ptout:is(#ptout) .pt-yrs button{min-width:50px}html body #mout #ptout:is(#ptout) [data-new]{padding:0 13px!important}
+html body #mout #ptout:is(#ptout) .phoneNav{display:grid;grid-template-columns:repeat(3,1fr);position:sticky;top:0;background:#0c120f;z-index:18;padding:4px;border:1px solid var(--edge);border-radius:15px;box-shadow:0 6px 18px #0005;margin:10px 0}
+html body #mout #ptout:is(#ptout) .phoneNav button{border:0;background:none;color:#c5cec8;font-weight:700;border-radius:11px}html body #mout #ptout:is(#ptout) .phoneNav [aria-current=true]{color:var(--lime);background:#203b29}
+html body #mout #ptout:is(#ptout) :is(.pt-top1,.pt-board,.pt-ins){scroll-margin-top:65px}
+html body #mout #ptout:is(#ptout) :is(.jr-stats,.pt-kpis,.pt-insv){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;gap:7px!important;height:auto!important;overflow:visible!important}
+html body #mout #ptout:is(#ptout) .pt-hero{grid-column:1/-1;width:100%;padding:12px}html body #mout #ptout:is(#ptout) .pt-hero>b{font-size:28px!important}
+html body #mout #ptout:is(#ptout) :is(.jr-st,.pt-kpi){width:auto!important;min-width:0!important;padding:10px!important;height:auto!important}html body #mout #ptout:is(#ptout) :is(.jr-st,.pt-kpi)>b{font-size:17px!important;white-space:normal!important}html body #mout #ptout:is(#ptout) .pt-top1>h3{display:flex!important;align-items:center;min-height:44px}
+html body #mout #ptout:is(#ptout) .pt-cl,html body #mout #ptout:is(#ptout) .pt-firms{display:grid!important;grid-template-columns:minmax(0,1fr)!important;height:auto!important;max-height:none!important;overflow:visible!important;gap:10px!important}
+html body #mout #ptout:is(#ptout) .pt-ac2{height:auto!important;min-width:0;width:100%!important;padding:12px!important;overflow:visible!important}html body #mout #ptout:is(#ptout) .pt-ah>span{min-width:0}html body #mout #ptout:is(#ptout) .pt-ah :is(b,small){white-space:normal!important}html body #mout #ptout:is(#ptout) .pt-ah b{font-size:16px}html body #mout #ptout:is(#ptout) .pt-ah small,html body #mout #ptout:is(#ptout) .pt-ddn,html body #mout #ptout:is(#ptout) .pt-pgl{font-size:12px!important}html body #mout #ptout:is(#ptout) .pt-emenu>div{max-width:75vw}html body #mout #ptout:is(#ptout) .pt-emenu>summary{padding:0 10px}html body #mout #ptout:is(#ptout) .pt-abtn{display:grid;grid-template-columns:1fr 1fr;gap:10px}html body #mout #ptout:is(#ptout) .pt-abtn button{width:100%!important}
+html body #mout #ptout:is(#ptout) .pt-insh{display:block!important}html body #mout #ptout:is(#ptout) .pt-insv{margin:10px 0;padding:4px;border-radius:14px}html body #mout #ptout:is(#ptout) .pt-insv button{width:100%!important;padding:4px!important;border-radius:10px}
+html body #mout #ptout:is(#ptout) :is(.pt-repw,.pt-scr,.pt-tlw,.pt-stg>.jr-card,.pt-herw,.pt-fpop,.pt-sheet){max-width:100%;overflow-x:auto!important;overscroll-behavior-x:contain}
+html body #mout #ptout:is(#ptout) :is(.pt-stg,.pt-split,.pt-tx2){display:block!important}html body #mout #ptout:is(#ptout) .pt-ch{min-width:580px}html body #mout #ptout:is(#ptout) .pt-split section{margin-bottom:14px}html body #mout #ptout:is(#ptout) .pt-rept th:first-child,html body #mout #ptout:is(#ptout) .pt-rept td:first-child{position:sticky;left:0;background:#121c17;z-index:1}
+html body #mout #ptout:is(#ptout) .pt-ndd{position:fixed!important;inset:auto 0 0!important;max-width:100vw!important;width:100%!important;max-height:92dvh!important;overflow:auto!important;overscroll-behavior:contain;background:#101713!important;padding:12px 12px calc(16px + env(safe-area-inset-bottom))!important;z-index:2000!important;transform:none!important;box-shadow:0 -50vh 0 50vh #0009;border-radius:20px 20px 0 0}
+html body #mout #ptout:is(#ptout):has(.pt-ndd) .phoneNav{visibility:hidden}html body #mout #ptout:is(#ptout) .pt-ddx{position:sticky!important;float:right;top:0;width:44px;background:#223328;z-index:3}
+html body #mout #ptout:is(#ptout) .pt-ndd :is(.jr-right,.pt-nf,.pt-sx,.pt-m,.pt-g){min-width:0!important;max-width:100%!important;width:100%!important;overflow:visible!important;height:auto!important;max-height:none!important}
+html body #mout #ptout:is(#ptout) .pt-ndd .pt-g,html body #mout #ptout:is(#ptout) .pt-apan .jr-r2{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}html body #mout #ptout:is(#ptout) .pt-sz{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}html body #mout #ptout:is(#ptout) .pt-sz>span{grid-column:1/-1}html body #mout #ptout:is(#ptout) .pt-sz>*{width:100%!important}html body #mout #ptout:is(#ptout) .pt-nf>.jr-btns{position:sticky;bottom:0;background:#101713;z-index:2;padding:8px 0}
+}@media screen and (max-width:700px){html body #mout #ptout:is(#ptout) .pt-top1.mf .jr-stats,html body #mout #ptout:is(#ptout) .pt-board.mf>:not(.pt-bh){display:none!important}html body #mout #ptout:is(#ptout) .jr-stats>*{grid-area:auto!important;flex:none!important;width:100%!important}html body #mout #ptout:is(#ptout) .jr-stats .pt-hero{grid-column:1/-1!important}html body #mout #ptout:is(#ptout) .pt-insv button{min-width:0!important;max-width:100%!important}html body #mout #ptout:is(#ptout) .pt-top1 h3{margin:0!important;padding:0!important}html body #mout #ptout:is(#ptout) .pt-top1:not(.mf) h3{margin-bottom:10px!important}html body #mout #ptout:is(#ptout) .pt-insv{display:grid!important;grid-auto-flow:row!important}html body #mout #ptout:is(#ptout) .pt-ac2 .pt-cb{min-height:0!important}html body #mout #ptout:is(#ptout) .pt-yrs{height:auto!important}html body #mout #ptout:is(#ptout) .pt-blk{border:none!important}html body #mout #ptout:is(#ptout) .pt-bh h3{margin:0!important}html body #mout #ptout:is(#ptout) .pt-firms{margin-top:12px} }@media screen and (max-width:700px){
+#ptout .density{display:flex;gap:4px;background:#090e0c;border:1px solid #2c3730;border-radius:12px;padding:3px;margin:8px 0}#ptout .density button{flex:1;border:0;background:transparent;border-radius:9px;font-weight:700;color:#c5ccc7}#ptout .density [aria-pressed=true]{color:#a7fc81;background:#223a29}
+#ptout .pt-ac2 .brief{display:none}html body #mout #ptout:is(#ptout) .pt-ac2.slim{display:block!important;min-height:0!important;background:#111815!important;border:1px solid #2b3c32!important;border-left:3px solid var(--fc)!important;border-radius:14px!important;cursor:pointer;padding:11px 13px!important}html body #mout #ptout:is(#ptout) .slim>:not(.pt-ah,.brief),#ptout .slim .pt-emenu{display:none!important}
+#ptout .slim .pt-ah{margin:0!important;padding:0!important;gap:8px!important;border:0!important}#ptout .slim .pt-ah:after{content:'⌄';font:700 22px system-ui;color:#b4c9ba;margin-left:auto}#ptout .slim .brief{display:block!important;width:100%;padding:0;background:transparent;border:0;text-align:left;color:#f2f6f2;font:500 13px system-ui;font-variant-numeric:tabular-nums}#ptout .brief span{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px;color:#b8c5bd;font-size:12px}#ptout .brief strong{color:#f3f7f4;font-size:14px}#ptout .brief i{display:block;height:5px;background:#2b3731;border-radius:4px;margin:7px 0 0}#ptout .brief i:before{content:'';display:block;width:var(--pct);height:100%;background:linear-gradient(90deg,#91fd58,#2ce8aa);border-radius:4px}#ptout .brief span:last-child strong{color:#9dfa78}#ptout .brief span.warn strong{color:#ffae72}#ptout .brief span.hit strong{color:#ff7983}#ptout .foldOne{width:100%;background:transparent;color:#badaaf;border:0;border-top:1px solid #2d3e33;margin-top:8px;font-weight:600}#ptout .pt-ac2.slim .foldOne{display:none!important}#ptout .pt-board:not(.dense) .foldOne{display:none!important}}
+@media screen and (max-width:700px){
+#ptout .pt-board.dense .pt-ac2:not(.slim):not(.open) .foldOne{display:block}
+#ptout .pt-board .pt-ac2.slim .brief{display:block!important}
+#ptout .pt-board .pt-ac2.slim .pt-ah .pt-emenu{display:none!important}
+#ptout .pt-board .pt-ac2.slim:focus-within{outline:2px solid #8afb78;outline-offset:2px}
+#ptout .pt-board .pt-ac2.slim .pt-ah span{overflow-wrap:anywhere}
+#ptout .pt-board .pt-ac2.slim .brief strong{text-align:right}
+}
+/* Short labels and roomy hit areas on narrow phones. Stack ledger records inside their panel. */
+@media screen and (max-width:480px){
+html body #mout #ptout .pt.jr.jx .pt-insv,html body #mout #ptout .pt.jr.jx .pt-bff .pt-seg3{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;border-radius:14px!important;padding:5px!important;width:100%!important;height:auto!important;min-width:0!important;box-sizing:border-box!important;background:#0a100e!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-insv,.pt-bff .pt-seg3) button{display:flex!important;align-items:center;justify-content:center;text-align:center;border-radius:9px!important;border:1px solid #28372e!important;font:650 12px/1.25 system-ui!important;white-space:normal!important;min-width:0!important;min-height:44px!important;padding:5px!important;letter-spacing:0!important;box-shadow:none!important;text-wrap:balance}
+html body #mout #ptout .pt.jr.jx :is(.pt-insv,.pt-bff .pt-seg3) button:not(.on){background:#121a16!important;color:#d4ded7!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-insv,.pt-bff .pt-seg3) button.on{background:linear-gradient(110deg,#92fb62,#39e6ac)!important;color:#061109!important}
+html body #mout #ptout .pt.jr.jx .pt-bff{flex:1 0 100%!important;width:100%!important;flex-wrap:wrap!important}html body #mout #ptout .pt.jr.jx .pt-bff :is(select,input){width:100%!important;max-width:100%!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-bh,.pt-chd,.pt-top1 h3,.pt-reph,.pt-rep summary,.pt-fer,.pt-herw,.pt-bulk2){margin-inline:0!important;max-width:100%!important;min-width:0!important;flex-wrap:wrap!important;white-space:normal!important;height:auto!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-hero,.jr-st,.pt-kpi,.pt-fh,.pt-pgl,.pt-ah,.pt-prev) :is(b,small,span){max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;height:auto!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-split section,.pt-fpop,.pt-side,.pt-sheet,.pt-rep,.pt-tx2,.pt-scr,.pt-repw){width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q),html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q) :is(tbody,tfoot){display:block!important;width:100%!important;min-width:0!important;max-width:100%!important}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt) thead{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q) :is(tbody,tfoot) tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;border-bottom:1px solid #29352e!important;padding:10px 0!important;height:auto!important;align-items:center}
+html body #mout #ptout .pt.jr.jx :is(.pt-rept,.pt-allt,.pt-q) td{display:block!important;position:static!important;width:auto!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;padding:2px!important;height:auto!important;border:0!important;background:none!important;font-size:12px!important;text-align:left!important}
+html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(2),html body #mout #ptout .pt.jr.jx td[colspan],html body #mout #ptout .pt.jr.jx .pt-rept td:first-child,html body #mout #ptout .pt.jr.jx .pt-rept td:last-child{grid-column:1/-1}
+html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(2){grid-row:1;font-weight:700}html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(3){grid-column:1/-1;grid-row:3;color:#bbc9c0}html body #mout #ptout .pt.jr.jx .pt-allt td:nth-child(4){text-align:right!important;font-weight:750}
+html body #mout #ptout .pt.jr.jx .pt-rept td::before{display:block;font:600 11px/1.4 system-ui;color:#a6baac;margin-bottom:2px}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(1):not([colspan])::before{content:'Firm'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(2):not([colspan])::before{content:'Account'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(3):not([colspan])::before{content:'Size'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(4):not([colspan])::before{content:'Type'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(5):not([colspan])::before{content:'Status'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(6):not([colspan])::before{content:'Bought'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(7):not([colspan])::before{content:'Ended'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(8):not([colspan])::before{content:'Spent'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(9):not([colspan])::before{content:'Paid out'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(10):not([colspan])::before{content:'Net'}
+html body #mout #ptout .pt.jr.jx .pt-rept tbody td:nth-child(11):not([colspan])::before{content:'Receipts'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(2)::before{content:'Spent'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(3)::before{content:'Paid out'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(4)::before{content:'Net'}
+html body #mout #ptout .pt.jr.jx .pt-rept tfoot td:nth-child(5)::before{content:'Receipts'}
+html body #mout #ptout .pt.jr.jx .pt-q td:nth-child(even){text-align:right!important}html body #mout #ptout .pt.jr.jx .pt-q td:nth-child(3)::before{content:'Est. ';color:#a6baac}html body #mout #ptout .pt.jr.jx .pt-reph>*{max-width:100%!important;flex-wrap:wrap!important}
+html body #mout #ptout .pt.jr.jx .pt-fer{display:flex!important;gap:5px!important}html body #mout #ptout .pt.jr.jx .pt-fer input:not([type=color]){flex:1 1 65%!important}html body #mout #ptout .pt.jr.jx .pt-herw input{max-width:100%!important;width:100%!important}
+html body #mout #ptout .pt.jr.jx .pt-ndd .pt-step button,html body #mout #ptout .pt.jr.jx .pt-ndd .pt-sz button{padding-inline:5px!important}
+html body #mout #ptout .pt.jr.jx .pt-ch,html body #mout #ptout .pt.jr.jx .pt-tl{min-width:0!important;width:100%!important;max-width:100%!important;height:auto!important}html body #mout #ptout .pt.jr.jx :is(.pt-tlw,.pt-stg>.jr-card){padding-inline:2px!important}
+}
+#ptout .firmFold{display:none!important}
+@media screen and (max-width:700px){
+#ptout .pt-board.grouped .pt-cl .pt-ac2{order:var(--firm-order)!important}
+html body #mout #ptout:is(#ptout) .pt.jr.jx .pt-board.grouped .pt-cl .pt-ac2.firmClosed{display:none!important}
+#ptout .pt-board.grouped .pt-cl .firmFold{display:grid!important;grid-template-columns:minmax(0,1fr) 16px;gap:3px 6px;align-items:center;text-align:left;color:#eff7f3;border:1px solid #2b3932;background:#101914;border-radius:12px;padding:10px 12px;width:100%;min-width:0;scroll-margin-top:64px;overflow-wrap:anywhere}
+#ptout .firmFold strong{font-size:14px}#ptout .firmFold span{font-size:12px;color:#b9ccbe;grid-column:1}#ptout .firmFold:after{content:'⌄';grid-column:2;grid-row:1/3;color:#a0fa7e;font-size:21px}#ptout .firmFold[aria-expanded=true]:after{transform:rotate(180deg)}#ptout .firmFold[aria-expanded=true]{border-color:#61965a!important}
+html body #mout #ptout:is(#ptout) .jr.pt .density button{min-width:0!important;padding:3px!important;font:650 12px system-ui!important}
+html body #mout #ptout .jr.pt .pt-byf>h3{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center}#ptout .pt-byf .pt-bff{grid-column:1/-1;grid-row:2;margin:0!important}#ptout .pt-byf h3 [data-fe]{grid-column:2;grid-row:1}
+html body #mout #ptout:is(#ptout) .jr.pt .pt-insv button[data-iv]{font-size:12px!important;padding-inline:6px!important;letter-spacing:0!important}
+}`;
+  el.append(phoneStyle);
   const load = async () => {
     if (S.sample === 'demo' && S.trades) { draw(); return; } /* sample edits live in memory only */
     // Tier 1 (J 2:35am ET 15 Dec): the prop tracker is ALL-ACCESS; it shows made-up accounts, blurred, under an upgrade card
@@ -218,7 +307,7 @@ export function mount(el, opts = {}) {
       ${lk ? emenu(a) : ''}</div>
       ${planOf(a) ? `<a class="pt-plan" href="/members/tools/" title="Open the Trading Plan">📋 Plan: <b>${esc(planOf(a))}</b></a>` : ''}<div class="pt-cb">${ring}${goal}${dd}${a.paid ? `<p class="pt-paid">Paid out <b class="pos">${money(a.paid)}</b> · ${a.pays.length} payout${a.pays.length === 1 ? '' : 's'}</p>` : ''}</div>
       ${a.ents.length ? `<details class="pt-hist" data-hk="${esc(a.key)}"${S.hopen && S.hopen.has(a.key) ? ' open' : ''}><summary>✎ Entries · ${a.ents.length}${a.ents.some(x => x.rcpt) ? ' · 🧾' : ''}</summary><table>${a.ents.slice().sort((x, y) => y.at - x.at).map(x => `<tr data-id="${x.id}"${S.hedit === x.id ? ' class="on"' : ''}><td>${fd(x.at)}</td><td>${esc(KSHORT[x.kind] === 'Buy account' ? 'Bought' : KSHORT[x.kind])}${x.rcpt ? ` <button type="button" class="pt-ri" data-rc="${x.id}" title="Open receipt">🧾</button>` : ''}</td><td class="r ${x.kind === 'adj' ? (x.pl < 0 ? 'neg' : 'pos') : isIn(x) ? 'pos' : isSt(x) ? 'note' : 'neg'}">${x.kind === 'adj' ? money(x.pl, true) : isSt(x) ? '–' : (isIn(x) ? '+' : '−') + money(x.amt)}</td></tr>${S.hedit === x.id ? hrow(x) : ''}`).join('')}</table>${S.sample && S.sample !== 'demo' ? '' : '<small class="note">Tap a line to fix the amount, date or note, or delete it.</small>'}</details>` : ''}
-      <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}</div>`;
+      <div class="pt-abtn">${btns}${a.stage === 'blown' ? '' : `<button type="button" class="jr-x pt-bl${p.ddHit ? ' glow' : ''}" data-act="blown">💥 Blown</button>`}</div>${pan}<button type="button" class="brief" aria-label="Expand ${esc(a.firm)} ${esc(a.name)}"><span>${ev?'Profit':'Payout'} target<strong>${money(p.pnl,true)} / ${gt?money(gt):'—'}</strong></span><i style="--pct:${gpc}%"></i><span class="${p.ddHit?'hit':a.dd&&p.ddLeft<a.dd*.3?'warn':''}">${p.ddHit?'Drawdown hit':'Drawdown left'}<strong>${a.dd?money(Math.max(0,p.ddLeft)):'Not set'}</strong></span></button><button class="foldOne" aria-expanded="true" type="button">Collapse ↑</button></div>`;
   }
   // J 10:09pm ET 14 Dec: no separate accounts box; the account cards sit in the entries box, blown ones hidden unless you untick "Hide blown"
   // stage groups fold open/shut (J 11:18pm ET 14 Dec); folded stages saved on the account
@@ -277,9 +366,86 @@ export function mount(el, opts = {}) {
   const cfgAll = () => { try { return JSON.parse(LS('oneind_prop_cfg') || '{}') || {}; } catch { return {}; } };
   const cfgFor = a => cfgAll()[a.firm + '|' + a.size] || {};
   // UI-only changes in Your accounts (panels, ticks, hide blown, cancel) re-render just the board, not the page (J 11:50pm ET 16 Dec "clicking stuff in your accounts ... flickering")
-  function drawBoard() { const bx = root.querySelector('.pt-board'); if (!bx) return draw(); const sy = window.scrollY, t = document.createElement('div'); t.innerHTML = board(accounts(S.entries)); const nb = t.firstElementChild; if (!nb || t.children.length !== 1) return draw(); nb.classList.add('nopop'); bx.replaceWith(nb); wireBoard(); MF.apply(root, [['pt-accts', '.pt-board', true, ':scope > .pt-bh']]); if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); }
+  function drawBoard() { const bx = root.querySelector('.pt-board'); if (!bx) return draw(); const sy = window.scrollY, t = document.createElement('div'); t.innerHTML = board(accounts(S.entries)); const nb = t.firstElementChild; if (!nb || t.children.length !== 1) return draw(); nb.classList.add('nopop'); bx.replaceWith(nb); wireBoard(); MF.apply(root, [['pt-accts', '.pt-board', false, ':scope > .pt-bh']]); if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); }
+  // Per-device display preference. Expanding one account never changes other accounts.
+  const densityKey = 'oneind_prop_mobile_density';
+  const expandedCards = new Set();
+  let view, openFirm;
+  try { view = localStorage.getItem(densityKey); } catch {}
+  const views = ['groups','compact','expanded'];
+  function wireDensity(board, accs) {
+    const modes = document.createElement('div');
+    modes.className = 'density';
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', 'Account card view');
+    modes.innerHTML = '<button type="button">Groups</button><button type="button">Compact</button><button type="button">Expanded</button>';
+    board.querySelector('.pt-bh').after(modes);
+    const cards = board.querySelectorAll('.pt-ac2');
+    if (!views.includes(view)) view = cards.length >= 8 ? 'groups' : 'compact';
+    const byKey = new Map(accs.map(a => [a.key, a]));
+    const groups = new Map();
+    cards.forEach(c => {
+      const a = byKey.get(c.dataset.ak);
+      if (!a) return;
+      const id = JSON.stringify([a.stage,a.firm]);
+      if (!groups.has(id)) groups.set(id, {id,firm:a.firm,items:[]});
+      groups.get(id).items.push(c);
+      if(c.classList.contains('open')) openFirm = id;
+    });
+    groups.forEach(({id,firm,items}, key) => {
+      const b = document.createElement('button');
+      b.type='button'; b.className='firmFold';
+      const ready=items.filter(c=>c.classList.contains('ready')).length;
+      const selected=items.filter(c=>c.querySelector('[data-sel]:checked')).length;
+      const label=document.createElement('strong'); label.textContent=firm;
+      const info=document.createElement('span');
+      info.textContent=items.length+' account'+(items.length===1?'':'s')+' · '+ready+' at target'+(selected?' · '+selected+' selected':'');
+      b.append(label,info);groups.get(key).button=b;
+      const order=2*Array.from(groups.keys()).indexOf(id);
+      b.style.order=order; items.forEach(c=>c.style.setProperty('--firm-order',order+1));
+      items[0].before(b);
+      b.onclick=()=>{
+        openFirm=openFirm===id?null:id;
+        paint();
+        if(b.getBoundingClientRect().top<60)b.scrollIntoView({block:'start',behavior:'instant'});
+      };
+    });
+    function paint() {
+      const compact = view !== 'expanded';
+      board.classList.toggle('grouped',view==='groups');
+      groups.forEach(({id,items,button})=>{
+        button.setAttribute('aria-expanded',String(openFirm===id));
+        items.forEach(c=>c.classList.toggle('firmClosed',id!==openFirm));
+      });
+      board.classList.toggle('dense', compact);
+      [...modes.children].forEach((b, i) => b.setAttribute('aria-pressed', String(view === views[i])));
+      cards.forEach(c => {
+        const folded = compact && !expandedCards.has(c.dataset.ak) && !c.classList.contains('open');
+        c.classList.toggle('slim', folded);
+        c.querySelector('.brief').setAttribute('aria-expanded', String(!folded));
+      });
+    }
+    [...modes.children].forEach((b, i) => b.onclick = () => {
+      view = views[i]; openFirm = null;
+      expandedCards.clear();
+      try { localStorage.setItem(densityKey, view); } catch {}
+      paint();
+    });
+    cards.forEach(c => c.addEventListener('click', e => {
+      if (!MF.phone() || view === 'expanded' || e.target.closest('input,label,summary,.pt-hist,.pt-emenu,a')) return;
+      const opening = c.classList.contains('slim');
+      if (!opening && !e.target.closest('.foldOne')) return;
+      if (opening) expandedCards.add(c.dataset.ak);
+      else expandedCards.delete(c.dataset.ak);
+      paint();
+      if (e.detail === 0) c.querySelector(opening ? '.foldOne' : '.brief').focus({preventScroll:true});
+      if (!opening) c.scrollIntoView({block:'nearest',behavior:'instant'});
+    }));
+    paint();
+  }
   function wireBoard() {
     const bx = root.querySelector('.pt-board'); if (!bx) return; const accs = accounts(S.entries), er = bx.querySelector('.jr-err'), say = m => { er.textContent = m; er.hidden = false; };
+    wireDensity(bx, accs);
     S.sel = S.sel || new Set();
     bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); const fa = bx.querySelector('[data-foldall]'); if (fa) { const ks = [...bx.querySelectorAll('details.pt-sg')].map(x => x.dataset.sg), all = ks.every(k => f.has(k)); fa.dataset.foldall = all ? 0 : 1; fa.textContent = all ? '▸ Open all' : '▾ Fold all'; } });
     bx.querySelector('[data-foldall]')?.addEventListener('click', e => { const fold = e.currentTarget.dataset.foldall === '1', ks = ['eval', 'funded', 'live', 'blown']; LS('oneind_prop_fold', fold ? JSON.stringify(ks) : null); bx.querySelectorAll('details.pt-sg').forEach(d => { d.ontoggle = null; d.open = !fold; }); const fa = e.currentTarget; fa.dataset.foldall = fold ? 0 : 1; fa.textContent = fold ? '▸ Open all' : '▾ Fold all'; setTimeout(() => bx.querySelectorAll('details.pt-sg').forEach(d => d.ontoggle = () => { const f = new Set(folded()); d.open ? f.delete(d.dataset.sg) : f.add(d.dataset.sg); LS('oneind_prop_fold', f.size ? JSON.stringify([...f]) : null); }), 0); }); /* J 11:22pm ET 16 Dec: Fold all in place, no redraw glitch */
@@ -432,7 +598,7 @@ export function mount(el, opts = {}) {
     if (h0) root.style.minHeight = h0 + 'px';
     const __im = new Map(); root.querySelectorAll('img[src]').forEach(i => { if (i.complete && i.naturalWidth) { const a = __im.get(i.src) || []; a.push(i); __im.set(i.src, a); } }); /* keep already-loaded pictures across a redraw so they never blink (J 11:58pm ET 16 Dec "flickering") */
     draw0();
-    root.querySelectorAll('img[src]').forEach(n => { const a = __im.get(n.src), o = a && a.shift(); if (!o) return; [...o.attributes].forEach(x => o.removeAttribute(x.name)); [...n.attributes].forEach(x => o.setAttribute(x.name, x.value)); n.replaceWith(o); }); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', true, ':scope > .pt-bh']]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    root.querySelectorAll('img[src]').forEach(n => { const a = __im.get(n.src), o = a && a.shift(); if (!o) return; [...o.attributes].forEach(x => o.removeAttribute(x.name)); [...n.attributes].forEach(x => o.setAttribute(x.name, x.value)); n.replaceWith(o); }); MF.apply(root, [['pt-stats', '.pt-blk[data-k=stats] .jr-stw', true], ['pt-accts', '.pt-board', false, ':scope > .pt-bh']]); // phones: everything starts folded (J 3:37am ET 16 Dec) if (!S.counted) { S.counted = 1; countUp(); setTimeout(() => root.classList.add('nofx'), 900); } if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); const b2 = root.querySelector('.pt-eright>.jr-card'); if (b2 && bs) b2.scrollTop = bs; };
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
@@ -441,6 +607,16 @@ export function mount(el, opts = {}) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     root.querySelectorAll('.pt-hero>b,.pt>.pt-lay .jr-stats .jr-st>b,.pt-lay .jr-stats .jr-st>b').forEach(el => { const txt = el.textContent, m = txt.match(/^([^\d]*)([\d,]+(?:\.\d+)?)(.*)$/); if (!m) return; const to = +m[2].replace(/,/g, ''), dec = (m[2].split('.')[1] || '').length, t0 = performance.now(), D = 900;
       const step = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / D), v = to * (1 - Math.pow(1 - k, 3)); el.textContent = m[1] + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3]; if (k < 1) requestAnimationFrame(step); else el.textContent = txt; }; requestAnimationFrame(step); });
+  }
+  function phoneBar(){
+    if (S.stopNav) S.stopNav();
+    const bar=document.createElement('nav');bar.className='phoneNav';bar.setAttribute('aria-label','Tracker sections');
+    const parts=[['Stats','.pt-top1'],['Accounts','.pt-board'],['Insights','.pt-ins']];
+    for(const [label,sel] of parts){const b=document.createElement('button');b.textContent=label;b.type='button';bar.append(b);b.onclick=()=>{const x=root.querySelector(sel);if(!x)return;if(x.classList.contains('mf'))x.querySelector('.mfh')?.click();x.scrollIntoView({block:'start',behavior:'instant'});sync()}}
+    root.querySelector('.jr-hd').after(bar);
+    function sync(){if(!bar.isConnected){removeEventListener('scroll',sync);return}let active=0;parts.forEach(([,s],i)=>{if(root.querySelector(s)?.getBoundingClientRect().top<=95)active=i});[...bar.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===active)))}
+    S.stopNav=()=>removeEventListener('scroll',sync);
+    addEventListener('scroll',sync,{passive:true});sync();
   }
   function draw0() {
     const ys = S.entries.filter(e => S.all || new Date(e.at).getFullYear() === S.y).sort((a, b) => b.at - a.at), accs = accounts(S.entries);
@@ -471,7 +647,7 @@ export function mount(el, opts = {}) {
           + pane('firms', firmCards(ys, accs)) + pane('timeline', timeline(accs)) + pane('statsx', statsBox(ys, accs, rc, inn, out)) + pane('taxes', `<div class="pt-tx2 pt-tx1">${sh.sheet}${sh.side}</div>`) + pane('report', report(accs)) + pane('ents', entsSplit()) + `</div>`; return LY.html(B, S.lay); })()}
       <div class="jr-foot">${LY.bar(S.lay)}${S.sample ? '' : '<button type="button" class="btn ghost sm" data-csv>Export CSV</button>'}</div>
       <p class="note pt-disc">Tax estimate = your net for the year × your rate. A rough guide only, not tax advice: fees you can deduct, state tax and how payouts are reported vary. Ask a tax professional.</p>`;
-    wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
+    phoneBar(); wire(); wireFe(); wireBoard(); wireTpl(accounts(S.entries)); LY.wire(root, S.lay, () => { S.lay = !S.lay; draw(); }, draw);
   }
 
   // ADD / EDIT ENTRY v2 (J 9:31pm ET 14 Dec "i want the add entry to be better"): tap tiles and chips instead of dropdowns and typing.
