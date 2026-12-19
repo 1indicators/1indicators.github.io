@@ -540,7 +540,7 @@
           <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxcd" id="hxcd" hidden></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="voice" class="hmc hx-vcp"><div class="hmh"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="hxvcp">${t2 ? '<p class="note">Loading…</p>' : lockBody('Talk live with the traders in the room.')}</div></div>
-        <div data-b="quote" class="hmc hx-qx"><div class="hmh"><b>Daily quote</b></div><div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div></div>
+        <div data-b="quote" class="hmc hx-qx"><div class="hmh"><b>Daily quote</b></div><div class="hx-q"><p id="hxq">&nbsp;</p><em id="hxqt"></em></div></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><div class="hmseg sm hxsv" role="tablist" aria-label="Show"><button type="button" data-v="live" role="tab">Livestream</button><button type="button" data-v="plan" role="tab">Game plan</button></div><small id="hxlvs"></small></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div data-b="bull" class="hmc hx-bull" aria-hidden="true"></div><div data-in="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Loading the chart…</span></div></div></div>
         <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><div class="hmseg sm hxhg" role="tablist" aria-label="Show"><button type="button" data-g="heat">Heatmap</button><button type="button" data-g="gauge">Gauges</button></div><b>Momentum</b><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
@@ -567,7 +567,7 @@
     // J's drawing (6:02am ET 19 Dec) REPLACES the above: alerts, news, daily quote down the left; gauges, the big Livestream / Game plan box and
     // the heat map in the middle; the voice room (Join, volume, Mute, everyone's picture) over a tall Discord / Live chat box on the right
     // J 6:16am ET 19 Dec: narrower sides, the stream up top in the middle and sized to its picture, the gauges short and on top of the heat map
-    const DEF = { alerts: [0, 0, 3, 14], news: [0, 14, 3, 17], quote: [0, 31, 3, 6], stream: [3, 0, 16, 23], gauge: [3, 23, 16, 4], heat: [3, 27, 16, 10], voice: [19, 0, 5, 7], chat: [19, 7, 5, 30] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
+    const DEF = { alerts: [0, 0, 3, 14], news: [0, 14, 3, 20], quote: [0, 34, 3, 3], stream: [3, 0, 16, 23], gauge: [3, 23, 16, 4], heat: [3, 27, 16, 10], voice: [19, 0, 5, 7], chat: [19, 7, 5, 30] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
     // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
@@ -672,7 +672,7 @@
       fitRows();
       // the Momentum gauges are a fixed picture: draw them a little smaller (down to 80%); if they still don't fit, that box gets more rows
       // (the boxes under it move down) and the rows are fitted again, so nothing is ever cut off
-      const gb = mid.querySelector('[data-b=gauge]'), ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) { level(); return; } gb.style.removeProperty('--gk');
+      const gb = mid.querySelector('[data-b=gauge]'), ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) { level(); pinQuote(); return; } gb.style.removeProperty('--gk');
       const over = () => ga2.scrollHeight > ga2.clientHeight + 1;
       for (let n = 0; n < 5 && over(); n++) {
         let k = .66; for (let i = 0; i < 4 && over(); i++) { k = Math.max(.56, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .56) break; }
@@ -682,7 +682,12 @@
         for (const o in LY.it) { const q = LY.it[o]; if (o === 'gauge' || q.y >= bot + d) continue;
           for (const r in LY.it) { const w = LY.it[r]; if (r !== o && r !== 'gauge' && w.y >= bot + d && w.y < q.y + q.h && q.y < w.y + w.h && w.x < q.x + q.w && q.x < w.x + w.w) w.y = q.y + q.h; } }
         g.h += d; gb.style.removeProperty('--gk'); fitRows(); }
-      streamFit(); level(); };
+      streamFit(); level(); pinQuote(); };
+    // the daily quote is a TINY strip at the bottom of its column and the box over it (news) runs down to it (J 6:21am ET 19 Dec)
+    const pinQuote = () => { const q = LY.it.quote; if (!q) return; const R = lyRows(); if (q.y + q.h < R) return; const H = 3;
+      const ab = Object.keys(LY.it).filter(o => o !== 'quote' && LY.it[o].x < q.x + q.w && q.x < LY.it[o].x + LY.it[o].w && LY.it[o].y + LY.it[o].h <= q.y)
+        .sort((a, b) => (LY.it[b].y + LY.it[b].h) - (LY.it[a].y + LY.it[a].h))[0];
+      q.y = R - H; q.h = H; if (ab) LY.it[ab].h = q.y - LY.it[ab].y; lyApply(); };
     // STREAM SIZED TO ITS PICTURE (J 6:16am ET 19 Dec "optimized for area ... too much deadspace"): the stream box gets the height a 16:9 picture
     // needs for its width; the last box under it in its column (the heat map) gives or takes the rows, never going under 9 rows; when the screen is too short for that the page scrolls a little (the stream stays a full 16:9 picture)
     const streamFit = () => { const sb = mid.querySelector('[data-b=stream]'), sq = LY.it.stream, hd = sb && sb.querySelector('.hmh'); if (!sb || !sq || !hd || !sb.clientWidth) return;
