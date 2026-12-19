@@ -999,17 +999,41 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
       el.querySelectorAll('.hxhg button').forEach(b => b.onclick = () => setG(b.dataset.g)); setG(g); }
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
-      const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
-      $('hxecoday').textContent = 'This week · today is ' + new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' }).format(new Date());
-      // the week's calendar from the digest, grouped by day; today's group is outlined (J 11:44am 14 Dec)
-      const TONE = { r: ['#ff4d4d', 'High impact'], a: ['#ffb020', 'Watch'], g: ['#39ff14', 'Quiet'] }, DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], FULL = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
-      const days = []; ((w && w.schedule) || []).forEach(x => { const d = String(x.when || '').split(' ')[0]; let g = days.find(y => y.d === d); if (!g) days.push(g = { d, ev: [] }); g.ev.push(x); });
-      const ti = DOW.indexOf(wd), row = x => { const [c, lab] = TONE[x.tone] || TONE.g, tm = String(x.when).split(' ').slice(1).join(' ').replace(/(am|pm)$/i, m => ' ' + m.toUpperCase()) || 'All day';
-        return `<li style="--c:${c}"><time>${esc(tm)}</time><div><b>${esc(x.what)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}</div><em>${lab}</em></li>`; };
-      $('hxeco').innerHTML = days.length ? days.map(g => { const di = DOW.indexOf(g.d), cls = di === ti ? ' today' : di > -1 && di < ti ? ' past' : '';
-        return `<section class="hxday${cls}"><h4>${esc(FULL[g.d] || g.d)}${di === ti ? '<i>Today</i>' : ''}</h4><ul class="hxev">${g.ev.map(row).join('')}</ul></section>`; }).join('')
-        + (days.some(g => g.d === wd) ? '' : '<p class="note">Nothing major on the calendar today.</p>') : `<p class="note">${w ? 'Nothing on the calendar this week.' : 'The calendar posts with the next digest.'}</p>`;
-      ecoToday(); // the countdown to economic news is off (J 3:40am ET 16 Dec "take off the countdown"); newsClock() below is kept but not called
+      const TONE = {r:['#ff6969','High impact'],a:['#ffb020','Watch'],g:['#74ee73','Quiet']};
+      const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const etParts=()=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+      const dayOf=p=>Date.UTC(+p.year,+p.month-1,+p.day)/86400000;
+      const initial=dayOf(etParts()),dow=new Date(initial*86400000).getUTCDay();
+      // The digest rolls to the next trading week on weekends. Compare Eastern wall times across DST.
+      const monday=initial+(dow===6?2:1-dow),groups=new Map();
+      for(const x of w?.schedule||[]){
+        const [d,...clock]=String(x.when||'').trim().split(/\s+/),idx=DOW.indexOf(d),date=idx<0?null:monday+((idx+6)%7);
+        const tm=clock.join(' ').replace(/\s*(am|pm)$/i,(_,ap)=>' '+ap.toUpperCase())||'All day';
+        const m=tm.match(/^(\d{1,2})(?::(\d{2}))? (AM|PM)$/),minute=m?(+m[1]%12+(m[3]==='PM'?12:0))*60+ +(m[2]||0):null;
+        if(!groups.has(d))groups.set(d,{d,date,idx,events:[]});groups.get(d).events.push({x,tm,minute});
+      }
+      const scheduleBox=$('hxeco');
+      scheduleBox.innerHTML=[...groups.values()].sort((a,b)=>a.date-b.date).map(g=>{
+        const rows=g.events.sort((a,b)=>a.minute-b.minute).map(({x,tm,minute})=>{
+          const [color,label]=TONE[x.tone]||TONE.g;
+          return '<li style="--c:'+color+'"'+(minute!=null&&g.date!=null?' data-release="'+(g.date*1440+minute)+'"':'')+'><time>'+esc(tm)+'</time><div><b>'+esc(x.what)+'</b>'+(x.note?'<span>'+esc(x.note)+'</span>':'')+'</div><em>'+label+'</em></li>';
+        }).join('');
+        return '<section class="hxday" data-day="'+(g.date??'')+'"><h4>'+esc(FULL[g.idx]||g.d)+'<i hidden>Today</i></h4><ul class="hxev">'+rows+'</ul></section>';
+      }).join('')||'<p class="note">'+(w?'Nothing on the calendar this week.':'The calendar posts with the next digest.')+'</p>';
+      const refreshSchedule=()=>{
+        const p=etParts(),today=dayOf(p),now=today*1440+Number(p.hour)*60+Number(p.minute);let next=false;
+        $('hxecoday').textContent=(today<monday?'Next week':'This week')+' · Eastern time';
+        for(const day of scheduleBox.querySelectorAll('.hxday')){
+          const isToday=+day.dataset.day===today;day.classList.toggle('today',isToday);day.querySelector('i').style.display=isToday?'inline-block':'none';day.querySelector('i').hidden=!isToday;
+          for(const item of day.querySelectorAll('li')){
+            const at=Number(item.dataset.release),past=Number.isFinite(at)?at<now:!!day.dataset.day && +day.dataset.day<today;
+            item.classList.toggle('finished',past);
+            const upcoming=!next&&Number.isFinite(at)&&!past;item.classList.toggle('next-release',upcoming);if(upcoming)next=true;
+          }
+        }
+      };
+      refreshSchedule();const scheduleTimer=setInterval(()=>{if(!scheduleBox.isConnected)clearInterval(scheduleTimer);else refreshSchedule()},15000);
+      ecoToday();
       // the day's game plan: lean + the chart from the digest
       const box = $('hxgp');
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
@@ -1213,13 +1237,76 @@ body .lvfloat .lvfbar .stream-label{color:#a5ff99;font:750 11px Inter,system-ui;
       gb.querySelector('.hmh').addEventListener('click', e => { const b = e.target.closest('.hmseg button'); if (!b) return; iv = b.dataset.v; try { localStorage.setItem(GK, iv); } catch { /* private */ } draw(); });
       const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); draw(); } }, { rootMargin: '300px' }); io.observe(gb); }
     // Live news: the newest posts of #live-newsfeed, with an on/off switch that is remembered
-    const news = async () => { const ul = $('hxnews'); if (!ul || nbox.dataset.mode !== 'live') return;
-      const r = await J('/api/chat?ch=' + NEWS_CH);
-      if (r.error || !r.messages) { ul.innerHTML = `<li class="note">${t2 ? 'The news feed isn\'t available right now.' : 'Live news is part of ALL-ACCESS.'}</li>`; return; }
-      const t = x => new Date(x).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-      const body = m => { const raw = m.text || ((m.embeds || [])[0] || {}).text || ((m.embeds || [])[0] || {}).title || ''; return HX.fmt ? HX.fmt(raw) : esc(raw); };
-      const rows = r.messages.slice().reverse().slice(0, 25).map(m => ({ m, h: body(m) })).filter(x => x.h);
-      ul.innerHTML = rows.length ? rows.map(({ m, h }) => `<li><time>${t(m.at)}</time><div>${h}</div></li>`).join('') : '<li class="note">No headlines yet.</li>'; };
+    const newsStyle=document.createElement('style');newsStyle.textContent=`
+html body #mout .hx-news .hxseg{display:grid;grid-template-columns:1fr 1.36fr;gap:4px;padding:4px;border:1px solid #24312d;background:#050809;border-radius:11px;width:100%;flex:none}
+html body #mout .hx-news .hxseg button{border-radius:8px;padding:9px 2px;font:700 12px Inter,system-ui;letter-spacing:0;text-transform:none;white-space:normal;min-width:0;color:#a4b2ae;background:none}
+html body #mout .hx-news .hxseg button.on{color:#05160b;background:linear-gradient(110deg,#91ff44,#34eebb)}
+#mout .hx-news .news-meta,#mout .hx-news #hxecoday{display:flex;justify-content:space-between;gap:6px;font:600 10px/1.5 monospace;letter-spacing:.7px;color:#a5b9b0;text-transform:uppercase;padding:3px 4px 10px;flex:none;flex-wrap:wrap}
+#mout .news-meta b{color:#87fdb5}
+#mout .hx-news #hxnews,#mout .hx-news #hxeco{scrollbar-width:thin;scrollbar-color:#344a42 transparent;padding:0 3px 6px;overflow:auto;min-width:0;overflow-anchor:none}
+#mout #hxnews .story{display:block;padding:0!important;margin:0;background:transparent;border:0;border-top:1px solid #24312e;white-space:normal}
+#mout #hxnews .story button{display:block;cursor:pointer;text-align:left;padding:13px 2px;width:100%;color:#eef4f1;background:none;border:none;font:600 13px/1.47 Inter,system-ui;white-space:normal;overflow-wrap:anywhere}
+#mout #hxnews .story button:hover{color:#afffc4}
+#mout #hxnews .story button span{display:flex;gap:5px;align-items:center;color:#83ebbc;font:650 10px monospace;letter-spacing:.5px;margin-bottom:7px}
+#mout #hxnews .story button time{margin-left:auto;font:11px monospace;color:#a2b7af;white-space:nowrap}
+#mout #hxnews .story button i{font:16px system-ui;color:#88ba9e}
+#mout #hxnews .story .story-body{font:12px/1.55 Inter,system-ui;color:#bdcdc6;padding:0 4px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+#mout #hxnews .story-body[hidden]{display:none!important}
+#mout #hxnews .story-body small{display:block;color:#84e8bf;font:11px monospace;margin-top:9px}
+#mout #hxeco .hxday{opacity:1;background:none;padding:0 3px;border:0;margin:0 0 9px}
+#mout #hxeco .hxday h4{display:flex;justify-content:space-between;color:#dce9e6;font:700 11px monospace;letter-spacing:1px;text-transform:uppercase;padding:10px 0;margin:0}
+#mout #hxeco .hxev{gap:0}
+#mout #hxeco .hxev li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:transparent;padding:12px 3px;border:0;border-top:1px solid #23302b;border-radius:0}
+#mout #hxeco .hxev li>div{grid-column:1/-1;grid-row:2;overflow-wrap:anywhere}
+#mout #hxeco .hxev li time{font:600 12px monospace;color:#ddece5;white-space:normal}
+#mout #hxeco .hxev li em{font:600 10px monospace;text-transform:none;letter-spacing:0;background:color-mix(in srgb,var(--c) 11%,transparent);color:var(--c);border-radius:6px;padding:4px 6px;grid-column:2;grid-row:1;justify-self:end}
+#mout #hxeco .hxev li b{font:650 13px/1.4 system-ui}
+#mout #hxeco .hxev li span{display:block;margin-top:4px;color:#aec0b8;font:12px/1.45 Inter,system-ui}
+#mout #hxeco li.finished{opacity:.62}
+#mout #hxeco li.finished time:before{content:'✓ '}
+#mout #hxeco li.next-release{background:linear-gradient(110deg,#172f24,#0b1817);border:1px solid #497d55;border-radius:12px;box-shadow:inset 3px 0 #81ff68;padding:12px;margin:4px 0}
+#mout #hxeco li.next-release time:before{content:'● NEXT UP';display:block;color:#93ff8b;font:700 10px monospace;letter-spacing:1px;margin-bottom:6px}
+@media(prefers-reduced-motion:no-preference){#mout #hxnews li.news-arrived{animation:feedArrival 1.6s ease-out}@keyframes feedArrival{from{background:#245739;transform:translateY(-6px)}to{background:transparent;transform:none}}}
+`;el.append(newsStyle);
+    const newsList=$('hxnews');newsList.insertAdjacentHTML('beforebegin','<div class="news-meta"><b>● Headlines</b><span>Newest first</span></div>');
+    const relativeNews=()=>{for(const t of newsList.querySelectorAll('time[data-stamp]')){
+      const m=Math.max(0,Math.floor((Date.now()-Number(t.dataset.stamp))/60000));
+      t.textContent=m<1?'Just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago';
+    }};
+    const newsTimer=setInterval(()=>{if(!newsList.isConnected)clearInterval(newsTimer);else if(!document.hidden)relativeNews()},15000);
+    let lastNews=0,loadingNews=false;
+    const news=async()=>{
+      const ul=newsList;if(!ul.isConnected||nbox.dataset.mode!=='live'||loadingNews)return;
+      loadingNews=true;const r=await J('/api/chat?ch='+NEWS_CH);loadingNews=false;
+      if(!Array.isArray(r?.messages)){if(!ul.querySelector('.story'))ul.innerHTML='<li class="note">'+(t2?'The news feed isn’t available right now.':'Live news is part of ALL-ACCESS.')+'</li>';return}
+      const rows=r.messages.map(m=>({m,text:String(m.text||m.embeds?.[0]?.text||m.embeds?.[0]?.title||'').trim(),stamp:Date.parse(m.at)})).filter(x=>x.text).sort((a,b)=>b.stamp-a.stamp).slice(0,25);
+      if(!rows.length){ul.innerHTML='<li class="note">No headlines yet.</li>';return}
+      const old=new Map([...ul.querySelectorAll('.story')].map(e=>[e.dataset.key,e]));
+      ul.querySelector('.note')?.remove();const first=ul.querySelector('.story'),before=first?.getBoundingClientRect().top,scroll=ul.scrollTop;
+      rows.forEach(({m,text,stamp},i)=>{
+        const key=String(m.id||m.at+'-'+text.slice(0,40));let item=old.get(key);old.delete(key);
+        if(!item){item=document.createElement('li');item.dataset.key=key;item.className='story'+(lastNews&&stamp>lastNews?' news-arrived':'');
+          item.innerHTML='<button type="button" aria-expanded="false"><span><time></time><i aria-hidden="true">＋</i></span></button><div class="story-body" hidden></div>';
+          const b=item.firstChild,body=item.lastChild;
+          b.onclick=()=>{body.hidden=!body.hidden;b.setAttribute('aria-expanded',String(!body.hidden));b.querySelector('i').textContent=body.hidden?'＋':'−'};
+        }
+        const b=item.firstChild,body=item.lastChild,t=b.querySelector('time');
+        if(item._text!==text||item._formatted!==!!HX.fmt){
+          item._text=text;item._formatted=!!HX.fmt;
+          const clean=text.replace(/[*_]/g,'').trim(),head=clean.split('\n')[0].trim()||clean;
+          const title=head.length>100?head.slice(0,97)+'…':head;
+          const topic=/\b(oil|crude|opec|energy)\b/i.test(head)?['Energy','#ffb274']:/\b(gold|silver|metals)\b/i.test(head)?['Metals','#ffda67']:/\b(yields?|rates?|treasury|fed)\b/i.test(head)?['Rates','#76bdff']:/\b(stocks?|shares|equities|nasdaq|s&p)\b/i.test(head)?['Equities','#85ff88']:['News','#7ae7da'];
+          b.firstChild.firstChild===t?b.firstChild.prepend(topic[0].toUpperCase()):b.firstChild.firstChild.textContent=topic[0].toUpperCase();b.firstChild.style.color=topic[1];
+          if(b.lastChild===b.firstChild)b.append(title);else b.lastChild.textContent=title;
+          const date=new Date(stamp),exact=Number.isFinite(stamp)?date.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET':'';
+          if(exact)t.dataset.stamp=stamp;t.title=exact;
+          body.innerHTML=HX.fmt?HX.fmt(text):esc(text);const foot=document.createElement('small');foot.textContent=exact;body.append(foot);
+        }
+        if(ul.children[i]!==item)ul.insertBefore(item,ul.children[i]||null);
+      });
+      old.forEach(item=>item.remove());lastNews=Math.max(lastNews,...rows.map(x=>x.stamp||0));relativeNews();
+      if(scroll>5&&first?.isConnected)ul.scrollTop=scroll+ (first.getBoundingClientRect().top-before)*ul.offsetHeight/ul.getBoundingClientRect().height;
+    };
     // News countdown inside the news box (J 7:55pm ET 14 Dec: "tie that into the economic news").
     // Calm (green) > 15 min · heads up (amber) <= 15 min · NO NEW TRADES (red) 2 min either side of a high-impact release · just out (let it settle, 10 min).
     const newsClock = (sched, ti) => { const cd = $('hxcd'); if (!cd || !sched.length) return;
