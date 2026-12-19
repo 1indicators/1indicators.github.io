@@ -60,8 +60,10 @@ export async function ytViewers(env) {
   const H = { Authorization: 'Bearer ' + tok };
   const r = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=id,status&maxResults=10&broadcastType=all&broadcastStatus=active', { headers: H }); if (!r.ok) return null;
   const items = ((await r.json()).items || []).filter(x => x.status && x.status.lifeCycleStatus === 'live'); if (!items.length) return { live: false, viewers: 0 };
-  const v = await fetch('https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=' + items.map(x => x.id).join(','), { headers: H }); if (!v.ok) return null;
-  const n = ((await v.json()).items || []).reduce((a, x) => a + (+((x.liveStreamingDetails || {}).concurrentViewers) || 0), 0);
+  const v = await fetch('https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=' + items.map(x => x.id).join(','), { headers: H }); if (!v.ok) return {live:true,viewers:null,video:items[0].id};
+  const rows = (await v.json()).items || [];
+  const counts = rows.map(x=>x.liveStreamingDetails?.concurrentViewers);
+  const n = rows.length===items.length && counts.every(x=>x!=null && Number.isFinite(+x)) ? counts.reduce((sum,x)=>sum+Number(x),0) : null;
   return { live: true, viewers: n, video: items[0].id };
 }
 // Public, embeddable completed shows only. Never expose Studio metadata to members.

@@ -3,10 +3,10 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=19';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=20';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute } from './voice.js?v=10';
 import { mount as mountChat } from './livechat.js?v=10';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=10';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -119,6 +119,43 @@ function setupWorkspace(admin) {
   const sceneText=make('strong','');tools.append(sceneText,link('Layout'));if(isStaff)tools.append(link('Overlays'),link('Animations'));
   monitor.append(stage);frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
   const foot=make('div','ws-info ws-foot');foot.append(make('span','','Members'),make('span','ws-route'),box.querySelector('.st-kpiw'));center.append(foot);
+
+  const audience=make('div','ws-audience');
+  if(admin){
+    const spot=box.querySelector('.st-kpiw'),count=$('#stKpi');count.hidden=false;count.textContent='Site  —';
+    const youtube=make('span','ws-youtube','YouTube  ·  Checking'); audience.append(spot,youtube);top.insertBefore(audience,$('#stChatT'));
+    let inFlight=false;
+    const refreshYT=async()=>{if(inFlight||document.hidden)return;inFlight=true;let v;
+      try{const response=await fetch('/api/rtc?ytv=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});if(response.ok)v=await response.json()}catch{}finally{inFlight=false}
+      const available=v&&!v.off&&typeof v.live==='boolean';youtube.classList.toggle('broadcasting',!!(available&&v.live));
+      youtube.textContent='YouTube  ·  '+(!available?'Unavailable  —':v.live?'LIVE  '+(v.viewers??'—'):'Offline  0');
+    };refreshYT();setInterval(refreshYT,31000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshYT()});
+  }
+  if(isStaff){
+    const looks={soon:['Circuit Charge','Neon Horizon','Gold Standard','Redline','Blue Pulse'],brb:['Teal Sentinel','Midnight Drive','Silver Reserve','Pit Stop','Night Vision']};
+    const style=make('select','ws-look');style.setAttribute('aria-label','Scene style');
+    const timer=button('+ Countdown',()=>show('Countdown'));
+    const times=group('Countdown',make('p','note','The timer disappears at zero. You control when the scene changes.'));
+    for(const min of [1,3,5,0])times.append(button(min?min+' min':'Turn off',()=>{pop.close();const s=curScene();if(looks[s])ovSave({sceneClock:min?{scene:s,until:Math.floor(Date.now()/1000)+60*min}:null})}));
+    info.insertBefore(style,signal);info.insertBefore(timer,signal);
+    const refreshStyle=()=>{const s=curScene();timer.hidden=style.hidden=!looks[s];if(!looks[s])return;
+      if(style.dataset.scene!==s){style.dataset.scene=s;style.replaceChildren(...looks[s].map((n,i)=>new Option(n,i)))}
+      if(!style.disabled&&document.activeElement!==style)style.value=ovNow?.[s+'Style']??(s==='soon'?1:3);
+      const tm=ovNow?.sceneClock;timer.textContent=tm?.scene===s&&tm.until>Date.now()/1000?'Edit timer':'+ Countdown';
+    };
+    style.onchange=async()=>{const s=curScene();if(s!==style.dataset.scene)return;style.disabled=true;try{await ovSave({[s+'Style']:+style.value})}finally{style.disabled=false;style.blur();refreshStyle()}};
+    refreshStyle();setInterval(refreshStyle,350);
+    const strip=make('div','ws-quick'),caption=make('input','ws-caption'),quick=make('div','ws-slots'),keys='QWERTY';
+    caption.placeholder='Optional animation text';caption.setAttribute('aria-label',caption.placeholder);caption.maxLength=60;
+    const config=group('Quick Play'),help=make('p','note'),choices=make('div','ws-choices');
+    let fav=['intro','long','short','target','be','stop'],draft=[];
+    try{const saved=JSON.parse(localStorage.studioQuick||'null');if(Array.isArray(saved)&&saved.length===6&&new Set(saved).size===6&&saved.every(k=>ANIMS.some(a=>a[0]===k)))fav=saved}catch{}
+    const save=button('Save favorites',()=>{if(draft.length!==6)return;fav=draft.slice();try{localStorage.studioQuick=JSON.stringify(fav)}catch{}render();pop.close()},'ws-key ws-start');config.append(help,choices,save);
+    function pins(){help.textContent=draft.length+' of 6 selected. Unpin a button to replace it.';save.disabled=draft.length!==6;choices.replaceChildren();for(const [key,ic,label,desc] of ANIMS){const i=draft.indexOf(key),b=button((i<0?'':keys[i]+' · ')+label,()=>{if(i>=0)draft.splice(i,1);else if(draft.length<6)draft.push(key);pins()});b.title=desc;b.classList.toggle('active',i>=0);b.disabled=i<0&&draft.length>=6;choices.append(b)}}
+    function render(){quick.replaceChildren();fav.forEach((key,i)=>{const [,,label,desc]=ANIMS.find(a=>a[0]===key);const b=button('',async()=>{b.disabled=true;try{await ovSave({anim:{k:key,text:caption.value.trim(),at:Date.now()/1000}})}finally{setTimeout(()=>b.disabled=false,400)}});b.title=desc;b.append(make('kbd','',keys[i]),make('span','',label));quick.append(b)})}
+    const row=make('div','ws-quick-head');row.append(make('b','ws-label','Quick Play'),caption,button('Customize',()=>{draft=fav.slice();pins();show('Quick Play')}));strip.append(row,quick);center.insertBefore(strip,dock);render();
+    addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||document.hidden||pop.open||e.target.closest('input,textarea,select,[contenteditable]')||(!role&&lastLive))return;const i=keys.indexOf(e.key.toUpperCase());if(i>=0&&e.key.length===1){e.preventDefault();quick.children[i]?.click()}});
+  }
   const room=right.querySelector('.st-vcard');right.prepend(room);right.prepend(make('strong','ws-chat-title','Live chat'));right.querySelector('[data-ct=site]').textContent='Members';right.querySelector('[data-ct=yt]').textContent='YouTube';
   const old=box.querySelector('.st-toplive');old.style.setProperty('display','none','important');
   const quickMic=button('Mic',()=>S.mic?$('#stMute').click():enableDevice('mic')),quickCamera=button('Camera',()=>S.cam?$('#stCamOn').click():enableDevice('cam')),quickScreen=button('Screen',()=>$('#stScr').click());
@@ -292,6 +329,7 @@ function thumbs() {
 }
 async function pickScene(s) {
   if (role === 'guest') return;
+  if(s!==scene && ovNow?.sceneClock?.scene===scene && (!lastLive||role==='lead'))ovSave({sceneClock:null});
   scene = s; box.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === s)); applyMute(); preview();
   if (role === 'lead') await api('scene', { scene: s }).catch(e => say(e.message, true));
 }
@@ -393,11 +431,11 @@ function people() {
 
 // every 3s: the stream's state (who's on, layout), plus the voice room: hear the members, mute or kick them
 async function poll() {
-  const r = await state(); if (!r || r.error) return;
+  const r = await state().catch(()=>null); if (!r || r.error) {if(studioAdmin)$('#stKpi').textContent='Site  —';return;}
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null;
   if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { const au = JSON.stringify((ovNow || {}).auto || []) !== JSON.stringify(r.ov.auto || []); ovNow = r.ov; if (isStaff) { ovBox(); if (au) autoBox(); } preview(); }
-  { const k = $('#stKpi'); k.hidden = !(studioAdmin && role && typeof r.watching === 'number'); if (!k.hidden) k.innerHTML = `👁 ${r.watching} watching${ytv && ytv.live ? ` <span class="st-ytv">▶ ${ytv.viewers} on YouTube</span>` : ''}`; }
+  if(studioAdmin){const k=$('#stKpi');k.hidden=false;k.textContent='Site  '+(r.live?(r.watching??'—'):0);k.disabled=!r.live;}
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
   if (role === 'guest' && !lastLive) { stopAll('The stream ended.'); return; }
   if (role === 'guest' && !(lastLive.people || []).some(p => p.uid === me)) { stopAll('The lead took you off the stream.'); return; }
@@ -439,7 +477,7 @@ let ytHas = false, ytWant = false, ytS = null, ytSt = { status: 'off', msg: '' }
 // VOICE ON STREAM (J 12:53am ET 18 Dec): the voices put on the stream go into the YouTube / recording mix too
 let vsNow = { all: false, on: [] }, voiceNow = [];
 // YOUTUBE VIEWERS (J 1:43am ET 18 Dec): next to "watching", from YouTube every 30 seconds while we're live
-let ytv = null; setInterval(async () => { if (!role || !isStaff) { ytv = null; return; } try { ytv = await (await fetch('/api/rtc?ytv=1', { credentials: 'same-origin' })).json(); } catch { /* keep */ } }, 30000);
+
 // WE HEAR THEM (J 12:55am ET 18 Dec "toggle for us to hear them but another toggle for the stream to hear"): only this computer, saved in the browser
 const hearOff = new Set((() => { try { return JSON.parse(localStorage.getItem('oneind_studio_hear') || '[]'); } catch { return []; } })());
 const hearSave = () => { try { localStorage.setItem('oneind_studio_hear', JSON.stringify([...hearOff])); } catch { /* private */ } };

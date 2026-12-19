@@ -1,6 +1,6 @@
 // LIVE ROOM, member side (J 7:29pm ET 17 Dec): our own stream (under a second of delay), with the site's live chat and the voice room beside it.
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
-import { stage, Program, Peer, state } from './rtc.js?v=19';
+import { stage, Program, Peer, state } from './rtc.js?v=20';
 import { mountVoice, setSkip, setWatch, unlock } from './voice.js?v=10';
 import { mount as mountChat } from './livechat.js?v=10';
 
