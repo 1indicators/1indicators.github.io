@@ -551,7 +551,7 @@
       if (show(new URL(a.href).pathname, true)) { e.preventDefault(); scrollTo(0, 0); } });
     // Zoom (J 11:41am 14 Dec): make the whole dashboard bigger or smaller; the boxes re-flow to the new size. Fit = one screen.
     // the bull lives top right of the dashboard, the size buttons sit beside it at the bottom of that row (J 11:53am 14 Dec)
-    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) { top.append(bull); const bb = el.querySelector('[data-b=bull]'); if (bb && !bb.querySelector('.dbull')) bb.append(bull.cloneNode(true)); } const bot = document.createElement('div'); bot.className = 'hx-bot'; { const fb = el.querySelector('.hxfbs'); if (fb) bot.append(fb); } bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
+    { const top = el.querySelector('.hx-top'), bull = document.querySelector('.pagehead>.dbull'); if (bull) { top.append(bull); const bb = el.querySelector('[data-b=bull]'); if (bb && !bb.querySelector('.dbull')) bb.append(bull.cloneNode(true)); } const bot = document.createElement('div'); bot.className = 'hx-bot'; bot.append(el.querySelector('.hxz')); el.querySelector('.hx').append(bot); }
     // the game plan lives INSIDE the stream box now: one big box with a Livestream / Game plan switch (J's drawing, 6:02am ET 19 Dec)
     { const lv = el.querySelector('.hx-lv'), gp = el.querySelector('.hx-gp'); if (lv && gp) lv.append(gp); }
     const WQ = '(min-width:1101px),(min-width:900px) and (max-aspect-ratio:20/23)'; // the free grid: desktops, and tall screens from 900px wide
