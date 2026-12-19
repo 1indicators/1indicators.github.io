@@ -7,7 +7,7 @@ import { api, esc } from './rtc.js?v=19';
 const REACTS = ['👍', '❤️', '😂', '🔥', '🚀', '💯', '👀', '🎯', '😮', '🙏', '💰', '📈', '📉', '🐂', '🐻', '🤝', '👏', '😭', '💀', '🤑', '✅', '❌', '🟢', '🔴'];
 const QUICK = ['👍', '🔥', '😂', '🐂'];
 
-export function mount(el, { title = 'Live chat', page = null, onShow = null } = {}) {
+export function mount(el, { title = 'Stream chat', page = null, onShow = null } = {}) {
   el.classList.add('lc');
   el.innerHTML = `<div class="lc-h"><b>${esc(title)}</b><small>Only on the site</small></div>
     <div class="lc-list" role="log" aria-live="polite"><p class="note lc-empty">Loading…</p></div>
@@ -56,7 +56,7 @@ export function mount(el, { title = 'Live chat', page = null, onShow = null } = 
   const poll = async (full = false) => {
     if (dead) return;
     let j; try { j = await (await fetch('/api/rtc?chat=' + (full ? 0 : since), { credentials: 'same-origin' })).json(); } catch { return; }
-    if (!j || !j.chat) { if (j && j.error === 'tier') list.innerHTML = '<p class="note">The live chat is for ALL-ACCESS members.</p>'; return; }
+    if (!j || !j.chat) { if (j && j.error === 'tier') list.innerHTML = '<p class="note">The stream chat is for ALL-ACCESS members.</p>'; return; }
     host = !!(j.me && j.me.host);
     if (full && j.chat.length) { const keep = new Set(j.chat.map(m => String(m.id))), min = j.chat[0].id; list.querySelectorAll('.lc-m').forEach(d => { if (+d.dataset.id >= min && !keep.has(d.dataset.id)) d.remove(); }); }
     add(j.chat); paint(j.rx);

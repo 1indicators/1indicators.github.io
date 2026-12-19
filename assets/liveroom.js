@@ -2,7 +2,7 @@
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
 import { stage, Program, Peer, state } from './rtc.js?v=19';
 import { mountVoice, setSkip, setWatch, unlock } from './voice.js?v=10';
-import { mount as mountChat } from './livechat.js?v=7';
+import { mount as mountChat } from './livechat.js?v=8';
 
 export function mount(el, first, onEnd, opt = {}) {
   const PAGE = opt.page || 'live', MINI = !!opt.mini; // mini = stream only, inside the Dashboard's stream box (J 7:58pm ET 17 Dec)
@@ -12,7 +12,7 @@ export function mount(el, first, onEnd, opt = {}) {
     <div class="lr-head"><span class="lvdot"><i></i>LIVE</span><b class="lr-title"></b><span class="lr-time"></span><span class="hmsp"></span><button type="button" class="btn ghost sm lr-fs" title="Full screen">⤢ Full screen</button></div>
     <div class="lr-grid"><div class="lr-wrap"><div class="lr-st"></div><button type="button" class="lvsnd lr-snd" hidden>🔊 Tap for sound</button><p class="lr-wait">Connecting…</p>
       <label class="lr-vol" title="Stream volume"><button type="button" class="lr-vmute" aria-label="Mute the stream">🔊</button><input type="range" min="0" max="100" step="1" aria-label="Stream volume"></label></div>
-      ${MINI ? '' : `<aside class="lr-vc"><div class="lr-tabs" role="tablist"><button type="button" role="tab" data-s="chat">💬 Live chat</button><button type="button" role="tab" data-s="voice">🎙️ Voice room <small class="lr-tn"></small></button></div>
+      ${MINI ? '' : `<aside class="lr-vc"><div class="lr-tabs" role="tablist"><button type="button" role="tab" data-s="chat">💬 Stream chat</button><button type="button" role="tab" data-s="voice">🎙️ Voice room <small class="lr-tn"></small></button></div>
         <div class="lr-pane" data-s="chat"></div><div class="lr-pane" data-s="voice"></div><div class="lr-vbar"></div></aside>`}</div></div>`;
   const q = s => el.querySelector(s), st = stage(q('.lr-st'));
   const prog = new Program(st, () => ensurePeer(), { box: el });
