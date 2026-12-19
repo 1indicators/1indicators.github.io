@@ -27,6 +27,18 @@
     #bhh { font-size:9vw }
     .bh-v2 .hero-actions .btn { padding:13px 15px; font-size:14px }
   }
+  /* Homepage feature cards */
+  .card .home-glass {
+    box-sizing:border-box; width:52px; height:52px; display:grid; place-items:center; margin-bottom:15px;
+    border:2px solid transparent; border-radius:16px;
+    background:linear-gradient(135deg,#344e18,#0a2019 60%,#0e4d3b) padding-box,linear-gradient(120deg,#d6ff58,#20efc6) border-box;
+    box-shadow:inset 0 0 10px #83fc503d,0 0 13px #50ef4a26;
+  }
+  .home-glass svg { width:40px; height:40px; filter:drop-shadow(0 0 3px #76ff323d) }
+  @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+    .card .home-glass { transition:transform .25s,filter .25s }
+    .card:hover .home-glass { transform:translateY(-3px); filter:drop-shadow(0 0 8px #6aff4866) }
+  }
 </style>
 </head>
 <body>
@@ -69,15 +81,18 @@
   <script>(function(){var E=Date.parse("2027-01-01T00:00:00-05:00"),w=document.getElementById("lncd");if(!w)return;var b={};w.querySelectorAll("[data-u]").forEach(function(x){b[x.dataset.u]=x});function t(){var r=Math.max(0,E-Date.now()),p=function(n){return String(n).padStart(2,"0")};b.d.textContent=Math.floor(r/864e5);b.h.textContent=p(Math.floor(r/36e5)%24);b.m.textContent=p(Math.floor(r/6e4)%60);b.s.textContent=p(Math.floor(r/1e3)%60);if(!r){document.getElementById("launch").hidden=true;clearInterval(k)}}var k=setInterval(t,1000);t()})();</script>
   <script src="assets/launch-fx.js?v=1" defer></script>
 </section>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+    <linearGradient id="home-glass-stroke" x2="80%" y2="100%"><stop stop-color="#edff64"/><stop offset="47%" stop-color="#82ff43"/><stop offset="100%" stop-color="#22f7cd"/></linearGradient>
+  </defs></svg>
 <section class="lt" id="what">
   <div class="lt-img" aria-hidden="true"></div>
   <div class="wrap sec">
   <p class="kicker">WHAT WE DO</p>
   <h2>We trade levels.</h2>
   <div class="grid3">
-    <div class="card"><div class="ci">⚙️</div><h3>The indicator</h3><p>#1STRAT draws the levels live on your TradingView chart, on any market.</p></div>
-    <div class="card"><div class="ci">📍</div><h3>Daily ES levels</h3><p>Tomorrow&#39;s ES levels every night, ready to paste into the indicator.</p></div>
-    <div class="card"><div class="ci">👥</div><h3>The community</h3><p>Alerts, livestreams and traders working the same levels.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13V20M4 20H14V35H4ZM9 35V43M24 4V10M19 10H29V29H19ZM24 29V37M39 12V19M34 19H44V34H34ZM39 34V41"/></svg></div><h3>The indicator</h3><p>#1STRAT draws the levels live on your TradingView chart, on any market.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7H44M4 24H14M34 24H44M4 41H44M24 14A10 10 0 1 0 24 34A10 10 0 1 0 24 14M24 10V17M24 31V38"/></svg></div><h3>Daily ES levels</h3><p>Tomorrow&#39;s ES levels every night, ready to paste into the indicator.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5A7 7 0 1 0 24 19A7 7 0 1 0 24 5M10 41Q10 25 24 25T38 41M9 13A5 5 0 1 0 9 23A5 5 0 1 0 9 13M39 13A5 5 0 1 0 39 23A5 5 0 1 0 39 13M2 37Q2 28 11 28M46 37Q46 28 37 28"/></svg></div><h3>The community</h3><p>Alerts, livestreams and traders working the same levels.</p></div>
   </div>
 </div>
 </section>
@@ -108,12 +123,12 @@
   <p class="kicker">YOUR MEMBER ZONE</p>
   <h2>More than the indicators.</h2>
   <div class="grid3">
-    <div class="card"><div class="ci">🖥️</div><h3>Your dashboard</h3><p>Discord, alerts, news and livestreams from the Morning Breakdown Show on one screen.</p></div>
-    <div class="card"><div class="ci">📓</div><h3>Trade Journal with AI</h3><p>Drop in a screenshot and the AI logs the trade for you.</p></div>
-    <div class="card"><div class="ci">🧮</div><h3>Trading Plan</h3><p>Your contracts and stop for every ticker, built from your prop rules.</p></div>
-    <div class="card"><div class="ci">🏦</div><h3>Prop firm tracker</h3><p>Every prop account, fee and payout in one place.</p></div>
-    <div class="card"><div class="ci">📅</div><h3>Calendar</h3><p>High and medium impact news and trade recaps, day by day.</p></div>
-    <div class="card"><div class="ci">📚</div><h3>Resources</h3><p>The courses (all four with ALL-ACCESS), the Discord quickstart and past trade recaps.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6H43V35H5ZM24 35V42M16 42H32M18 6V35M18 20H43"/></svg></div><h3>Your dashboard</h3><p>Discord, alerts, news and livestreams from the Morning Breakdown Show on one screen.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H37V43H10ZM6 13H14M6 24H14M6 35H14M20 32H30M19 24L24 18L27 21L33 13"/></svg></div><h3>Trade Journal with AI</h3><p>Drop in a screenshot and the AI logs the trade for you.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H41V44H7ZM14 11H34V19H14ZM15 27H16M24 27H25M33 27V36M15 36H16M24 36H25"/></svg></div><h3>Trading Plan</h3><p>Your contracts and stop for every ticker, built from your prop rules.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17L24 5L45 17ZM10 23V35M19 23V35M29 23V35M38 23V35M5 42H43"/></svg></div><h3>Prop firm tracker</h3><p>Every prop account, fee and payout in one place.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H43V42H5ZM15 5V15M33 5V15M5 20H43M15 31L21 36L33 25"/></svg></div><h3>Calendar</h3><p>High and medium impact news and trade recaps, day by day.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12Q14 4 4 8V37Q14 33 24 41Q34 33 44 37V8Q34 4 24 12V41M10 16L17 18M31 18L38 16"/></svg></div><h3>Resources</h3><p>The courses (all four with ALL-ACCESS), the Discord quickstart and past trade recaps.</p></div>
   </div>
 </section>
 
