@@ -1489,7 +1489,7 @@ html body #mout .hx-news .hxseg button.on{color:#05160b;background:linear-gradie
   }
   if (PAGE === 'tools') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="toolsout"><p class="note">Loading…</p></div>';
-    import('/assets/tools.js?v=60').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
+    import('/assets/tools.js?v=61').then(M => M.mount(out.querySelector('#toolsout'))).catch(e => { console.error(e); out.innerHTML = '<p class="note">The tools didn\'t load. Refresh to try again.</p>'; });
   }
   if (PAGE === 'calendar') { // J 6:14pm ET 15 Dec: new tab, open to every tier
     out.innerHTML = '<div id="calendarout"><p class="note">Loading…</p></div>';
