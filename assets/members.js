@@ -525,6 +525,7 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
   // in the corner on the other tabs (J 4:41pm ET 13 Dec). Moving an iframe would restart the stream, so only the box moves.
   let FL = window.__mzFL && window.__mzFL.isConnected ? window.__mzFL : null; /* one player across tab switches: a page swap never leaves a second one playing in the corner (J 12:37am ET 17 Dec) */
   // one player for the whole Member Zone: docked over the Livestream slot or the Dashboard stream box, else the corner (J 2:19pm ET 14 Dec)
+  const phonePlayer = matchMedia('(max-width:760px), (max-width:960px) and (pointer:coarse) and (orientation:landscape)');
   const floatPlayer = (v, slot, page = 'live') => {
     if (GUEST) return; // locked Member Zone: no player
     if (!FL) {
@@ -535,7 +536,8 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
       FL.querySelector('[data-back]').onclick = () => { FL._pinned=false; if(document.body.dataset.page!=='home')document.querySelector('.subnav a[href="/members/"]')?.click(); FL._place(); FL._miniKey?.(); }; // the Dashboard is the live room now (J 6:24am ET 19 Dec)
       const place = () => {
         const sl = (FL._slots || {})[document.body.dataset.page], on = !!(sl && sl.isConnected && sl.offsetParent);
-        const miniOk = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
+        if (phonePlayer.matches) FL._pinned = false;
+        const miniOk = !phonePlayer.matches && (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
         if (!FL.dataset.v) { FL.hidden = true; return; }
         if (document.body.classList.contains('mz-swap')) return; /* mid tab switch: stay put, never bump out to the corner and back */
         if (on && !FL._pinned) { const r = sl.getBoundingClientRect(), wide=document.body.classList.contains('stream-wide'); FL.className = 'lvfloat docked'; Object.assign(FL.style, { top: r.top + (wide?0:scrollY) + 'px', left: r.left + (wide?0:scrollX) + 'px', width: r.width + 'px', height: r.height + 'px' }); FL.hidden = false; }
@@ -587,7 +589,7 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
     if (v) {
       const mini = (() => { try { return localStorage.getItem('oneind_live_mini') !== '0'; } catch { return true; } })();
       el.innerHTML = `<div class="lvx"><div class="lvhead"><span class="lvdot${L.live ? '' : ' soon'}"><i></i>${!L.live ? 'STARTING SOON' : OURS(L) ? 'LIVE NOW' : 'NOW PLAYING'}</span>
-        <label class="lvmini-opt"><input type="checkbox"${mini ? ' checked' : ''}> Keep playing in the corner on other tabs</label>
+        <style>@media(max-width:760px),(max-width:960px) and (pointer:coarse) and (orientation:landscape){#mout .lvmini-opt{display:none!important}}</style><label class="lvmini-opt"><input type="checkbox"${mini ? ' checked' : ''}> Keep playing in the corner on other tabs</label>
         <a class="note" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
         ${cd}<div class="lvgrid lvgc${(() => { try { return localStorage.getItem('oneind_live_chatc') === '1' ? ' nochat' : ''; } catch { return ''; } })()}"><div class="lvplayer lvslot"></div><aside class="lvchat"><div class="lvch"><button type="button" class="lvcc" title="Hide or show the stream chat" aria-label="Hide or show the stream chat"><span>⇥</span></button><b>Stream chat</b><span class="hmsp"></span><a href="https://www.youtube.com/live_chat?is_popout=1&amp;v=${encodeURIComponent(v)}" target="_blank" rel="noopener">Pop out ↗</a></div><iframe src="https://www.youtube.com/live_chat?v=${encodeURIComponent(v)}&amp;embed_domain=${encodeURIComponent(host)}&amp;dark_theme=1" title="YouTube live chat" loading="lazy"></iframe></aside></div>${admin}</div>`; /* YouTube chat back on the right, in our frame (J 9:34pm ET 16 Dec; SUPERSEDES "no YouTube chat" 2:15pm ET 14 Dec) */
       floatPlayer(v, el.querySelector('.lvslot')); if (L.admin) keepSet(el);
@@ -985,6 +987,8 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
     const chatSheet=document.createElement('style'); chatSheet.textContent=`
+@media(max-width:760px){html body:not(.stream-wide) #mout:not(#_) .hx:not(.wide-show) .hx-mid>.hx-chat[data-b=chat]{height:960px!important;max-height:960px!important;min-height:960px!important}}
+@media(max-width:760px),(max-width:960px) and (pointer:coarse) and (orientation:landscape){#mout .show-tools :is([data-wide],[data-mini]){display:none!important}}
 #hxTheaterVoice{display:none!important}
 body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;order:-2;flex:none;width:100%}
 #hxTheaterVoice .vc-bar{display:flex!important;align-items:center;gap:7px;background:linear-gradient(115deg,#163023,#0f1c1d);border:1px solid #2a493a;border-radius:12px;padding:8px 10px;margin:0 0 5px;min-height:46px;width:100%;box-sizing:border-box}
@@ -1088,7 +1092,7 @@ body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;
     let tray = null, studioMini = null, currentRoom = null, pendingRoom = null;
     const isHome = () => document.body.dataset.page === 'home';
     const setWide = on => {
-      if (on && (hx.classList.contains('edit') || !isHome())) return;
+      if (on && (phonePlayer.matches || hx.classList.contains('edit') || !isHome())) return;
       hx.classList.toggle('wide-show',on); document.body.classList.toggle('stream-wide',on);
       const key = tray.querySelector('[data-wide]'); key.textContent = on ? '✕ Exit theater' : '▭ Theater'; key.setAttribute('aria-pressed',String(on));
       FL?._place(); requestAnimationFrame(()=>FL?._place());
@@ -1105,6 +1109,7 @@ body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;
       studioMini.remove(); studioMini = null; miniKey();
     };
     const toggleMini = () => {
+      if (phonePlayer.matches) return;
       if (hx.classList.contains('wide-show')) setWide(false);
       if (studioMini) return dockRoom();
       if (ROOM && currentRoom) {
@@ -1193,6 +1198,17 @@ body .lvfloat .lvfbar .stream-label{color:#a5ff99;font:750 11px Inter,system-ui;
       tray=document.createElement('span');tray.className='show-tools';
       tray.innerHTML='<button type="button" data-replay hidden></button><button type="button" data-wide aria-pressed="false">▭ Theater</button><button type="button" data-mini hidden title="Float the player over other member tools">▣ Mini player</button>';
       $('hxlvs').after(tray);
+      const syncPlayerSize = () => {
+        if (!hx.isConnected) { phonePlayer.removeEventListener('change',syncPlayerSize); return; }
+        if (!phonePlayer.matches) return;
+        if (hx.classList.contains('wide-show')) setWide(false);
+        if (studioMini) {
+          if (isHome()) dockRoom();
+          else studioMini.querySelector('[title="Close mini player"]')?.click();
+        }
+        if (FL) { FL._pinned=false; FL._place(); }
+      };
+      phonePlayer.addEventListener('change',syncPlayerSize);
       tray.querySelector('[data-wide]').onclick=()=>{dockRoom();if(FL) FL._pinned=false;miniKey();setWide(!hx.classList.contains('wide-show'));};
       tray.querySelector('[data-mini]').onclick=toggleMini;
       tray.querySelector('[data-replay]').onclick=()=>{replay=replay?null:LIVE.replay||LIVE.recap;dashLive();};
@@ -1404,11 +1420,53 @@ html body #mout .hx-news .hxseg button.on{color:#05160b;background:linear-gradie
       ['/members/calendar/', 'Calendar', 'calendar', 'News|Streams|Holidays|Rolls', false],
       ['/members/resources/', 'Resources', 'resources', 'Quickstart|Courses|Videos', false]];
     const bull = document.querySelector('.dbull');
-    el.innerHTML = `<div class="wl"><div class="wl-top"><div class="wl-tx"><p class="wl-k">MEMBER ZONE</p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1><p class="wl-s">Where to?</p></div><div class="wl-bull"></div></div>${RANKS && LVS.length ? `<a class="wl-road" href="/members/level/" data-go title="Your member level"><small>MEMBER LEVEL${LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : ''}</small>${road()}</a>` : ''}
+    const ranked = RANKS && LVS.length;
+    const rankLabel = ranked ? '<a class="level-title" href="/members/level/" data-go>MEMBER LEVEL' + (LV ? ' · <b style="color:' + LV.color + '">' + esc(LV.name.toUpperCase()) + '</b>' : '') + '</a>' : '';
+    const progress = ranked ? '<a class="wl-road" href="/members/level/" data-go title="Your member level">' + road() + '</a>' : '';
+    el.innerHTML = `<style>
+
+.wl .welcome-banner{display:flex;align-items:center;justify-content:space-between;background:radial-gradient(ellipse at 79% 125%,#19442470,transparent 52%),linear-gradient(110deg,#0f1612,#070a09);border:1px solid #26382b;border-radius:20px;position:relative;isolation:isolate;overflow:hidden;padding:28px 34px;gap:8px}
+.welcome-banner:before{content:'';position:absolute;inset:0;background-image:linear-gradient(#85ff8012 1px,transparent 1px),linear-gradient(90deg,#85ff8012 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(90deg,transparent 25%,#000);z-index:-1}
+.welcome-banner .wl-h{font-size:clamp(30px,4vw,54px)!important;line-height:1.1;margin:10px 0 18px!important}.welcome-banner .wl-k{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.welcome-banner time,.zone-tag{color:#a6b8ab;font:600 11px ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}.welcome-banner .wl-bull{width:260px!important;height:172px!important;flex:none;margin-right:4%;display:grid;place-items:center}.welcome-banner .dbull{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;mix-blend-mode:screen}
+.zone-row{display:flex;align-items:center;justify-content:space-between;margin:0 0 13px}.zone-row h2{font-size:21px;margin:0;letter-spacing:-.7px}
+.wl .wl-grid>a.wl-app{min-height:0!important;height:auto!important;padding:20px 12px!important;gap:12px!important;border-radius:16px!important}.wl .wl-grid>a.wl-app>b{font-size:clamp(17px,1.6vw,23px)!important}.wl .wl-grid>a.wl-app .wl-art{width:100%!important;max-width:236px!important}.wl .wl-grid>a.wl-app .wl-tags{min-height:48px!important;align-content:center}.wl .wl-grid>a.wl-app .wl-tags i{font-size:11px!important}.wl .wl-grid>a.wl-app:hover{border-color:#7fff51!important}
+@media(max-width:850px){.welcome-banner .wl-bull{width:168px!important;height:130px!important;margin:0}.wl .welcome-banner{padding:22px}.wl .wl-grid>a.wl-app{flex:0 0 calc(50% - 8px)!important;max-width:calc(50% - 8px)!important}}
+@media(max-width:620px){.wl .welcome-banner{padding:20px 14px}.welcome-banner .wl-h{max-width:65%;font-size:29px!important}.welcome-banner .wl-bull{position:absolute;right:4px;top:28px;width:32%!important;height:95px!important}.welcome-banner .wl-k{gap:6px;font-size:10px!important}.welcome-banner time{font-size:9px}.wl .wl-grid>a.wl-app{padding:14px 7px!important}.wl .wl-grid>a.wl-app>b{font-size:15px!important}.wl .wl-grid>a.wl-app .wl-tags i{font-size:9px!important}.wl > .wl-grid{gap:10px!important}}
+.wl .zone-row h2{font-size:23px!important;line-height:1.2!important;letter-spacing:-.6px!important}body[data-page=welcome]>.sec{padding-top:22px!important}.wl .welcome-banner{padding-block:18px}.wl .zone-row{margin-bottom:11px}.wl .wl-grid>a.wl-app{background:linear-gradient(155deg,#0f1812,#090d0b)!important} @media(max-width:740px){body[data-page=welcome]>.sec{padding-top:12px!important}.wl .zone-row h2{font-size:19px!important}}
+.wl>.welcome-banner+.zone-row{margin-top:22px}.wl-grid>a:has([data-art="dashboard"]){--tone:123 255 83}
+.wl-grid>a:has([data-art="digest"]){--tone:80 174 255}
+.wl-grid>a:has([data-art="journal"]){--tone:183 138 255}
+.wl-grid>a:has([data-art="props"]){--tone:255 186 66}
+.wl-grid>a:has([data-art="tools"]){--tone:48 233 209}
+.wl-grid>a:has([data-art="calendar"]){--tone:255 115 133}
+.wl-grid>a:has([data-art="resources"]){--tone:249 136 66}
+.wl .wl-grid>a.wl-app{background:radial-gradient(ellipse 115% 92% at 50% -14%,rgb(var(--tone)/.19),transparent 90%),linear-gradient(rgb(var(--tone)/.035),rgb(var(--tone)/.02)),#090b0e!important;border-color:rgb(var(--tone)/.38)!important;box-shadow:inset 0 1px 0 rgb(var(--tone)/.13)!important}
+.wl .wl-grid>a.wl-app>b{color:color-mix(in srgb,rgb(var(--tone)) 76%,white)!important;text-shadow:0 0 24px rgb(var(--tone)/.18)!important}
+.wl .wl-grid>a.wl-app .wl-tags i{color:color-mix(in srgb,rgb(var(--tone)) 44%,white)!important;background:rgb(var(--tone)/.075)!important;border-color:rgb(var(--tone)/.29)!important;box-shadow:inset 0 1px 0 rgb(var(--tone)/.05)!important}
+.wl .wl-grid>a.wl-app:is(:hover,:focus-visible){border-color:rgb(var(--tone)/.89)!important;box-shadow:0 6px 30px rgb(var(--tone)/.13),inset 0 0 24px rgb(var(--tone)/.07)!important}
+
+.wl .welcome-banner{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:0!important;padding:14px 32px 4px!important}
+.welcome-banner .wl-h{margin:9px 0 11px!important}.welcome-banner .wl-tx{min-width:0}.welcome-banner .wl-bull{width:190px!important;height:132px!important;margin:0 22px 0 0!important}.welcome-banner .wl-bull .dbull{max-width:174px!important}
+.welcome-banner .level-title{font:700 11px/1.4 ui-monospace,monospace;letter-spacing:1.6px;color:#acb9b1;text-decoration:none;display:inline-block}
+.wl .welcome-banner .wl-road{grid-column:1/-1;display:block!important;width:100%!important;min-width:0;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;border:none!important;transform:none!important}
+.wl .welcome-banner .road{margin-top:30px!important}
+.wl .wl-grid>a.wl-app{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:1fr auto 1fr!important;justify-items:center!important;align-items:center!important;gap:6px!important;padding:6px 12px!important}
+.wl .wl-grid>a.wl-app .wl-art{margin:0 auto!important;align-self:center!important;justify-self:center!important;min-width:0!important}.wl .wl-grid>a.wl-app .wl-tags{margin:0!important;min-height:60px!important;align-items:center!important;align-content:center!important;justify-content:center!important}.wl .wl-grid>a.wl-app>b{margin:0!important;text-align:center}
+@media(max-width:740px){.wl .welcome-banner{padding:15px 10px 4px!important}.welcome-banner .wl-bull{width:124px!important;height:98px!important;margin:0!important}.welcome-banner .wl-tx{padding-left:6px}.wl .wl-grid>a.wl-app{padding:5px 7px!important}.welcome-banner .level-title{font-size:10px;letter-spacing:1px}}
+@media(max-width:620px){.wl .welcome-banner{grid-template-columns:100%}.welcome-banner .wl-bull{width:29%!important;top:24px!important;right:8px!important}.welcome-banner .wl-h{margin-block:8px!important}.wl .welcome-banner .wl-road{overflow-x:auto!important}.wl .welcome-banner .road{margin-top:36px!important}}
+.wl .welcome-banner .wl-tx,.wl .welcome-banner .wl-tx :is(.wl-k,.wl-h,.level-title){text-align:left!important}.wl .welcome-banner .wl-tx{justify-self:stretch;min-width:0}.wl .welcome-banner .wl-k{justify-content:flex-start!important}
+
+.wl > .wl-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}.wl .wl-grid>a.wl-app{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}.wl > .wl-grid>a.wl-app:has([data-art="resources"]){grid-column:span 2}.wl .wl-grid>a.wl-app .wl-art[data-art="resources"]{max-width:266px!important}@media(max-width:940px){.wl > .wl-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}}@media(max-width:520px){.wl .wl-grid>a.wl-app .wl-art[data-art="resources"]{max-width:228px!important}}
+
+</style><div class="wl"><div class="welcome-banner"><div class="wl-tx"><p class="wl-k">MEMBER ZONE <time></time></p><h1 class="wl-h">Welcome back${u.firstName ? ', <b>' + esc(u.firstName) + '</b>' : ''}</h1>${rankLabel}</div><div class="wl-bull"></div>${progress}</div><div class="zone-row"><h2>Your tools</h2></div>
       ${(() => { const card = ([href, name, key, sub, lk]) => `<a class="wl-app${lk ? ' lk' : ''}" href="${href}" data-go><b>${name}${lk ? LOCKI : ''}</b><span class="wl-art" data-art="${key}"${lk ? ' data-lk="1"' : ''}><span class="wa"></span></span><span class="wl-d wl-tags">${lk ? '<i>ALL-ACCESS</i>' : sub.split('|').map(x => `<i>${x}</i>`).join('')}</span></a>`;
         const open = APPS.filter(x => !x[4]), shut = APPS.filter(x => x[4]);
         // Tier 1 (J 2:47am ET 15 Dec): only their open pages as big cards; the locked ones small, down the side
         return shut.length ? `<div class="wl-split"><div class="wl-grid wl-main">${open.map(card).join('')}</div><aside class="wl-side"><p class="wl-sk">${LOCKI} ALL-ACCESS</p>${shut.map(card).join('')}<a class="btn sm wl-up" href="/pricing/">Upgrade</a></aside></div>` : `<div class="wl-grid">${APPS.map(card).join('')}</div>`; })()}</div>`;
+    const clock = el.querySelector('.welcome-banner time');
+    const eastern = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    const showTime = () => { if(clock.isConnected) clock.textContent = eastern.format(new Date()) + ' ET'; };
+    showTime(); setInterval(showTime,10000);
     if (bull) { const c = bull.cloneNode(true); c.innerHTML = c.innerHTML.replace(/(id="|url\(#|href="#)/g, '$1wl'); el.querySelector('.wl-bull').append(c); }
     // moving pictures (J's picks 1:15pm 14 Dec): assets/welcome-art.js
     import('/assets/welcome-art.js?v=6').then(W => el.querySelectorAll('[data-art]').forEach(s => { s.innerHTML = W.art(s.dataset.art, !!s.dataset.lk); })).catch(() => {});
