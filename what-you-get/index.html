@@ -16,6 +16,31 @@
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=695">
 <link rel="stylesheet" href="../assets/cio.css?v=32">
 <style>
+  /* Explore: example trading week */
+  #calendar-preview {scroll-margin-top:180px;container-type:inline-size;background:linear-gradient(140deg,#13201c,#0a0f13 54%);border:1px solid #33463e;border-radius:18px;color:#f6faf9;padding:clamp(12px,2vw,25px);text-align:left}
+  #calendar-preview .cw-header,#calendar-preview .cw-title {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #calendar-preview .cw-header strong {font-size:21px;letter-spacing:-.04em}
+  #calendar-preview .cw-header span {font-size:11px;letter-spacing:1px;font-weight:700;color:#becdc5;text-transform:uppercase}
+  #calendar-preview .cw-week {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:19px 0 23px}
+  #calendar-preview button {display:grid;justify-items:center;gap:4px;padding:12px 0;background:#11191b;border:1px solid #303d3c;border-radius:12px;color:#b7c5c1;font:inherit;font-size:12px;font-weight:650;cursor:pointer;text-transform:uppercase}
+  #calendar-preview button strong {font-size:24px;line-height:1.25;color:#fff}
+  #calendar-preview button:hover,#calendar-preview button[aria-pressed=true] {border-color:#88fa51;color:#9bff66;background:linear-gradient(140deg,#244926,#112b20);box-shadow:inset 0 0 16px #84ff3110}
+  #calendar-preview button:focus-visible {outline:2px solid white;outline-offset:2px}
+  #calendar-preview .cw-dots {display:flex;gap:4px;padding-top:3px}
+  #calendar-preview i {display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--event)}
+  #calendar-preview .cw-title {font-size:16px;font-weight:750;margin-bottom:10px}
+  #calendar-preview .cw-title small {font-size:12px;color:#afbeb8;font-weight:500}
+  #calendar-preview .cw-event {display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:12px;padding:16px 0;border-top:1px solid #26332e;font-size:15px;line-height:1.4}
+  #calendar-preview .cw-event span {color:#bbccc6;font-size:13px;font-variant-numeric:tabular-nums}
+  #calendar-preview .cw-event small {color:var(--event);font-weight:650;font-size:12px;display:flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--event) 9%,transparent);padding:4px 10px;border-radius:20px;justify-self:start}
+  #calendar-preview .cw-hint {font-size:12px;color:#93a9a0;margin-top:9px}
+  @container (max-width:510px){
+    #calendar-preview .cw-week {gap:4px;margin:14px 0}
+    #calendar-preview button {font-size:10px;padding:10px 0}
+    #calendar-preview button strong {font-size:19px}
+    #calendar-preview .cw-event {grid-template-columns:76px 1fr;gap:6px;padding:12px 0;font-size:14px}
+    #calendar-preview .cw-event small {grid-column:2;font-size:11px}
+  }
 #member-tour{display:grid;grid-template-columns:26% minmax(0,1fr);gap:24px;align-items:start;scroll-margin-top:165px;text-align:left}
 #member-tour [hidden]{display:none!important}
 #member-tour .mt-list{display:grid;gap:10px}
@@ -170,7 +195,58 @@
       <div class="cio-tx"><span class="tag aa">ALL-ACCESS</span><h3>Prop firm tracker</h3><p>Every account, reset, fee and payout in one place. Tag journal trades to an account and it fills toward its target.</p><ul class="checks"><li>Up or down for the year, and your break-even day</li><li>Eval, funded and live at a glance</li><li>Receipts kept, plus a tax estimate</li></ul></div>
         </div>
         <div id="tool-4" hidden>
-      <figure class="cio-card"><div class="cio-shot"><div class="mk mk-cal" role="img" aria-label="Calendar: news, streams, market holidays, contract dates and trade recaps"><p class="mk-t">THIS WEEK <span>DEC 14 – 18</span></p><div class="mk-week"><div class="mk-day"><p><b>MON</b><span>14</span></p><ul><li class="a"><i></i>9:45 Flash PMI</li><li class="c"><i></i>Contract roll</li></ul><em class="g">+$190</em></div><div class="mk-day now"><p><b>TUE</b><span>15</span></p><ul><li class="r"><i></i>8:30 Retail Sales</li><li class="p"><i></i>9:15 Livestream</li><li class="v"><i></i>▶ Trade recap</li></ul><em class="g">+$540</em></div><div class="mk-day"><p><b>WED</b><span>16</span></p><ul><li class="r"><i></i>2:00 FOMC</li><li class="r"><i></i>2:30 Powell</li><li class="p"><i></i>9:15 Livestream</li></ul></div><div class="mk-day"><p><b>THU</b><span>17</span></p><ul><li class="a"><i></i>8:30 Philly Fed</li><li class="a"><i></i>8:30 Jobless Claims</li></ul></div><div class="mk-day"><p><b>FRI</b><span>18</span></p><ul><li class="a"><i></i>10:00 Sentiment</li><li class="o"><i></i>Quad witching</li></ul></div></div><p class="mk-key"><span class="r"><i></i>High</span><span class="a"><i></i>Medium</span><span class="p"><i></i>Stream</span><span class="v"><i></i>Recap</span><span class="c"><i></i>Contract</span></p></div><figcaption>Sample data</figcaption></div><figcaption class="cio-cc"><span class="tag both">Both tiers</span><h3>Calendar</h3><p>Medium and high impact news, streams, holidays, early closes, rolls and expiry. Days with a trade recap play it in one tap.</p></figcaption></figure>
+      <div id="calendar-preview">
+        <div class="cw-header"><strong>December 14–18</strong><span>Sample week · ET</span></div>
+        <div class="cw-week" role="group" aria-label="Choose a day">
+          <button type="button" aria-label="Monday, December 14, 2 events" aria-controls="cw-14" aria-pressed="false">Mon<strong>14</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ffd071"></i><i style="--event:#90f556"></i></span></button>
+          <button type="button" aria-label="Tuesday, December 15, 3 events" aria-controls="cw-15" aria-pressed="true">Tue<strong>15</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ff878c"></i><i style="--event:#6adfff"></i><i style="--event:#c9a4ff"></i></span></button>
+          <button type="button" aria-label="Wednesday, December 16, 3 events" aria-controls="cw-16" aria-pressed="false">Wed<strong>16</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#6adfff"></i><i style="--event:#ff878c"></i><i style="--event:#ff878c"></i></span></button>
+          <button type="button" aria-label="Thursday, December 17, 2 events" aria-controls="cw-17" aria-pressed="false">Thu<strong>17</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ffd071"></i><i style="--event:#ffd071"></i></span></button>
+          <button type="button" aria-label="Friday, December 18, 2 events" aria-controls="cw-18" aria-pressed="false">Fri<strong>18</strong><span class="cw-dots" aria-hidden="true"><i style="--event:#ffd071"></i><i style="--event:#90f556"></i></span></button>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <div id="cw-14" hidden>
+            <div class="cw-title">Monday, Dec 14<small>2 events</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>9:45 AM</span><strong>Flash PMI</strong><small><i></i>Medium impact</small></div>
+            <div class="cw-event" style="--event:#90f556"><span>All day</span><strong>Contract roll</strong><small><i></i>Contract</small></div>
+          </div>
+          <div id="cw-15">
+            <div class="cw-title">Tuesday, Dec 15<small>3 events</small></div>
+            <div class="cw-event" style="--event:#ff878c"><span>8:30 AM</span><strong>Retail sales</strong><small><i></i>High impact</small></div>
+            <div class="cw-event" style="--event:#6adfff"><span>9:15 AM</span><strong>Morning livestream</strong><small><i></i>Stream</small></div>
+            <div class="cw-event" style="--event:#c9a4ff"><span>Post-close</span><strong>Trade recap</strong><small><i></i>Recap</small></div>
+          </div>
+          <div id="cw-16" hidden>
+            <div class="cw-title">Wednesday, Dec 16<small>3 events</small></div>
+            <div class="cw-event" style="--event:#6adfff"><span>9:15 AM</span><strong>Morning livestream</strong><small><i></i>Stream</small></div>
+            <div class="cw-event" style="--event:#ff878c"><span>2:00 PM</span><strong>FOMC statement</strong><small><i></i>High impact</small></div>
+            <div class="cw-event" style="--event:#ff878c"><span>2:30 PM</span><strong>Fed press conference</strong><small><i></i>High impact</small></div>
+          </div>
+          <div id="cw-17" hidden>
+            <div class="cw-title">Thursday, Dec 17<small>2 events</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>8:30 AM</span><strong>Philly Fed survey</strong><small><i></i>Medium impact</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>8:30 AM</span><strong>Jobless claims</strong><small><i></i>Medium impact</small></div>
+          </div>
+          <div id="cw-18" hidden>
+            <div class="cw-title">Friday, Dec 18<small>2 events</small></div>
+            <div class="cw-event" style="--event:#ffd071"><span>10:00 AM</span><strong>Consumer sentiment</strong><small><i></i>Medium impact</small></div>
+            <div class="cw-event" style="--event:#90f556"><span>All day</span><strong>Quad witching</strong><small><i></i>Contract</small></div>
+          </div>
+        </div>
+        <div class="cw-hint">Select a day to preview its schedule. All times Eastern.</div>
+      </div>
+      <div class="cio-tx"><span class="tag both">Both tiers</span><h3>Calendar</h3><p>See market holidays, early closes, contract rolls and expirations. ALL-ACCESS adds economic releases, livestreams and trade recaps.</p></div>
+      <script>
+        (() => {
+          const days = document.querySelectorAll('#calendar-preview button');
+          days.forEach(day => day.addEventListener('click', () => {
+            days.forEach(item => {
+              item.setAttribute('aria-pressed', String(item === day));
+              document.getElementById(item.getAttribute('aria-controls')).hidden = item !== day;
+            });
+          }));
+        })();
+      </script>
         </div>
       </div>
     </div>
@@ -183,6 +259,7 @@
             document.getElementById(item.getAttribute('aria-controls')).hidden = item !== button;
           });
         }));
+        if (location.hash === '#calendar-preview') document.querySelector('#member-tour [aria-controls="tool-4"]').click();
       })();
     </script>
   </div>
