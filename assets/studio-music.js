@@ -82,14 +82,42 @@ export function music(root,studio){
  function change(){a.pause();$('err').textContent='';const local=lists.value==='local';tracks=local?files:library.filter(t=>lists.value==='all'||t.group===+lists.value);if(tracks.length){load(0,false);resetOrder()}else{a.removeAttribute('src');a.load();$('artist').hidden=true;$('song').textContent='Choose audio files';$('queue').replaceChildren();paint()}}
  lists.onchange=change;
  $('info').textContent=studio?'Music goes to members, YouTube when connected, and recordings. Use only audio cleared for streaming.':'Try the controls here. This demo is disconnected from your stream.';
- function paint(){const on=!a.paused;$('play').textContent=on?'Pause':'Play';$('mode').textContent=studio?(on?'Program mix':'Stopped'):'Studio demo';studio?.status(on);for(const k of ['play','prev','next','seek','shuffle'])$(k).disabled=!tracks.length}
- function volume(){const n=+$('vol').value;$('pct').textContent=n+'%';$('mute').textContent=a.muted?'Unmute':'Mute';if(studio&&attached)studio.volume(a.muted?0:n/100);else a.volume=n/100}
+ let syncMini=()=>{};
+ if(studio?.mini){
+  const wrap=document.createElement('div');studio.mini.append(wrap);const panel=wrap.attachShadow({mode:'open'});
+  panel.innerHTML=`<style>
+    :host{display:grid;gap:6px;color:#f4f7f6;font:12px system-ui}
+    div{display:flex;align-items:center;gap:5px;min-width:0}
+    button{color:inherit;font:600 12px system-ui;cursor:pointer;background:#181f23;border:1px solid #2b3438;border-radius:8px;min-width:0;height:29px;padding:0 7px}
+    button:hover,button[aria-pressed=true]{color:#9bff74;border-color:#55934b}button:disabled{opacity:.4;cursor:default}
+    .open{display:flex;align-items:center;gap:7px;width:100%;background:none;border:none;height:24px;padding:0;text-align:left}
+    b{color:#92f869;font:700 10px monospace;letter-spacing:1px}span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:#d6dfe4}
+    #play{background:#96f96a;color:#0c1d12;border:0;flex:1}#mute{font-size:11px;padding:0 3px;background:none;border:none;height:22px;color:#becbd2}
+    input{width:0;flex:1;min-width:0;accent-color:#90ef62;margin:0;cursor:pointer}output{font:11px monospace;color:#c8d7da;min-width:30px;text-align:right}
+    #shuffle{font-size:16px}button:focus-visible,input:focus-visible{outline:2px solid #94fa69}
+   </style><button id="open" class="open" aria-label="Open music player"><b>♫ MUSIC</b><span id="track"></span>↗</button>
+   <div><button id="prev" aria-label="Previous track">❙◀</button><button id="play">Play</button><button id="next" aria-label="Next track">▶❙</button><button id="shuffle" aria-label="Shuffle" title="Shuffle">⤨</button></div>
+   <div><button id="mute">Mute</button><input type="range" min="0" max="100" id="vol" aria-label="Music volume"><output id="pct"></output></div>`;
+  const small=id=>panel.getElementById(id);
+  small('open').onclick=studio.expand;
+  for(const k of ['prev','play','next','shuffle','mute'])small(k).onclick=()=>{$(k).click();syncMini()};
+  small('vol').oninput=()=>{$('vol').value=small('vol').value;$('vol').oninput()};
+  syncMini=()=>{
+   const label=$('err').textContent||$('song').textContent;small('track').textContent=label;small('open').title=label+' · Open playlists';
+   for(const k of ['prev','play','next','shuffle'])small(k).disabled=!tracks.length;
+   small('play').textContent=a.paused?'Play':'Pause';small('mute').textContent=a.muted?'Unmute':'Mute';small('shuffle').setAttribute('aria-pressed',String(random));
+   small('vol').value=$('vol').value;small('pct').textContent=$('pct').textContent;
+  };
+  new MutationObserver(syncMini).observe($('err'),{childList:true});
+ }
+ function paint(){const on=!a.paused;$('play').textContent=on?'Pause':'Play';$('mode').textContent=studio?(on?'Program mix':'Stopped'):'Studio demo';studio?.status(on);syncMini();for(const k of ['play','prev','next','seek','shuffle'])$(k).disabled=!tracks.length}
+ function volume(){const n=+$('vol').value;$('pct').textContent=n+'%';$('mute').textContent=a.muted?'Unmute':'Mute';if(studio&&attached)studio.volume(a.muted?0:n/100);else a.volume=n/100;syncMini()}
  $('vol').oninput=()=>{a.muted=false;volume()};$('mute').onclick=()=>{a.muted=!a.muted;volume()};volume();
  async function play(){try{$('err').textContent='';if(studio){a.volume=1;await studio.attach(a,a.muted?0:+$('vol').value/100);attached=true;volume()}await a.play()}catch(e){if(e.name!=='AbortError')$('err').textContent='Playback failed. '+e.message}paint()}
  function load(n,go){a.pause();if(url)URL.revokeObjectURL(url);i=(n+tracks.length)%tracks.length;url=tracks[i].file?'':URL.createObjectURL(tracks[i]);a.src=url||'/studio/music/'+tracks[i].file;$('artist').hidden=!!url;$('end').textContent='–:––';$('now').textContent='0:00';$('seek').value=0;$('err').textContent='';$('song').textContent=tracks[i].name.replace(/\.[^.]+$/,'');$('queue').replaceChildren();tracks.forEach((t,j)=>{const b=document.createElement('button');b.textContent=(j+1)+'   '+t.name;b.setAttribute('aria-pressed',String(i===j));b.onclick=()=>{load(j,true);resetOrder()};$('queue').append(b)});paint();if(go)play()}
  $('files').onchange=e=>{if(e.target.files.length){files=Array.from(e.target.files);lists.value='local';change();e.target.value=''}};
  $('play').onclick=()=>a.paused?play():a.pause();$('prev').onclick=()=>{if(!random)return load(i-1,!a.paused);if(!history.length){a.currentTime=0;return}future.push(i);load(history.pop(),!a.paused)};
- $('shuffle').onclick=()=>{random=!random;$('shuffle').setAttribute('aria-pressed',String(random));resetOrder()};
+ $('shuffle').onclick=()=>{random=!random;$('shuffle').setAttribute('aria-pressed',String(random));resetOrder();syncMini()};
  function next(go){
   if(!random||tracks.length<2)return load(i+1,go);
   history.push(i);if(history.length>100)history.shift();
