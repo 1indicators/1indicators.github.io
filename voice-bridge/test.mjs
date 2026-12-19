@@ -37,4 +37,19 @@ check(!action({channelId:'elsewhere'})&&!action({guildId:'elsewhere'})&&!action(
 check(action({isChatInputCommand:()=>true,commandName:'sharevoice'})==='sharevoice','existing command');
 here=false;manager=autoLinks(settings);check(await manager.choose('person','enable','4')==='saved'&&!live,'preselect outside call');
 here=true;await manager.restore('person');check(live,'saved button starts on join');
+if(typeof process!=='undefined'&&process.versions?.node){
+ const {default:Opus}=await import('opusscript');
+ const enc=new Opus(48000,2,Opus.Application.VOIP),dec=new Opus(48000,2,Opus.Application.VOIP);
+ const tone=Int16Array.from({length:480},(_,i)=>Math.round(9000*Math.sin(2*Math.PI*i/60)));
+ const packet=enc.encode(Buffer.from(stereo48(tone).buffer),960);
+ const back=mono24(new Int16Array(Uint8Array.from(dec.decode(packet)).buffer));
+ const audio=mix([[back]],480);check(audio.length===480&&audio.some(v=>Math.abs(v)>500),'return audio decoded');
+ check(Buffer.from(audio.buffer).byteLength===960,'web audio packet size');enc.delete();dec.delete();
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ let Processor;
+ runInNewContext(readFileSync(new URL('../assets/discord-voice-worklet.js',import.meta.url),'utf8'),{AudioWorkletProcessor:class{port={postMessage(){}}},registerProcessor:(name,t)=>Processor=t});
+ const unit=new Processor(),out=new Float32Array(480);unit.port.onmessage({data:audio.buffer});unit.process([],[[out]]);
+ check(out.some(v=>Math.abs(v)>0.01),'worklet plays return audio');
+}
 export const result=count+' checks passed';console.log(result);
