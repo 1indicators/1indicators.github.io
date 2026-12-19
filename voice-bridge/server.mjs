@@ -1,5 +1,6 @@
 // Run one hosted instance. No media is written to disk or passed to the livestream.
 import http from 'node:http';
+import {autoLinks} from './auto.mjs';
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {PassThrough} from 'node:stream';
 import {WebSocketServer,WebSocket} from 'ws';
@@ -37,13 +38,41 @@ function share(id){
  }catch{remove(id)}});
  const stop=()=>{if(speakers.get(id)===s)remove(id)};stream.on('error',stop);stream.on('close',stop);
 }
-client.on('voiceStateUpdate',(_,v)=>{if(v.guild.id!==guild)return;if(v.id===client.user.id&&active&&v.channelId!==room)return fail();if(v.channelId!==room)remove(v.id);else if(!allowed(v.id)&&speakers.has(v.id)){const s=speakers.get(v.id);s.q.length=0;s.rest=new Int16Array(0)}});
+const mac=value=>createHmac('sha256',key).update(value).digest('hex');
+async function preference(id,action,rev){
+ const user=mac('member-pref/v1/'+guild+'/'+room+'/'+id);
+ const body=JSON.stringify({user,guild,room,action,rev,time:Date.now()});
+ const response=await fetch(origin+'/api/voice-pref',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json','X-Voice-Signature':mac('voice-pref/v1/'+body)},body});
+ if(!response.ok)throw Error('Preference request failed');
+ const result=await response.json();if(typeof result.enabled!=='boolean')throw Error('Bad response');return result.enabled;
+}
+const present=id=>active&&channel?.members.has(id)&&!channel.members.get(id).user.bot;
+function startSpeaker(id){if(present(id)&&!speakers.has(id)&&speakers.size<25)share(id);return speakers.has(id)}
+const auto=autoLinks({present,preference,start:startSpeaker,stop:remove});
+function restore(id,attempt=0){if(!present(id)||speakers.has(id))return;auto.restore(id).catch(()=>{if(attempt<3)setTimeout(()=>restore(id,attempt+1),3000*(1+attempt))})}
+client.on('voiceStateUpdate',(prev,v)=>{
+ if(v.guild.id!==guild)return;
+ if(v.id===client.user.id&&active&&v.channelId!==room)return fail();
+ if(v.channelId!==room){if(prev.channelId===room)auto.left(v.id);return}
+ if(prev.channelId!==room)restore(v.id);
+ if(!allowed(v.id)&&speakers.has(v.id)){const s=speakers.get(v.id);s.q.length=0;s.rest=new Int16Array(0)}
+});
 client.on('interactionCreate',async i=>{
- if(!i.isChatInputCommand()||i.guildId!==guild||!['sharevoice','stopvoice'].includes(i.commandName))return;
- const id=i.user.id;let content='Join the linked voice channel first.';
- if(i.commandName==='stopvoice'){remove(id);content='Your mic is no longer shared with website members.'}
- else if(active&&channel.members.has(id)&&!i.user.bot){if(!speakers.has(id)&&speakers.size<25)share(id);content=speakers.has(id)?'Website voice participants can hear you. Use /stopvoice or leave voice to stop.':'The link is full.'}
- await i.reply({content,flags:MessageFlags.Ephemeral}).catch(()=>remove(id));
+ if(!i.isChatInputCommand()||i.guildId!==guild||!['autovoice','sharevoice','stopvoice'].includes(i.commandName)||i.user.bot)return;
+ const id=i.user.id;let content='Join TRADING LIVESTREAMS first.';
+ if(i.commandName==='stopvoice')remove(id);
+ try{
+  await i.deferReply({flags:MessageFlags.Ephemeral});
+  if(i.commandName==='stopvoice'){
+   await auto.choose(id,'disable',i.id);content='Mic sharing and automatic linking are off.';
+  }else if(present(id)){
+   if(i.commandName==='autovoice'){
+    const status=await auto.choose(id,'enable',i.id);
+    content=status==='on'?'Auto-link is on. Website voice participants can hear your unmuted mic now and whenever you return to TRADING LIVESTREAMS. Use /stopvoice to turn it off.':status==='saved'?'Auto-link saved for your next visit. Use /stopvoice to turn it off.':'Your voice session changed. Check your selection.';
+   }else content=startSpeaker(id)?'Website voice participants can hear your mic. Use /stopvoice to stop. Use /autovoice once to link on future visits.':'The link is full.';
+  }
+ }catch{content='Could not confirm your saved choice. Please retry. If you want sharing off, use /stopvoice again before rejoining.'}
+ await i.editReply({content}).catch(()=>{});
 });
 const server=http.createServer((req,res)=>{res.writeHead(req.url==='/health'&&active?200:503);res.end(active?'ready':'offline')});
 const wss=new WebSocketServer({server,path:'/voice',maxPayload:2048,perMessageDeflate:false});
@@ -59,7 +88,7 @@ wss.on('connection',(ws,req)=>{
   if(sig.length!==mac.length||!timingSafeEqual(mac,sig))return ws.terminate();
   const g=JSON.parse(grant);if(!valid(g,nonce,guild,room,now())||(id&&id!==g.id))return ws.terminate();
   nonce='';id=g.id;exp=g.exp;speak=g.speak;if(!speak)q.length=0;
-  if(users.get(id)!==ws){if(users.size>=25||users.has(id))return ws.terminate();ws.frames=()=>speak&&exp>now()?q:[];ws.valid=()=>exp>now();users.set(id,ws)}
+  if(users.get(id)!==ws){if(users.size>=25||users.has(id))return ws.terminate();ws.frames=()=>speak&&exp>now()?q:[];ws.valid=()=>exp>now();users.set(id,ws);if(users.size===1)for(const peer of channel.members.keys())restore(peer)}
   ws.send(JSON.stringify({ready:true,speak}));
  }catch{ws.terminate()}});
 });
@@ -67,10 +96,14 @@ client.once('clientReady',async()=>{
  try{
   const g=await client.guilds.fetch(guild);channel=await g.channels.fetch(room);if(channel?.type!==ChannelType.GuildVoice)throw Error('Invalid voice channel');
   const commands=await g.commands.fetch();
-  for(const [name,description] of [['sharevoice','Share my voice with website voice participants until I leave or use /stopvoice'],['stopvoice','Stop sending my mic to website voice participants']])if(!commands.some(c=>c.name===name))await g.commands.create({name,description});
+  for(const [name,description] of [['autovoice','Automatically share my mic with website voice on every visit to TRADING LIVESTREAMS'],['sharevoice','Share my mic with website voice for this visit'],['stopvoice','Stop sharing my mic with the website and forget my automatic link']]){
+   const existing=commands.find(c=>c.name===name);if(!existing)await g.commands.create({name,description});else if(existing.description!==description)await existing.edit({description});
+  }
   conn=joinVoiceChannel({channelId:room,guildId:guild,adapterCreator:g.voiceAdapterCreator,selfDeaf:false,selfMute:false});
   conn.on('error',fail);conn.on(VoiceConnectionStatus.Disconnected,fail);await entersState(conn,VoiceConnectionStatus.Ready,30000);
   player=createAudioPlayer();player.on('error',fail);conn.subscribe(player);active=true;
+  for(const id of channel.members.keys())restore(id);
+  console.log('Voice room connected. Automatic linking is ready.');
   setInterval(()=>{
    if(!active||conn.state.status!==VoiceConnectionStatus.Ready)return;
    const web=[...users.values()].filter(s=>s.readyState===WebSocket.OPEN&&s.valid());
