@@ -532,7 +532,7 @@
     const t2 = A.tier >= 2 || u.admin;
     const lockBody = what => `<a class="hmlock" href="/pricing/">${LOCKI}<b>ALL-ACCESS only</b><span>${what}</span><em>Upgrade ›</em></a>`;
     const newsMode = (() => { try { return localStorage.getItem('oneind_home_newsmode') === 'eco' ? 'eco' : 'live'; } catch { return 'live'; } })();
-    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><i class="hxzsep"></i><span class="hxtpl"><select id="hxtsel" aria-label="Dashboard template" title="Your saved templates"><option value="">Default</option></select><button type="button" data-z="tsave" title="Save this layout and size as a template">Save template</button><button type="button" data-z="tdel" title="Delete this template" hidden>Delete</button></span><span class="hxtname" hidden><input maxlength="30" placeholder="Template name" aria-label="Template name"><button type="button" data-z="tok">Save</button><button type="button" data-z="tno" aria-label="Cancel">✕</button></span></div><div class="hx">
+    el.innerHTML = `<div class="hxz" role="group" aria-label="Dashboard zoom"><button type="button" data-z="-" aria-label="Smaller">−</button><b id="hxzv">100%</b><button type="button" data-z="+" aria-label="Bigger">+</button><button type="button" data-z="fit" title="Shrink the whole dashboard onto one screen">Fit</button><button type="button" data-z="1" title="Back to our default dashboard: size and box layout">Reset</button><i class="hxzsep"></i><button type="button" data-z="edit" title="Move and resize the boxes">✥ Edit layout</button><i class="hxzsep"></i><span class="hxtpl"><button type="button" id="hxtsel" aria-expanded="false" aria-controls="hx-templates" popovertarget="hx-templates">Default ▾</button><span id="hx-templates" popover="auto" role="group" aria-label="Dashboard templates"></span><button type="button" data-z="tsave" title="Save this layout and size as a template">Save template</button></span><span class="hxtname" hidden><input maxlength="30" placeholder="Template name" aria-label="Template name"><button type="button" data-z="tok">Save</button><button type="button" data-z="tno" aria-label="Cancel">✕</button></span></div><div class="hx">
       <div class="hx-head"><h2 class="hx-ttl">#1DASHBOARD</h2><span class="hxfbs"><button type="button" class="hxfb hxfb1 hxfb2" title="Dashboard fills this browser window only, your other windows stay where they are (Esc to leave)">▣ Fill window</button><button type="button" class="hxfb hxfb1" title="Dashboard takes over the whole screen (Esc to leave)">⛶ Full screen</button></span></div><div class="hx-top">
       </div>
       <div class="hx-mid">
@@ -581,8 +581,16 @@
   html body.tabs-h:not(#_) .hx .dashboard-tools button[data-z=tsave],html body.tabs-h:not(#_) .hx .dashboard-tools button[data-z=tok]{background:linear-gradient(105deg,#8bff3e,#29eac2)!important;color:#04100a!important;font-weight:800!important}
   .dashboard-tools #hxzv{color:#90ff77;font:700 14px monospace}
   .dashboard-tools .hxzsep{background:#34403e}
-  .dashboard-tools .hxtpl select{min-width:125px;max-width:170px}
-  .dashboard-tools .hxz button[data-z=tdel][data-sure="1"]{color:#ff6666;border-color:#ff6666!important}
+  .dashboard-tools #hxtsel{min-width:125px;max-width:190px;white-space:pre;text-overflow:ellipsis;overflow:hidden}
+  #hx-templates{zoom:1;position:fixed;inset:auto;margin:0;width:min(292px,94vw);box-sizing:border-box;overflow:auto;background:#0c1213;color:white;border:1px solid #375346;border-radius:14px;padding:6px;box-shadow:0 12px 36px #000a}
+  #hx-templates>div{display:flex;align-items:center;gap:4px;margin:2px 0}
+  #hx-templates small{display:block;font:600 11px/1.4 Inter,system-ui;color:#a9bdb4;padding:7px;overflow-wrap:anywhere}
+  #hx-templates>small{letter-spacing:1px;border-top:1px solid #293833;margin-top:5px}
+  #hx-templates button{cursor:pointer;flex:1;text-align:left;overflow-wrap:anywhere;white-space:normal;height:auto;min-height:36px;background:transparent!important;border:1px solid transparent!important;color:#eef6f1;padding:7px!important}
+  #hx-templates button[aria-pressed=true],#hx-templates button:hover{background:#173123!important;color:#90ff89}
+  #hx-templates button:disabled{opacity:.6}
+  #hx-templates .hx-trash,#hx-templates .hx-remove{flex:none;display:grid;place-items:center;min-width:36px;color:#ffa39b}
+  #hx-templates .hx-trash:hover,#hx-templates .hx-remove:hover{background:#482528!important;color:#ffbbb6}
 }`;
         document.head.append(style);
       } }
@@ -667,14 +675,56 @@
     const zfitNow = () => { const z = +hx.dataset.z || 1, r = mid.getBoundingClientRect(), room = (innerHeight - (r.top + scrollY) - 10) / z; LY.rh = Math.max(10, Math.min(60, Math.floor(room / lyRows()))); lyApply(); lySave(); };
     // TEMPLATES (J 1:51pm ET 14 Dec): save the layout + size as a named template, pick one from the dropdown. The picked template
     // (or our Default) is what the member sees next time, on any device (saved on the account via /api/prefs; this browser keeps a copy).
-    const TPK = 'oneind_dash_tpl', sel = el.querySelector('#hxtsel'), tplBox = el.querySelector('.hxtpl'), nameBox = el.querySelector('.hxtname'), nameIn = nameBox.querySelector('input'), delB = el.querySelector('[data-z=tdel]');
+    const TPK = 'oneind_dash_tpl', sel = el.querySelector('#hxtsel'), tplBox = el.querySelector('.hxtpl'), nameBox = el.querySelector('.hxtname'), nameIn = nameBox.querySelector('input'), menu = el.querySelector('#hx-templates');
     let TP = { active: null, templates: {} }, dirty = false;
     try { const c = JSON.parse(localStorage.getItem(TPK) || 'null'); if (c && c.templates) TP = c; } catch { /* none */ }
     if (TP.active && TP.active.startsWith('__')) TP.active = null; // the old built-in Default 2 / 3 are gone
     const tpMig = t => { if (t && !t.v20) { t.v19 = t.v20 = 1; const a = t.active && t.templates && t.templates[t.active]; if (a && !(a.it && a.it.voice && a.it.plan)) t.active = null; return true; } return false; }; // J's new layout (19 Dec): show it once to everyone
-    const tplUi = () => { sel.innerHTML = `<option value="">Default 1${!TP.active && dirty ? ' (edited)' : ''}</option>` + Object.keys(TP.templates).map(n => `<option value="${esc(n)}">${esc(n)}${TP.active === n && dirty ? ' (edited)' : ''}</option>`).join('');
-      { const a = TP.active && TP.templates[TP.active], o = sel.options[0]; if (PORT()) o.textContent = 'Vertical default' + (!usingT && dirty ? ' (edited)' : ''); if (a && !!a.p !== PORT()) { sel.selectedOptions[0].textContent += PORT() ? ' (wide screens only)' : ' (tall screens only)'; } }
-      delB.hidden = !TP.active || !!BUILT[TP.active]; };
+    const tplUi = () => {
+      const names = Object.keys(TP.templates);
+      const active = names.includes(TP.active) ? TP.active : '';
+      const incompatible = active && !!TP.templates[active].p !== PORT();
+      sel.textContent = (incompatible ? 'Default' : active || 'Default') + (dirty ? ' (edited)' : '') + '  ▾';
+      sel.title = sel.textContent;
+      menu.replaceChildren();
+      function row(name) {
+        const line = document.createElement('div'), pick = document.createElement('button');
+        const mismatch = name && !!TP.templates[name].p !== PORT();
+        pick.type = 'button'; pick.textContent = (name || 'Default') + (mismatch ? (PORT() ? ' (wide screens only)' : ' (tall screens only)') : '');
+        pick.disabled = !!mismatch;
+        pick.setAttribute('aria-pressed', String((incompatible ? '' : active) === name));
+        pick.onclick = () => { menu.hidePopover(); TP.active = name || null; tplApply(); tplPut(); sel.focus({preventScroll:true}); };
+        line.append(pick);
+        if (name) {
+          const trash = document.createElement('button'); trash.type = 'button'; trash.className = 'hx-trash';
+          trash.title = 'Delete ' + name; trash.setAttribute('aria-label',trash.title);
+          trash.innerHTML = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
+          trash.onclick = () => {
+            const cancel = document.createElement('button'), remove = document.createElement('button');
+            cancel.type = remove.type = 'button'; cancel.textContent = 'Cancel'; remove.textContent = 'Delete'; remove.className = 'hx-remove';
+            const label = document.createElement('small'); label.textContent = 'Delete “' + name + '”?';
+            line.replaceChildren(label,cancel,remove); cancel.focus();
+            cancel.onclick = () => { line.replaceChildren(pick,trash); trash.focus(); };
+            remove.onclick = () => {
+              menu.hidePopover(); delete TP.templates[name];
+              if (TP.active === name) { TP.active = null; tplApply(); } else tplUi();
+              tplPut(); sel.focus({preventScroll:true});
+            };
+          };
+          line.append(trash);
+        }
+        menu.append(line);
+      }
+      row('');
+      if (names.length) { const label = document.createElement('small'); label.textContent = 'MY TEMPLATES'; menu.append(label); names.forEach(row); }
+    };
+    menu.addEventListener('beforetoggle', e => {
+      if(e.newState !== 'open') return;
+      tplUi();
+      const r = sel.getBoundingClientRect(), above = r.top > innerHeight - r.bottom;
+      Object.assign(menu.style,{left:Math.max(8, Math.min(innerWidth-300,r.left))+'px', top:above?'auto':(r.bottom+6)+'px',bottom:above?(innerHeight-r.top+6)+'px':'auto',maxHeight:Math.min(370,Math.max(r.top,innerHeight-r.bottom)-16)+'px'});
+    });
+    menu.addEventListener('toggle',()=>sel.setAttribute('aria-expanded',String(menu.matches(':popover-open'))));
     const markDirty = () => { if (!dirty) { dirty = true; tplUi(); } };
     lySave = markDirty;
     let usingT = false, wasPort = PORT();
@@ -736,7 +786,6 @@
     let afT = 0; addEventListener("resize", () => { clearTimeout(afT); afT = setTimeout(autoFit, 120); }); addEventListener('mtab', () => { if (document.body.dataset.page === 'home') setTimeout(autoFit, 60); });
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
-    sel.onchange = () => { TP.active = sel.value || null; tplApply(); tplPut(); };
     nameIn.onkeydown = e => { if (e.key === 'Enter') el.querySelector('[data-z=tok]').click(); if (e.key === 'Escape') el.querySelector('[data-z=tno]').click(); };
     if (tpMig(TP)) { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ } }
     tplApply();
@@ -834,11 +883,9 @@
         if (!BUILT[TP.active]) TP.active = null; tplApply(); tplPut(); return; }
       if (k === 'tsave') { nameBox.hidden = false; tplBox.hidden = true; nameIn.value = TP.active && !BUILT[TP.active] ? TP.active : ''; nameIn.focus(); nameIn.select(); return; }
       if (k === 'tno') { nameBox.hidden = true; tplBox.hidden = false; return; }
-      if (k === 'tok') { const n = nameIn.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!n || BUILT[n] || /^default [123]/i.test(n)) { nameIn.focus(); return; }
+      if (k === 'tok') { const n = nameIn.value.replace(/[<>]/g, '').trim().slice(0, 30); if (!n || BUILT[n] || /^default(?:$| [123])/i.test(n)) { nameIn.focus(); return; }
         if (!TP.templates[n] && Object.keys(TP.templates).length >= 12) { nameIn.value = ''; nameIn.placeholder = '12 templates max'; return; }
         TP.templates[n] = { it: JSON.parse(JSON.stringify(LY.it)), rh: LY.rh, z: +hx.dataset.z || 1, p: PORT() }; TP.active = n; dirty = false; nameBox.hidden = true; tplBox.hidden = false; tplUi(); tplPut(); return; }
-      if (k === 'tdel') { if (!TP.active) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete? Click again'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 4000); return; }
-        b.dataset.sure = ''; b.textContent = 'Delete'; delete TP.templates[TP.active]; TP.active = null; tplApply(); tplPut(); return; }
       if (k === 'fit') { scrollTo(0, 0); zfitNow(); } else { autoZ = false; markDirty(); zset(k === '1' ? 1 : v + (k === '+' ? .1 : -.1), true); lyApply(); } };
     const J = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ error: 'net' }));
     const $ = id => el.querySelector('#' + id);
