@@ -13,6 +13,20 @@
 <link rel="icon" type="image/png" href="../favicon.png?v=4">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=711">
+<style>
+.pagehead:has(#hello):has(+.acct #out .atabs){padding:0;margin:0 auto}.pagehead:has(#hello):has(+.acct #out .atabs) :is(.kicker,#hello){display:none}
+.acct:has(.atabs){position:relative;isolation:isolate;max-width:100%;width:100%;overflow:hidden;padding:32px 16px 70px;background:radial-gradient(ellipse at 50% 25%,#19371d88,transparent 68%)}
+.acct:not(:has(.atabs)) .auth-chart{display:none}.auth-chart{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.38}
+#out:has(.atabs){margin:auto;width:100%;max-width:490px;box-sizing:border-box;padding:24px 32px;border:1px solid #35523e;border-radius:24px;background:linear-gradient(155deg,#101c15,#0a0f0e 44%);box-shadow:0 24px 64px #0008;text-align:left}
+#out .abull{display:block;margin:0 auto 10px;filter:drop-shadow(0 0 12px #58ff3840)}#out .atitle{text-align:center;font-size:clamp(26px,4vw,33px);line-height:1.15;letter-spacing:-.045em;font-weight:800;margin:0 0 18px}
+#out .atabs{display:flex;gap:4px;background:#070c09;border:1px solid #2b3d32;border-radius:28px;padding:4px;margin:0 0 18px}
+#out .atabs button{flex:1;border:none;border-radius:24px;padding:11px 3px;color:#c8d3cd;background:transparent;cursor:pointer;font:700 14px Inter,sans-serif}
+#out .atabs button[aria-pressed=true]{background:linear-gradient(110deg,#65ff2e,#2fe6c8);color:#061509;box-shadow:0 0 17px #55ff3024}
+#out .atabs~.alts{display:grid;grid-template-columns:1fr;gap:9px;margin:12px 0 2px}#out .atabs~.alts .btn{width:100%;margin:0;min-height:42px;padding:10px;font-size:14px}#out .atabs~.alts .discordbtn{background:#5865f2;color:white;border-color:#7882ff;min-height:48px;font-size:15px}
+#out .atabs~.aform{margin:0}#out .atabs~.note{text-align:center}#out .atabs~.or{margin:16px 0 10px}#out .arule{color:#afbeb6;font-size:13px;margin:6px 0;display:block}#out .arule.ok{color:#86ff5e}
+@media(max-width:580px){.acct:has(.atabs){padding:16px 12px 90px}#out:has(.atabs){padding:20px 16px}#out .atabs button{font-size:13px}#out .abull{width:46px;height:46px}#out .atabs~.aform input:not([type=checkbox]){font-size:16px;min-width:0}}
+@media(prefers-reduced-motion:no-preference){#out .abull{animation:bullHalo 3s ease-in-out infinite alternate}.auth-chart .trace{stroke-dasharray:90 1710;animation:chartTrace 11s linear infinite}@keyframes chartTrace{to{stroke-dashoffset:-1800}}@keyframes bullHalo{to{filter:drop-shadow(0 0 19px #66ff5b88);transform:translateY(-2px)}}}
+</style>
 </head>
 <body>
 <div class="tkr" data-ph></div>
@@ -115,9 +129,9 @@
       }
       const up = mode === 'signup';
       out.innerHTML = `
-        ${up ? `<div class="tabs"><button type="button" data-m="signup" class="on">Create account</button><button type="button" data-m="signin">Log in</button></div>` : ''}
-        <h3>${up ? (tier ? 'Create your account to join ' + (tier === '1' ? 'TIER 1 · INDICATORS' : 'TIER 2 · ALL-ACCESS') : 'Create your account') : 'Welcome back'}</h3>
-        <p class="note" style="margin-top:6px">${up ? (tier ? 'Step 1 of 2: create your account. Next you save your card.' : 'Fill this out to create your account.') : 'Log in to manage your plan and Discord.'}</p>
+        <img class="abull" width="56" height="56" src="/assets/emblem-green.png" alt="">
+        <h1 class="atitle">${up ? (tier ? 'Create your account to join ' + (tier === '1' ? 'TIER 1 · INDICATORS' : 'TIER 2 · ALL-ACCESS') : 'Create your account') : 'Welcome back'}</h1>
+        <div class="atabs" role="group" aria-label="Account access"><button type="button" data-m="signin" aria-pressed="${!up}">Log in</button><button type="button" data-m="signup" aria-pressed="${up}">Create account</button></div>
         ${up && tier ? `<p class="su-sum"><span style="display:block;color:#94ff72;font-weight:700;margin-bottom:6px">Step 2 · Your account</span><b>${tier === '1' ? 'INDICATORS · $49.99/mo' : 'ALL-ACCESS · $89.99/mo'}</b>${Date.now() < Date.parse('2027-01-01T00:00:00-05:00') ? ' · price locked' : ''} · cancel anytime</p>` : ''}
         <form class="aform" method="post" action="/auth/${mode}">
           <input type="hidden" name="next" value="${esc(up && !q.get('next') ? '/account/' : next)}">
@@ -131,10 +145,15 @@
           ${errFor(mode)}
           <button class="btn" type="submit">${up ? (tier ? 'Create account & continue' : 'Create account') : 'Log in'}</button>
         </form>
-        ${up ? '' : '<p class="note"><a href="#" id="forgot">Forgot your password?</a><span style="float:right">New here? <a href="#" id="gosu">Create an account</a></span></p>'}<!-- Log in is just the log in page (J 5:49pm ET 17 Dec); new people find Create account at the bottom -->
-        <p class="or"><span>or continue with</span></p><div class="alts">${alt}</div>
+        ${up ? '' : '<p class="note"><a href="#" id="forgot">Forgot your password?</a></p>'}<!-- Log in is just the log in page (J 5:49pm ET 17 Dec); new people find Create account at the bottom -->
+        <div class="alts">${alt}</div>
         ${up && tier ? `<div class="cko-ans"><div><b>Cancel anytime</b>From Manage plan on your account. Access runs to the end of the paid month.</div><div><b>What you get</b>${tier === '1' ? '#1STRAT, Companion and the indicator library, RADAR alerts, the AI trade journal and three courses.' : 'Everything in INDICATORS, plus the nightly ES levels and plan, livestreams, prop firm tracker and the community.'}</div><div><b>Refunds</b>All payments are final. Charged by mistake? Tell us within 14 days and we will fix it.</div></div>` : ''}`;
-      out.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+      if(!out.parentElement.querySelector('.auth-chart')) out.insertAdjacentHTML('beforebegin','<svg class="auth-chart" aria-hidden="true" viewBox="0 0 1200 650" preserveAspectRatio="none" fill="none"><defs><pattern id="acctgrid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0V56" stroke="#83ff9726"/></pattern><linearGradient id="acctfade" x2="0" y2="1"><stop stop-color="#3cff3440"/><stop offset="1" stop-color="#3aff3000"/></linearGradient></defs><rect width="1200" height="650" fill="url(#acctgrid)"/><path d="M-5 450L42 418 72 442 121 337 147 367 189 312 220 322 250 248 297 295 340 210 400 241 510 130 760 370 873 404 920 340 951 383 995 279 1020 289 1065 185 1103 223 1140 160 1175 191 1210 93V650H0Z" fill="url(#acctfade)"/><path d="M-5 450L42 418 72 442 121 337 147 367 189 312 220 322 250 248 297 295 340 210 400 241 510 130 760 370 873 404 920 340 951 383 995 279 1020 289 1065 185 1103 223 1140 160 1175 191 1210 93" stroke="#48e994" stroke-width="2"/><path d="M-5 450L42 418 72 442 121 337 147 367 189 312 220 322 250 248 297 295 340 210 400 241 510 130 760 370 873 404 920 340 951 383 995 279 1020 289 1065 185 1103 223 1140 160 1175 191 1210 93" class="trace" stroke="#9eff57" stroke-width="4" pathLength="1800"/></svg>');
+      const form=out.querySelector('.aform'), social=out.querySelector('.alts');
+      const discord = social.querySelector('.discordbtn');
+      if(discord){const primary=document.createElement('div');primary.className='alts';primary.append(discord);form.before(primary);primary.insertAdjacentHTML('afterend','<p class="or"><span>or use email</span></p>')}
+      if(up){const field=out.querySelector('#pw');field.setAttribute('aria-describedby','pw-rule');field.insertAdjacentHTML('afterend','<span id="pw-rule" class="arule" aria-live="polite">○ At least 8 characters</span>');const hint=out.querySelector('#pw-rule');const update=()=>{const ok=field.value.length>=field.minLength;hint.classList.toggle('ok',ok);const text=(ok?'✓':'○')+' At least 8 characters';if(hint.textContent!==text)hint.textContent=text};field.addEventListener('input',update);update()}
+      out.querySelectorAll('.atabs button').forEach(b => b.onclick = () => { if(mode===b.dataset.m)return; mode = b.dataset.m; draw();out.querySelector('.atabs [aria-pressed=true]').focus({preventScroll:true}); });
       out.querySelector('#golink').onclick = () => { mode = 'link'; draw(); };
       const fl = out.querySelector('#forgot');
       if (fl) fl.onclick = e => { e.preventDefault(); mode = 'forgot'; draw(); };
