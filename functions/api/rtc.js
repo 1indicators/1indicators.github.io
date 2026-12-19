@@ -78,7 +78,7 @@ async function rxList(d, uid) {
   const rows = (await d.prepare('SELECT mid, emoji, COUNT(*) n, GROUP_CONCAT(name, \', \') names, MAX(uid = ?) mine, MIN(at) a FROM rtc_react WHERE mid > ? GROUP BY mid, emoji ORDER BY mid, a').bind(uid, from).all()).results || [];
   return { from, list: rows.map(r => ({ id: r.mid, e: r.emoji, n: r.n, who: String(r.names || '').slice(0, 300), me: !!r.mine })) };
 }
-const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), screen2: p('screen2'), screen3: p('screen3'), screen4: p('screen4'), cam: p('cam'), mic: p('mic'), sys: p('sys') }; };
+const pickTracks = t => { t = t || {}; const p = k => (okName(t[k]) ? t[k] : null); return { screen: p('screen'), screen2: p('screen2'), screen3: p('screen3'), screen4: p('screen4'), cam: p('cam'), mic: p('mic'), sys: p('sys'), music: p('music') }; };
 // up to 4 screens each (J 9:08pm ET 17 Dec "make it possible to share 4 screen"): share ids "uid", "uid#2", "uid#3", "uid#4"
 const SCR = ['screen', 'screen2', 'screen3', 'screen4'];
 // OVERLAYS (J 9:07pm ET 17 Dec "look at what popular services offer"; StreamYard-style): banner / scrolling ticker, a chat message
