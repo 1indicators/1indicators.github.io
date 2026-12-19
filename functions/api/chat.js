@@ -3,6 +3,8 @@
 // GET  /api/chat?ch=ID        -> the newest 50 messages of that channel
 // POST /api/chat (form: ch, text, file?) -> posts in Discord under the member's Discord name and picture
 // POST /api/chat (form: action=name, name)  -> members without Discord pick a website username (shown as "name · web")
+import { staffOf } from '../_staff.js';
+const canModerate = async (env,user) => isAdmin(env,user) || !!(await staffOf(env,user));
 import { isAdmin } from './admin.js';
 import { currentUser, json, db, sameOrigin, updateUser } from '../_lib.js';
 import { accessFor, awardWebXp } from '../_access.js';
@@ -62,7 +64,7 @@ export async function onRequestGet(context) {
         const want = seenQ.split(',').slice(0, 30).map(x => x.split(':')).filter(([c, m]) => /^\d{5,25}$/.test(c) && /^\d{1,25}$/.test(m) && chans.some(y => y.c.id === c));
         await Promise.all(want.map(async ([c, m]) => { try { const list = await readMessages(env, c); counts[c] = list.filter(x => BigInt(x.id) > BigInt(m) && (x.type === 0 || x.type === 19 || x.type === 20)).length; } catch { /* skip */ } }));
       }
-      return json({ counts, voice: w.web ? [] : voice, guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.filter(({ c }) => c.id !== NEWS_FEED).map(({ c, p }) => chans.some(x => x.c.id === c.id)
+      return json({ canModerate: await canModerate(env,w.user), counts, voice: w.web ? [] : voice, guild: env.GUILD_ID, muted, web: !!w.web, webName: w.web ? (w.user.web_name || null) : null, channels: list.filter(({ c }) => c.id !== NEWS_FEED).map(({ c, p }) => chans.some(x => x.c.id === c.id)
         ? { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' || isAnnounce(c) ? '' : (cats[c.parent_id] || ''), topic: c.topic || '', last: c.last_message_id || null,
           canSend: !!(p & P.SEND) && !muted, canAttach: !!(p & P.ATTACH) && !muted }
         : { id: c.id, name: cleanName(c.name), emoji: emojiOf(c.name), group: fx.has(c.id) ? FIXED_GROUP : c.id === '1578340176294453348' || isAnnounce(c) ? '' : (cats[c.parent_id] || ''), locked: true, canSend: false, canAttach: false }) });
@@ -107,17 +109,22 @@ export async function onRequestPost(context) {
     await updateUser(env, w.user.id, { web_name: n });
     return json({ ok: true, webName: n });
   }
-  if (f.get('action') === 'delete') { // delete your own site post (J 1:42pm ET 14 Dec)
+  if (f.get('action') === 'delete') { // own post or authorized channel moderation
     const ch = String(f.get('ch') || ''), mid = String(f.get('msg') || '');
     if (!/^\d{5,25}$/.test(ch) || !/^\d{5,25}$/.test(mid)) return json({ error: 'bad' }, 400);
     const d = await db(env);
-    const row = await d.prepare('SELECT id FROM chat_posts WHERE uid = ? AND channel = ? AND msg_id = ?').bind(w.user.id, ch, mid).first().catch(() => null);
-    if (!row) return json({ error: 'notyours' }, 403);
-    const hook = await webhookFor(env, ch).catch(() => null);
-    let r = hook ? await fetch(`https://discord.com/api/v10/webhooks/${hook.id}/${hook.token}/messages/${mid}`, { method: 'DELETE' }) : null;
-    if (!r || (r.status !== 204 && r.status !== 404)) r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages/${mid}`, { method: 'DELETE', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } }); // older webhook was replaced
-    if (r.status !== 204 && r.status !== 404) return json({ error: 'discord', detail: 'delete ' + r.status }, 502);
-    await d.prepare('DELETE FROM chat_posts WHERE id = ?').bind(row.id).run();
+    const row = await d.prepare('SELECT id, uid FROM chat_posts WHERE channel = ? AND msg_id = ?').bind(ch,mid).first().catch(()=>null);
+    if (!row || row.uid !== w.user.id) {
+      if (!(await canModerate(env,w.user))) return json({error:'notyours'},403);
+      const {chans} = await visible(env,w.member);
+      if (ch === NEWS_FEED || !chans.some(x=>x.c.id === ch)) return json({error:'nochannel'},403);
+    }
+    // Only use our webhook for a post recorded as sent through this site.
+    const hook = row ? await webhookFor(env,ch).catch(()=>null) : null;
+    let r = hook ? await fetch(`https://discord.com/api/v10/webhooks/${hook.id}/${hook.token}/messages/${mid}`,{method:'DELETE'}).catch(()=>null) : null;
+    if (r?.status !== 204) r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages/${mid}`,{method:'DELETE',headers:{Authorization:'Bot '+env.DISCORD_BOT_TOKEN}}).catch(()=>null);
+    if (!r || (r.status !== 204 && !(r.status === 404 && (await r.json().catch(()=>({}))).code === 10008))) return json({error:r?.status === 403?'permission':'discord'},502);
+    if (row) await d.prepare('DELETE FROM chat_posts WHERE id = ?').bind(row.id).run();
     await bust(`msgs/${ch}/50`);
     return json({ ok: true });
   }
