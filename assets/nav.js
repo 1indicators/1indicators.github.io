@@ -38,7 +38,7 @@ const chev = (w, d, label, onOpen) => { // phones: a small arrow opens the optio
   b.addEventListener('click', e => { e.preventDefault(); const on = w.classList.toggle('open'); b.setAttribute('aria-expanded', on); if (on && onOpen) onOpen(); });
   w.insertBefore(b, d);
 };
-// Check it out has a dropdown: the page itself + the two indicators (J 2:39pm ET 14 Dec)
+// Explore has a dropdown: the page itself + the two indicators (J 2:39pm ET 14 Dec)
 document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   const w = document.createElement('span'); w.className = 'mewrap mz cio'; a.replaceWith(w);
   const d = document.createElement('div'); d.className = 'medrop';

@@ -1,4 +1,4 @@
-// Check it out page: scroll reveal, copy-inputs demo, live RADAR card (ticker + price only).
+// Explore page: scroll reveal, copy-inputs demo, live RADAR card (ticker + price only).
 (() => {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 4) * 80 + 'ms'; io.observe(el); });
