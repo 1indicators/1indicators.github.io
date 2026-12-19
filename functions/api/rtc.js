@@ -444,12 +444,13 @@ export async function onRequestPost(context) {
         return json({ ok: true, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, voice: await voiceList(d, uid) });
       }
       case 'voice_mute': {
-        await d.prepare('UPDATE rtc_voice SET muted = ?, at = ? WHERE uid = ?').bind(b.muted ? 1 : 0, now(), uid).run();
+        await d.prepare('UPDATE rtc_voice SET muted = ?, at = ? WHERE uid = ? AND (? IS NULL OR sess = ?)').bind(b.muted ? 1 : 0, now(), uid, b.session ?? null, b.session ?? null).run();
         return json({ ok: true });
       }
       case 'voice_leave': {
         const r = await d.prepare('SELECT sess, mid FROM rtc_voice WHERE uid = ?').bind(uid).first();
-        await d.prepare('DELETE FROM rtc_voice WHERE uid = ?').bind(uid).run();
+        if (!r || (b.session && b.session !== r.sess)) return json({ ok: true });
+        await d.prepare('DELETE FROM rtc_voice WHERE uid = ? AND sess = ? AND mid = ?').bind(uid, r.sess, r.mid).run();
         if (r && r.sess && r.mid) await sfu(env, `/sessions/${r.sess}/tracks/close`, 'PUT', { tracks: [{ mid: r.mid }], force: true }).catch(() => null);
         return json({ ok: true });
       }
