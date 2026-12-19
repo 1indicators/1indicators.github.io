@@ -6426,3 +6426,17 @@ html body .hx-qx .hx-q p{font:italic 500 14px/1.45 Inter,system-ui,sans-serif!im
 .vcdock button{flex:none;font:700 12px/1 Inter,system-ui,sans-serif;padding:8px 11px;border-radius:999px;border:1px solid #ffffff2a;background:#0b110c;color:#e8efe9;cursor:pointer}
 .vcdock .vcd-m.on{border-color:#ff6b6b;color:#ff9a9a}.vcdock .vcd-x:hover{border-color:#ff6b6b}
 @media(max-width:560px){.vcd-avs{display:none}}
+/* J 6:16am ET 19 Dec: smaller everything; heat map / gauges switch only on phones; short gauges; tighter live alerts */
+html body:not(#_) .hx .hx-mid .hmseg.hxhg.hxhg{display:none!important}
+@media(max-width:760px){html body:not(#_) .hx .hx-mid .hmseg.hxhg.hxhg{display:inline-flex!important}}
+.hx-ga{--gk:.66}
+.hx .hx-mid>.hx-lv #hxlv{justify-content:center}.hx .hx-mid>.hx-lv .hxvid{max-width:100%}
+.hx-al .halist{font-size:12px}
+.hx-al .halist li{padding-top:6px!important;padding-bottom:6px!important;gap:2px 8px!important}
+.hx-al .halist li *{font-size:inherit}
+.hx-vcp .vcp-av{width:36px;height:36px;font-size:13px}.vcp-ctl .btn{height:30px;font-size:12px!important;padding:0 11px!important}
+html body .hx .hx-al .al{grid-template-columns:24px 10px minmax(0,1fr) auto;column-gap:5px;font-size:11.5px;padding:5px 0;line-height:1.25}
+html body .hx .hx-al .apx{grid-column:4;text-align:right;font-size:11.5px}
+html body .hx .hx-al time{grid-column:3/5;font-size:10px}
+html body .hx .hx-al .alab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .hx .hx-al .aday{font-size:10px;padding:6px 0 2px}

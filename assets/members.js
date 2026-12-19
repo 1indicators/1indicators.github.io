@@ -566,7 +566,8 @@
     // J 9:27pm ET 16 Dec: Live alerts = the smallest box (3 of 24 wide), news takes the space
     // J's drawing (6:02am ET 19 Dec) REPLACES the above: alerts, news, daily quote down the left; gauges, the big Livestream / Game plan box and
     // the heat map in the middle; the voice room (Join, volume, Mute, everyone's picture) over a tall Discord / Live chat box on the right
-    const DEF = { alerts: [0, 0, 4, 15], news: [0, 15, 4, 16], quote: [0, 31, 4, 6], gauge: [4, 0, 13, 6], stream: [4, 6, 13, 20], heat: [4, 26, 13, 11], voice: [17, 0, 7, 7], chat: [17, 7, 7, 30] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
+    // J 6:16am ET 19 Dec: narrower sides, the stream up top in the middle and sized to its picture, the gauges short and on top of the heat map
+    const DEF = { alerts: [0, 0, 3, 14], news: [0, 14, 3, 17], quote: [0, 31, 3, 6], stream: [3, 0, 16, 23], gauge: [3, 23, 16, 4], heat: [3, 27, 16, 10], voice: [19, 0, 5, 7], chat: [19, 7, 5, 30] }; // J 9:35pm ET 16 Dec: chat on the far right // J 3:44am ET 16 Dec: heat map lower and shorter, Live alerts + news longer
     // VERTICAL SCREENS (J 11:40am ET 15 Dec "redesign it on vertical"): a screen taller than it is wide (a monitor turned on its side, 900px+ wide)
     // gets its own default: Momentum strip across the top, stream with live alerts beside it, chat | game plan under them,
     // then news | heat map. portFit() below sizes it to the screen. A template saved on a tall screen is only used on tall screens
@@ -653,7 +654,7 @@
     // Default 1 scales itself to the screen (J 6:46pm ET 14 Dec): J's "YEP" layout was set at 70% on a ~1470px Mac window, so the zoom is the
     // dashboard's width over that same logical width; every screen sees the same picture, just bigger or smaller. A saved template keeps its own zoom.
     // Pressing the zoom buttons turns auto off until the page is reloaded or Default 1 is picked again.
-    let autoZ = true, W0 = 0; const zAuto = () => zclamp(el.clientWidth / (PORT() ? 1400 : (W0 || 2040)));
+    let autoZ = true, W0 = 0; const zAuto = () => zclamp(el.clientWidth / (PORT() ? 1400 : (W0 || 2350)));
     // SCREEN FIT (J 2:17am ET 15 Dec "fit to your computer screen the best it can, keeping the integrity of the info"): Default 1 also
     // stretches or squeezes its ROW height so the whole dashboard lands on one screen. Rows never go under 62% or over 150% of normal,
     // so text and charts stay readable; a screen too short for that just scrolls. A saved template keeps its own rows.
@@ -674,13 +675,22 @@
       const gb = mid.querySelector('[data-b=gauge]'), ga2 = gb && gb.querySelector('.hxga'), g = LY.it.gauge; if (!ga2 || !g) { level(); return; } gb.style.removeProperty('--gk');
       const over = () => ga2.scrollHeight > ga2.clientHeight + 1;
       for (let n = 0; n < 5 && over(); n++) {
-        let k = 1; for (let i = 0; i < 4 && over(); i++) { k = Math.max(.8, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .8) break; }
+        let k = .66; for (let i = 0; i < 4 && over(); i++) { k = Math.max(.56, k * ga2.clientHeight / ga2.scrollHeight - .01); gb.style.setProperty('--gk', k.toFixed(3)); if (k <= .56) break; }
         if (!over()) break;
         const d = Math.max(1, Math.ceil((ga2.scrollHeight - ga2.clientHeight) / LY.rh)), bot = g.y + g.h;
         for (const o in LY.it) { const q = LY.it[o]; if (o !== 'gauge' && q.y >= bot && q.x < g.x + g.w && q.x + q.w > g.x) q.y += d; }
         for (const o in LY.it) { const q = LY.it[o]; if (o === 'gauge' || q.y >= bot + d) continue;
           for (const r in LY.it) { const w = LY.it[r]; if (r !== o && r !== 'gauge' && w.y >= bot + d && w.y < q.y + q.h && q.y < w.y + w.h && w.x < q.x + q.w && q.x < w.x + w.w) w.y = q.y + q.h; } }
-        g.h += d; gb.style.removeProperty('--gk'); fitRows(); } level(); };
+        g.h += d; gb.style.removeProperty('--gk'); fitRows(); }
+      streamFit(); level(); };
+    // STREAM SIZED TO ITS PICTURE (J 6:16am ET 19 Dec "optimized for area ... too much deadspace"): the stream box gets the height a 16:9 picture
+    // needs for its width; the last box under it in its column (the heat map) gives or takes the rows, never going under 9 rows; when the screen is too short for that the page scrolls a little (the stream stays a full 16:9 picture)
+    const streamFit = () => { const sb = mid.querySelector('[data-b=stream]'), sq = LY.it.stream, hd = sb && sb.querySelector('.hmh'); if (!sb || !sq || !hd || !sb.clientWidth) return;
+      const below = Object.keys(LY.it).filter(o => o !== 'stream' && LY.it[o].y >= sq.y + sq.h && LY.it[o].x >= sq.x && LY.it[o].x + LY.it[o].w <= sq.x + sq.w).sort((a, b) => LY.it[a].y - LY.it[b].y);
+      if (!below.length) return; const last = LY.it[below[below.length - 1]];
+      const want = (sb.clientWidth - 28) * 9 / 16 + hd.offsetHeight + 34; let d = Math.ceil(want / LY.rh) - sq.h;
+      if (!d) return; const take = Math.max(Math.min(d, last.h - 9), d < 0 ? d : 0); // a shorter stream gives its rows to the heat map
+      sq.h += d; below.forEach(o => { LY.it[o].y += d; }); last.h -= take; lyApply(); };
     let afT = 0; addEventListener("resize", () => { clearTimeout(afT); afT = setTimeout(autoFit, 120); }); addEventListener('mtab', () => { if (document.body.dataset.page === 'home') setTimeout(autoFit, 60); });
     const tplPut = () => { try { localStorage.setItem(TPK, JSON.stringify(TP)); } catch { /* private */ }
       fetch('/api/prefs', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dash: TP }) }).catch(() => {}); };
