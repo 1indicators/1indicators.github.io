@@ -46,6 +46,19 @@ html body #mout #jrout .jr.jx .jr-dact button{width:auto!important;min-width:42p
 html body #mout #jrout .jr.jx .jr-dg{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #mout #jrout .jr.jx .jr-dg>*{min-width:0!important;overflow-wrap:anywhere!important}
 html body #mout #jrout .jr.jx .jt-body .jr-tw{overflow:auto!important;width:100%!important;max-width:100%!important}html body #mout #jrout .jr.jx .jt-body table.jt{display:table!important;width:max-content!important;min-width:100%!important;table-layout:auto!important}html body #mout #jrout .jr.jx .jt-body .jt :is(th,td){display:table-cell!important;font-size:11px!important;white-space:nowrap!important;padding:10px 8px!important}
 html body #mout #jrout .jr.jx .jr-dd [hidden]{display:none!important}html body #mout #jrout .jr.jx .jr-dd :is(.jr-form,.jr-right){zoom:1!important;transform:none!important}html body #mout #jrout .jr.jx .jr-cal button b[data-fit]{font-size:11px!important;letter-spacing:-.45px!important}
+}#jrout :is(.dayActions,.dayRow){display:none}
+@media screen and (max-width:700px){
+html body #mout #jrout .jr.jx .jr-list:not(.mf) .jr-tw{max-height:var(--dayLimit,560px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;scrollbar-color:#85ed60 #121b15;scroll-padding:8px;overflow-anchor:none}
+html body #mout #jrout .jr.jx .jr-list .jr-tw tbody tr.foldedTrade{display:none!important}
+html body #mout #jrout .jr.jx .jr-list:not(.mf) .dayActions{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 0;color:#afc2b4;font-size:13px}
+html body #mout #jrout .jr.jx .dayActions button{color:#a5fb83;font-weight:700;background:transparent;border:0;padding:0 4px}
+html body #mout #jrout .jr.jx .jr-list .jr-tw .dayRow{display:block!important;height:auto!important;margin:0!important;padding:3px 0!important;background:none!important;border:none!important}
+html body #mout #jrout .jr.jx .jr-list .jr-tw .dayRow td{display:block!important;width:100%!important}
+html body #mout #jrout .jr.jx .dayRow button{display:grid;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;width:100%;gap:6px;min-height:50px!important;text-align:left;background:#101914;border:1px solid #25392c;color:#edf6f0;border-radius:10px;padding:7px 10px;font-weight:700}
+html body #mout #jrout .jr.jx .dayRow button[aria-expanded=true]{border-color:#689b59;background:#192b1d}
+html body #mout #jrout .jr.jx .dayRow button:after{content:'⌄';color:#a2ef85;font-size:16px;line-height:1}html body #mout #jrout .jr.jx .dayRow button[aria-expanded=true]:after{transform:rotate(180deg)}
+html body #mout #jrout .jr.jx .dayRow small{display:block;color:#a9baae;font-size:11px;font-weight:450;margin-top:3px}html body #mout #jrout .jr.jx .dayRow strong{font-size:14px;max-width:110px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+html body #mout #jrout .jr.jx .jr-list .jr-tw :is(.jr-dtr,.dayRow){scroll-margin-top:65px}
 }</style></head><body class="tabs-h"><div class="shell"><b>#1 INDICATORS · JOURNAL · </b></div><div id="mout"><div class="mpane"><div id="jrout"></div></div></div><script type="module">
 // Trade Journal tab (J 7:54pm ET 14 Dec: "lets also make a trade journal section", then "lets do a sample journal").
 // Each member's trades live on their account (/api/journal). With no trades yet the page shows SAMPLE trades so it never looks empty;
@@ -241,6 +254,55 @@ export function mount(el) {
     requestAnimationFrame(go); const c = root.querySelector('.jr-cal');
     if (c && typeof ResizeObserver === 'function') { if (fitNums.ro) fitNums.ro.disconnect(); let t = 0; fitNums.ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(go); }); fitNums.ro.observe(c); } }
   // TRADES BOX (J 1:17pm ET 16 Dec): grows with the trades up to 20, then stays that tall and scrolls inside
+  const openedDays = new Set();
+  let dayObserver;
+  function foldTradeDays(previousScroll) {
+    dayObserver?.disconnect();
+    const card = root.querySelector('.jr-list'), list = card?.querySelector('.jr-tw');
+    if(!list) return;
+    const trades = new Map(S.trades.map(t=>[String(t.id),t]));
+    const dates = new Map();
+    for(const row of list.querySelectorAll('tr[data-id]')){
+      const trade=trades.get(row.dataset.id); if(!trade) continue;
+      const date=tday(trade.at);
+      if(!dates.has(date)) dates.set(date,{rows:[],net:0,count:0});
+      const group=dates.get(date); group.rows.push(row);group.count++;
+      if(on(trade)) group.net+=pnl(trade);
+      if(row.nextElementSibling?.classList.contains('jr-dtr')) group.rows.push(row.nextElementSibling);
+    }
+    if(!dates.size) return;
+    const tools=document.createElement('div');tools.className='dayActions';
+    const caption=document.createElement('small'),toggle=document.createElement('button');
+    toggle.type='button';tools.append(caption,toggle);list.before(tools);
+    function fit(){
+      if(!list.offsetWidth)return;
+      const rows=[...list.querySelectorAll('.dayRow')];
+      const limit=rows.slice(0,10).reduce((h,r)=>h+r.getBoundingClientRect().height,0);
+      if(limit) list.style.setProperty('--dayLimit',Math.ceil(limit)+'px');
+      caption.textContent=dates.size+' trading day'+(dates.size===1?'':'s')+(list.scrollHeight>list.clientHeight+2?' · Scroll ↕':'');
+    }
+    function paint(){
+      dates.forEach((g,key)=>{
+        const open=openedDays.has(key);
+        g.btn.setAttribute('aria-expanded',String(open));
+        g.rows.forEach(r=>r.classList.toggle('foldedTrade',!open));
+      });
+      toggle.textContent=[...dates.keys()].some(k=>openedDays.has(k))?'Collapse all':'Expand all';fit();
+    }
+    dates.forEach((g,key)=>{
+      const line=document.createElement('tr');line.className='dayRow';const cell=line.insertCell();cell.colSpan=8;
+      const btn=g.btn=document.createElement('button');btn.type='button';
+      const title=document.createElement('span'),total=document.createElement('strong'),count=document.createElement('small');
+      title.textContent=new Date(key+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(dates.size>0&&key.slice(0,4)!==String(new Date().getFullYear())?{year:'2-digit'}:{})});
+      count.textContent=g.count+' trade'+(g.count===1?'':'s');title.append(count);
+      total.textContent=money(Math.round(g.net*100)/100);total.className=g.net>0?'pos':g.net<0?'neg':'';
+      btn.append(title,total);cell.append(btn);g.rows[0].before(line);
+      btn.onclick=()=>{if(openedDays.has(key))openedDays.delete(key);else openedDays.add(key);paint();if(btn.getBoundingClientRect().bottom>Math.min(innerHeight,list.getBoundingClientRect().bottom)-100&&openedDays.has(key))btn.scrollIntoView({block:'center',behavior:'instant'})};
+    });
+    toggle.onclick=()=>{const close=[...dates.keys()].some(k=>openedDays.has(k));dates.forEach((g,k)=>close?openedDays.delete(k):openedDays.add(k));paint();list.scrollTop=0};
+    paint();list.scrollTop=previousScroll;
+    dayObserver=new ResizeObserver(fit);dayObserver.observe(list);dayObserver.observe(list.querySelector('tbody'));
+  }
   function capList() { requestAnimationFrame(() => { const tw = root.querySelector('.jr-list .jr-tw'); if (!tw) return; tw.style.maxHeight = ''; tw.style.minHeight = ''; tw.classList.remove('cap');
     const card = tw.closest('.jr-list'), dtr = tw.querySelector('.jr-dtr'), big = innerWidth > 1100;
     // a trade's details float over the list, so the Trades box never changes size (J 2:23pm ET 16 Dec)
@@ -731,7 +793,7 @@ export function mount(el) {
     const q = k => root.querySelector(k), tw0 = q('.jr-list .jr-tw'), rc0 = q('.pt-blk[data-k=rc]'), K = KEEP = { eq: q('.jr-eq')?.style.height || '', twMin: tw0?.style.minHeight || '', twMax: tw0?.style.maxHeight || '', cap: !!tw0?.classList.contains('cap'), st: tw0 ? tw0.scrollTop : 0, sg: rc0?.querySelector('.jr-sg3')?.style.minHeight || '', rcn: !!rc0?.classList.contains('rc-n'), lay: q('.pt-lay')?.getAttribute('style') || '', blk: Object.fromEntries([...root.querySelectorAll('.pt-blk[data-k]')].map(b => [b.dataset.k, b.getAttribute('style') || ''])) };
     const __im = new Map(); root.querySelectorAll('img[src]').forEach(i => { if (i.complete && i.naturalWidth) { const a = __im.get(i.src) || []; a.push(i); __im.set(i.src, a); } }); /* keep already-loaded pictures across a redraw so they never blink (J 11:58pm ET 16 Dec "flickering") */
     draw0();
-    root.querySelectorAll('img[src]').forEach(n => { const a = __im.get(n.src), o = a && a.shift(); if (!o) return; [...o.attributes].forEach(x => o.removeAttribute(x.name)); [...n.attributes].forEach(x => o.setAttribute(x.name, x.value)); n.replaceWith(o); }); MF.apply(root, JMF); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
+    root.querySelectorAll('img[src]').forEach(n => { const a = __im.get(n.src), o = a && a.shift(); if (!o) return; [...o.attributes].forEach(x => o.removeAttribute(x.name)); [...n.attributes].forEach(x => o.setAttribute(x.name, x.value)); n.replaceWith(o); }); MF.apply(root, JMF); foldTradeDays(K.st); if (S.jump) { S.jump = false; root.style.minHeight = ''; return; }
     const back = () => { if (Math.abs(window.scrollY - sy) > 1) window.scrollTo({ top: sy, behavior: 'instant' }); }; /* instant: the page's smooth scrolling made it slide back */
     back(); requestAnimationFrame(() => { back(); requestAnimationFrame(() => { back(); setTimeout(() => { back(); root.style.minHeight = ''; }, 120); }); });
   }
