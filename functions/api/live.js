@@ -139,19 +139,21 @@ export async function onRequestGet(context) {
   if (!ytOff && new URL(context.request.url).searchParams.has('panel')) {
     const ownShow = now.live && ['youtube','backup','admin'].includes(now.source);
     try {
-      const data = ownShow && !adm ? {} : await panelVideo(env,ch,ownShow ? now.video : null);
+      const data = ownShow && !adm ? {} : await panelVideo(env,ch,ownShow ? now.video : null).catch(()=>({}));
       if (adm && ownShow && Number.isFinite(data.viewers)) panel.viewers = data.viewers;
       if (!ownShow) {
         const recaps = JSON.parse(await get('recaps') || '{}');
         const hidden = new Set(recaps.hide || []);
-        const replay = (data.archive || []).find(v => !hidden.has(v.id) && v.id !== now.video);
+        const replay = (data.archive || []).find(v => !hidden.has(v.id) && v.id !== now.video && !/^test(?:\s|$)/i.test(v.title));
         if (replay) panel.replay = replay;
         else {
-          const recent = (recaps.v || []).filter(v => !hidden.has(v.id) && v.id !== now.video && videoId(v.id) === v.id && v.kind !== 'short').slice(0,4);
-          const status = await Promise.all(recent.map(v => videoStatus(v.id)));
-          const last = recent.find((v,i) => status[i] === 'ended');
+          const library = (recaps.v || []).filter(v => !hidden.has(v.id) && v.id !== now.video && videoId(v.id) === v.id && v.kind !== 'short' && !/^test(?:\s|$)/i.test(v.title));
+          const named = v => /\b(live\s*stream|stream replay|morning breakdown)\b/i.test(v.title);
+          const recent = library.filter(named).slice(0,3).concat(library.filter(v=>!named(v) && v.kind === 'video').slice(0,2));
+          const status = await Promise.all(recent.map(v => videoStatus(v.id).catch(()=> 'unknown')));
+          const last = recent.find((v,i) => status[i] === 'ended' || (named(v) && ['unknown','video'].includes(status[i]) && Number(v.at) < Date.now()-86400000));
           if (last) panel.replay = { id:last.id, title:last.title };
-          else { const recap = recent.find(v=>v.kind==='recap'); if(recap) panel.recap = {id:recap.id,title:recap.title}; }
+          else { const recap = library.find(v=>v.kind==='recap'); if(recap) panel.recap = {id:recap.id,title:recap.title}; }
         }
       }
     } catch { /* Optional metadata must not interrupt the stream. */ }
