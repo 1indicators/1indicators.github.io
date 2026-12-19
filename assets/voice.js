@@ -42,7 +42,7 @@ async function tick() {
 }
 function run() { // poll while anyone looks at a voice panel, hears the room, or is in it
   clearInterval(VC.t);
-  VC.t = setInterval(() => { [...VC.uis].forEach(f => { if (f.el && !f.el.isConnected) VC.uis.delete(f); }); if (!VC.uis.size && !VC.inVoice) { clearInterval(VC.t); VC.t = 0; VC.hearOn = 0; dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; return; } if (!document.hidden || VC.inVoice) tick(); }, 2500);
+  VC.t = setInterval(() => { [...VC.uis].forEach(f => { if (f.el && !f.el.isConnected) VC.uis.delete(f); }); if (![...VC.uis].some(f => !f.dock) && !VC.inVoice) { clearInterval(VC.t); VC.t = 0; VC.hearOn = 0; dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; return; } if (!document.hidden || VC.inVoice) tick(); }, 2500);
 }
 // track: an existing mic track to use (the Studio passes its own, already cleaned)
 export async function join(track) {
@@ -54,7 +54,7 @@ export async function join(track) {
     VC.micStop = stopIt;
     const name = 'v-' + uid8(); [VC.micMid] = await ensurePeer().push([{ track: VC.mic, name }]);
     const r = await api('voice_join', { session: VC.peer.session, track: name, mid: VC.micMid, muted: VC.myMuted });
-    VC.inVoice = true; VC.loud = true; applyMic(); run(); await sync(r.voice || []);
+    VC.inVoice = true; VC.loud = true; applyMic(); dock(); run(); await sync(r.voice || []);
     VC.voice.forEach(v => v.audio && v.audio.play().catch(() => {}));
   } catch (e) { msg(e.code === 'kicked' ? 'The host removed you from the voice room for now.' : e.code === 'full' ? 'The voice room is full right now.' : e.name === 'NotAllowedError' ? 'Allow the microphone in your browser to join.' : 'Could not join voice: ' + e.message); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; }
   notify();
@@ -83,6 +83,26 @@ if (!VC.keys) { VC.keys = 1;
 }
 
 // bar: true (J 2:14am ET 18 Dec "for the voice room it should have a thing to join and say how many members are in it") = a join bar with the head count, under the live chat
+// IN-VOICE BAR (J 6:10am ET 19 Dec "when you join voice and go to another page there should be something where you stay in voice that shows on the page"):
+// a small bar at the bottom left of every Member Zone tab while you're in the voice room: who's in, Mute, Leave. Hidden where a voice box is already on screen.
+function dock() {
+  if (VC.dock && VC.dock.isConnected) return;
+  const d = document.createElement('div'); d.className = 'vcdock'; d.hidden = true; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Voice room');
+  d.innerHTML = `<a class="vcd-l" href="/members/" title="Open the voice room on the Dashboard"><i class="vcd-dot" aria-hidden="true"></i><span><b>In voice</b><small class="vcd-n"></small></span></a><span class="vcd-avs"></span><button type="button" class="vcd-m" title="Mute or unmute your mic"></button><button type="button" class="vcd-x" title="Leave the voice room">Leave</button>`;
+  document.body.append(d); VC.dock = d;
+  d.querySelector('.vcd-m').onclick = () => toggleMute();
+  d.querySelector('.vcd-x').onclick = () => leave(false);
+  d.querySelector('.vcd-l').onclick = e => { const a = document.querySelector('.subnav a[href="/members/"]'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); a.click(); } };
+  const draw = () => { const panel = [...document.querySelectorAll('.vcp,.vc:not(.vc-c)')].some(x => x.offsetParent);
+    d.hidden = !VC.inVoice || panel; if (d.hidden) return; const n = VC.list.length;
+    d.querySelector('.vcd-n').textContent = `${n} ${n === 1 ? 'person' : 'people'} in the room`;
+    d.querySelector('.vcd-avs').innerHTML = VC.list.slice(0, 4).map(v => `<span class="vcd-av" title="${esc(v.name)}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0].toUpperCase())}</span>`).join('');
+    const m = d.querySelector('.vcd-m'); m.textContent = VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; m.classList.toggle('on', VC.myMuted); };
+  draw.el = document.body; draw.dock = true; VC.uis.add(draw);
+  addEventListener('mtab', () => setTimeout(draw, 50)); addEventListener('wgrelayout', () => setTimeout(draw, 50));
+  setInterval(draw, 1500);
+}
+
 // DASHBOARD VOICE BOX (J 6:02am ET 19 Dec, his drawing): Join, a volume slider and Mute across the top, then a circle with the
 // profile picture of everyone in the room (green ring = talking right now) and how many are in it.
 function mountPanel(el) {
@@ -156,3 +176,4 @@ export function mountVoice(el, { compact = false, hear = true, bar = false, pane
   }
   return () => { VC.uis.delete(draw); if (hearing) { VC.hearOn--; hearing = false; } };
 }
+export { dock as voiceDock };

@@ -489,7 +489,7 @@
       if (el._lr) { el._lr(); el._lr = null; }
       clearInterval(el._rt);
       if (R && R.live) { clearTimeout(el._t); if (FL && FL.dataset.v) { FL.querySelector('.lvframe').innerHTML = ''; FL.dataset.v = ''; FL.hidden = true; }
-        try { const m = await import('/assets/liveroom.js?v=24'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
+        try { const m = await import('/assets/liveroom.js?v=25'); el._lr = m.mount(el, R, () => { el._lr = null; if (document.body.dataset.page === 'live') liveTab(el); }); if (R.me && R.me.host) keepSet(el); return; } catch (e) { console.error(e); } }
       el._rt = setInterval(async () => { if (document.body.dataset.page !== 'live' || !el.isConnected) return; let n = null; try { n = await (await fetch('/api/rtc', { credentials: 'same-origin' })).json(); } catch { /* */ } if (n && n.live) liveTab(el); }, 15000); }
     let L; try { L = await (await fetch('/api/live', { credentials: 'same-origin' })).json(); } catch { L = { error: 'net' }; }
     if (L.error === 'tier') { const S = n => '<span></span>'.repeat(n);
@@ -543,8 +543,8 @@
         <div data-b="quote" class="hmc hx-qx"><div class="hmh"><b>Daily quote</b></div><div class="hx-q"><small>Daily Trading Mindset</small><p id="hxq">&nbsp;</p><em id="hxqt"></em></div></div>
         <div data-b="stream" class="hmc hx-lv"><div class="hmh"><div class="hmseg sm hxsv" role="tablist" aria-label="Show"><button type="button" data-v="live" role="tab">Livestream</button><button type="button" data-v="plan" role="tab">Game plan</button></div><small id="hxlvs"></small></div><div id="hxlv">${t2 ? '<div class="hxvid off"><span>Checking…</span></div>' : lockBody('Live streams with the team.')}</div></div>
         <div data-b="bull" class="hmc hx-bull" aria-hidden="true"></div><div data-in="plan" class="hmc hx-gp"><div class="hmh"><b id="hxgpt">Game plan</b><span class="hmsp"></span><div class="hmseg sm hxpm" role="tablist" aria-label="Game plan view"><button type="button" data-v="plan">Game plan</button><button type="button" data-v="live">Live</button></div>${t2 ? '' : '<a class="hmgo" href="/pricing/">Upgrade ›</a>'}</div><div id="hxgp">${t2 ? '<p class="note">Loading…</p>' : lockBody('The daily game plan, levels and charts.')}</div><div id="hxgplive"><div class="hxgpl"><b>Live chart</b><span>Loading the chart…</span></div></div></div>
-        <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><b>Momentum</b><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
-        <div data-b="heat" class="hmc hx-hm"><div class="hmh"><b>Market heatmap</b><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><select class="hxhmsel" aria-label="Heatmap market"><option value="SPX500">S&amp;P 500</option><option value="NASDAQ100">Nasdaq 100</option><option value="DJDJI">Dow 30</option><option value="ALL3">All three</option></select></div><div id="hxhm" class="hxhm locked"></div></div>
+        <div data-b="gauge" class="hmc hx-ga"><div class="hmh"><div class="hmseg sm hxhg" role="tablist" aria-label="Show"><button type="button" data-g="heat">Heatmap</button><button type="button" data-g="gauge">Gauges</button></div><b>Momentum</b><span class="hmsp"></span><div class="hmseg sm" data-k="iv"><button type="button" data-v="1m">1m</button><button type="button" data-v="5m">5m</button><button type="button" data-v="15m">15m</button><button type="button" data-v="1h">1H</button><button type="button" data-v="1D">1D</button></div></div><div id="hxga" class="hxga"></div></div>
+        <div data-b="heat" class="hmc hx-hm"><div class="hmh"><div class="hmseg sm hxhg" role="tablist" aria-label="Show"><button type="button" data-g="heat">Heatmap</button><button type="button" data-g="gauge">Gauges</button></div><b>Market heatmap</b><span class="hmsp"></span><button type="button" class="hmlk" aria-pressed="true" title="Locked. Click to unlock and zoom or hover the map">🔒</button><select class="hxhmsel" aria-label="Heatmap market"><option value="SPX500">S&amp;P 500</option><option value="NASDAQ100">Nasdaq 100</option><option value="DJDJI">Dow 30</option><option value="ALL3">All three</option></select></div><div id="hxhm" class="hxhm locked"></div></div>
       </div>
     </div>`;
     el.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -807,12 +807,16 @@
         $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
         if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=7').then(C => C.mount($('hxlc'), { title: 'Live chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
       el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
-      import('/assets/voice.js?v=9').then(V => V.mountVoice($('hxvcp'), { panel: true })).catch(() => { $('hxvcp').innerHTML = '<p class="note">The voice room didn\'t load.</p>'; }); }
+      import('/assets/voice.js?v=10').then(V => V.mountVoice($('hxvcp'), { panel: true })).catch(() => { $('hxvcp').innerHTML = '<p class="note">The voice room didn\'t load.</p>'; }); }
     // the big box: Livestream or Game plan (J's drawing 19 Dec), remembered per browser. On the game plan, a playing stream shrinks to the corner player.
     { const lv = el.querySelector('.hx-lv'), SK = 'oneind_home_bigbox'; let v = 'live'; try { v = localStorage.getItem(SK) === 'plan' ? 'plan' : 'live'; } catch { /* default */ }
       const setV = m => { v = m; lv.classList.toggle('gpv', m === 'plan'); lv.querySelectorAll('.hxsv button').forEach(b => { b.classList.toggle('on', b.dataset.v === m); b.setAttribute('aria-selected', b.dataset.v === m); });
         try { localStorage.setItem(SK, m); } catch { /* private */ } dispatchEvent(new Event('wgrelayout')); if (m === 'plan') { setTimeout(gpFit, 30); setTimeout(gpFit, 300); } };
       lv.querySelectorAll('.hxsv button').forEach(b => b.onclick = () => setV(b.dataset.v)); setV(v); }
+    // phones (J's drawing 6:10am ET 19 Dec): the heat map and the gauges share one spot with a Heatmap / Gauges switch
+    { const HG = 'oneind_home_phonehg'; let g = 'heat'; try { g = localStorage.getItem(HG) === 'gauge' ? 'gauge' : 'heat'; } catch { /* default */ }
+      const setG = m => { g = m; hx.dataset.hg = m; el.querySelectorAll('.hxhg button').forEach(b => { b.classList.toggle('on', b.dataset.g === m); b.setAttribute('aria-selected', b.dataset.g === m); }); try { localStorage.setItem(HG, m); } catch { /* private */ } dispatchEvent(new Event('resize')); };
+      el.querySelectorAll('.hxhg button').forEach(b => b.onclick = () => setG(b.dataset.g)); setG(g); }
     if (t2) J('/api/daily').then(async r => { const w = r.web;
       // today's events from the digest's week schedule
       const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date());
@@ -841,7 +845,7 @@
         /* the live room stream plays right here (J 7:58pm ET 17 Dec); voice stays on the Livestream page */
         if (box._lr && box.querySelector('.hxlr')) return;
         box.innerHTML = '<div class="hxvid hxlr"></div>'; const slot = box.querySelector('.hxlr');
-        J('/api/rtc').then(R => import('/assets/liveroom.js?v=24').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
+        J('/api/rtc').then(R => import('/assets/liveroom.js?v=25').then(m => { if (!R || !R.live || !slot.isConnected) return; box._lr = m.mount(slot, R, () => { box._lr = null; ROOM = false; dashLive(); }, { page: 'home', mini: true }); }))
           .catch(e => { console.error(e); box.innerHTML = '<a class="hxvid hxroom" href="/members/live/"><span><b>🔴 We\'re live in the Live room</b><br>Tap to watch ›</span></a>'; });
         return; }
       if (box._lr) { try { box._lr(); } catch { /* */ } box._lr = null; }
