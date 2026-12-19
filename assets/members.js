@@ -620,7 +620,7 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
       <div class="hx-head"><h2 class="hx-ttl">#1DASHBOARD</h2><span class="hxfbs"><button type="button" class="hxfb hxfb1 hxfb2" title="Dashboard fills this browser window only, your other windows stay where they are (Esc to leave)">▣ Fill window</button><button type="button" class="hxfb hxfb1" title="Dashboard takes over the whole screen (Esc to leave)">⛶ Full screen</button></span></div><div class="hx-top">
       </div>
       <div class="hx-mid">
-        <div data-b="chat" class="hx-chat${t2 ? ' hx-chsw' : ''}">${t2 ? '<div class="hxseg hxcsw" role="tablist" aria-label="Chat"><button type="button" data-c="dc" role="tab">Discord</button><button type="button" data-c="live" role="tab">Stream chat</button></div>' : ''}<div id="hxchat"></div><div id="hxlc" hidden></div></div>
+        <div data-b="chat" class="hx-chat${t2 ? ' hx-chsw' : ''}">${t2 ? '<div id="hxTheaterVoice"></div><div class="hxseg hxcsw" role="tablist" aria-label="Chat"><button type="button" data-c="dc" role="tab">Discord</button><button type="button" data-c="live" role="tab">Stream chat</button></div>' : ''}<div id="hxchat"></div><div id="hxlc" hidden></div></div>
           <div data-b="news" class="hmc hx-news" data-mode="${newsMode}"><div class="hxseg" role="tablist"><button type="button" data-m="live" role="tab">Live news</button><button type="button" data-m="eco" role="tab">Economic news</button></div><div class="hxcd" id="hxcd" hidden></div><div class="hxpane" data-p="live"><ul id="hxnews"><li class="note">Loading…</li></ul></div><div class="hxpane" data-p="eco"><small class="hxsrc" id="hxecoday"></small><div id="hxeco">${t2 ? '<p class="note">Loading…</p>' : lockBody('The day\'s data releases and events.')}</div></div></div>
           <div data-b="alerts" class="hmc alerts hx-al"><div class="hmh"><b>Live alerts</b></div><ul class="halist"><li class="note">Loading…</li></ul></div>
         <div data-b="voice" class="hmc hx-vcp"><div class="hmh"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="hxvcp">${t2 ? '<p class="note">Loading…</p>' : lockBody('Talk live with the traders in the room.')}</div></div>
@@ -984,15 +984,56 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
     loadAlerts();
     // Discord channels, the real thing in a box
     // J 12:03-12:05pm 14 Dec: no quote-of-the-day / live-newsfeed / member-level-ups in the Dashboard chat box (Channels tab keeps them)
+    const chatSheet=document.createElement('style'); chatSheet.textContent=`
+#hxTheaterVoice{display:none!important}
+body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;order:-2;flex:none;width:100%}
+#hxTheaterVoice .vc-bar{display:flex!important;align-items:center;gap:7px;background:linear-gradient(115deg,#163023,#0f1c1d);border:1px solid #2a493a;border-radius:12px;padding:8px 10px;margin:0 0 5px;min-height:46px;width:100%;box-sizing:border-box}
+#hxTheaterVoice .vc-avs,#hxTheaterVoice [hidden]{display:none!important}
+#hxTheaterVoice .vc-bt{flex:1;min-width:0;font-size:13px}#hxTheaterVoice .vc-n{display:block;white-space:normal;font:11px/1.25 system-ui;color:#b9cebf}
+#hxTheaterVoice button{padding:7px 10px!important;font:700 12px system-ui!important;flex:none}#hxTheaterVoice .vc-leave{color:#ffb8b9;background:#472029}
+.hx-chat .hxcsw button[data-unread]::after{content:attr(data-unread);margin-left:5px;border-radius:20px;background:#84ff65;color:#071008;padding:2px 5px;font:800 11px system-ui}
+.hx-chat .hxcsw button.on,#hxTheaterVoice .vc-join,#hxchat .chat-latest,#hxlc .lc-jump{background:linear-gradient(110deg,#8bff43,#24edbf)!important;color:#051409!important}
+#hxchat .cx-wrap.stack{position:relative}#hxchat .cx-wrap.stack .cx-head>div{cursor:pointer}
+#hxchat .cx-wrap.stack.picking .cx-side{display:block!important;position:absolute!important;inset:46px 6px auto!important;max-height:calc(100% - 54px)!important;width:auto!important;height:auto!important;z-index:80;overflow:auto!important;background:#101917;border:1px solid #375047;border-radius:12px;box-shadow:0 16px 38px #000b;padding:6px}
+#hxchat .cx-wrap.stack .cx-ch.on{background:#1b3427;color:#96ff78}#hxchat .cx-wrap.stack.picking .cx-back{transform:rotate(180deg)}
+#hxchat .chat-latest{flex:none;align-self:center;border:0;border-radius:30px;cursor:pointer;padding:7px 14px;font:bold 12px system-ui;margin:3px auto}
+#hxchat .chat-latest[hidden]{display:none!important}
+#hxchat .cx-msg.verified,#hxlc .lc-m.host{background:linear-gradient(100deg,#73ff5b12,transparent);box-shadow:inset 2px 0 #78ef60}
+#hxchat .cx-tag.verified{color:#98ff84;background:#20402b}#hxchat time,#hxlc time{cursor:help}
+.hx-picture{max-width:96vw;max-height:95dvh;padding:14px;background:#0b1012;color:white;border:1px solid #375047;border-radius:14px}.hx-picture::backdrop{background:#000d}.hx-picture button,.hx-picture a{cursor:pointer;background:none;color:#99ff86;border:0;font:700 14px system-ui;padding:6px 12px}.hx-picture img{display:block;max-width:90vw;max-height:80dvh;object-fit:contain;margin:10px auto 0}
+`; el.append(chatSheet);
+    const chatPanel = el.querySelector('.hx-chat');
+    const chatCount = tab => n => {
+      const b=chatPanel.querySelector('[data-c="'+tab+'"]'); if (!b) return;
+      if (n) b.dataset.unread=n>99?'99+':String(n); else delete b.dataset.unread;
+    };
+    chatPanel.addEventListener('click',e=>{
+      const a=e.target.closest('a.cx-img,a.lc-pic');
+      if(!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const original=a.querySelector('img'); if(!original) return;
+      e.preventDefault();
+      const viewer=document.createElement('dialog'); viewer.className='hx-picture'; viewer.setAttribute('aria-label','Chat attachment');
+      const image=new Image(); image.alt=original.alt || 'Chat image'; image.src=original.currentSrc || original.src;
+      const close=document.createElement('button'); close.type='button'; close.textContent='Close ✕'; close.onclick=()=>viewer.close();
+      const link=document.createElement('a'); link.href=a.href; link.target='_blank'; link.rel='noopener'; link.textContent='Open original ↗';
+      viewer.append(close,link,image); chatPanel.append(viewer); viewer.addEventListener('close',()=>viewer.remove(),{once:true});
+      viewer.onclick=ev=>{if(ev.target===viewer)viewer.close()}; viewer.showModal();
+    });
     const HX = { fmt: null, t: 0 };
-    import('/assets/chat.js?v=22').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH], hideVoiceLink: true }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
+    import('/assets/chat.js?v=23').then(C => { C.mount($('hxchat'), { stack: true, hide: [NEWS_CH], hideVoiceLink: true, onUnread: chatCount('dc') }); HX.fmt = C.fmt; }).catch(() => { $('hxchat').innerHTML = '<p class="note">The channels didn\'t load.</p>'; });
     // Discord chat or the site's own Live chat (J 8:24pm ET 17 Dec), remembered per browser; + a small voice room button (same night)
     if (t2) { const CK = 'oneind_dash_chat'; let cm = 'dc'; try { cm = localStorage.getItem(CK) === 'live' ? 'live' : 'dc'; } catch { /* default */ }
       let lcOn = false; const setC = m => { cm = m; el.querySelectorAll('.hxcsw button').forEach(b => { b.classList.toggle('on', b.dataset.c === m); b.setAttribute('aria-selected', b.dataset.c === m); });
         $('hxchat').hidden = m !== 'dc'; $('hxlc').hidden = m !== 'live'; try { localStorage.setItem(CK, m); } catch { /* private */ }
-        if (m === 'live' && !lcOn) { lcOn = true; import('/assets/livechat.js?v=8').then(C => C.mount($('hxlc'), { title: 'Stream chat', page: 'home' })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
+        if (!lcOn && !GUEST) { lcOn = true; import('/assets/livechat.js?v=9').then(C => C.mount($('hxlc'), { title: 'Stream chat', page: 'home', onUnread: chatCount('live') })).catch(() => { $('hxlc').innerHTML = '<p class="note">The live chat didn\'t load.</p>'; }); } };
       el.querySelectorAll('.hxcsw button').forEach(b => b.onclick = () => setC(b.dataset.c)); setC(cm);
-      import('/assets/voice.js?v=10').then(V => V.mountVoice($('hxvcp'), { panel: true })).catch(() => { $('hxvcp').innerHTML = '<p class="note">The voice room didn\'t load.</p>'; }); }
+      import('/assets/voice.js?v=11').then(V => {
+        V.mountVoice($('hxvcp'), { panel: true });
+        if (!GUEST && $('hxTheaterVoice')) {
+          const bar=$('hxTheaterVoice'); V.mountVoice(bar,{bar:true,startMuted:true});
+          bar.querySelector('b').textContent='Voice chat'; bar.querySelector('.vc-join').textContent='Join voice';
+        }
+      }).catch(() => { $('hxvcp').innerHTML = '<p class="note">The voice room didn\'t load.</p>'; }); }
     // phones (J's drawing 6:10am ET 19 Dec): the heat map and the gauges share one spot with a Heatmap / Gauges switch
     { const HG = 'oneind_home_phonehg'; let g = 'heat'; try { g = localStorage.getItem(HG) === 'gauge' ? 'gauge' : 'heat'; } catch { /* default */ }
       const setG = m => { g = m; hx.dataset.hg = m; el.querySelectorAll('.hxhg button').forEach(b => { b.classList.toggle('on', b.dataset.g === m); b.setAttribute('aria-selected', b.dataset.g === m); }); try { localStorage.setItem(HG, m); } catch { /* private */ } dispatchEvent(new Event('resize')); };
@@ -1147,6 +1188,7 @@ body.stream-wide :is(.ab-b,.hxfx){visibility:hidden}
 body .lvfloat.mini{z-index:90015!important}body .lvfloat.mini .hxlr{position:absolute;inset:30px 0 0;width:100%;height:auto}
 body .lvfloat .lvfbar .stream-label{color:#a5ff99;font:750 11px Inter,system-ui;letter-spacing:1px;margin-right:auto}
 @media(max-width:800px){html body.stream-wide .hx.wide-show>.hx-mid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,54fr) minmax(0,46fr)!important;padding:5px!important}html body.stream-wide #mout:not(#_) .hx.wide-show>.hx-mid>.hx-chat{grid-column:1!important;grid-row:2!important}}
+@media(max-height:580px) and (max-width:800px){html body.stream-wide .hx.wide-show>.hx-mid{grid-template-columns:minmax(0,1fr) minmax(265px,42vw)!important;grid-template-rows:minmax(0,1fr)!important}html body.stream-wide #mout:not(#_) .hx.wide-show>.hx-mid>.hx-chat{grid-column:2!important;grid-row:1!important}}
 `;el.append(sheet);
       tray=document.createElement('span');tray.className='show-tools';
       tray.innerHTML='<button type="button" data-replay hidden></button><button type="button" data-wide aria-pressed="false">▭ Theater</button><button type="button" data-mini hidden title="Float the player over other member tools">▣ Mini player</button>';
@@ -1154,7 +1196,7 @@ body .lvfloat .lvfbar .stream-label{color:#a5ff99;font:750 11px Inter,system-ui;
       tray.querySelector('[data-wide]').onclick=()=>{dockRoom();if(FL) FL._pinned=false;miniKey();setWide(!hx.classList.contains('wide-show'));};
       tray.querySelector('[data-mini]').onclick=toggleMini;
       tray.querySelector('[data-replay]').onclick=()=>{replay=replay?null:LIVE.replay||LIVE.recap;dashLive();};
-      addEventListener('keydown',e=>{if(e.key==='Escape' && hx.classList.contains('wide-show') && !document.fullscreenElement){e.stopImmediatePropagation();setWide(false);}},true);
+      addEventListener('keydown',e=>{if(e.key==='Escape' && !hx.querySelector('.hx-picture[open],.cx-wrap.picking') && hx.classList.contains('wide-show') && !document.fullscreenElement){e.stopImmediatePropagation();setWide(false);}},true);
       let running=false;
       const poll=async()=>{
         if(running || !el.isConnected)return; running=true;
