@@ -78,12 +78,12 @@ html body #mout #ptout .pt.jr.jx .pt-ch,html body #mout #ptout .pt.jr.jx .pt-tl{
 #ptout .firmFold{display:none!important}
 @media screen and (max-width:700px){
 #ptout .pt-board.grouped .pt-cl .pt-ac2{order:var(--firm-order)!important}
-html body #mout #ptout .pt.jr.jx .pt-board.grouped .pt-cl .pt-ac2.firmClosed{display:none!important}
+html body #mout #ptout:is(#ptout) .pt.jr.jx .pt-board.grouped .pt-cl .pt-ac2.firmClosed{display:none!important}
 #ptout .pt-board.grouped .pt-cl .firmFold{display:grid!important;grid-template-columns:minmax(0,1fr) 16px;gap:3px 6px;align-items:center;text-align:left;color:#eff7f3;border:1px solid #2b3932;background:#101914;border-radius:12px;padding:10px 12px;width:100%;min-width:0;scroll-margin-top:64px;overflow-wrap:anywhere}
 #ptout .firmFold strong{font-size:14px}#ptout .firmFold span{font-size:12px;color:#b9ccbe;grid-column:1}#ptout .firmFold:after{content:'⌄';grid-column:2;grid-row:1/3;color:#a0fa7e;font-size:21px}#ptout .firmFold[aria-expanded=true]:after{transform:rotate(180deg)}#ptout .firmFold[aria-expanded=true]{border-color:#61965a!important}
-html body #mout #ptout .jr.pt .density button{min-width:0!important;padding:3px!important;font:650 12px system-ui!important}
+html body #mout #ptout:is(#ptout) .jr.pt .density button{min-width:0!important;padding:3px!important;font:650 12px system-ui!important}
 html body #mout #ptout .jr.pt .pt-byf>h3{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center}#ptout .pt-byf .pt-bff{grid-column:1/-1;grid-row:2;margin:0!important}#ptout .pt-byf h3 [data-fe]{grid-column:2;grid-row:1}
-html body #mout #ptout .jr.pt .pt-insv button[data-iv]{font-size:12px!important;padding-inline:6px!important;letter-spacing:0!important}
+html body #mout #ptout:is(#ptout) .jr.pt .pt-insv button[data-iv]{font-size:12px!important;padding-inline:6px!important;letter-spacing:0!important}
 }</style></head><body class="tabs-h"><div class="shell"><b>#1 INDICATORS · SAMPLE ACCOUNTS · </b></div><div id="mout"><div class="mpane"><div id="ptout"></div></div></div><script type="module">// Prop firm tracker tab (J 8:14pm ET 14 Dec): purchases, resets, activation and monthly fees vs payouts, up or down on the year,
 // and a tax estimate at the member's own rate. Saved on the account (/api/props). With no entries it shows SAMPLE numbers.
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
