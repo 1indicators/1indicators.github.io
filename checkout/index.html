@@ -26,7 +26,7 @@
 <section class="wrap sec pagehead">
   <p class="kicker">ALMOST THERE</p>
   <h1>Review <em>&amp;</em> agree</h1>
-  <ol class="cko-steps"><li class="done"><b>1</b><span>Your account</span></li><li class="on"><b>2</b><span>Review &amp; agree</span></li><li><b>3</b><span>Pay</span></li></ol>
+  <ol class="cko-steps"><li class="done"><b>1</b><span>Plan</span></li><li class="done"><b>2</b><span>Account</span></li><li class="on"><b>3</b><span>Review &amp; card</span></li></ol>
 </section>
 <section class="wrap sec cko">
   <div class="cko-plan t2" id="ckoPlan">
@@ -36,7 +36,7 @@
     <a class="cko-chg" href="/pricing/">Change plan</a>
   </div>
   <p class="cko-lock" data-lockhide>🔒 Join before Jan 1, 2027 and <b>your price is locked</b>. <b data-lockcd></b> left.</p>
-  <p class="cko-lock">⏳ Until launch the website runs a waitlist: the next page <b>saves your card without charging it</b>. You're charged only when we accept you.</p>
+  <p class="cko-lock"><b>Waitlist · $0 due today</b> — Stripe saves your card. Monthly billing starts only when we manually approve your membership.</p>
   <p class="cko-who" id="ckoWho" hidden></p>
   <form class="cko-form" method="post" action="/api/agree" id="ckoForm">
     <input type="hidden" name="tier" value="2" id="ckoTier"><input type="hidden" name="code" value="" id="ckoCode">
@@ -45,8 +45,8 @@
     <label class="cko-box"><input type="checkbox" name="terms" value="yes" required><span>I have read and agree to the <a href="/terms/" target="_blank">Terms &amp; Conditions</a> and the <a href="/privacy/" target="_blank">Privacy Policy</a>. My membership is for me only, and I will not share, resell, copy or repost the indicators, alerts, levels, digests or courses.</span></label>
     <label class="cko-box"><input type="checkbox" name="risk" value="yes" required><span>I have read the <a href="/disclaimer/" target="_blank">Risk Disclosure &amp; Disclaimer</a>. I understand this is education, not financial advice, that trading futures can lose money, and that I alone am responsible for my trades.</span></label>
     <label class="cko-box"><input type="checkbox" name="billing" value="yes" required><span>I have read the <a href="/refund-policy/" target="_blank">Refund &amp; Cancellation Policy</a>. I understand this is a monthly subscription that renews automatically until I cancel, and that payments are final and non-refundable.</span></label>
-    <button class="btn" type="submit" id="ckoGo" disabled>Agree &amp; continue to payment</button>
-    <p class="note">Next: secure card payment with Stripe, where you also enter your TradingView username. You must be 18 or older.</p>
+    <button class="btn" type="submit" id="ckoGo" disabled>Agree &amp; continue to Stripe</button>
+    <p class="note">Enter your card details securely with Stripe. You must be 18 or older.</p>
   </form>
   <details class="cko-ac" id="ckoAc"><summary>Have an access code?</summary>
     <form id="ckoAcF"><input name="code" maxlength="20" placeholder="Access code" autocomplete="off" autocapitalize="characters" required>
@@ -84,11 +84,11 @@
   // Account first: nobody reaches this step without one.
   if (!st.signedIn) { location.replace('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent(here)); return; }
   const ac = st.access || {}, form = $('ckoForm');
+  if (ac.source === 'discord' && ac.tier && ac.tier >= tier) { location.replace('/members/'); return; }
   if (ac.source === 'discord' && ac.tier) {
     const n = document.createElement('div'); n.className = 'cko-ext';
     const nm = ac.tier === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS';
-    if (ac.tier >= tier) { n.innerHTML = '<b>You already have ' + nm + '.</b><p>Your membership is billed through an external processor (Discord or Whop), so there is nothing to pay here.</p><a class="btn" href="/members/">Go to the Member Zone</a>' + (ac.manage ? ' <a class="btn ghost" target="_blank" rel="noopener" href="' + ac.manage.url + '">' + ac.manage.label + '</a>' : ''); form.hidden = true; }
-    else n.innerHTML = '<b>You already have ' + nm + ' through an external processor.</b><p>Upgrading here starts a new website plan. Cancel the old one where you bought it so you are not billed twice.</p>';
+    n.innerHTML = '<b>You already have ' + nm + ' through an external processor.</b><p>Upgrading here starts a new website plan. Cancel the old one where you bought it so you are not billed twice.</p>';
     form.parentNode.insertBefore(n, form);
   } else if (!ac.tier && !st.discordLinked) {
     const n = document.createElement('p'); n.className = 'cko-ext soft'; n.innerHTML = 'Already a member in the Discord? <a href="/auth/discord?next=' + encodeURIComponent(here) + '">Link your Discord</a> instead. Your tier and level come with you and there is nothing to pay.';
