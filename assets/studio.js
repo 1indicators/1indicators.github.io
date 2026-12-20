@@ -639,10 +639,12 @@ function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) ret
   const live = ALLP.filter(p => p === 'yt' ? ytS : SOC[p].s).length, n = pushNames();
   b.innerHTML = `<span>📡</span><b>${esc([siteOn ? 'Members' : '', n].filter(Boolean).join(', ') || 'Nowhere yet')}</b><i>▾</i>`; b.classList.toggle('on', live > 0);
   // J 2:33pm ET 20 Dec "i want the time settings here": the schedule's start / end times live in this drop-down too (same settings as Push out live)
+  // J 3:43pm ET 20 Dec "move the go live to the bottom of that bump out box": before going live the Go live button lives at the bottom of this box; once live, End stream is back in the top bar
+  const go = $('#stGo'); if (role) go.style.removeProperty('display'); else go.style.setProperty('display', 'none', 'important');
   if (pop.hidden) { pop.dataset.sig = ''; return; }
   // J 3:28pm ET 20 Dec "every time i input times here the screen glitches and then everything erases": this used to redraw every 2s, which
   // closed the time picker and wiped a half-typed time. Now it only redraws when a switch or a key actually changed, never for a time.
-  const sig = JSON.stringify([siteOn, sched.on, ALLP.map(p => [pushHas(p), !!PUSH[p]]), !!autoStop.card]);
+  const sig = JSON.stringify([go.textContent, go.hidden, go.disabled, siteOn, sched.on, ALLP.map(p => [pushHas(p), !!PUSH[p]]), !!autoStop.card]);
   if (pop.dataset.sig === sig) { schMsg(); return; } pop.dataset.sig = sig;
   const on = sched.on, tm = p => { const r = sched.rows[p] || {}; return on ? `<div class="st-pptm"><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><span>to</span><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end"></div>` : ''; };
   pop.innerHTML = `<p class="st-pph">Go live on</p><div class="st-ppi"><label class="st-ppr"><span class="st-dic site">●</span><b>Members (site)</b><span class="st-sw"><input type="checkbox" id="stPpSite"${siteOn ? ' checked' : ''}><i></i></span></label>${tm('site')}</div>`
@@ -650,6 +652,7 @@ function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) ret
     + `<label class="st-ppr st-ppsch"><span>🎬</span><b>Play the ending when it stops</b><span class="st-sw"><input type="checkbox" id="stPpEnd"${autoStop.card ? ' checked' : ''}><i></i></span></label>`
     + `<label class="st-ppr"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
     + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">Turn on each place you want before you go live.</p>');
+  if (!go.hidden) { const g = document.createElement('button'); g.type = 'button'; g.id = 'stPpGo'; g.className = 'btn st-ppgo' + (role ? ' end' : ''); g.textContent = role ? go.textContent : '▶ ' + go.textContent; g.disabled = go.disabled; g.onclick = () => { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); go.click(); }; pop.append(g); }
   pop.querySelectorAll('[data-pp]').forEach(i => i.onchange = () => pushSet(i.dataset.pp, i.checked));
   $('#stPpSite').onchange = e => { siteOn = e.target.checked; if (role === 'lead') api('scene', { hidden: !siteOn }).catch(x => say(x.message, true)); say(siteOn ? '' : role === 'lead' ? 'Members on the site no longer see the stream. It still goes out to the other places that are on.' : 'Members on the site will not see this stream. Turn it back on any time.'); pushTop(); };
   { const tl = pop.querySelector('.st-pptl'); if (tl) tl.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!$('#stYmT')) return say('Open Push out live once, then try again.', true); const t = newYTTitle(); ytMetaSave(!!ytS); const sp = $('#stPpTt'); if (sp) sp.hidden = false; }; } /* no banner message, the check mark is enough (J 3:36pm ET 20 Dec) */

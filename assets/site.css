@@ -6734,3 +6734,4 @@ body.workspace :is(.ab-b,.ab-tip,.ab-p,.ab-zoom){display:none!important}
 .st-pptt{display:flex;align-items:center;gap:8px;margin:2px 0 6px 44px}.st-pptt span{flex:1;min-width:0;font:500 11.5px Inter,system-ui,sans-serif;color:#b9c6bd;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}.st-pptt .st-pptl{margin:0}
 .st-pptt{justify-content:flex-start}.st-ppok{color:#39ff14;font:800 15px Inter,system-ui,sans-serif}.st-ppok[hidden]{display:none}
 body.workspace .lc-f textarea::placeholder,body.workspace .lc-f input::placeholder{color:transparent}
+#studio .st-gohide,.st-gohide{display:none!important}.st-ppgo{display:block;width:100%;margin-top:12px;padding:11px 14px;font-size:14px}.st-ppgo.end{background:#ff3b3b;color:#fff}
