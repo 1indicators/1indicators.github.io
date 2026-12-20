@@ -6518,3 +6518,5 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
 .st-vmic{width:34px;height:30px;border-radius:10px;border:1px solid #39ff1466;background:#0b110c;color:#e8efe9;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .st-vmic.off{border-color:#ff6b6b;background:#2a0d0d}.st-vmic:disabled{opacity:.55;cursor:not-allowed}
 .st-vcard #stVMute.bad{border-color:#ff6b6b;color:#ff9a9a}
+.st-vjoinb{height:30px;padding:0 12px;border-radius:10px;border:1px solid #39ff1488;background:#39ff14;color:#041004;font:800 12px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.st-vjoinb.on{background:#0b110c;color:#ff9a9a;border-color:#ff6b6b88}
