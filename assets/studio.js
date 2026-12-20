@@ -4,7 +4,7 @@
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=22';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink } from './voice.js?v=16';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
@@ -61,10 +61,10 @@ const ui = () => {
           <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div><div id="stYtX"></div></div>
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the stream chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Stream chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
-        <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice + Discord</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><input type="checkbox" id="stVoiceSw" hidden><button type="button" class="st-vjoinb" id="stVHJoin" title="Join or leave the voice room (same room as the Dashboard + TRADING LIVESTREAMS on Discord)">Join voice</button><button type="button" class="st-vmic" id="stVMic" title="Mute or unmute your mic in the voice room (you still hear everyone)">🎙️</button></div></div>
-          <label class="st-vsall" title="Everyone in the voice room goes into the stream sound (YouTube and the recording). Members on the site always hear the voice room."><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">Join site + Discord</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
+        <div class="st-card st-vcard open st-vcp" data-b="voice"><div class="st-vph"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="stVcp"></div>
+          <label class="st-vsall" title="Everyone in the voice room goes into the stream sound (YouTube and the recording). Members on the site always hear the voice room."><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label>
           <div id="stVoice" class="st-voice"></div>
-          <p class="note st-vnote" id="stVNote" hidden></p></div></aside>
+          <span hidden><button type="button" id="stVFold"></button><b id="stVn">0</b><input type="checkbox" id="stVoiceSw"><button type="button" id="stVHJoin"></button><button type="button" id="stVMic"></button><button type="button" id="stVJoin"></button><button type="button" id="stVMute"></button><p id="stVNote"></p></span></div></aside>
     </div>`;
 };
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
@@ -936,7 +936,8 @@ export async function start() {
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
   else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); }
-  mountLink($('#stVJoin').parentElement);
+  /* J 10:03am ET 20 Dec: voice box = the Dashboard's voice box (Join, volume, Mute, faces) + the stream controls under it; Join uses the Studio mic when one is picked */
+  mountVoice($('#stVcp'), { panel: true }); { const j = $('#stVcp .vc-join'); if (j) j.onclick = () => $('#stVJoin').click(); }
 $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { await vJoin(S.mic || undefined); if (window.__vc) window.__vc.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); } vPaint(); poll(); };
   $('#stVMute').onclick = vMicToggle; if ($('#stVMic')) $('#stVMic').onclick = vMicToggle; if ($('#stVHJoin')) $('#stVHJoin').onclick = () => $('#stVJoin').click();
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
@@ -955,7 +956,7 @@ $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { awa
       p.innerHTML = `<div class="st-vwh"><b>Watching now</b><small>${v.length}</small></div>` + (v.length ? v.map(x => `<div class="st-vwr">${x.avatar ? `<img src="${esc(x.avatar)}" alt="">` : '<i>👤</i>'}<span>${esc(x.name)}</span><small>${Math.max(1, Math.round((Date.now() / 1000 - x.since) / 60))}m</small></div>`).join('') : '<p class="note">Nobody is watching on the site yet.</p>') + '<p class="note st-vwn">Signed-in members on the Livestream page and Dashboard. YouTube viewers are not listed.</p>'; } catch { p.innerHTML = '<p class="note">Could not load the list.</p>'; } };
     if (k && p) { k.onclick = e => { e.stopPropagation(); p.hidden = !p.hidden; clearInterval(t); if (!p.hidden) { p.innerHTML = '<p class="note">Loading…</p>'; load(); t = setInterval(load, 10000); } };
       document.addEventListener('click', e => { if (!p.hidden && !p.contains(e.target)) { p.hidden = true; clearInterval(t); } }); } }
-  { const c = $('.st-vcard'), f = $('#stVFold'); if (c && f) { const set = o => { c.classList.toggle('open', o); f.setAttribute('aria-expanded', o ? 'true' : 'false'); }; let o = false; try { o = localStorage.getItem('oneind_studio_vopen') === '1'; } catch { /* */ } set(o);
+  { const c = null, f = null; if (c && f) { const set = o => { c.classList.toggle('open', o); f.setAttribute('aria-expanded', o ? 'true' : 'false'); }; let o = false; try { o = localStorage.getItem('oneind_studio_vopen') === '1'; } catch { /* */ } set(o);
     f.onclick = () => { o = !c.classList.contains('open'); set(o); try { localStorage.setItem('oneind_studio_vopen', o ? '1' : '0'); } catch { /* */ } }; } } /* J 11:41pm ET 17 Dec: voice room folds, count beside it, chat fills the column */
   { const d = $('#stCamD'); if (d) { try { d.open = localStorage.getItem('oneind_studio_camd') === '1'; } catch { /* */ } d.ontoggle = () => { try { localStorage.setItem('oneind_studio_camd', d.open ? '1' : '0'); } catch { /* */ } }; } } /* J 11:29pm ET 17 Dec: camera size as a dropdown */ fit(); setTimeout(fit, 300);
   // FULL SCREEN MODE (J 11:06pm ET 17 Dec): no site menu or footer, the Studio takes the whole screen

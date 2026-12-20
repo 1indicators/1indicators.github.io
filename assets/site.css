@@ -6520,3 +6520,7 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
 .st-vcard #stVMute.bad{border-color:#ff6b6b;color:#ff9a9a}
 .st-vjoinb{height:30px;padding:0 12px;border-radius:10px;border:1px solid #39ff1488;background:#39ff14;color:#041004;font:800 12px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .st-vjoinb.on{background:#0b110c;color:#ff9a9a;border-color:#ff6b6b88}
+/* Studio voice box = Dashboard voice box (20 Dec 10am) */
+.st-vcp .st-vph{display:flex;align-items:center;gap:8px;margin:0 0 8px}.st-vcp .st-vph b{font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e8efe9}.st-vcp .st-vph .hmsp{flex:1}
+.st-vcp .vcp-n{font-size:11px;font-weight:700;color:#7cf0b0;border:1px solid #39ff1455;border-radius:999px;padding:2px 9px;white-space:nowrap}.st-vcp .vcp-n:empty{display:none}
+.st-vcp .st-vsall{margin-top:10px}.st-vcp .st-voice:empty{display:none}
