@@ -443,7 +443,7 @@ function stopAll(msg, keepYt) {
 // works before joining too (join muted) and never touches the stream mic.
 const vMuted = () => !!(window.__vc && window.__vc.myMuted);
 function vPaint() { const on = vIn(), b = $('#stVJoin'), m = vMuted(), hm = !!(window.__vc && window.__vc.hostMuted); if ($('#stVoiceSw')) $('#stVoiceSw').checked = on; b.textContent = on ? 'Leave the voice room' : 'Join site + Discord'; b.classList.toggle('on', on);
-  $('#stVMute').hidden = false; $('#stVMute').disabled = hm; $('#stVMute').textContent = hm ? 'Muted by host' : m ? (on ? '🔇 Muted (listening) · Unmute' : '🔇 Join muted') : (on ? '🎙️ Mic on · Mute' : '🎙️ Join with mic on'); $('#stVMute').classList.toggle('bad', m);
+  $('#stVMute').hidden = true; /* J 9:40am 20 Dec: one mute button only (🎙️ by the switch) */ $('#stVMute').disabled = hm; $('#stVMute').textContent = hm ? 'Muted by host' : m ? (on ? '🔇 Muted (listening) · Unmute' : '🔇 Join muted') : (on ? '🎙️ Mic on · Mute' : '🎙️ Join with mic on'); $('#stVMute').classList.toggle('bad', m);
   const k = $('#stVMic'); if (k) { k.textContent = m || hm ? '🔇' : '🎙️'; k.classList.toggle('off', m || hm); k.disabled = hm; k.setAttribute('aria-pressed', String(m)); k.title = m ? 'Your mic is muted: you still hear everyone. Click to talk.' : 'Your mic is on in voice. Click to mute (you still hear everyone).'; } }
 async function vMicToggle() { const vc = window.__vc; if (vIn()) await vMute(); else if (vc) { vc.myMuted = !vc.myMuted; vc.ptt = vc.pttDown = false; } vPaint(); }
 function paint() {
