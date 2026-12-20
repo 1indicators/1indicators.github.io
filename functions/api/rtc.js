@@ -69,6 +69,9 @@ const CORNERS = ['br', 'bl', 'tr', 'tl'], GUEST_STALE = 45, GUEST_MAX = 4; // J 
 // rtc_ask rows: kind join | screen, status wait | ok | no. Cleared when the stream ends or a new one starts.
 const ASK_KINDS = ['join', 'screen'];
 const askOk = async (d, uid, kind) => !!(await d.prepare("SELECT 1 FROM rtc_ask WHERE uid = ? AND kind = ? AND status = 'ok' AND at > ?").bind(uid, kind, now() - 8 * 3600).first());
+// J 3:22pm ET 20 Dec "the employee doesn't have to request to get onto the stream if I'm not on it": asking is only needed while the head admin
+// is on the stream, as the lead (live.hostHead) or as a guest (settings rtc_head_guest = last beat).
+const headOn = async (d, live) => !!(live && (live.hostHead || (+(await S(d, 'rtc_head_guest')) || 0) > now() - GUEST_STALE));
 const noScreens = t => ({ ...t, screen: null, screen2: null, screen3: null, screen4: null, sys: null });
 const invitedOf = async (d, uid) => !!(await d.prepare('SELECT 1 FROM rtc_invite WHERE uid = ? AND at > ?').bind(uid, now() - 3 * 3600).first());
 // SITE LIVE CHAT (J 8:22pm "live chat on the right", 8:24pm "a toggle between discord chat and live chat thats only for the site")
@@ -153,7 +156,7 @@ async function liveOut(d, live) {
     return { uid: p.uid, corner: c, show: o.show !== false, free, shape: SHAPES.includes(o.shape) ? o.shape : 'round', mirror: !!o.mirror, size: SIZES.includes(o.size) ? o.size : 'm' };
   });
   const ov = await ovGet(d);
-  return { ...live, ov, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4),
+  return { ...live, headOn: await headOn(d, live), ov, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4),
     mutes: (L.mutes || []).filter(u => people.some(p => p.uid === u)),
     spos: lay === 'free' || lay === 'pip' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
 }
@@ -289,7 +292,7 @@ export async function onRequestPost(context) {
         const tracks = pickTracks(b.tracks), takeover = b.a === 'go_live' || !was;
         const live = { on: true, session: b.session, tracks, scene: SCENES.includes(b.scene) ? b.scene : (was && prev.scene) || 'live',
           title: String(b.title || (was && prev.title) || 'The Morning Breakdown').slice(0, 80), started: takeover && !(was && prev.hostUid === uid) ? now() : prev.started,
-          host: nameOf(w.user), hostUid: uid, layout: (was && prev.layout) || {}, scr_at: tracks.screen ? (was && prev.hostUid === uid && prev.tracks && prev.tracks.screen ? prev.scr_at || now() : now()) : 0, v: now(), beat: now() };
+          host: nameOf(w.user), hostUid: uid, hostHead: isAdmin(env, w.user), layout: (was && prev.layout) || {}, scr_at: tracks.screen ? (was && prev.hostUid === uid && prev.tracks && prev.tracks.screen ? prev.scr_at || now() : now()) : 0, v: now(), beat: now() };
         if (b.a === 'go_live') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(uid).run(); if (!was) { await d.prepare('DELETE FROM rtc_guest').run(); await d.prepare('DELETE FROM rtc_ask').run(); } }
         await setS(d, 'rtc_live', JSON.stringify(live));
         if (live.started) await statRow(d, live).catch(() => {});
@@ -303,11 +306,12 @@ export async function onRequestPost(context) {
         const live = await liveState(d); if (!fresh(live)) return json({ error: 'off' }, 409);
         if (live.hostUid === uid) return json({ error: 'lead' }, 409);
         const head = isAdmin(env, w.user), onNow = !!(await d.prepare('SELECT 1 FROM rtc_guest WHERE uid = ?').bind(uid).first());
-        if (!head && w.host && !onNow && !(await askOk(d, uid, 'join'))) return json({ error: 'ask' }, 403);
+        const hOn = await headOn(d, live); if (head) await setS(d, 'rtc_head_guest', String(now()));
+        if (!head && hOn && w.host && !onNow && !(await askOk(d, uid, 'join'))) return json({ error: 'ask' }, 403);
         const others = (await d.prepare('SELECT COUNT(*) n FROM rtc_guest WHERE uid <> ? AND at >= ?').bind(uid, now() - GUEST_STALE).first()).n;
         if (others >= GUEST_MAX) return json({ error: 'full' }, 409);
         let tracks = pickTracks(b.tracks), scrAsk = false; const row = await d.prepare('SELECT tracks, scr_at FROM rtc_guest WHERE uid = ?').bind(uid).first();
-        if (!head && (tracks.screen || tracks.screen2 || tracks.screen3 || tracks.screen4) && !(await askOk(d, uid, 'screen'))) { tracks = noScreens(tracks); scrAsk = true; }
+        if (!head && hOn && (tracks.screen || tracks.screen2 || tracks.screen3 || tracks.screen4) && !(await askOk(d, uid, 'screen'))) { tracks = noScreens(tracks); scrAsk = true; }
         let had = false; try { had = !!(row && JSON.parse(row.tracks || '{}').screen); } catch { /* none */ }
         const scrAt = tracks.screen ? (had ? row.scr_at || now() : now()) : 0;
         await d.prepare(`INSERT INTO rtc_guest (uid, name, sess, tracks, scr_at, at) VALUES (?, ?, ?, ?, ?, ?)
@@ -319,7 +323,7 @@ export async function onRequestPost(context) {
         const live = await liveState(d); if (!fresh(live)) return json({ error: 'off' }, 409);
         if (!ASK_KINDS.includes(b.kind)) return json({ error: 'bad' }, 400);
         if (!w.host && !(await invitedOf(d, uid))) return json({ error: 'host' }, 403);
-        const st = isAdmin(env, w.user) ? 'ok' : 'wait';
+        const st = isAdmin(env, w.user) || !(await headOn(d, live)) ? 'ok' : 'wait';
         await d.prepare('INSERT INTO rtc_ask (uid, kind, name, status, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid, kind) DO UPDATE SET name = excluded.name, status = excluded.status, at = excluded.at')
           .bind(uid, b.kind, nameOf(w.user), st, now()).run();
         return json({ ok: true, status: st });
@@ -336,10 +340,11 @@ export async function onRequestPost(context) {
         const live = await liveState(d); if (!fresh(live)) return json({ error: 'off' }, 409);
         const r = await d.prepare('UPDATE rtc_guest SET at = ? WHERE uid = ?').bind(now(), uid).run();
         if (!r.meta || !r.meta.changes) return json({ error: 'removed' }, 409);
+        if (isAdmin(env, w.user)) await setS(d, 'rtc_head_guest', String(now()));
         return json({ ok: true });
       }
       case 'guest_leave': {
-        await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(uid).run();
+        await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(uid).run(); if (isAdmin(env, w.user)) await setS(d, 'rtc_head_guest', '0');
         return json({ ok: true });
       }
       case 'invite': case 'uninvite': case 'guest_kick': case 'layout': { // the lead (or the head admin) arranges the stream

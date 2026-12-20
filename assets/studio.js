@@ -429,12 +429,12 @@ async function startPeer() {
 }
 // a source switched on while "Going live…" was still connecting: send it now
 async function catchUp() { for (const k of Object.keys(S)) if (live() && (S[k] ? !mids[k] : mids[k])) await send(k, S[k]).catch(() => {}); }
-async function goLive() {
+async function goLive(auto) {
   if (role === 'guest') { await api('guest_leave').catch(() => {}); stopAll('You left the stream.'); return; }
   if (role === 'lead') { const card = ytS && autoStop.card;
     if (!confirm(card ? `End the stream for everyone? YouTube stays on the end card for ${cardMins()} min, then stops.` : 'End the stream for everyone?')) return;
     await api('end').catch(() => {}); stopAll(card ? 'Stream ended. YouTube is showing the end card, then it stops.' : undefined, card); if (card) cardStart(); return; }
-  if (!S.cam && !S.screen) { say('Turn on a camera or share your screen first.', true); return; }
+  if (!S.cam && !S.screen && !(auto === true && scene === 'soon')) { say('Turn on a camera or share your screen first.', true); return; }
   if (lastLive && !confirm(`${lastLive.host || 'Someone'} is live right now. Take over as the lead? (To be on their stream instead, press Join the stream.)`)) return;
   say('Going live…'); $('#stGo').disabled = true;
   try {
@@ -456,7 +456,7 @@ async function goLive() {
 // ASK TO JOIN (J 2:36pm ET 20 Dec): employees press Ask to join -> the lead gets an alert -> once they say yes, the employee sets up
 // their camera and presses Go live. Sharing a screen on someone's stream needs a yes too. The head admin never asks: set up, then Go live.
 let myAsks = {}, asksNow = [], asksSeen = new Set();
-const mustAsk = () => !studioAdmin;
+const mustAsk = () => !studioAdmin && !!(lastLive && lastLive.headOn); /* J 3:22pm ET 20 Dec: no asking when the head admin is not on the stream */
 async function askFor(kind) { try { const r = await api('ask', { kind }); myAsks[kind] = r.status; say(r.status === 'ok' ? '' : kind === 'join' ? `Asked ${lastLive ? lastLive.host : 'the host'} to join. You'll see their answer here.` : `Asked ${lastLive ? lastLive.host : 'the host'} to share your screen. Press Share again once they say yes.`); } catch (e) { say('Could not ask: ' + e.message, true); } paint(); }
 async function joinStream() {
   if (mustAsk() && isStaff && myAsks.join !== 'ok') { if (myAsks.join === 'wait') { await api('ask_cancel', { kind: 'join' }).catch(() => {}); myAsks.join = null; say('Request cancelled.'); paint(); return; } return askFor('join'); }
@@ -643,11 +643,13 @@ function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) ret
     + ALLP.map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${PIC[p]}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
     + `<label class="st-ppr st-ppsch"><span>🎬</span><b>Play the ending when it stops</b><span class="st-sw"><input type="checkbox" id="stPpEnd"${autoStop.card ? ' checked' : ''}><i></i></span></label>`
     + `<label class="st-ppr"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
+    + (on ? `<label class="st-ppr"><span>🌅</span><b>Auto go live on Starting soon</b><span class="st-sw"><input type="checkbox" id="stPpSoon"${sched.soon !== false ? ' checked' : ''}><i></i></span></label>` : '')
     + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">The site stream always goes to members.</p>');
   pop.querySelectorAll('[data-pp]').forEach(i => i.onchange = () => pushSet(i.dataset.pp, i.checked));
   pop.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schPaint(); i.blur(); });
   // J 2:50pm ET 20 Dec "have a check where you want to play your ending or not": same setting as Auto stop's end card checkbox
   $('#stPpEnd').onchange = e => { autoStop = { ...autoStop, card: e.target.checked }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const c = $('#stAsC'); if (c) { c.checked = e.target.checked; const cm = $('#stAsCm'); if (cm) cm.disabled = !e.target.checked; } asPaint(); ytPaint(); };
+  if ($('#stPpSoon')) $('#stPpSoon').onchange = e => { sched.soon = e.target.checked; schSave(); schPaint(); };
   $('#stPpSch').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schPaint(); schTick(); pushTop(); };
   schMsg();
   pop.querySelectorAll('.st-ppset').forEach(x => x.onclick = () => { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); const l = [...document.querySelectorAll('button')].find(y => y.textContent.trim() === 'Push out live'); if (l) l.click(); }); }
@@ -995,8 +997,10 @@ const schHas = p => p === 'site' ? true : pushHas(p);
 let schPrev = {}, schDone = {};
 function schStart(p) {
   if (p === 'site') { if (role || !isStaff || $('#stGo').disabled) return; if (lastLive) return say('Schedule: someone else is already live, so the Studio did not take over.', true);
-    if (!S.cam && !S.screen) return say('Schedule: it is time to go live for members. Turn on a camera or share a screen, then press Go live.', true);
-    ytWant = false; pushOnly = true; say('Schedule: going live for members.'); goLive(); return; }
+    // AUTO GO LIVE (J 3:22pm ET 20 Dec "a starting soon is there and set to a certain time every morning"): opens on the Starting soon screen, no camera needed
+    const soon = sched.soon !== false; if (soon) pickScene('soon');
+    if (!soon && !S.cam && !S.screen) return say('Schedule: it is time to go live for members. Turn on a camera or share a screen, then press Go live.', true);
+    ytWant = false; pushOnly = true; say(soon ? 'Schedule: live for members on Starting soon. Switch to Live when you are ready.' : 'Schedule: going live for members.'); goLive(true); return; }
   if (role !== 'lead' || !schHas(p) || schLive(p)) return; pushSet(p, true); say(`Schedule: ${PNAME[p]} started.`); }
 async function schEnd(p) {
   if (p === 'site') { if (role !== 'lead') return; const card = ytS && autoStop.card; await api('end').catch(() => {}); stopAll(card ? 'Schedule: the stream ended. YouTube shows the end card, then stops.' : 'Schedule: the stream ended at its set time.', card); if (card) cardStart(); return; }
@@ -1020,10 +1024,12 @@ function schPaint() { const el = $('#stSch'); if (!el) return;
   el.innerHTML = `<div class="st-sch"><label class="st-schon"><span class="st-sw"><input type="checkbox" id="stSchOn"${sched.on ? ' checked' : ''}><i></i></span><b>Run on a schedule</b></label>
     <div class="st-schg"><span></span><small>Start</small><small>End</small>${SCH_P.map(p => { const r = sched.rows[p] || {};
       return `<b>${p === 'site' ? '<span class="st-dic site">●</span>' : `<span class="st-dic ${p}">${PIC[p]}</span>`}${SCH_N[p]}</b><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end">`; }).join('')}</div>
+    <label class="st-chk"><input type="checkbox" id="stSchSoon"${sched.soon !== false ? ' checked' : ''}> Auto go live: Members opens on the Starting soon screen every day at its start time (no camera needed)</label>
     <p class="note" id="stSchMsg"></p><p class="note">New York time. Leave a box empty to do it by hand. Ending Members ends the whole stream. YouTube, TikTok and Instagram only start while you're live. Kept in this browser.</p>
     <button type="button" class="btn ghost sm" id="stSchClr">Clear times</button></div>`;
   $('#stSchOn').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schTick(); pushTop(); };
   el.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schMsg(); pushTop(); });
+  $('#stSchSoon').onchange = e => { sched.soon = e.target.checked; schSave(); pushTop(); };
   $('#stSchClr').onclick = () => { sched.rows = {}; schDone = {}; schPrev = {}; schSave(); schPaint(); };
   schMsg(); }
 setInterval(schTick, 5000);
