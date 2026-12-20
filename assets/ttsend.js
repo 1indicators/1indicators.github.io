@@ -144,9 +144,29 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 58, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1760);
     ctx.fillStyle = '#d7e3da'; ctx.font = '600 34px Inter, system-ui, sans-serif'; ctx.fillText(br ? 'Chat is open · back in a moment' : 'Chat is open · say hi', W / 2, 1830);
   };
+  // END CARDS IN VERTICAL (J 2:00pm ET 20 Dec "each ending animation should be ratioed for the vertical"): when the Studio's
+  // end card (.lr-yte, any style) is up, the vertical shows the whole 16:9 card uncropped in the middle, framed for 9:16:
+  // blurred card behind, #1 INDICATORS pill, THANKS FOR WATCHING, the card's own countdown, site link. Accent follows the style.
+  const endCardV = (o) => { const y = box.querySelector('.lr-yte'); if (!y || y.hidden || getComputedStyle(y).display === 'none') return false;
+    const src = paint(), v = (y.className.match(/v-(\w+)/) || [])[1] || 'cine', A = v === 'gold' ? '#ffc94a' : v === 'news' || v === 'split' ? '#ff4d5e' : '#39ff14', t = performance.now() / 1000;
+    sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96); ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.86)'; ctx.fillRect(0, 0, W, H);
+    const ch = Math.round(W * 9 / 16), cy0 = Math.round((H - ch) / 2) - 40;
+    ctx.save(); ctx.shadowColor = A; ctx.shadowBlur = 40 + 20 * Math.sin(t * 2); ctx.fillStyle = '#000'; ctx.fillRect(0, cy0, W, ch); ctx.restore();
+    ctx.drawImage(src, 0, cy0, W, ch); ctx.fillStyle = A; ctx.fillRect(0, cy0 - 4, W, 4); ctx.fillRect(0, cy0 + ch, W, 4);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 40px Inter, system-ui, sans-serif'; const pw = ctx.measureText('#1 INDICATORS').width + 80;
+    ctx.fillStyle = '#00000088'; ctx.strokeStyle = A; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - pw / 2, 170, pw, 80, 40) : ctx.rect(W / 2 - pw / 2, 170, pw, 80); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillText('#1 INDICATORS', W / 2, 212);
+    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; fitText('THANKS FOR', W - 120, 110, 900); ctx.fillText('THANKS FOR', W / 2, 360);
+    ctx.fillStyle = A; ctx.shadowColor = A; ctx.shadowBlur = 30; fitText('WATCHING', W - 120, 130, 900); ctx.fillText('WATCHING', W / 2, 480); ctx.restore();
+    const n = y.querySelector('.yte-n'), cd = n && n.textContent.trim(), by = cy0 + ch + 110;
+    if (cd) { ctx.fillStyle = '#9fb0a5'; ctx.font = '700 38px Inter, system-ui, sans-serif'; ctx.fillText('STREAM ENDS IN', W / 2, by); ctx.fillStyle = '#fff'; ctx.font = '800 100px Inter, system-ui, sans-serif'; ctx.fillText(cd, W / 2, by + 85); }
+    ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 58, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1760);
+    ctx.fillStyle = '#d7e3da'; ctx.font = '600 34px Inter, system-ui, sans-serif'; ctx.fillText('Replays + chat on the website', W / 2, 1830);
+    return true; };
   function frame(preview) {
     const o = getOpts() || DEF; R = {};
-    if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); frame.rects = R; return cv; } }
+    if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); frame.rects = R; return cv; } if (endCardV(o)) { frame.rects = R; return cv; } }
     const src = paint();
     // background
     if (o.bg === 'black') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }

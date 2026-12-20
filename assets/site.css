@@ -6676,3 +6676,6 @@ body.workspace #studio .studio-right .lc-m{gap:6px;padding-top:3px;padding-botto
 body.workspace #studio .studio-right .lc-f :is(input,textarea){font-size:12px;padding:6px 8px;min-height:30px;border-radius:8px}
 body.workspace #studio .studio-right .lc-rc{font-size:11px;padding:1px 5px}
 body.workspace #studio .studio-right .lc-rc b{font-size:10px}
+/* Studio: all panel text smaller too (J 2:00pm ET 20 Dec "make sure you made the text smaller") — scales every panel's content, not the stream */
+body.workspace #studio :is(.studio-left,.studio-right)>*,body.workspace #studio .studio-header>*,body.workspace #studio :is(.ws-info,.ws-tools,.ws-dock,.ws-foot)>*,body.workspace #studio .ws-panels,body.workspace #studio .ws-vside>*{zoom:.88}
+body.workspace #studio .studio-right>:is(#stChat,#stYtChat){zoom:1}
