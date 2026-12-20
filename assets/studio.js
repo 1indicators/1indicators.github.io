@@ -155,7 +155,9 @@ function setupWorkspace(admin) {
   if(isStaff){
     const mb=make('div','ws-mbtns'),vb=button('📱 Vertical',()=>vertSide(!monitor.classList.contains('vert-on')),'ws-mbtn'),pb=button('📡 Push out live',()=>show('Push out live'),'ws-mbtn');
     vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.title='Push out live settings (YouTube, TikTok, Instagram)';mb.append(vb,pb);mview.append(mb);
-    const vhead=make('div','ws-vhead');vhead.append(make('b','','Vertical look'),button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
+    const vhead=make('div','ws-vhead'),vset=button('⚙ Settings',()=>{const on=vside.classList.toggle('vset');vset.classList.toggle('on',on);try{localStorage.setItem('oneind_studio_vset',on?'1':'0')}catch{}},'ws-mbtn');
+    vhead.append(make('b','','📱 Vertical'),vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
+    try{if(localStorage.getItem('oneind_studio_vset')==='1'){vside.classList.add('vset');vset.classList.add('on')}}catch{}
     function vertSide(on){const v=$('#stVert');monitor.classList.toggle('vert-on',on);vside.hidden=!on;vb.classList.toggle('on',on);
       if(v){if(on)vside.append(v);else{const d=$('#stVertD');if(d)d.append(v)}}try{localStorage.setItem('oneind_studio_vert',on?'1':'0')}catch{}dispatchEvent(new Event('resize'))}
     try{if(localStorage.getItem('oneind_studio_vert')==='1')vertSide(true)}catch{}
@@ -645,14 +647,16 @@ function vertPaint() {
   let sel = null, drag = null, lastT = 0;
   // CROP BOX ON THE MAIN STREAM (J 1:07pm ET 20 Dec): a faint 9:16-ish box over the Studio stream showing what the vertical's
   // stream window shows. Drag it to move (left/right, up/down), drag its corner to zoom. Only while the Vertical panel is open; never on stream.
-  let crop = $('#stVCrop'); const mv = document.querySelector('.ws-mview');
-  if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = '<span></span><i></i>'; mv.append(crop); }
-  let cdrag = null;
-  const placeCrop = () => { if (!crop) return; const on = !!pv.closest('.ws-vside') && !!pv.offsetParent, st = $('#stStage'), r = paint.rects && paint.rects.stream, f = on && r && cropFrac(o, r);
+  let crop = null, cdrag = null;
+  // made when first needed: the Studio workspace may be built after this editor (the box never showed before, J 1:46pm ET 20 Dec)
+  const getCrop = () => { if (crop && crop.isConnected) return crop; crop = $('#stVCrop'); const mv = document.querySelector('.ws-mview');
+    if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = '<span></span><i></i>'; mv.append(crop); }
+    if (crop) bindCrop(); return crop; };
+  const placeCrop = () => { if (!getCrop()) return; const on = !!pv.closest('.ws-vside') && !!pv.offsetParent, st = $('#stStage'), r = paint.rects && paint.rects.stream, f = on && r && cropFrac(o, r);
     crop.hidden = !f; if (!f || !st) return; const sb = st.getBoundingClientRect(), mb = crop.parentElement.getBoundingClientRect();
     Object.assign(crop.style, { left: (sb.left - mb.left + f.x * sb.width) + 'px', top: (sb.top - mb.top + f.y * sb.height) + 'px', width: f.w * sb.width + 'px', height: f.h * sb.height + 'px' });
     crop.firstChild.textContent = (vertP === 'tt' ? 'TikTok' : 'Instagram') + ' view'; crop._f = f; crop._sb = sb; };
-  if (crop) {
+  function bindCrop() {
     crop.onpointerdown = e => { if (!crop._f) return; e.preventDefault(); crop.setPointerCapture(e.pointerId); cdrag = { x: e.clientX, y: e.clientY, f: { ...crop._f }, sb: crop._sb, size: e.target.tagName === 'I', z: Math.max(1, +o.zoom || 1) }; crop.classList.add('drag'); };
     crop.onpointermove = e => { if (!cdrag) return; const d = cdrag, dx = (e.clientX - d.x) / d.sb.width, dy = (e.clientY - d.y) / d.sb.height;
       if (d.size) { const nw = Math.max(0.05, d.f.w + dx); o.zoom = Math.round(Math.max(1, Math.min(4, d.f.base.fw / nw)) * 100) / 100; }
