@@ -63,8 +63,8 @@ const ui = () => {
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the stream chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Stream chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
         <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice + Discord</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Join website voice and TRADING LIVESTREAMS on Discord"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label><button type="button" class="st-vmic" id="stVMic" title="Mute or unmute your mic in the voice room (you still hear everyone)">🎙️</button></div></div>
           <label class="st-vsall" title="Everyone in the voice room goes into the stream sound (YouTube and the recording). Members on the site always hear the voice room."><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">Join site + Discord</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
-          <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
-          <p class="note st-vnote" id="stVNote">🎙️ mutes only you. You always hear the room.</p></div></aside>
+          <div id="stVoice" class="st-voice"></div>
+          <p class="note st-vnote" id="stVNote" hidden></p></div></aside>
     </div>`;
 };
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
@@ -509,7 +509,7 @@ async function poll() {
   if ($('#stVsAll')) $('#stVsAll').checked = !!vsNow.all;
   $('#stVn').textContent = String(list.length); $('#stVn').classList.toggle('on', list.length > 0);
   const el = $('#stVoice');
-  if (!list.length) { el.innerHTML = '<p class="note">Members who join voice show up here. You hear them, and they hear you through the stream.</p>'; }
+  if (!list.length) { el.innerHTML = ''; }
   else { const inv = new Set(r.invites || []), onS = new Set(((lastLive && lastLive.people) || []).map(p => p.uid)), can = isStaff && (role === 'lead' || isHead) && lastLive;
     el.innerHTML = list.map(v => `<div class="st-vrow" data-u="${esc(v.uid)}"><span class="lr-av">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc(v.name[0] || '?')}</span><b>${esc(v.name)}</b>${v.host ? '<small class="lr-hostt">HOST</small>' : ''}${v.muted ? '<small>muted</small>' : ''}${v.hostMuted ? '<small class="bad">muted by host</small>' : ''}
       ${can && !v.host && !onS.has(v.uid) ? `<button type="button" class="btn ghost sm" data-m="${inv.has(v.uid) ? 'uninvite' : 'invite'}" title="${inv.has(v.uid) ? 'Cancel the invite' : 'Let them join the stream with camera, mic or screen'}">${inv.has(v.uid) ? 'Invited ✕' : '🎥 Put on stream'}</button>` : ''}
