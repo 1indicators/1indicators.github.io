@@ -6667,3 +6667,12 @@ body.workspace #studio .studio-right .st-vcard{padding:5px;font-size:11.5px}
 #studio .ws-vcrop:hover i,#studio .ws-vcrop.drag i{opacity:.8}
 #studio .ws-vhead .ws-vbl{font-size:10.5px;color:#8a948d}
 #studio .ws-vhead .ws-vbsw{transform:scale(.8);margin:0 -2px}
+/* Studio chat smaller (J 1:55pm ET 20 Dec) */
+body.workspace #studio .studio-right .lc-b p{font-size:11.5px;line-height:1.35;margin-top:1px}
+body.workspace #studio .studio-right .lc-t{font-size:11px;gap:5px}
+body.workspace #studio .studio-right .lc-t time{font-size:9.5px}
+body.workspace #studio .studio-right .lc-m .lr-av{width:20px;height:20px;font-size:9px}
+body.workspace #studio .studio-right .lc-m{gap:6px;padding-top:3px;padding-bottom:3px}
+body.workspace #studio .studio-right .lc-f :is(input,textarea){font-size:12px;padding:6px 8px;min-height:30px;border-radius:8px}
+body.workspace #studio .studio-right .lc-rc{font-size:11px;padding:1px 5px}
+body.workspace #studio .studio-right .lc-rc b{font-size:10px}
