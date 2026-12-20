@@ -59,7 +59,7 @@ const ui = () => {
           <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
           <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
           <div id="stEq"></div></section>
-          <div class="st-card st-push" id="stYtG" data-pan="yt" hidden><h4>Push out live</h4><div class="st-dests"><div class="st-dest" id="stYt"></div><div id="stSoc"></div></div><details class="st-pd"><summary>YouTube title, description &amp; auto stop</summary><div id="stYtX"></div></details><details class="st-pd" id="stVertD"><summary>Vertical look · TikTok &amp; Instagram</summary><div id="stVert"></div></details></div>
+          <div class="st-card st-push" id="stYtG" data-pan="yt" hidden><h4>Push out live</h4><div class="st-dests"><div class="st-dest" id="stYt"></div><div id="stSoc"></div></div><details class="st-pd" id="stSchD"><summary>⏰ Schedule · start &amp; end times</summary><div id="stSch"></div></details><details class="st-pd"><summary>YouTube title, description &amp; auto stop</summary><div id="stYtX"></div></details><details class="st-pd" id="stVertD"><summary>Vertical look · TikTok &amp; Instagram</summary><div id="stVert"></div></details></div>
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the stream chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Stream chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
         <div class="st-card st-vcard open st-vcp" data-b="voice"><div class="st-vph"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="stVcp"></div>
@@ -923,6 +923,55 @@ setInterval(async () => { asPaint();
   else { ytStop(); if (autoStop.what !== 'all') say('Auto stop: YouTube stopped. The site stream is still live.'); }
   asPaint(); }, 5000);
 
+// ---- SCHEDULE (J 2:22pm ET 20 Dec "a custom time you can push out for all four, so if we go out to stream at 8 for members, 8:30 for all the others,
+// and have a time when they end for each"): a start and an end time (New York) per place. Checked every 5s while this Studio is open.
+// Members start = Go live on the site only (the others wait for their own time). Members end = end the whole stream.
+const SCH_K = 'oneind_studio_sched', SCH_P = ['site', 'yt', 'tt', 'ig'], SCH_N = { site: 'Members (site)', yt: 'YouTube', tt: 'TikTok', ig: 'Instagram' };
+let sched = (() => { try { return { on: false, rows: {}, ...JSON.parse(localStorage.getItem(SCH_K) || '{}') }; } catch { return { on: false, rows: {} }; } })();
+const schSave = () => { try { localStorage.setItem(SCH_K, JSON.stringify(sched)); } catch { /* */ } };
+const etNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, min: (+p.hour) * 60 + (+p.minute) }; };
+const hmMin = hm => { if (!/^\d\d:\d\d$/.test(hm || '')) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+const hm12 = hm => { const v = hmMin(hm); if (v == null) return ''; const h = Math.floor(v / 60), m = v % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const schIn = (r, now) => { const s = hmMin(r.s), e = hmMin(r.e); if (s == null && e == null) return null; if (s == null) return now < e; if (e == null) return now >= s; return s <= e ? now >= s && now < e : now >= s || now < e; };
+const schLive = p => p === 'site' ? role === 'lead' : p === 'yt' ? !!ytS : !!SOC[p].s;
+const schHas = p => p === 'site' ? true : pushHas(p);
+let schPrev = {}, schDone = {};
+function schStart(p) {
+  if (p === 'site') { if (role || !isStaff || $('#stGo').disabled) return; if (lastLive) return say('Schedule: someone else is already live, so the Studio did not take over.', true);
+    if (!S.cam && !S.screen) return say('Schedule: it is time to go live for members. Turn on a camera or share a screen, then press Go live.', true);
+    ytWant = false; pushOnly = true; say('Schedule: going live for members.'); goLive(); return; }
+  if (role !== 'lead' || !schHas(p) || schLive(p)) return; pushSet(p, true); say(`Schedule: ${PNAME[p]} started.`); }
+async function schEnd(p) {
+  if (p === 'site') { if (role !== 'lead') return; const card = ytS && autoStop.card; await api('end').catch(() => {}); stopAll(card ? 'Schedule: the stream ended. YouTube shows the end card, then stops.' : 'Schedule: the stream ended at its set time.', card); if (card) cardStart(); return; }
+  if (!schLive(p)) return;
+  if (p === 'yt' && autoStop.card && !cardUntil) { cardStart(); say(`Schedule: YouTube shows the end card for ${cardMins()} min, then stops.`); return; }
+  pushSet(p, false); say(`Schedule: ${PNAME[p]} stopped.`); }
+function schTick() { if (!sched.on || !isStaff) { schPrev = {}; return; } const { day, min } = etNow();
+  for (const p of SCH_P) { const r = sched.rows[p] || {}, inw = schIn(r, min); if (inw == null) { delete schPrev[p]; continue; }
+    const s = hmMin(r.s), e = hmMin(r.e);
+    // start: once per day, inside the window (Members: only in the first 15 min, so opening the Studio late never surprises you; the others only while you're live)
+    if (inw && s != null && schDone[p + 's'] !== day && (p === 'site' ? (min - s + 1440) % 1440 <= 15 : role === 'lead')) { schDone[p + 's'] = day; schStart(p); }
+    // end: when the window closes (also when the Studio was open before an end-only time)
+    if (e != null && schPrev[p] === true && !inw && schDone[p + 'e'] !== day) { schDone[p + 'e'] = day; schEnd(p); }
+    schPrev[p] = inw; }
+  schMsg(); }
+function schMsg() { const m = $('#stSchMsg'); if (!m) return; if (!sched.on) { m.textContent = 'Off. Turn it on to start and stop each place by itself.'; return; }
+  const { min } = etNow(), ev = [];
+  for (const p of SCH_P) { const r = sched.rows[p] || {}; for (const [k, w] of [['s', p === 'site' ? 'goes live' : 'starts'], ['e', p === 'site' ? 'stream ends' : 'stops']]) { const v = hmMin(r[k]); if (v == null) continue; ev.push({ d: (v - min + 1440) % 1440 || 1440, t: `${SCH_N[p]} ${w} at ${hm12(r[k])}` }); } }
+  ev.sort((a, b) => a.d - b.d); m.textContent = ev.length ? `Next: ${ev[0].t} ET (in ${ev[0].d >= 60 ? Math.floor(ev[0].d / 60) + ' h ' : ''}${ev[0].d % 60} min).` + (role === 'lead' ? '' : ' Keep this Studio open with your camera or screen on.') : 'Pick a time for at least one place.'; }
+function schPaint() { const el = $('#stSch'); if (!el) return;
+  el.innerHTML = `<div class="st-sch"><label class="st-schon"><span class="st-sw"><input type="checkbox" id="stSchOn"${sched.on ? ' checked' : ''}><i></i></span><b>Run on a schedule</b></label>
+    <div class="st-schg"><span></span><small>Start</small><small>End</small>${SCH_P.map(p => { const r = sched.rows[p] || {};
+      return `<b>${p === 'site' ? '<span class="st-dic site">●</span>' : `<span class="st-dic ${p}">${p === 'yt' ? '▶' : p === 'tt' ? '♪' : '◎'}</span>`}${SCH_N[p]}</b><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end">`; }).join('')}</div>
+    <p class="note" id="stSchMsg"></p><p class="note">New York time. Leave a box empty to do it by hand. Ending Members ends the whole stream. YouTube, TikTok and Instagram only start while you're live. Kept in this browser.</p>
+    <button type="button" class="btn ghost sm" id="stSchClr">Clear times</button></div>`;
+  $('#stSchOn').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schTick(); };
+  el.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schMsg(); });
+  $('#stSchClr').onclick = () => { sched.rows = {}; schDone = {}; schPrev = {}; schSave(); schPaint(); };
+  schMsg(); }
+setInterval(schTick, 5000);
+
 // ---- CAMERAS card (J 9:07pm ET 17 Dec "add a section where we can move our cameras"): corner / free, shape, size, mirror, hide ----
 const camAct = async cam => { try { const r = await api('layout', { cam }); lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
 function camsBox() {
@@ -1120,7 +1169,7 @@ export async function start() {
   studioAdmin=!!r.me.head; me = r.me.uid; isHead = !!r.me.head || !!r.me.host; /* J 11:39pm ET 17 Dec: employees get every Studio control */ isStaff = !!r.me.host; lastLive = r.live || null;
   ui(); stg = stage($('#stStage')); ovNow = r.ov || null;
   if(r.ytm)ytMeta={...r.ytm,loaded:1};
-  ytChatTabs(); ytExtras();
+  ytChatTabs(); ytExtras(); schPaint();
   mountChat($('#stChat'), { title: 'Stream chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
   dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
   // keyboard: 1-5 scenes, M mute (not while typing)

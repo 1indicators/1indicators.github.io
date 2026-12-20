@@ -6690,3 +6690,9 @@ body.workspace #studio .studio-right .st-ctabs #stChatT span{display:none}
 .lr-stage.peekdesk.has-scr .lr-scrs{opacity:1!important}
 #studio .ws-peek{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;background:#ffc94ae6;color:#1a1200;font:700 11px Inter,system-ui,sans-serif;padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}
 #studio .ws-peek[hidden]{display:none}
+
+/* Push out live schedule (J 2:22pm ET 20 Dec) */
+.st-sch{display:grid;gap:8px}.st-schon{display:flex;align-items:center;gap:8px;font-size:13px;color:#e8efe9}
+.st-schg{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;gap:6px 8px;align-items:center}.st-schg small{font-size:11px;color:#8fa096;text-transform:uppercase;letter-spacing:.06em}
+.st-schg b{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#cfdcd3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st-schg input[type=time]{width:100%;min-width:0;padding:4px 6px;font-size:12px}
+.st-dic.site{color:#39ff14}
