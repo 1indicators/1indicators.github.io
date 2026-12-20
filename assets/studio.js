@@ -757,9 +757,9 @@ const vertShares = () => { const L = lastLive && (role || wpeer) ? withMe(lastLi
   (L.people || []).forEach(p => SCR_KEYS.forEach((k, i) => { if (p.uid === me ? S[k] : (p.tracks && p.tracks[k])) out.push({ id: i ? p.uid + '#' + (i + 1) : p.uid, name: (p.uid === me ? 'You' : p.name || 'Guest') + ' · Screen ' + (i + 1) }); })); return out; };
 // none ticked + the vertical has its own camera box + the main stream is the 2x2 with cameras: every shared screen becomes its own piece, so the
 // camera is not there twice (J 5:03pm ET 20 Dec "i dont want the redundant camera")
-const vertScrOf = gp => () => { try { const q = loadOpts(gp()); let ids = q.scrs; if (!Array.isArray(ids) || !ids.length) { const own = q.layout === 'cam' || (q.layout === 'custom' && q.showCam !== false && !!(q.boxes && q.boxes.cam)); if (!own || !document.querySelector('#stStage .lr-scrs.tiles')) return null; ids = vertShares().map(x => x.id); if (!ids.length) return null; }
+const vertScrOf = gp => () => { try { const q = loadOpts(gp()); let ids = q.scrs; if (!Array.isArray(ids) || !ids.length) { ids = vertShares().map(x => x.id); const own = q.layout === 'cam' || (q.layout === 'custom' && q.showCam !== false && !!(q.boxes && q.boxes.cam)); /* two or more screens shared (yours and his) = one box each, by itself (J 5:18pm ET 20 Dec) */ if (ids.length < 2 && !(ids.length && own && document.querySelector('#stStage .lr-scrs.tiles'))) return null; }
   const t = ids.map(id => { const u = String(id).split('#')[0], k = scrKey(id); let tr; if (u === me) tr = S[k]; else { const sh = prog && prog.shown.get(u + ':' + k); tr = sh && sh.track; } if (tr) { try { tr._sid = id; } catch { /* */ } } return tr; }).filter(x => x && x.readyState === 'live'); return t.length ? t : null; } catch { return null; } };
-const vertExtra = () => { const out = new Set(); SOCP.forEach(p => { const ids = loadOpts(p).scrs; if (Array.isArray(ids)) ids.forEach(i => out.add(i)); }); return [...out]; };
+const vertExtra = () => { const out = new Set(); SOCP.forEach(p => { const ids = loadOpts(p).scrs; if (Array.isArray(ids) && ids.length) ids.forEach(i => out.add(i)); else if (document.querySelector('.ws-monitor.vert-on') || SOCP.some(x => SOC[x] && SOC[x].s)) vertShares().forEach(x => out.add(x.id)); }); return [...out]; };
 function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), nm = q => q === 'yv' ? 'YouTube' : q === 'tt' ? 'TikTok' : 'Instagram';
@@ -786,7 +786,7 @@ function vertPaint() {
   const camRow = () => { const L = o.layout; el.querySelector('[data-cam]').hidden = !(L === 'cam' || (L === 'custom' && o.showCam !== false)); el.querySelector('[data-cus]').hidden = L !== 'custom'; el.querySelector('[data-ht]').hidden = L === 'custom' || L === 'fill'; };
   set(); camRow();
   { const sb = el.querySelector('#stVScr'), mine = vertLoop + 1; const paintScr = () => { const sh = vertShares(), cur = Array.isArray(o.scrs) ? o.scrs : [];
-      const html = sh.length ? '<b>Screens on vertical</b><small>None ticked = same as the main stream. Tick two and they stack.</small>' + sh.map(x => `<label class="st-vck"><input type="checkbox" data-scr="${esc(x.id)}" ${cur.includes(x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('') : '';
+      const html = sh.length ? '<b>Screens on vertical</b><small>None ticked = every shared screen gets its own box. Tick some to show only those.</small>' + sh.map(x => `<label class="st-vck"><input type="checkbox" data-scr="${esc(x.id)}" ${cur.includes(x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('') : '';
       if (sb.dataset.h === html) return; sb.dataset.h = html; sb.innerHTML = html;
       sb.querySelectorAll('[data-scr]').forEach(c => c.onchange = () => { const ids = [...sb.querySelectorAll('[data-scr]:checked')].map(x => x.dataset.scr); o.scrs = ids.length ? ids : null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); sb.dataset.h = ''; preview(); }); };
     paintScr(); const it = setInterval(() => { if (mine !== vertLoop || !sb.isConnected) { clearInterval(it); return; } paintScr(); }, 1500); }

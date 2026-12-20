@@ -39,6 +39,7 @@ export function mount(el, first, onEnd, opt = {}) {
   // PHONES ONLY: Wide or Vertical (J 5:06pm ET 20 Dec "have an option on mobile only if you want to watch the horizontal or vertical stream").
   // Vertical = the same 9:16 picture the hosts set up in the Studio (their vertical look), drawn here from the stream.
   const VTK = 'oneind_room_vert', phone = () => matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1100px)').matches; let vOn = false, vCv = null, vLook = null, vRaf = 0, vT = 0, vAt = 0;
+  prog.extra = () => { if (!vOn || !L) return []; const out = []; (L.people || []).forEach(p => ['screen', 'screen2', 'screen3', 'screen4'].forEach((k, i) => { if (p.tracks && p.tracks[k]) out.push(i ? p.uid + '#' + (i + 1) : p.uid); })); return out; }; /* vertical shows every shared screen as its own box, so pull them all */
   const scrKeyOf = id => { const n = +String(id).split('#')[1] || 1; return n > 1 ? 'screen' + n : 'screen'; };
   const vertSet = async on => { vOn = on; const w = q('.lr-wrap'), b = q('.lr-vt'); b.textContent = on ? '🖥 Wide' : '📱 Vertical'; w.classList.toggle('vert', on); try { localStorage.setItem(VTK, on ? '1' : ''); } catch { /* */ }
     if (!on) { cancelAnimationFrame(vRaf); if (vCv) vCv.remove(); vCv = null; return; }
@@ -46,7 +47,7 @@ export function mount(el, first, onEnd, opt = {}) {
       const look = () => ({ ...m.DEF, ...(vLook || {}) });
       const cams = () => [...prog.shown.entries()].filter(([k, x]) => /:cam$/.test(k) && x && x.track).sort((a, c) => a[0] < c[0] ? -1 : 1).map(([, x]) => x.track);
       const scrs = () => { const o = look(), all = [...prog.shown.keys()].filter(k => /:screen\d?$/.test(k)).sort().map(k => { const [u, s2] = k.split(':'), n = +s2.replace('screen', '') || 1; return n > 1 ? u + '#' + n : u; });
-        let ids = Array.isArray(o.scrs) && o.scrs.length ? o.scrs : null; if (!ids) { const own = o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam)); if (!own || !el.querySelector('.lr-st .lr-scrs.tiles')) return null; ids = all; }
+        let ids = Array.isArray(o.scrs) && o.scrs.length ? o.scrs : null; if (!ids) { const own = o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam)); if (all.length < 2 && !(all.length && own && el.querySelector('.lr-st .lr-scrs.tiles'))) return null; ids = all; }
         const t = ids.map(id => { const x = prog.shown.get(String(id).split('#')[0] + ':' + scrKeyOf(id)), tr = x && x.track; if (tr) { try { tr._sid = id; } catch { /* */ } } return tr; }).filter(x => x && x.readyState === 'live'); return t.length ? t : null; };
       const frame = m.verticalPainter(q('.lr-st'), look, cams, scrs), draw = t => { if (!vOn || dead) return; vRaf = requestAnimationFrame(draw); if (t - vT < 50) return; vT = t;
         if (Date.now() - vAt > 15000) { vAt = Date.now(); fetch('/api/rtc?vlook=1', { credentials: 'same-origin' }).then(r => r.json()).then(r => { try { vLook = r.vlook ? JSON.parse(r.vlook) : null; } catch { /* */ } }).catch(() => {}); }
