@@ -12,8 +12,8 @@ const sset = (d, k, v) => d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) O
 export function liveMessage(env, own, ping, test) {
   const pre = ping === 'everyone' ? '@everyone ' : ping === 'here' ? '@here ' : '';
   const site = SITE(env) + '/members/'; // the Dashboard is the live room (J 19 Dec)
-  // J 5:50pm ET 20 Dec "change the stream note for morning stream and night stream": before noon New York time = Morning Stream, after = Night Stream
-  const hr = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' }).format(new Date()) % 24, when = hr < 12 ? 'Morning Stream' : 'Night Stream', ic = hr < 12 ? '☀️' : '🌙';
+  // J 5:50pm ET 20 Dec "change the stream note for morning stream and night stream": 5am-5pm New York time = Morning Stream, 5pm-5am = Night Stream
+  const hr = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' }).format(new Date(Date.now() - 5 * 3600e3)) % 24 /* clock moved back 5h: 5am-5pm = Morning, 5pm-5am = Night (J 5:52pm ET 20 Dec) */, when = hr < 12 ? 'Morning Stream' : 'Night Stream', ic = hr < 12 ? '☀️' : '🌙';
   const content = test
     ? `🧪 Test from the website: "We're live" posts will show up in this channel.`
     : own.privacy === 'unlisted'
@@ -39,8 +39,8 @@ export async function announceLive(env, own) {
   await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_last', '')").run();
   const won = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_last' AND v <> ?").bind(own.video, own.video).run();
   if (!won.meta || !won.meta.changes) return false;
-  // J 5:49pm ET 20 Dec "only one every 12am-12pm and once 12pm-12am": one post per half-day, New York time (slot = date + AM/PM)
-  { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  // J 5:49pm ET 20 Dec "only one every 12am-12pm and once 12pm-12am", then 5:52pm "once from 5am-5pm and 5pm-5am": one post per half-day, New York time, halves start at 5am and 5pm (slot = date + AM/PM)
+  { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Date.now() - 5 * 3600e3)).map(x => [x.type, x.value]));
     const slot = `${p.year}-${p.month}-${p.day}${+p.hour % 24 < 12 ? 'A' : 'P'}`; await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_at', '')").run();
     const ok = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_at' AND v <> ?").bind(slot, slot).run();
     if (!ok.meta || !ok.meta.changes) return false; }
