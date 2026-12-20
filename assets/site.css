@@ -6679,3 +6679,8 @@ body.workspace #studio .studio-right .lc-rc b{font-size:10px}
 /* Studio: all panel text smaller too (J 2:00pm ET 20 Dec "make sure you made the text smaller") — scales every panel's content, not the stream */
 body.workspace #studio :is(.studio-left,.studio-right)>*,body.workspace #studio .studio-header>*,body.workspace #studio :is(.ws-info,.ws-tools,.ws-dock,.ws-foot)>*,body.workspace #studio .ws-panels,body.workspace #studio .ws-vside>*{zoom:.88}
 body.workspace #studio .studio-right>:is(#stChat,#stYtChat){zoom:1}
+/* Hide chat in the chat box's top right (J 2:04pm ET 20 Dec) */
+body.workspace #studio .studio-right .st-ctabs{align-items:center}
+body.workspace #studio .studio-right .st-ctabs #stChatT{flex:none;margin-left:auto;padding:4px 7px;font-size:10.5px;background:none;border:0;color:#8a948d;border-radius:6px;cursor:pointer}
+body.workspace #studio .studio-right .st-ctabs #stChatT:hover{color:#fff;background:#ffffff12}
+body.workspace #studio .studio-right .st-ctabs #stChatT span{display:none}

@@ -111,7 +111,9 @@ function setupWorkspace(admin) {
   const scenes=box.querySelector('.st-topsc');left.prepend(scenes);scenes.prepend(make('b','ws-label','Scenes'));
   scenes.hidden=!isStaff;const namesByScene={soon:'Starting soon',live:'Trading desk',brb:'Be right back'};
   ['soon','live','brb'].forEach((key,i)=>{const b=scenes.querySelector('[data-sc='+key+']');if(!b)return;b.title=namesByScene[key]+' ('+(i+1)+')';b.replaceChildren(make('i','',key==='soon'?'SOON':key==='brb'?'BRB':'▂▅▃▆▅▇'),make('span','',namesByScene[key]),make('kbd','',String(i+1)));b.parentElement.append(b)});
-  top.insertBefore($('#stChatT'),$('#stFs'));$('#stChatT').querySelector('span').textContent='';
+  // Hide chat sits in the TOP RIGHT of the chat box (J 2:04pm ET 20 Dec); a small "💬 Chat" in the top bar brings it back when hidden
+  {const ct=$('#stChatT'),tabs=box.querySelector('.st-ctabs');ct.querySelector('span').textContent='';if(tabs)tabs.append(ct);
+   const sh=make('button','ws-key ws-chatshow','💬 Chat');sh.type='button';sh.id='stChatShow';sh.title='Show the stream chat';sh.hidden=true;sh.onclick=()=>ct.click();top.insertBefore(sh,$('#stFs'))}
   info.append($('#stDot'));const signal=make('span','ws-health');info.append(signal,$('#stFs'));
   const stats=make('div','ws-details');const focus=button('Focus',()=>{grid.classList.toggle('ws-focus');focus.textContent=grid.classList.contains('ws-focus')?'Exit focus':'Focus'});info.append(focus);
   const pop=make('dialog','ws-pop'), heading=make('div','ws-info'), title=make('strong',''), body=make('div','ws-panels');heading.append(title,button('Close ✕',()=>pop.close()));pop.append(heading,body);box.append(pop);
@@ -171,7 +173,7 @@ function setupWorkspace(admin) {
   const audience=make('div','ws-audience');
   if(admin){
     const spot=box.querySelector('.st-kpiw'),count=$('#stKpi');count.hidden=false;count.textContent='Site  —';
-    const youtube=make('span','ws-youtube','YouTube  ·  Checking'); audience.append(spot,youtube);top.insertBefore(audience,$('#stChatT'));
+    const youtube=make('span','ws-youtube','YouTube  ·  Checking'); audience.append(spot,youtube);top.insertBefore(audience,$('#stChatShow'));
     let inFlight=false;
     const refreshYT=async()=>{if(inFlight||document.hidden)return;inFlight=true;let v;
       try{const response=await fetch('/api/rtc?ytv=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});if(response.ok)v=await response.json()}catch{}finally{inFlight=false}
@@ -1115,7 +1117,7 @@ export async function start() {
   // keyboard: 1-5 scenes, M mute (not while typing)
   addEventListener('keydown', e => { if (box.querySelector('dialog[open]') || e.repeat || e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return; const sc = ['soon', 'live', 'brb'][+e.key - 1]; if (sc && isStaff) { pickScene(sc); e.preventDefault(); } else if (e.key === 'm' || e.key === 'M') { muted = !muted; applyMute(); thumbs(); } });
   // J 8:46pm ET 17 Dec "stream as big as it can be ... settings below ... a collapsable live chat on the right"
-  const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
+  const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; const sh = $('#stChatShow'); if (sh) sh.hidden = !c; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
   else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); SOC.tt.has = !!r.me.tt; SOC.ig.has = !!r.me.ig; socPaint(); vertPaint(); pushInit(); }
