@@ -6726,3 +6726,4 @@ body.workspace :is(.ab-b,.ab-tip,.ab-p,.ab-zoom){display:none!important}
 #studio .ws-vgrip{position:absolute;left:50%;top:50%;translate:-50% -50%;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#06120acc;border:1px solid #39ff1466;color:#39ff14;font-size:14px;line-height:1;cursor:move;opacity:.45}
 #studio .ws-vgrip:hover,#studio .ws-vcrop.drag .ws-vgrip{opacity:1}
 .st-pushpop .st-ppr>span:first-child:not(.st-dic){width:28px;text-align:center;flex:none}
+#stStage.edit .lr-ovs .lr-tick.on{pointer-events:auto}

@@ -107,6 +107,7 @@ function cleanOv(o) {
   out.banAt = BANP.includes(o.banAt) ? o.banAt : 'bl'; out.tickAt = o.tickAt === 'top' ? 'top' : 'bottom'; /* J 10:03pm ET 17 Dec: banner spot, ticker speed, logo on banner */
   out.speed = Math.max(1, Math.min(10, Math.round(+o.speed || 5))); out.banLogo = !!o.banLogo;
   /* J 2:42pm ET 20 Dec: drag the banner anywhere on the stream (top-left corner in % of the stream); a preset spot clears it */
+  out.tickY = Number.isFinite(+o.tickY) && o.tickY !== null && o.tickY !== '' ? Math.round(Math.max(0, Math.min(96, +o.tickY)) * 10) / 10 : null; /* ticker dragged up/down (% from top) */
   out.banXY = o.banXY && Number.isFinite(+o.banXY.x) && Number.isFinite(+o.banXY.y) ? { x: Math.round(Math.max(0, Math.min(98, +o.banXY.x)) * 10) / 10, y: Math.round(Math.max(0, Math.min(98, +o.banXY.y)) * 10) / 10 } : null;
   /* banner design (J 11:15pm ET 17 Dec "more customization control for the banners like width and text"): 0 width = auto */
   const num = (v, lo, hi, d) => { const n = Math.round(+v); return Number.isFinite(n) && v !== '' && v != null ? Math.max(lo, Math.min(hi, n)) : d; }, hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : '';
