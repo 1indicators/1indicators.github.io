@@ -4,7 +4,7 @@
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=22';
-import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink } from './voice.js?v=14';
+import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink } from './voice.js?v=15';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
@@ -61,10 +61,10 @@ const ui = () => {
           <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div><div id="stYtX"></div></div>
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the stream chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Stream chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
-        <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice + Discord</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Join website voice and TRADING LIVESTREAMS on Discord"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label></div></div>
+        <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice + Discord</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Join website voice and TRADING LIVESTREAMS on Discord"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label><button type="button" class="st-vmic" id="stVMic" title="Mute or unmute your mic in the voice room (you still hear everyone)">🎙️</button></div></div>
           <label class="st-vsall" title="Everyone in the voice room goes into the stream sound (YouTube and the recording). Members on the site always hear the voice room."><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">Join site + Discord</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
-          <p class="note st-vnote" id="stVNote">Joining connects to Discord. Unmuted mics are heard in TRADING LIVESTREAMS.</p></div></aside>
+          <p class="note st-vnote" id="stVNote">Voice on = you hear everyone in the room. Your mic is separate: 🎙️ talks, 🔇 listens only. Joining also links TRADING LIVESTREAMS on Discord.</p></div></aside>
     </div>`;
 };
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
@@ -438,8 +438,14 @@ function stopAll(msg, keepYt) {
   role = null; clearInterval(beatT); if (peer) peer.end(); peer = null; prog.stop(); Object.keys(mids).forEach(k => delete mids[k]);
   voice.forEach(v => v.audio && v.audio.remove()); voice.clear(); if (msg) say(msg); paint(); preview(); people();
 }
-function vPaint() { const on = vIn(), b = $('#stVJoin'); if ($('#stVoiceSw')) $('#stVoiceSw').checked = on; b.textContent = on ? 'Leave the voice room' : 'Join site + Discord'; b.classList.toggle('on', on); $('#stVMute').hidden = !on;
-  $('#stVMute').textContent = (window.__vc && window.__vc.myMuted) ? 'Unmute in voice' : 'Mute in voice'; }
+// VOICE = HEAR + OWN MIC (J 9:29am ET 20 Dec "if we turn voice chat on we can hear them, but we can mute ourselves"): the switch joins
+// (Studio mic if one is picked, otherwise the browser's default mic) and you always hear the room; 🎙️/🔇 only controls your own mic,
+// works before joining too (join muted) and never touches the stream mic.
+const vMuted = () => !!(window.__vc && window.__vc.myMuted);
+function vPaint() { const on = vIn(), b = $('#stVJoin'), m = vMuted(), hm = !!(window.__vc && window.__vc.hostMuted); if ($('#stVoiceSw')) $('#stVoiceSw').checked = on; b.textContent = on ? 'Leave the voice room' : 'Join site + Discord'; b.classList.toggle('on', on);
+  $('#stVMute').hidden = false; $('#stVMute').disabled = hm; $('#stVMute').textContent = hm ? 'Muted by host' : m ? (on ? '🔇 Muted (listening) · Unmute' : '🔇 Join muted') : (on ? '🎙️ Mic on · Mute' : '🎙️ Join with mic on'); $('#stVMute').classList.toggle('bad', m);
+  const k = $('#stVMic'); if (k) { k.textContent = m || hm ? '🔇' : '🎙️'; k.classList.toggle('off', m || hm); k.disabled = hm; k.setAttribute('aria-pressed', String(m)); k.title = m ? 'Your mic is muted: you still hear everyone. Click to talk.' : 'Your mic is on in voice. Click to mute (you still hear everyone).'; } }
+async function vMicToggle() { const vc = window.__vc; if (vIn()) await vMute(); else if (vc) { vc.myMuted = !vc.myMuted; vc.ptt = vc.pttDown = false; } vPaint(); }
 function paint() {
   const other = !role && lastLive; // someone else is live
   $('#stGo').textContent = role === 'lead' ? 'End stream' : role === 'guest' ? 'Leave the stream' : other ? 'Take over' : 'Go live';
@@ -931,8 +937,8 @@ export async function start() {
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
   else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); }
   mountLink($('#stVJoin').parentElement);
-$('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { if (!S.mic) { say('Pick a microphone first.', true); return; } await vJoin(S.mic); } vPaint(); poll(); };
-  $('#stVMute').onclick = async () => { await vMute(); vPaint(); };
+$('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { await vJoin(S.mic || undefined); if (window.__vc) window.__vc.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); } vPaint(); poll(); };
+  $('#stVMute').onclick = vMicToggle; if ($('#stVMic')) $('#stVMic').onclick = vMicToggle;
   prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
   $('#stCamOn').onchange = e => { if(e.target.checked)return enableDevice('cam');$('#stCamSel').value='';setCam(); };

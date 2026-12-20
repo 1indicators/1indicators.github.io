@@ -251,13 +251,32 @@ if (!VC.keys) { VC.keys = 1;
 function dock() {
   if (VC.dock && VC.dock.isConnected) return;
   const d = document.createElement('div'); d.className = 'vcdock'; d.hidden = true; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Voice room');
-  d.innerHTML = `<a class="vcd-l" href="/members/" title="Open the voice room on the Dashboard"><i class="vcd-dot" aria-hidden="true"></i><span><b>In voice</b><small class="vcd-n"></small></span></a><span class="vcd-avs"></span><button type="button" class="vcd-m" title="Mute or unmute your mic"></button><button type="button" class="vcd-x" title="Leave the voice room">Leave</button>`;
+  d.innerHTML = `<a class="vcd-l" href="/members/" title="Open the voice room on the Dashboard"><i class="vcd-dot" aria-hidden="true"></i><span><b>In voice</b><small class="vcd-n"></small></span></a><span class="vcd-avs"></span><button type="button" class="vcd-m" title="Mute or unmute your mic"></button><button type="button" class="vcd-x" title="Leave the voice room">Leave</button><button type="button" class="vcd-c" title="Collapse or open this box" aria-expanded="true">–</button><span class="vcd-g" title="Drag to move" aria-hidden="true">⠿</span>`;
   document.body.append(d); VC.dock = d; mountLink(d);
   d.querySelector('.vcd-m').onclick = () => { if(VC.hostMuted) return; toggleMute(); };
   d.querySelector('.vcd-x').onclick = () => leave(false);
   d.querySelector('.vcd-l').onclick = e => { const a = document.querySelector('.subnav a[href="/members/"]'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); a.click(); } };
+  // COLLAPSE + MOVE (J 9:29am ET 20 Dec "i want to be able to collapse it and move it"): – folds it to a small pill (dot + mute),
+  // drag the ⠿ grip (or any empty part of the box) to put it anywhere; both remembered in this browser.
+  const LS = 'oneind_vcdock'; let pos = {}; try { pos = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { pos = {}; }
+  const keep = () => { try { localStorage.setItem(LS, JSON.stringify(pos)); } catch { /* private */ } };
+  const place = () => {
+    if (d.hidden) return;
+    if (pos.x == null || !matchMedia('(min-width:768px)').matches) { ['left','top','bottom','right'].forEach(k => d.style.removeProperty(k)); return; }
+    const r = d.getBoundingClientRect(), x = Math.max(6, Math.min(innerWidth - r.width - 6, pos.x)), y = Math.max(6, Math.min(innerHeight - r.height - 6, pos.y));
+    d.style.setProperty('left', x + 'px', 'important'); d.style.setProperty('top', y + 'px', 'important'); d.style.setProperty('bottom', 'auto', 'important'); };
+  const fold = c => { pos.c = !!c; d.classList.toggle('vcd-min', pos.c); const b = d.querySelector('.vcd-c'); b.textContent = pos.c ? '▸' : '–'; b.setAttribute('aria-expanded', String(!pos.c)); b.title = pos.c ? 'Open this box' : 'Collapse this box'; };
+  fold(pos.c); d.querySelector('.vcd-c').onclick = () => { fold(!pos.c); keep(); requestAnimationFrame(place); };
+  d.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !matchMedia('(min-width:768px)').matches || (e.target.closest('button,a,input') && !e.target.closest('.vcd-g'))) return;
+    const r = d.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top; let moved = false;
+    const mv = ev => { if (!moved && Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 4) return; moved = true; d.classList.add('vcd-drag'); pos.x = ev.clientX - ox; pos.y = ev.clientY - oy; place(); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); d.classList.remove('vcd-drag'); if (moved) keep(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); e.preventDefault(); });
+  d.querySelector('.vcd-g').ondblclick = () => { delete pos.x; delete pos.y; keep(); place(); };
+  addEventListener('resize', place);
   const style = document.createElement('style');
-  style.textContent = '@media(min-width:768px){body>.vcdock:not([hidden]){display:flex!important;flex-wrap:wrap;position:fixed!important;bottom:76px!important;left:14px!important;z-index:9900!important;box-sizing:border-box;max-width:calc(100vw - 28px);border-radius:18px}body>.vcdock button[hidden]{display:none!important}}';
+  style.textContent = '@media(min-width:768px){body>.vcdock:not([hidden]){display:flex!important;flex-wrap:wrap;position:fixed!important;bottom:76px!important;left:14px!important;z-index:9900!important;box-sizing:border-box;max-width:calc(100vw - 28px);border-radius:18px}body>.vcdock button[hidden]{display:none!important}}.vcdock .vcd-c{padding:8px 10px;min-width:30px}.vcdock .vcd-g{cursor:grab;color:#9fb0a4;font-size:16px;line-height:1;padding:0 2px;user-select:none;touch-action:none}.vcdock.vcd-drag{cursor:grabbing;user-select:none;opacity:.92}.vcdock.vcd-min .vcd-l span,.vcdock.vcd-min .vcd-avs,.vcdock.vcd-min .vcd-x{display:none!important}.vcdock.vcd-min{gap:6px;padding:6px 6px 6px 10px}@media(max-width:767px){.vcdock .vcd-g{display:none}}';
   document.head.append(style);
   const listen = document.createElement('button'); listen.type = 'button'; listen.textContent = 'Enable audio'; listen.hidden = true; d.append(listen);
   const wake = () => { if (!VC.inVoice) return; if (link?.ctx?.state === 'suspended') link.ctx.resume().catch(()=>{}); unlock(); };
@@ -271,7 +290,7 @@ function dock() {
     const n = VC.list.length;
     d.querySelector('.vcd-n').textContent = `${n} ${n === 1 ? 'person' : 'people'} in the room`;
     d.querySelector('.vcd-avs').innerHTML = VC.list.slice(0, 4).map(v => `<span class="vcd-av" title="${esc(v.name)}">${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : esc((v.name || '?')[0].toUpperCase())}</span>`).join('');
-    const m = d.querySelector('.vcd-m'); m.disabled = VC.hostMuted; m.textContent = VC.hostMuted ? 'Host muted' : VC.ptt ? 'PTT · Mute' : VC.resumePtt ? 'Enable PTT' : VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; m.classList.toggle('on', VC.myMuted); };
+    const m = d.querySelector('.vcd-m'); m.disabled = VC.hostMuted; m.textContent = VC.hostMuted ? 'Host muted' : VC.ptt ? 'PTT · Mute' : VC.resumePtt ? 'Enable PTT' : VC.myMuted ? '🔇 Unmute' : '🎙️ Mute'; m.classList.toggle('on', VC.myMuted); place(); };
   draw.el = document.body; draw.dock = true; VC.uis.add(draw);
   addEventListener('mtab', () => setTimeout(draw, 50)); addEventListener('wgrelayout', () => setTimeout(draw, 50));
   draw(); addEventListener('sitepage', draw); setInterval(draw, 1500);

@@ -6513,3 +6513,8 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
  #cioTl h4 .live{width:auto!important;max-width:100%;flex:none;white-space:nowrap}
  .pagehead:has(#findfaq)>h1{font-size:clamp(30px,9vw,38px)!important;line-height:1.12!important;text-wrap:balance}
 }
+/* Studio voice: own mic button next to the voice switch (20 Dec) */
+.st-vhead .st-tgls{display:flex!important;align-items:center;gap:6px}
+.st-vmic{width:34px;height:30px;border-radius:10px;border:1px solid #39ff1466;background:#0b110c;color:#e8efe9;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.st-vmic.off{border-color:#ff6b6b;background:#2a0d0d}.st-vmic:disabled{opacity:.55;cursor:not-allowed}
+.st-vcard #stVMute.bad{border-color:#ff6b6b;color:#ff9a9a}
