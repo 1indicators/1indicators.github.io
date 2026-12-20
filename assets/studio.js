@@ -929,7 +929,7 @@ setInterval(async () => { asPaint();
 const SCH_K = 'oneind_studio_sched', SCH_P = ['site', 'yt', 'tt', 'ig'], SCH_N = { site: 'Members (site)', yt: 'YouTube', tt: 'TikTok', ig: 'Instagram' };
 let sched = (() => { try { return { on: false, rows: {}, ...JSON.parse(localStorage.getItem(SCH_K) || '{}') }; } catch { return { on: false, rows: {} }; } })();
 const schSave = () => { try { localStorage.setItem(SCH_K, JSON.stringify(sched)); } catch { /* */ } };
-const etNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+const schNowET = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, min: (+p.hour) * 60 + (+p.minute) }; };
 const hmMin = hm => { if (!/^\d\d:\d\d$/.test(hm || '')) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
 const hm12 = hm => { const v = hmMin(hm); if (v == null) return ''; const h = Math.floor(v / 60), m = v % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
@@ -947,7 +947,7 @@ async function schEnd(p) {
   if (!schLive(p)) return;
   if (p === 'yt' && autoStop.card && !cardUntil) { cardStart(); say(`Schedule: YouTube shows the end card for ${cardMins()} min, then stops.`); return; }
   pushSet(p, false); say(`Schedule: ${PNAME[p]} stopped.`); }
-function schTick() { if (!sched.on || !isStaff) { schPrev = {}; return; } const { day, min } = etNow();
+function schTick() { if (!sched.on || !isStaff) { schPrev = {}; return; } const { day, min } = schNowET();
   for (const p of SCH_P) { const r = sched.rows[p] || {}, inw = schIn(r, min); if (inw == null) { delete schPrev[p]; continue; }
     const s = hmMin(r.s), e = hmMin(r.e);
     // start: once per day, inside the window (Members: only in the first 15 min, so opening the Studio late never surprises you; the others only while you're live)
@@ -957,7 +957,7 @@ function schTick() { if (!sched.on || !isStaff) { schPrev = {}; return; } const 
     schPrev[p] = inw; }
   schMsg(); }
 function schMsg() { const m = $('#stSchMsg'); if (!m) return; if (!sched.on) { m.textContent = 'Off. Turn it on to start and stop each place by itself.'; return; }
-  const { min } = etNow(), ev = [];
+  const { min } = schNowET(), ev = [];
   for (const p of SCH_P) { const r = sched.rows[p] || {}; for (const [k, w] of [['s', p === 'site' ? 'goes live' : 'starts'], ['e', p === 'site' ? 'stream ends' : 'stops']]) { const v = hmMin(r[k]); if (v == null) continue; ev.push({ d: (v - min + 1440) % 1440 || 1440, t: `${SCH_N[p]} ${w} at ${hm12(r[k])}` }); } }
   ev.sort((a, b) => a.d - b.d); m.textContent = ev.length ? `Next: ${ev[0].t} ET (in ${ev[0].d >= 60 ? Math.floor(ev[0].d / 60) + ' h ' : ''}${ev[0].d % 60} min).` + (role === 'lead' ? '' : ' Keep this Studio open with your camera or screen on.') : 'Pick a time for at least one place.'; }
 function schPaint() { const el = $('#stSch'); if (!el) return;
