@@ -50,7 +50,7 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, boxes: null };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, boxes: null };
 const OPTS = {};
 export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
@@ -97,8 +97,50 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     if (round) { ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 5; if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 28); ctx.stroke(); } else ctx.strokeRect(r.x, r.y, r.w, r.h); }
     R.cam = { ...r }; return true;
   };
+  // VERTICAL BREAK SCREENS (J 1:15pm ET 20 Dec "specific be right back and starting soon screen for vertical that take over the whole stream"):
+  // when the Studio scene is Starting soon or Be right back, the whole 9:16 frame becomes its own branded card (green = soon, gold = BRB)
+  // with the stream title, countdown, ET clock and the bull. Turn off with "Own break screens" in the vertical look.
+  const bull = { g: new Image(), y: new Image() }; bull.g.src = '/assets/emblem-green.png'; bull.y.src = '/assets/emblem-gold.png';
+  const breakScene = () => { const c = box.querySelector('.lr-card'), sc = c && c.shadowRoot && c.shadowRoot.querySelector('#scene'); if (!sc || !c.getClientRects().length || getComputedStyle(c).display === 'none') return null;
+    const k = sc.classList.contains('brb') ? 'brb' : sc.classList.contains('soon') ? 'soon' : ''; if (!k) return null;
+    const q = s => { const n = sc.querySelector(s); return n && !n.hidden ? n.textContent.trim() : ''; };
+    return { k, title: q('.subtitle'), remain: sc.querySelector('#counter') && !sc.querySelector('#counter').hidden ? q('#remain') : '' }; };
+  const fitText = (s, max, px, weight) => { let z = px; ctx.font = `${weight} ${z}px Inter, system-ui, sans-serif`; while (z > 20 && ctx.measureText(s).width > max) { z -= 2; ctx.font = `${weight} ${z}px Inter, system-ui, sans-serif`; } return z; };
+  const breakCard = (o, b) => {
+    const br = b.k === 'brb', A = br ? '#ffc94a' : '#39ff14', A2 = br ? '#ff9f1c' : '#14edb6', t = performance.now() / 1000;
+    const g = ctx.createRadialGradient(W / 2, 760, 0, W / 2, 760, 1250); g.addColorStop(0, br ? '#3a2a08' : '#0f3a1c'); g.addColorStop(0.55, br ? '#140e04' : '#06150b'); g.addColorStop(1, '#030504');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // drifting candles along the bottom half
+    ctx.save(); ctx.globalAlpha = 0.16; for (let i = 0; i < 26; i++) { const x = ((i * 52 + t * 30) % (W + 60)) - 30, base = 1250 + Math.sin(i * 1.7) * 120 - i * 6, h = 70 + (i * 37 % 110), up = (i * 7) % 3 !== 0;
+      ctx.fillStyle = up ? A : '#ff4d5e'; ctx.fillRect(x, base - h, 26, h); ctx.fillRect(x + 12, base - h - 30, 3, h + 60); } ctx.restore();
+    // #1 INDICATORS pill
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 40px Inter, system-ui, sans-serif'; const pw = ctx.measureText('#1 INDICATORS').width + 80;
+    ctx.fillStyle = '#00000088'; ctx.strokeStyle = A; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - pw / 2, 150, pw, 80, 40) : ctx.rect(W / 2 - pw / 2, 150, pw, 80); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillText('#1 INDICATORS', W / 2, 192);
+    // bull + spinning ring
+    const cy = 620, img = br ? bull.y : bull.g; ctx.save(); ctx.translate(W / 2, cy); ctx.rotate(t * 0.6); ctx.strokeStyle = A; ctx.lineWidth = 8; ctx.setLineDash([4, 22]); ctx.beginPath(); ctx.arc(0, 0, 250, 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(-t * 1.4); ctx.setLineDash([120, 60]); ctx.lineWidth = 3; ctx.strokeStyle = A2; ctx.beginPath(); ctx.arc(0, 0, 222, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.shadowColor = A; ctx.shadowBlur = 60; ctx.fillStyle = '#00000066'; ctx.beginPath(); ctx.arc(W / 2, cy, 200, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (img.complete && img.naturalWidth) { const s = 300 + Math.sin(t * 2) * 8, r = img.naturalWidth / img.naturalHeight; ctx.drawImage(img, W / 2 - s * r / 2, cy - s / 2, s * r, s); }
+    // title
+    const l1 = br ? 'BE RIGHT' : 'STARTING', l2 = br ? 'BACK' : 'SOON';
+    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 20; ctx.fillStyle = '#fff'; fitText(l1, W - 120, 150, 900); ctx.fillText(l1, W / 2, 1010);
+    ctx.fillStyle = A; ctx.shadowColor = A; ctx.shadowBlur = 40; fitText(l2, W - 120, 190, 900); ctx.fillText(l2, W / 2, 1180); ctx.restore();
+    let y = 1330;
+    if (b.title) { ctx.fillStyle = '#d7e3da'; fitText(b.title, W - 140, 46, 600); ctx.fillText(b.title, W / 2, y); y += 90; }
+    if (b.remain) { ctx.fillStyle = '#fff'; ctx.font = '800 110px Inter, system-ui, sans-serif'; ctx.fillText(b.remain, W / 2, y + 40); y += 150; }
+    // loading bar
+    const bw = 640, bx = W / 2 - bw / 2, by = Math.max(y, 1460); ctx.fillStyle = '#ffffff1a'; ctx.fillRect(bx, by, bw, 12);
+    const f = (t * 0.35) % 1, seg = 220; ctx.fillStyle = A; ctx.fillRect(bx + Math.max(0, f * (bw + seg) - seg), by, Math.min(seg, f * (bw + seg), bw - Math.max(0, f * (bw + seg) - seg)), 12);
+    ctx.fillStyle = '#9fb0a5'; ctx.font = '700 40px Inter, system-ui, sans-serif'; ctx.fillText(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date()) + ' ET', W / 2, by + 80);
+    // footer
+    ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 58, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1760);
+    ctx.fillStyle = '#d7e3da'; ctx.font = '600 34px Inter, system-ui, sans-serif'; ctx.fillText(br ? 'Chat is open · back in a moment' : 'Chat is open · say hi', W / 2, 1830);
+  };
   function frame(preview) {
-    const o = getOpts() || DEF, src = paint(); R = {};
+    const o = getOpts() || DEF; R = {};
+    if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); frame.rects = R; return cv; } }
+    const src = paint();
     // background
     if (o.bg === 'black') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
     else if (o.bg === 'brand') { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04140a'); g.addColorStop(0.5, '#000'); g.addColorStop(1, '#052012'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
