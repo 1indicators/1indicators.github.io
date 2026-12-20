@@ -28,7 +28,7 @@ const roomOthers = () => roomNow.some(p => p.uid !== me);
 const roomL = () => { const mineT = Object.fromEntries([...SCR_KEYS, 'cam'].map(k => [k, S[k] ? 'local' : null])), has = Object.values(mineT).some(Boolean);
   let ppl = roomNow.map(p => (p.uid === me ? { ...p, tracks: mineT } : p)); if (has && !ppl.some(p => p.uid === me)) ppl = ppl.concat({ uid: me, name: 'You', tracks: mineT }); if (!has) ppl = ppl.filter(p => p.uid !== me);
   const CN = ['br', 'bl', 'tr', 'tl'], used = new Set([camPref.corner]);
-  const cams = ppl.filter(p => p.tracks && p.tracks.cam).map(p => { if (p.uid === me) return { uid: me, corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }; const c = CN.find(x => !used.has(x)) || 'bl'; used.add(c); return { uid: p.uid, corner: c, show: true, shape: 'round', size: 'm' }; });
+  const cams = ppl.filter(p => p.tracks && p.tracks.cam).map(p => { if (p.uid === me) return { uid: me, corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }; const dc = deskCams[p.uid] || {}; let c = dc.corner; if (!c) { c = CN.find(x => !used.has(x)) || 'bl'; } used.add(c); return { uid: p.uid, corner: c, show: dc.show !== false, shape: dc.shape || 'round', size: dc.size || 'm', mirror: !!dc.mirror, free: dc.free || null }; });
   return { room: true, people: ppl, cams, lay: layPref, layout: { lay: layPref, spos: spPref }, main: null, hostUid: null, mutes: [] }; };
 async function backSync(r) {
   const rs = JSON.stringify(roomNow), nx = r.room || []; roomNow = nx;
@@ -38,7 +38,7 @@ async function backSync(r) {
     try { dropWatch(); bNames = {};
       if (sig || others) { wpeer = new Peer(); wBack = true; wpeer.onstate = st => { if (st === 'failed') dropWatch(); };
         if (sig) { const list = ks.map(k => ({ k, track: S[k], name: k + '-' + uid8() })); for (let i = 0; i < list.length; i += 4) await wpeer.push(list.slice(i, i + 4).map(x => ({ track: x.track, name: x.name }))); list.forEach(x => { bNames[x.k] = x.name; });
-          await api('room', { session: wpeer.session, tracks: bNames }); bBeat = Date.now(); } }
+          await api('room', { session: wpeer.session, tracks: bNames }); bBeat = Date.now(); if (S.cam && !deskCams[me]) deskCam(me, myCam()); } }
       if (!sig && had) await api('room_leave').catch(() => {});
       bSig = sig;
     } catch { dropWatch(); } finally { bBusy = false; } preview(); }
@@ -295,7 +295,10 @@ let stg, prog;
 const msOf = t => (t ? (t._ms || (t._ms = new MediaStream([t]))) : null);
 // camera size & spot picked BEFORE going live (J 10:35pm ET 17 Dec "it should be there before i go live"); sent to the stream on Go live
 let camPref = (() => { try { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true, ...JSON.parse(localStorage.getItem('oneind_studio_cam') || '{}') }; } catch { return { corner: 'br', shape: 'round', size: 'm', mirror: false, show: true }; } })();
-const setCamPref = p => { camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* private mode */ } preview(); };
+const setCamPref = p => { camPref = { ...camPref, ...p }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* private mode */ } preview(); if (me && !lastLive && !role) deskCam(me, myCam()); };
+// camera spots before going live are shared: desk.cams[uid] (J 4:15pm ET 20 Dec "we are opposite corners when we should be the same")
+let deskCams = {}; const myCam = () => ({ corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: !!camPref.mirror, show: camPref.show !== false, free: camPref.free || null });
+const deskCam = (u, p) => { deskCams = { ...deskCams, [u]: { ...(deskCams[u] || {}), ...p } }; if (!lastLive) deskPost({ cams: { [u]: deskCams[u] } }); };
 let spPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_spos') || '{}'); } catch { return {}; } })();
 let layPref = (() => { try { return localStorage.getItem('oneind_studio_lay') || 'auto'; } catch { return 'auto'; } })();
 const localOnly = () => { const scr = [S.screen, S.screen2, S.screen3, S.screen4].map((t, i) => t && { id: 'me' + i, stream: msOf(t) }).filter(Boolean);
@@ -601,6 +604,7 @@ function deskSync(r) {
       const t = $('#stTitle'); if (typeof dk.title === 'string' && dk.title && t && document.activeElement !== t && t.value !== dk.title) t.value = dk.title;
       if (!lastLive) { if (dk.lay && dk.lay !== layPref) { layPref = dk.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ } }
         if (dk.spos && JSON.stringify(dk.spos) !== JSON.stringify(spPref) && !ptrDown) { spPref = dk.spos; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } } }
+      if (dk.cams && !ptrDown) { deskCams = { ...dk.cams }; const mc = dk.cams[me]; if (mc && JSON.stringify({ ...myCam(), ...mc }) !== JSON.stringify(myCam())) { camPref = { ...camPref, ...mc }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* */ } } }
       if (dk.vert && !ptrDown) for (const p of SOCP) { const t2 = dk.vert[p]; let cur = ''; try { cur = localStorage.getItem('oneind_vert_' + p) || ''; } catch { /* */ } if (t2 && t2 !== cur && cur === (vertSeen[p] ?? cur)) { try { saveOpts(p, JSON.parse(t2)); vertSeen[p] = localStorage.getItem('oneind_vert_' + p) || t2; vch = true; } catch { /* */ } } }
       preview(); if (vch && $('#stVert') && !$('#stVert').querySelector(':focus')) { try { vertPaint(); } catch { /* */ } }
     } }
@@ -1199,7 +1203,8 @@ function dragSetup() {
     if (d.nx === undefined && d.nw === undefined) return;
     const x = d.nx ?? d.l, y = d.ny ?? d.t, w = d.nw ?? d.w;
     if (!onAir() || !lastLive) { /* before going live: remember it here, sent when you go live (J 10:54pm ET 17 Dec) */
-      if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ spos: spPref }); }
+      if (d.cam && d.id && d.id !== me && d.id !== 'me' && d.id !== 'mecam') { deskCam(d.id, { free: { x, y, w } }); preview(); } /* someone else's camera: move theirs, never mine */
+      else if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ spos: spPref }); }
       return; }
     try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w } }) : await api('layout', { spos: { id: d.id, x, y, w } });
       if (!d.cam) spLocal[d.id] = { x, y, w }; lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };

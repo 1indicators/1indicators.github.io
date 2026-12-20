@@ -413,6 +413,10 @@ export async function onRequestPost(context) {
         if (typeof b.title === 'string') { desk.title = b.title.slice(0, 80); if (fresh(live)) { live.title = desk.title; lv = true; } }
         if (LAYS.includes(b.lay)) desk.lay = b.lay;
         if (b.spos && typeof b.spos === 'object') { const o = {}; for (const [k, v] of Object.entries(b.spos).slice(-16)) { const x = num01(v && v.x, -20, 100), y = num01(v && v.y, -20, 100), wd = num01(v && v.w, 8, 100); if (x !== null && y !== null && wd !== null) o[String(k).slice(0, 70)] = { x, y, w: wd }; } desk.spos = o; }
+        if (b.cams && typeof b.cams === 'object') { const cc = { ...(desk.cams || {}) }; for (const [u, c] of Object.entries(b.cams).slice(0, 8)) { if (!c || typeof c !== 'object') continue; const o = { ...(cc[String(u).slice(0, 64)] || {}) };
+          if (CORNERS.includes(c.corner)) o.corner = c.corner; if (SHAPES.includes(c.shape)) o.shape = c.shape; if (SIZES.includes(c.size)) o.size = c.size; if (typeof c.mirror === 'boolean') o.mirror = c.mirror; if (typeof c.show === 'boolean') o.show = c.show;
+          if (c.free === null) o.free = null; else if (c.free && typeof c.free === 'object') { const x = num01(c.free.x, 0, 95), y = num01(c.free.y, 0, 95), wd = num01(c.free.w, 8, 100); if (x !== null && y !== null && wd !== null) o.free = { x, y, w: wd }; }
+          delete cc[String(u).slice(0, 64)]; cc[String(u).slice(0, 64)] = o; } desk.cams = Object.fromEntries(Object.entries(cc).slice(-12)); } /* camera spots before going live, shared by everyone in the Studio (J 4:15pm ET 20 Dec) */
         if (b.vert && typeof b.vert === 'object') { const vv = { ...(desk.vert || {}) }; for (const k of ['yv', 'tt', 'ig']) { const t = b.vert[k]; if (typeof t === 'string' && t.length < 6000) { try { if (JSON.parse(t) && typeof JSON.parse(t) === 'object') vv[k] = t; } catch { /* not a look */ } } } desk.vert = vv; }
         desk.v = Date.now(); desk.cid = String(b.cid || '').slice(0, 16); desk.name = nameOf(w.user);
         await setS(d, 'rtc_desk', JSON.stringify(desk));
