@@ -6,8 +6,8 @@
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=22';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=13';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=12';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=14';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=13';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -396,6 +396,7 @@ async function toggleScreen() { return toggleScreenN('screen'); }
 
 async function toggleScreenN(k) { // J 8:52pm "share 2 screens", 9:08pm "make it possible to share 4 screen"; every screen can bring its sound
   if (S[k]) { S[k].stop(); S[k] = null; if (SA[k]) { SA[k].stop(); SA[k] = null; } }
+  else if (role === 'guest' && mustAsk() && myAsks.screen !== 'ok') { if (myAsks.screen === 'wait') say(`Still waiting for ${lastLive ? lastLive.host : 'the host'} to say yes to your screen.`); else askFor('screen'); return; }
   else try { const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 } }, audio: true });
     S[k] = st.getVideoTracks()[0]; S[k].contentHint = 'detail'; SA[k] = st.getAudioTracks()[0] || null; S[k].onended = () => { if (S[k]) toggleScreenN(k); }; } catch { return; }
   thumbs(); preview(); await send(k, S[k]).catch(e => say('Screen: ' + e.message, true)); await sysSync();
@@ -452,17 +453,24 @@ async function goLive() {
   } catch (e) { say(e.code === 'setup' ? 'The live room is not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare.' : 'Could not go live: ' + e.message, true); stopAll(); }
   $('#stGo').disabled = false; paint(); preview(); people(); ytPaint();
 }
+// ASK TO JOIN (J 2:36pm ET 20 Dec): employees press Ask to join -> the lead gets an alert -> once they say yes, the employee sets up
+// their camera and presses Go live. Sharing a screen on someone's stream needs a yes too. The head admin never asks: set up, then Go live.
+let myAsks = {}, asksNow = [], asksSeen = new Set();
+const mustAsk = () => !studioAdmin;
+async function askFor(kind) { try { const r = await api('ask', { kind }); myAsks[kind] = r.status; say(r.status === 'ok' ? '' : kind === 'join' ? `Asked ${lastLive ? lastLive.host : 'the host'} to join. You'll see their answer here.` : `Asked ${lastLive ? lastLive.host : 'the host'} to share your screen. Press Share again once they say yes.`); } catch (e) { say('Could not ask: ' + e.message, true); } paint(); }
 async function joinStream() {
+  if (mustAsk() && isStaff && myAsks.join !== 'ok') { if (myAsks.join === 'wait') { await api('ask_cancel', { kind: 'join' }).catch(() => {}); myAsks.join = null; say('Request cancelled.'); paint(); return; } return askFor('join'); }
   musicPlayer?.stop();
   if (!S.cam && !S.screen && !S.mic) { say('Turn on a camera, mic or screen first.', true); return; }
   say('Joining…'); $('#stJoin').disabled = true;
   try {
     await startPeer();
     const r = await api('guest', { session: peer.session, tracks: trackNames() });
+    if (r.scr === 'ask') { say('You\'re on. Your screen isn\'t shown yet: asking to share it.'); askFor('screen'); }
     role = 'guest'; started = r.live && r.live.started ? r.live.started * 1000 : Date.now(); lastLive = r.live; say('');
     await catchUp();
     beatT = setInterval(() => api('guest_beat').catch(e => { if (e.code === 'removed') stopAll('The lead took you off the stream.'); else if (e.code === 'off') stopAll('The stream ended.'); }), 10000);
-  } catch (e) { say(e.code === 'full' ? 'The stream already has 4 guests.' : 'Could not join: ' + e.message, true); stopAll(); }
+  } catch (e) { if (e.code === 'ask') { myAsks.join = null; stopAll(); say('You need a yes from the host first. Press Ask to join.', true); paint(); $('#stJoin').disabled = false; return; } say(e.code === 'full' ? 'The stream already has 4 guests.' : 'Could not join: ' + e.message, true); stopAll(); }
   $('#stJoin').disabled = false; paint(); preview(); people();
 }
 function stopAll(msg, keepYt) {
@@ -484,7 +492,8 @@ function paint() {
   $('#stGo').textContent = role === 'lead' ? 'End stream' : role === 'guest' ? 'Leave the stream' : other ? 'Take over' : 'Go live';
   $('#stGo').classList.toggle('end', !!role); $('#stGo').classList.toggle('ghost', !!other);
   const elsewhere = other && (lastLive.hostUid === me || (lastLive.people || []).some(p => p.uid === me)); // this account is on the stream from another tab or computer
-  $('#stJoin').hidden = !other || elsewhere; $('#stGo').hidden = (!isStaff && !role) || elsewhere || !!other;
+  $('#stJoin').hidden = !other || elsewhere;
+  { const j = $('#stJoin'), a = mustAsk() && isStaff ? myAsks.join : 'ok'; j.textContent = !mustAsk() || !isStaff ? 'Go live on this stream' : a === 'ok' ? '▶ Go live' : a === 'wait' ? 'Waiting for a yes… (cancel)' : a === 'no' ? '✋ Ask again' : '✋ Ask to join'; j.classList.toggle('ws-wait', a === 'wait'); j.classList.toggle('ws-okgo', a === 'ok' && mustAsk()); } $('#stGo').hidden = (!isStaff && !role) || elsewhere || !!other;
   { const tl = document.querySelector('.st-toplive'); if (tl) tl.hidden = !!other || role === 'guest'; } /* J 12:57am ET 18 Dec "if someone is already hosting it should just have a join button" */ /* J 10:55pm ET 17 Dec: the Livestream switch top right is the Go live / End button */
   $('#stDot').classList.toggle('off', !role);
   const t = role ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : 0, p = v => String(v).padStart(2, '0');
@@ -493,7 +502,10 @@ function paint() {
   ban.hidden = !(other || role === 'guest');
   ban.textContent = role === 'guest' ? `You're on ${lastLive ? lastLive.host + "'s" : 'the'} stream. They pick the scenes and where your camera goes. Share your screen and it becomes the big picture.`
     : elsewhere ? 'You\'re already on the stream in another Studio tab or on another computer. Use that one, or close it, wait a minute and reload this page to go live from here.'
-    : other ? `${lastLive.host || 'Someone'} is live right now. Press Join the stream to be on it with your camera, mic or screen.` : '';
+    : other ? (!mustAsk() || !isStaff ? `${lastLive.host || 'Someone'} is live. Set up your camera, mic or screen, then press Go live on this stream.`
+      : myAsks.join === 'ok' ? `${lastLive.host || 'The host'} said yes. Set up your camera and mic, then press Go live. To share a screen once you're on, ask again.`
+      : myAsks.join === 'wait' ? `Waiting for ${lastLive.host || 'the host'} to say yes…` : myAsks.join === 'no' ? `${lastLive.host || 'The host'} said not right now. You can ask again.`
+      : `${lastLive.host || 'Someone'} is live right now. Press Ask to join and they'll get an alert.`) : '';
   box.querySelectorAll('[data-sc]').forEach(b => { b.disabled = role === 'guest'; b.classList.toggle('on', b.dataset.sc === curScene()); });
   $('#stTitle').disabled = role === 'guest';
   const ls = $('#stLiveSw'); if (ls) { ls.checked = !!role; ls.disabled = !isStaff && !role && !other; }
@@ -525,11 +537,26 @@ function people() {
   $('#stPl').querySelectorAll('[data-kick]').forEach(b => b.onclick = async () => { if (!confirm('Take them off the stream?')) return; try { const r = await api('guest_kick', { uid: b.closest('[data-u]').dataset.u }); lastLive = r.live; preview(); people(); } catch (e) { say(e.message, true); } });
 }
 
+// asks: my own answers + an alert box for the lead / head admin
+function askSync(r) {
+  const was = { ...myAsks }; myAsks = r.myAsks || {};
+  if (was.join === 'wait' && myAsks.join === 'ok') { say(`${lastLive ? lastLive.host : 'The host'} said yes! Set up your camera, then press Go live.`); ding(); }
+  if (was.join === 'wait' && myAsks.join === 'no') say(`${lastLive ? lastLive.host : 'The host'} said not right now.`, true);
+  if (was.screen === 'wait' && myAsks.screen === 'ok') { say('Yes to your screen: press Share to show it.'); ding(); }
+  if (was.screen === 'wait' && myAsks.screen === 'no') say('The host said no to your screen for now.', true);
+  asksNow = r.asks || []; askPaint(); }
+function ding() { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.5); o.start(); o.frequency.setValueAtTime(1320, c.currentTime + 0.18); o.stop(c.currentTime + 0.55); setTimeout(() => c.close(), 800); } catch { /* no sound */ } }
+function askPaint() { let el = $('#stAsks'); if (!el) { el = document.createElement('div'); el.id = 'stAsks'; el.className = 'st-asks'; document.body.append(el); }
+  const list = asksNow.filter(a => a.uid !== me); el.hidden = !list.length;
+  let fresh = false; for (const a of list) { const k = a.uid + a.kind + a.at; if (!asksSeen.has(k)) { asksSeen.add(k); fresh = true; } } if (fresh) ding();
+  el.innerHTML = list.map(a => `<div class="st-ask" data-u="${esc(a.uid)}" data-k="${a.kind}"><span>${a.kind === 'join' ? '✋' : '🖥'}</span><p><b>${esc(a.name || 'Someone')}</b> ${a.kind === 'join' ? 'asks to join the stream' : 'asks to share their screen'}</p><button type="button" class="btn sm" data-ok="1">Yes</button><button type="button" class="btn ghost sm" data-ok="0">Not now</button></div>`).join('');
+  el.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const d = b.closest('.st-ask'); b.disabled = true;
+    try { await api('ask_answer', { uid: d.dataset.u, kind: d.dataset.k, ok: b.dataset.ok === '1' }); asksNow = asksNow.filter(a => !(a.uid === d.dataset.u && a.kind === d.dataset.k)); askPaint(); } catch (e) { say(e.message, true); b.disabled = false; } }); }
 // every 3s: the stream's state (who's on, layout), plus the voice room: hear the members, mute or kick them
 async function poll() {
   const r = await state().catch(()=>null); if (!r || r.error) {if(studioAdmin)$('#stKpi').textContent='Site  —';return;}
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
-  lastLive = r.live || null;
+  lastLive = r.live || null; askSync(r);
   if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { const au = JSON.stringify((ovNow || {}).auto || []) !== JSON.stringify(r.ov.auto || []); ovNow = r.ov; if (isStaff) { ovBox(); if (au) autoBox(); } preview(); }
   if(studioAdmin){const k=$('#stKpi');k.hidden=false;k.textContent='Site  '+(r.live?(r.watching??'—'):0);k.disabled=!r.live;}
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
@@ -637,7 +664,7 @@ function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), other = vertP === 'tt' ? 'ig' : 'tt', nm = q => q === 'tt' ? 'TikTok' : 'Instagram';
   el.innerHTML = `<div class="st-vert"><h4>Vertical look</h4><div class="hmseg sm st-vtab" role="tablist"><button type="button" data-v="tt" class="${vertP === 'tt' ? 'on' : ''}">TikTok</button><button type="button" data-v="ig" class="${vertP === 'ig' ? 'on' : ''}">Instagram</button></div>
-    <div class="st-vgrid"><div class="st-vpw"><canvas class="st-vprev" width="360" height="640" aria-label="${nm(vertP)} preview" title="Drag a piece to move it · drag its corner to resize"></canvas><small class="st-vhint">Drag to move · corner to resize</small></div><div class="st-vopts">
+    <div class="st-vgrid"><div class="st-vpw"><canvas class="st-vprev" width="360" height="640" aria-label="${nm(vertP)} preview" title="Drag a piece to move it"></canvas><button type="button" class="st-vedit" hidden>✎ Edit</button><div class="st-vted" hidden></div><small class="st-vhint">Drag to move · ✎ Edit for words and size</small></div><div class="st-vopts">
       <label>Layout <select data-o="layout"><option value="middle">Stream in the middle</option><option value="tall">Stream taller (cropped sides)</option><option value="cam">Stream + camera under it</option><option value="fill">Stream fills the screen</option><option value="custom">Custom (drag on the preview)</option></select></label>
       <label class="st-vck" data-cus><input type="checkbox" data-o="showCam"> Show camera</label>
       <label data-ht>Picture height <input type="range" data-o="y" min="0" max="1300" step="10"></label>
@@ -663,7 +690,7 @@ function vertPaint() {
   // grab any piece (stream, camera, top text, LIVE badge, bottom text, small text) to move it; grab its bottom-right corner to resize.
   // The first drag switches the look to Custom, starting from where everything is now. Outlines show only here, never on stream.
   const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), () => S.cam), my = ++vertLoop;
-  const VW = 1080, VH = 1920, k = pv.width / VW, ORDER = ['live', 'head', 'foot', 'sub', 'cam', 'stream'];
+  const VW = 1080, VH = 1920, k = pv.width / VW, ORDER = ['ban', 'live', 'head', 'foot', 'sub', 'cam', 'stream'], TXT = new Set(['ban', 'live', 'head', 'foot', 'sub']);
   let sel = null, drag = null, lastT = 0;
   // CROP BOX ON THE MAIN STREAM (J 1:07pm ET 20 Dec): a faint 9:16-ish box over the Studio stream showing what the vertical's
   // stream window shows. Drag it to move (left/right, up/down), drag its corner to zoom. Only while the Vertical panel is open; never on stream.
@@ -695,16 +722,30 @@ function vertPaint() {
   const draw = () => { try { pc.drawImage(paint(true), 0, 0, pv.width, pv.height); } catch { return; } placeCrop();
     const r = sel && paint.rects[sel]; if (!r) return;
     pc.save(); pc.strokeStyle = '#39ff14'; pc.lineWidth = 1.5; pc.setLineDash([5, 4]); pc.strokeRect(r.x * k, r.y * k, r.w * k, r.h * k); pc.setLineDash([]);
-    pc.fillStyle = '#39ff14'; for (const [hx, hy] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) pc.fillRect((r.x + r.w * hx) * k - 3.5, (r.y + r.h * hy) * k - 3.5, 7, 7);
+    if (!TXT.has(sel)) { pc.fillStyle = '#39ff14'; for (const [hx, hy] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) pc.fillRect((r.x + r.w * hx) * k - 3.5, (r.y + r.h * hy) * k - 3.5, 7, 7); }
     if (drag && Math.abs((r.x + r.w / 2) - VW / 2) < 2) { pc.strokeStyle = '#39ff1488'; pc.beginPath(); pc.moveTo(pv.width / 2, 0); pc.lineTo(pv.width / 2, pv.height); pc.stroke(); }
-    pc.restore(); };
+    pc.restore(); edBtn(r); };
+  // TEXT PIECES ONLY MOVE (J 2:37pm ET 20 Dec "to edit text, you need to hit the edit button. other than that you are just able to move it")
+  const eb = el.querySelector('.st-vedit'), ed = el.querySelector('.st-vted'), NAMES = { ban: 'Banner', live: 'LIVE badge', head: 'Top text', foot: 'Bottom text', sub: 'Small text' };
+  const edBtn = r => { const show = !!(sel && TXT.has(sel) && r && !drag); eb.hidden = !show; if (!show) { if (!ed.hidden && ed.dataset.k !== sel) ed.hidden = true; return; }
+    const sc = pv.clientWidth / VW, top = Math.max(0, (r.y + r.h) * sc + 4); eb.style.left = Math.max(0, Math.min(pv.clientWidth - 64, (r.x + r.w / 2) * sc - 30)) + 'px'; eb.style.top = Math.min(pv.clientHeight - 26, top) + 'px'; };
+  const sizeOf = key => key === 'ban' ? (o.ban && o.ban.s) || 1 : (o.boxes && o.boxes[key] && o.boxes[key].s) || 1;
+  const setSize = (key, v) => { if (key === 'ban') o.ban = { x: VW / 2, y: 1560, ...(o.ban || {}), s: v }; else { toCustom(); if (o.boxes[key]) o.boxes[key].s = v; } saveOpts(vertP, o); };
+  eb.onclick = e => { e.stopPropagation(); const key = sel; if (!key) return; ed.dataset.k = key;
+    ed.innerHTML = `<b>${NAMES[key]}</b>${key === 'ban' ? '<p class="note">The words come from Banner &amp; overlays.</p>' : key === 'live' ? `<label class="st-chk"><input type="checkbox" data-e="on"${o.live ? ' checked' : ''}> Show it</label>` : `<input type="text" data-e="t" maxlength="60" value="${esc(o[key] || '')}" aria-label="${NAMES[key]}">`}
+      <label>Size <input type="range" data-e="s" min="0.4" max="3" step="0.05" value="${sizeOf(key)}"></label><button type="button" class="btn ghost sm" data-e="x">Done</button>`;
+    ed.hidden = false; const t = ed.querySelector('[data-e="t"]'), on = ed.querySelector('[data-e="on"]');
+    if (t) { t.oninput = () => { o[key] = t.value; saveOpts(vertP, o); set(); }; t.focus(); }
+    if (on) on.onchange = () => { o.live = on.checked; saveOpts(vertP, o); set(); };
+    ed.querySelector('[data-e="s"]').oninput = e2 => setSize(key, +e2.target.value);
+    ed.querySelector('[data-e="x"]').onclick = () => { ed.hidden = true; }; };
   const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (!pv.offsetParent) { if (t - lastT >= 150) { lastT = t; placeCrop(); } return; } if (t - lastT < (drag || cdrag ? 40 : 120)) return; lastT = t; draw(); };
   requestAnimationFrame(loop);
   const at = e => { const b = pv.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * VW, y: (e.clientY - b.top) / b.height * VH }; };
   // every edge and corner resizes (about 7 screen pixels wide), like a browser window
   const hit = q => { const R = paint.rects || {}, tol = 7 * VW / Math.max(60, pv.clientWidth), box = r => ({ left: r.x, right: r.x + r.w, top: r.y, bottom: r.y + r.h });
-    if (sel && R[sel]) { const ed = edgeOf(box(R[sel]), q.x, q.y, tol); if (ed) return { key: sel, size: ed }; }
-    for (const key of ORDER) { const r = R[key]; if (!r) continue; const ed = edgeOf(box(r), q.x, q.y, tol); if (ed !== null) return { key, size: ed }; }
+    if (sel && R[sel] && !TXT.has(sel)) { const ed = edgeOf(box(R[sel]), q.x, q.y, tol); if (ed) return { key: sel, size: ed }; }
+    for (const key of ORDER) { const r = R[key]; if (!r) continue; const ed = edgeOf(box(r), q.x, q.y, tol); if (ed !== null) return { key, size: TXT.has(key) ? '' : ed }; }
     return null; };
   const toCustom = () => { if (o.layout === 'custom' && o.boxes && o.boxes.stream) { set(); camRow(); return; } const R = paint.rects || {}, b = {};
     b.stream = { ...(R.stream || { x: 0, y: 330, w: VW, h: 608 }) };
@@ -715,10 +756,10 @@ function vertPaint() {
   pv.style.touchAction = 'none';
   pv.onpointermove = e => { if (drag) return; const h = hit(at(e)); pv.style.cursor = h ? (h.size ? CUR[h.size] : 'move') : 'default'; };
   pv.onpointerdown = e => { const q = at(e), h = hit(q); sel = h && h.key; if (!h) { draw(); return; }
-    toCustom(); const b = o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId);
+    if (h.key === 'ban') o.ban = { x: VW / 2, y: 1560, s: 1, ...(o.ban || {}) }; else toCustom(); const b = h.key === 'ban' ? o.ban : o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId); if (ed.dataset.k !== h.key) ed.hidden = true;
     const r = paint.rects[h.key] || { h: 60 }; drag = { ...h, q, b: { ...b }, rh: r.h || 60 }; draw(); e.preventDefault(); };
   pv.onpointerup = pv.onpointercancel = () => { if (!drag) return; drag = null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); draw(); };
-  pv.addEventListener('pointermove', e => { if (!drag) return; const q = at(e), dx = q.x - drag.q.x, dy = q.y - drag.q.y, s0 = drag.b, box = o.boxes[drag.key], txt = !('w' in s0);
+  pv.addEventListener('pointermove', e => { if (!drag) return; const q = at(e), dx = q.x - drag.q.x, dy = q.y - drag.q.y, s0 = drag.b, box = drag.key === 'ban' ? o.ban : o.boxes[drag.key], txt = !('w' in s0);
     if (drag.size) { const ed = drag.size;
       if (txt) { const d0 = Math.hypot(drag.q.x - s0.x, drag.q.y - s0.y) || 1; box.s = Math.max(0.4, Math.min(4, s0.s * Math.hypot(q.x - s0.x, q.y - s0.y) / d0)); }
       else { let x = s0.x, y = s0.y, w = s0.w, h = s0.h;
@@ -1178,6 +1219,7 @@ export async function start() {
   studioAdmin=!!r.me.head; me = r.me.uid; isHead = !!r.me.head || !!r.me.host; /* J 11:39pm ET 17 Dec: employees get every Studio control */ isStaff = !!r.me.host; lastLive = r.live || null;
   ui(); stg = stage($('#stStage')); ovNow = r.ov || null;
   if(r.ytm)ytMeta={...r.ytm,loaded:1};
+  myAsks = r.myAsks || {};
   ytChatTabs(); ytExtras(); schPaint();
   mountChat($('#stChat'), { title: 'Stream chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
   dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;

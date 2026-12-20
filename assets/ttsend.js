@@ -2,7 +2,7 @@
 // TikTok LIVE is vertical (1080x1920) and only takes RTMP. This tab paints the Studio preview (same painter as
 // Send to YouTube) into a vertical frame, encodes H.264 + AAC with WebCodecs, packs them as RTMP messages and
 // sends them over a WebSocket to /api/ttrelay, which holds the TCP connection to TikTok and the stream key.
-import { painter } from './ytsend.js?v=13';
+import { painter } from './ytsend.js?v=14';
 
 const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
 
@@ -64,7 +64,7 @@ export function cropFrac(o, r) { if (!r || !r.w || !r.h) return null; const br =
 export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null) {
   // when the vertical shows its own camera, leave the main stream's camera bubbles out of the stream picture (J 1:28pm ET 20 Dec)
   const ownCam = () => { const o = getOpts() || DEF, c = camTrack(); return !!(c && c.readyState === 'live') && (o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam))); };
-  const paint = painter(box, { noCams: ownCam }), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const paint = painter(box, { noCams: ownCam, noBan: () => true }), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d', { alpha: false });
   const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
   const camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; let camId = '';
@@ -199,6 +199,37 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     ctx.fillStyle = '#fff'; ctx.font = F(44, 800); ctx.fillText('#1 INDICATORS', W / 2, 1770);
     ctx.fillStyle = '#9fb0a5'; ctx.font = F(32, 600); ctx.fillText('See you there', W / 2, 1830);
     return true; };
+  // BANNERS IN THE VERTICAL (J 2:38pm ET 20 Dec "the banners should also be ratioed to the vertical screen and their placement is separate"):
+  // the main stream's banner / ticker is left out of the stream picture and drawn here at 9:16 size, at its own spot o.ban {x, y, s}.
+  const vis = n => !!(n && n.getClientRects().length && getComputedStyle(n).display !== 'none');
+  const wrap = (t, max) => { const out = []; let line = ''; for (const w of t.split(/\s+/)) { const tryL = line ? line + ' ' + w : w; if (line && ctx.measureText(tryL).width > max) { out.push(line); line = w; } else line = tryL; } if (line) out.push(line); return out.slice(0, 3); };
+  const banV = (o, preview) => {
+    const p = { x: W / 2, y: 1560, s: 1, ...(o.ban || {}) }, s = Math.max(0.4, Math.min(3, +p.s || 1)), el = box.querySelector('.lr-ban.on'), tk = box.querySelector('.lr-tick.on');
+    const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+    ctx.save(); ctx.textBaseline = 'middle';
+    if (vis(tk)) { const cs = getComputedStyle(tk), sp = tk.querySelector('span'), raw = sp ? sp.textContent : '', one = raw.split('      ★      ')[0] || raw, h = Math.round(86 * s), y = Math.round(p.y - h / 2);
+      ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#0b0f0dee' : cs.backgroundColor; ctx.fillRect(0, y, W, h);
+      ctx.font = `800 ${Math.round(40 * s)}px Inter, system-ui, sans-serif`; ctx.fillStyle = cs.color; ctx.textAlign = 'left';
+      const unit = one + '   ★   ', uw = ctx.measureText(unit).width || 1, off = (performance.now() / 1000 * 140 * s) % uw;
+      for (let x = -off; x < W; x += uw) ctx.fillText(unit, x, y + h / 2);
+      R.ban = { x: 0, y, w: W, h, cx: W / 2, cy: p.y, s }; ctx.restore(); return; }
+    if (!vis(el)) { if (preview) { const w = 640 * s, h = 120 * s; ctx.setLineDash([10, 8]); ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 3; rr(p.x - w / 2, p.y - h / 2, w, h, 18 * s); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = `700 ${Math.round(30 * s)}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#ffffff77'; ctx.textAlign = 'center'; ctx.fillText('Banner spot', p.x, p.y); R.ban = { x: p.x - w / 2, y: p.y - h / 2, w, h, cx: p.x, cy: p.y, s }; }
+      ctx.restore(); return; }
+    const cs = getComputedStyle(el), b = el.querySelector('b'), sp = el.querySelector('span'), t1 = b ? b.textContent.trim() : '', t2 = sp && !sp.hidden ? sp.textContent.trim() : '';
+    const bs = b ? getComputedStyle(b) : cs, ss = sp ? getComputedStyle(sp) : cs, f1 = Math.round(54 * s), f2 = Math.round(34 * s), pad = Math.round(30 * s), lg = el.querySelector('.lr-blg'), logo = vis(lg) && lg.complete && lg.naturalWidth ? lg : null;
+    const fam = bs.fontFamily || 'Inter, system-ui, sans-serif', up = bs.textTransform === 'uppercase', T1 = up ? t1.toUpperCase() : t1, logoW = logo ? Math.round(86 * s) : 0, maxT = W - 80 - pad * 2 - (logoW ? logoW + pad * 0.6 : 0);
+    ctx.font = `${bs.fontStyle === 'italic' ? 'italic ' : ''}${bs.fontWeight} ${f1}px ${fam}`; const L1 = wrap(T1, maxT); let tw = Math.max(...L1.map(l => ctx.measureText(l).width), 0);
+    ctx.font = `${ss.fontWeight} ${f2}px ${ss.fontFamily || fam}`; const L2 = t2 ? wrap(t2, maxT) : []; tw = Math.max(tw, ...L2.map(l => ctx.measureText(l).width), 0);
+    const th = L1.length * f1 * 1.15 + (L2.length ? 8 * s + L2.length * f2 * 1.25 : 0), w = Math.round(tw + pad * 2 + (logoW ? logoW + pad * 0.6 : 0)), h = Math.round(Math.max(th, logoW) + pad * 1.4);
+    const x = Math.round(Math.max(20, Math.min(W - 20 - w, p.x - w / 2))), y = Math.round(Math.max(10, Math.min(H - 10 - h, p.y - h / 2))), rad = Math.min(h / 2, (parseFloat(cs.borderTopLeftRadius) || 10) * 2.2 * s);
+    ctx.shadowColor = '#0009'; ctx.shadowBlur = 30 * s; ctx.shadowOffsetY = 10 * s; ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#0b0f0dee' : cs.backgroundColor; rr(x, y, w, h, rad); ctx.fill(); ctx.shadowColor = 'transparent';
+    const bl = parseFloat(cs.borderLeftWidth) || 0; if (bl) { ctx.save(); rr(x, y, w, h, rad); ctx.clip(); ctx.fillStyle = cs.borderLeftColor; ctx.fillRect(x, y, Math.round(bl * 2 * s), h); ctx.restore(); }
+    let tx = x + pad; if (logo) { ctx.drawImage(logo, tx, y + (h - logoW) / 2, logoW, logoW); tx += logoW + pad * 0.6; }
+    ctx.textAlign = 'left'; let ty = y + (h - th) / 2 + f1 * 0.575;
+    ctx.font = `${bs.fontStyle === 'italic' ? 'italic ' : ''}${bs.fontWeight} ${f1}px ${fam}`; ctx.fillStyle = bs.color; for (const l of L1) { ctx.fillText(l, tx, ty); ty += f1 * 1.15; }
+    if (L2.length) { ty += 8 * s - f1 * 0.575 + f2 * 0.6; ctx.font = `${ss.fontWeight} ${f2}px ${ss.fontFamily || fam}`; ctx.fillStyle = ss.color; ctx.globalAlpha = parseFloat(ss.opacity) || 1; for (const l of L2) { ctx.fillText(l, tx, ty); ty += f2 * 1.25; } ctx.globalAlpha = 1; }
+    R.ban = { x, y, w, h, cx: p.x, cy: p.y, s }; ctx.restore(); };
   function frame(preview) {
     const o = getOpts() || DEF; R = {};
     if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); frame.rects = R; return cv; } if (endCardV(o)) { frame.rects = R; return cv; } }
@@ -221,7 +252,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
       if (o.live) pill(lv.x, lv.y, lv.s);
       txt('foot', o.foot, f.x, f.y, 52, 800, '#39ff14', f.s);
       txt('sub', o.sub, sb.x, sb.y, 32, 600, '#d7e3da', sb.s);
-      frame.rects = R; return cv;
+      banV(o, preview); frame.rects = R; return cv;
     }
     let bottom;
     if (o.layout === 'fill') { put(src, 0, 0, W, H, zoom, cx); bottom = H - 330; R.stream = { x: 0, y: 0, w: W, h: H }; }
@@ -242,7 +273,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     // "Full stream, chat, and much more at" sits ABOVE 1INDICATORS.COM (J 2:03pm ET 20 Dec)
     txt('sub', o.sub, W / 2, fy - 5, 32, 600, '#d7e3da');
     txt('foot', o.foot, W / 2, fy + 55, 52, 800, '#39ff14');
-    frame.rects = R; return cv;
+    banV(o, preview); frame.rects = R; return cv;
   }
   frame.rects = R; return frame;
 }

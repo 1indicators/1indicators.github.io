@@ -33,7 +33,7 @@ export function painter(box, opt = {}) {
   const rad = el => { const v = getComputedStyle(el).borderTopLeftRadius, r = el.getBoundingClientRect(); return v.endsWith('%') ? Math.min(r.width, r.height) * parseFloat(v) / 100 : parseFloat(v) || 0; };
   const paint = () => {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    const R = box.getBoundingClientRect(); if (!R.width || !R.height) return cv; const noCams = !!(opt.noCams && opt.noCams());
+    const R = box.getBoundingClientRect(); if (!R.width || !R.height) return cv; const noCams = !!(opt.noCams && opt.noCams()), noBan = !!(opt.noBan && opt.noBan());
     const k = Math.min(W / R.width, H / R.height), ox = (W - R.width * k) / 2, oy = (H - R.height * k) / 2;
     const at = el => { const r = el.getBoundingClientRect(); return { x: ox + (r.left - R.left) * k, y: oy + (r.top - R.top) * k, w: r.width * k, h: r.height * k }; };
     const clip = (b, r, fn) => { ctx.save(); ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, r * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); fn(); ctx.restore(); };
@@ -115,7 +115,7 @@ export function painter(box, opt = {}) {
         const g = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 0, b.x + b.w / 2, b.y + b.h / 2, b.w / 2); g.addColorStop(0, '#39ff1418'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); });
       all(card); }
     const an = box.querySelector('.lr-anim.on'); if (an) clip(at(an), rad(an), () => all(an));
-    box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o) || o.classList.contains('lr-anim')) return; const b = at(o), cs = getComputedStyle(o);
+    box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o) || o.classList.contains('lr-anim') || (noBan && o.matches('.lr-ban, .lr-tick'))) return; const b = at(o), cs = getComputedStyle(o);
       if (o.tagName === 'IMG') { if (o.complete && o.naturalWidth) ctx.drawImage(o, b.x, b.y, b.w, b.h); return; }
       clip(b, rad(o), () => {
         if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); }
