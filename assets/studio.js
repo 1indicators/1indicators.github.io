@@ -650,16 +650,21 @@ function vertPaint() {
   let crop = null, cdrag = null;
   // made when first needed: the Studio workspace may be built after this editor (the box never showed before, J 1:46pm ET 20 Dec)
   const getCrop = () => { if (crop && crop.isConnected) return crop; crop = $('#stVCrop'); const mv = document.querySelector('.ws-mview');
-    if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = '<span></span><i></i>'; mv.append(crop); }
+    if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = '<span></span>' + ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(h => `<i data-h="${h}"></i>`).join(''); mv.append(crop); }
     if (crop) bindCrop(); return crop; };
   const placeCrop = () => { if (!getCrop()) return; const on = !!pv.closest('.ws-vside') && !!pv.offsetParent, st = $('#stStage'), r = paint.rects && paint.rects.stream, f = on && r && cropFrac(o, r);
     crop.hidden = !f; if (!f || !st) return; const sb = st.getBoundingClientRect(), mb = crop.parentElement.getBoundingClientRect();
     Object.assign(crop.style, { left: (sb.left - mb.left + f.x * sb.width) + 'px', top: (sb.top - mb.top + f.y * sb.height) + 'px', width: f.w * sb.width + 'px', height: f.h * sb.height + 'px' });
     crop.firstChild.textContent = (vertP === 'tt' ? 'TikTok' : 'Instagram') + ' view'; crop._f = f; crop._sb = sb; };
   function bindCrop() {
-    crop.onpointerdown = e => { if (!crop._f) return; e.preventDefault(); crop.setPointerCapture(e.pointerId); cdrag = { x: e.clientX, y: e.clientY, f: { ...crop._f }, sb: crop._sb, size: e.target.tagName === 'I', z: Math.max(1, +o.zoom || 1) }; crop.classList.add('drag'); };
+    crop.onpointerdown = e => { if (!crop._f) return; e.preventDefault(); crop.setPointerCapture(e.pointerId); cdrag = { x: e.clientX, y: e.clientY, f: { ...crop._f }, sb: crop._sb, size: (e.target.dataset && e.target.dataset.h) || '', z: Math.max(1, +o.zoom || 1) }; crop.classList.add('drag'); };
     crop.onpointermove = e => { if (!cdrag) return; const d = cdrag, dx = (e.clientX - d.x) / d.sb.width, dy = (e.clientY - d.y) / d.sb.height;
-      if (d.size) { const nw = Math.max(0.05, d.f.w + dx); o.zoom = Math.round(Math.max(1, Math.min(4, d.f.base.fw / nw)) * 100) / 100; }
+      if (d.size) { const ed = d.size, f = d.f; // any side or corner: zoom, with the opposite side staying put
+        let nw = ed.includes('e') ? f.w + dx : ed.includes('w') ? f.w - dx : f.w;
+        const byY = (f.h + (ed.includes('s') ? dy : ed.includes('n') ? -dy : 0)) * f.w / f.h; if (/[ns]/.test(ed) && (!/[ew]/.test(ed) || Math.abs(byY - f.w) > Math.abs(nw - f.w))) nw = byY;
+        const z = Math.max(1, Math.min(4, f.base.fw / Math.max(0.02, nw))), w = f.base.fw / z, h = f.base.fh / z;
+        const x = ed.includes('w') ? f.x + f.w - w : ed.includes('e') ? f.x : f.x + (f.w - w) / 2, y = ed.includes('n') ? f.y + f.h - h : ed.includes('s') ? f.y : f.y + (f.h - h) / 2;
+        o.zoom = Math.round(z * 100) / 100; o.cx = Math.round(Math.max(w / 2, Math.min(1 - w / 2, x + w / 2)) * 1000) / 1000; o.cy = Math.round(Math.max(h / 2, Math.min(1 - h / 2, y + h / 2)) * 1000) / 1000; }
       else { const w = d.f.w, h = d.f.h; o.cx = Math.round(Math.max(w / 2, Math.min(1 - w / 2, d.f.x + w / 2 + dx)) * 1000) / 1000; o.cy = Math.round(Math.max(h / 2, Math.min(1 - h / 2, d.f.y + h / 2 + dy)) * 1000) / 1000; }
       saveOpts(vertP, o); placeCrop(); };
     crop.onpointerup = crop.onpointercancel = () => { if (!cdrag) return; cdrag = null; crop.classList.remove('drag'); saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); set(); };
@@ -667,17 +672,16 @@ function vertPaint() {
   const draw = () => { try { pc.drawImage(paint(true), 0, 0, pv.width, pv.height); } catch { return; } placeCrop();
     const r = sel && paint.rects[sel]; if (!r) return;
     pc.save(); pc.strokeStyle = '#39ff14'; pc.lineWidth = 1.5; pc.setLineDash([5, 4]); pc.strokeRect(r.x * k, r.y * k, r.w * k, r.h * k); pc.setLineDash([]);
-    pc.fillStyle = '#39ff14'; pc.fillRect((r.x + r.w) * k - 5, (r.y + r.h) * k - 5, 10, 10);
+    pc.fillStyle = '#39ff14'; for (const [hx, hy] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) pc.fillRect((r.x + r.w * hx) * k - 3.5, (r.y + r.h * hy) * k - 3.5, 7, 7);
     if (drag && Math.abs((r.x + r.w / 2) - VW / 2) < 2) { pc.strokeStyle = '#39ff1488'; pc.beginPath(); pc.moveTo(pv.width / 2, 0); pc.lineTo(pv.width / 2, pv.height); pc.stroke(); }
     pc.restore(); };
   const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (!pv.offsetParent) { if (crop) crop.hidden = true; return; } if (t - lastT < (drag || cdrag ? 40 : 120)) return; lastT = t; draw(); };
   requestAnimationFrame(loop);
   const at = e => { const b = pv.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * VW, y: (e.clientY - b.top) / b.height * VH }; };
-  const hit = q => { const R = paint.rects || {}; const pad = 30;
-    if (sel && R[sel]) { const r = R[sel]; if (Math.abs(q.x - (r.x + r.w)) < 45 && Math.abs(q.y - (r.y + r.h)) < 45) return { key: sel, size: true }; }
-    for (const key of ORDER) { const r = R[key]; if (!r) continue;
-      if (Math.abs(q.x - (r.x + r.w)) < 40 && Math.abs(q.y - (r.y + r.h)) < 40 && key === sel) return { key, size: true };
-      if (q.x >= r.x - pad && q.x <= r.x + r.w + pad && q.y >= r.y - pad && q.y <= r.y + r.h + pad) return { key, size: false }; }
+  // every edge and corner resizes (about 7 screen pixels wide), like a browser window
+  const hit = q => { const R = paint.rects || {}, tol = 7 * VW / Math.max(60, pv.clientWidth), box = r => ({ left: r.x, right: r.x + r.w, top: r.y, bottom: r.y + r.h });
+    if (sel && R[sel]) { const ed = edgeOf(box(R[sel]), q.x, q.y, tol); if (ed) return { key: sel, size: ed }; }
+    for (const key of ORDER) { const r = R[key]; if (!r) continue; const ed = edgeOf(box(r), q.x, q.y, tol); if (ed !== null) return { key, size: ed }; }
     return null; };
   const toCustom = () => { if (o.layout === 'custom' && o.boxes && o.boxes.stream) { set(); camRow(); return; } const R = paint.rects || {}, b = {};
     b.stream = { ...(R.stream || { x: 0, y: 330, w: VW, h: 608 }) };
@@ -686,16 +690,20 @@ function vertPaint() {
     if (!b.head) b.head = { x: VW / 2, y: 190, s: 1 }; if (!b.live) b.live = { x: VW / 2, y: 269, s: 1 }; if (!b.foot) b.foot = { x: VW / 2, y: VH - 300, s: 1 }; if (!b.sub) b.sub = { x: VW / 2, y: VH - 240, s: 1 };
     o.boxes = b; o.showCam = !!R.cam; o.layout = 'custom'; set(); camRow(); };
   pv.style.touchAction = 'none';
-  pv.onpointermove = e => { if (drag) return; const h = hit(at(e)); pv.style.cursor = h ? (h.size ? 'nwse-resize' : 'move') : 'default'; };
+  pv.onpointermove = e => { if (drag) return; const h = hit(at(e)); pv.style.cursor = h ? (h.size ? CUR[h.size] : 'move') : 'default'; };
   pv.onpointerdown = e => { const q = at(e), h = hit(q); sel = h && h.key; if (!h) { draw(); return; }
     toCustom(); const b = o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId);
     const r = paint.rects[h.key] || { h: 60 }; drag = { ...h, q, b: { ...b }, rh: r.h || 60 }; draw(); e.preventDefault(); };
   pv.onpointerup = pv.onpointercancel = () => { if (!drag) return; drag = null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); draw(); };
   pv.addEventListener('pointermove', e => { if (!drag) return; const q = at(e), dx = q.x - drag.q.x, dy = q.y - drag.q.y, s0 = drag.b, box = o.boxes[drag.key], txt = !('w' in s0);
-    if (drag.size) {
-      if (txt) box.s = Math.max(0.4, Math.min(4, s0.s * (drag.rh + dy) / drag.rh));
-      else { box.w = Math.max(120, Math.round(s0.w + dx)); box.h = Math.max(90, Math.round(s0.h + dy));
-        if (e.shiftKey) box.h = Math.round(box.w * s0.h / s0.w); }
+    if (drag.size) { const ed = drag.size;
+      if (txt) { const d0 = Math.hypot(drag.q.x - s0.x, drag.q.y - s0.y) || 1; box.s = Math.max(0.4, Math.min(4, s0.s * Math.hypot(q.x - s0.x, q.y - s0.y) / d0)); }
+      else { let x = s0.x, y = s0.y, w = s0.w, h = s0.h;
+        if (ed.includes('e')) w = s0.w + dx; if (ed.includes('w')) { w = s0.w - dx; } if (ed.includes('s')) h = s0.h + dy; if (ed.includes('n')) { h = s0.h - dy; }
+        w = Math.max(120, Math.round(w)); h = Math.max(90, Math.round(h));
+        if (e.shiftKey && ed.length === 2) h = Math.round(w * s0.h / s0.w);
+        if (ed.includes('w')) x = s0.x + s0.w - w; if (ed.includes('n')) y = s0.y + s0.h - h;
+        Object.assign(box, { x: Math.round(x), y: Math.round(y), w, h }); }
     } else if (txt) { let x = s0.x + dx; if (Math.abs(x - VW / 2) < 25) x = VW / 2; box.x = Math.round(x); box.y = Math.round(Math.max(0, Math.min(VH, s0.y + dy))); }
     else { let x = s0.x + dx; if (Math.abs(x + s0.w / 2 - VW / 2) < 25) x = VW / 2 - s0.w / 2; if (Math.abs(x) < 20) x = 0; if (Math.abs(x + s0.w - VW) < 20) x = VW - s0.w;
       let y = s0.y + dy; if (Math.abs(y) < 20) y = 0; if (Math.abs(y + s0.h - VH) < 20) y = VH - s0.h;
@@ -923,7 +931,12 @@ function camsBox() {
   el.querySelectorAll('[data-mir]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); act({ uid: u, mirror: !c.mirror }); });
   el.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const [u, c] = cOf(b); act({ uid: u, show: !c.show }); });
 }
-// ---- drag + resize on the preview: cameras (any layout) and screens (Free layout). Drag the bottom-right corner to resize. ----
+// RESIZE FROM ANY SIDE (J 1:51pm ET 20 Dec "size it like you can size a browser on all sides"): which edge/corner a point is on
+// (n s e w, or two of them), within tol of the box's border; '' = inside. CUR maps it to the browser's resize cursor.
+const edgeOf = (r, x, y, tol) => { if (x < r.left - tol || x > r.right + tol || y < r.top - tol || y > r.bottom + tol) return null;
+  return (y < r.top + tol ? 'n' : y > r.bottom - tol ? 's' : '') + (x < r.left + tol ? 'w' : x > r.right - tol ? 'e' : ''); };
+const CUR = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
+// ---- drag + resize on the preview: cameras (any layout) and screens (Free layout). Drag any edge or corner to resize. ----
 function dragSetup() {
   const st = $('#stStage'); let g = null;
   st.addEventListener('pointerdown', e => {
@@ -931,14 +944,20 @@ function dragSetup() {
     const cb = e.target.closest('.lr-cams.pip .lr-cb'), sv = !cb && e.target.closest('.lr-scrs[data-lay=free] .lr-scr, .lr-scrs[data-lay=pip] .lr-scr:not(:first-child)');
     const el = cb || sv; if (!el) return;
     const R = st.getBoundingClientRect(), r = el.getBoundingClientRect();
-    const resize = e.clientX > r.right - 22 && e.clientY > r.bottom - 22;
-    g = { el, cam: !!cb, id: cb ? cb.dataset.u : sv.dataset.sid, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, resize };
+    const resize = edgeOf(r, e.clientX, e.clientY, 12) || '';
+    g = { el, cam: !!cb, id: cb ? cb.dataset.u : sv.dataset.sid, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, h: r.height / R.height * 100, ar: r.height / r.width, resize };
     el.classList.add('drag'); if (!cb) el.style.zIndex = '99'; el.setPointerCapture(e.pointerId); e.preventDefault();
   });
   st.addEventListener('pointermove', e => {
-    if (!g) { const sv = e.target.closest('.lr-cb, .lr-scr'); if (sv && st.classList.contains('edit')) { const r = sv.getBoundingClientRect(); sv.style.cursor = e.clientX > r.right - 22 && e.clientY > r.bottom - 22 ? 'nwse-resize' : ''; } return; }
+    if (!g) { const sv = e.target.closest('.lr-cb, .lr-scr'); if (sv && st.classList.contains('edit')) { const r = sv.getBoundingClientRect(), ed = edgeOf(r, e.clientX, e.clientY, 12); sv.style.cursor = ed ? CUR[ed] : ''; } return; }
     const dx = (e.clientX - g.x0) / g.R.width * 100, dy = (e.clientY - g.y0) / g.R.height * 100;
-    if (g.resize) g.nw = Math.max(8, Math.min(100, g.w + dx)); else { g.nx = Math.max(-10, Math.min(95, g.l + dx)); g.ny = Math.max(-10, Math.min(95, g.t + dy)); }
+    if (g.resize) { const ed = g.resize, k = g.R.width / g.R.height; // picture keeps its shape: width follows whichever side is pulled
+      let nw = ed.includes('e') ? g.w + dx : ed.includes('w') ? g.w - dx : g.w;
+      if (!/[ew]/.test(ed)) nw = g.w + (ed.includes('s') ? dy : -dy) / (g.ar * k);
+      else if (/[ns]/.test(ed)) { const byY = g.w + (ed.includes('s') ? dy : -dy) / (g.ar * k); if (Math.abs(byY - g.w) > Math.abs(nw - g.w)) nw = byY; }
+      nw = Math.max(8, Math.min(100, nw)); const nh = nw * g.ar * k; g.nw = nw;
+      g.nx = ed.includes('w') ? g.l + (g.w - nw) : /[ew]/.test(ed) ? g.l : g.l + (g.w - nw) / 2;
+      g.ny = ed.includes('n') ? g.t + (g.h - nh) : ed.includes('s') ? g.t : g.t + (g.h - nh) / 2; } else { g.nx = Math.max(-10, Math.min(95, g.l + dx)); g.ny = Math.max(-10, Math.min(95, g.t + dy)); }
     if (g.cam) g.el.classList.add('free');
     g.el.style.left = (g.nx ?? g.l) + '%'; g.el.style.top = (g.ny ?? g.t) + '%'; g.el.style.width = (g.nw ?? g.w) + '%';
   });
