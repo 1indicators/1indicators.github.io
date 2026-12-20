@@ -12,11 +12,13 @@ const sset = (d, k, v) => d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) O
 export function liveMessage(env, own, ping, test) {
   const pre = ping === 'everyone' ? '@everyone ' : ping === 'here' ? '@here ' : '';
   const site = SITE(env) + '/members/'; // the Dashboard is the live room (J 19 Dec)
+  // J 5:50pm ET 20 Dec "change the stream note for morning stream and night stream": before noon New York time = Morning Stream, after = Night Stream
+  const hr = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' }).format(new Date()) % 24, when = hr < 12 ? 'Morning Stream' : 'Night Stream', ic = hr < 12 ? '☀️' : '🌙';
   const content = test
     ? `🧪 Test from the website: "We're live" posts will show up in this channel.`
     : own.privacy === 'unlisted'
-      ? `${pre}🔴 **The members stream is LIVE.**\nALL-ACCESS members, watch it here → ${site}`
-      : `${pre}🔴 **#1 Indicators is LIVE on YouTube!**\nhttps://youtu.be/${own.video}\nALL-ACCESS members: watch on the site with the game plan → <${site}>`;
+      ? `${pre}🔴 **WE'RE LIVE: ${when}** ${ic}\nLevels, live trades and the voice room are open.\nWatch here → ${site}`
+      : `${pre}🔴 **WE'RE LIVE ON YOUTUBE: ${when}** ${ic}\nhttps://youtu.be/${own.video}\nALL-ACCESS members: watch on the site with the game plan → <${site}>`;
   return { content, username: '#1 Indicators', avatar_url: SITE(env) + '/bull-logo.png', allowed_mentions: { parse: ping ? ['everyone'] : [] } };
 }
 
