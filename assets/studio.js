@@ -638,7 +638,11 @@ function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) ret
   const live = ALLP.filter(p => p === 'yt' ? ytS : SOC[p].s).length, n = pushNames();
   b.innerHTML = `<span>📡</span><b>${n ? esc(n) : 'Members only'}</b><i>▾</i>`; b.classList.toggle('on', live > 0);
   // J 2:33pm ET 20 Dec "i want the time settings here": the schedule's start / end times live in this drop-down too (same settings as Push out live)
-  if (pop.hidden || pop.contains(document.activeElement) && document.activeElement.matches('input[type=time]')) return;
+  if (pop.hidden) { pop.dataset.sig = ''; return; }
+  // J 3:28pm ET 20 Dec "every time i input times here the screen glitches and then everything erases": this used to redraw every 2s, which
+  // closed the time picker and wiped a half-typed time. Now it only redraws when a switch or a key actually changed, never for a time.
+  const sig = JSON.stringify([sched.on, ALLP.map(p => [pushHas(p), !!PUSH[p]]), !!autoStop.card]);
+  if (pop.dataset.sig === sig) { schMsg(); return; } pop.dataset.sig = sig;
   const on = sched.on, tm = p => { const r = sched.rows[p] || {}; return on ? `<div class="st-pptm"><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><span>to</span><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end"></div>` : ''; };
   pop.innerHTML = `<p class="st-pph">Go live on</p><div class="st-ppi"><label class="st-ppr"><span class="st-dic site">●</span><b>Members (site)</b><span class="st-ppal">Always</span></label>${tm('site')}</div>`
     + ALLP.map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${PIC[p]}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
@@ -646,7 +650,7 @@ function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) ret
     + `<label class="st-ppr"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
     + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">The site stream always goes to members.</p>');
   pop.querySelectorAll('[data-pp]').forEach(i => i.onchange = () => pushSet(i.dataset.pp, i.checked));
-  pop.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schPaint(); i.blur(); });
+  pop.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schPaint(); schMsg(); });
   // J 2:50pm ET 20 Dec "have a check where you want to play your ending or not": same setting as Auto stop's end card checkbox
   $('#stPpEnd').onchange = e => { autoStop = { ...autoStop, card: e.target.checked }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const c = $('#stAsC'); if (c) { c.checked = e.target.checked; const cm = $('#stAsCm'); if (cm) cm.disabled = !e.target.checked; } asPaint(); ytPaint(); };
   $('#stPpSch').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schPaint(); schTick(); pushTop(); };
