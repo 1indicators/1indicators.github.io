@@ -156,12 +156,12 @@ function setupWorkspace(admin) {
   const mview=make('div','ws-mview'),vside=make('aside','ws-vside');vside.hidden=true;mview.append(stage);monitor.classList.add('ws-mon2');monitor.append(mview,vside);
   if(isStaff){
     const mb=make('div','ws-mbtns'),vb=button('📱 Vertical',()=>vertSide(!monitor.classList.contains('vert-on')),'ws-mbtn'),pb=button('📡 Push out live',()=>show('Push out live'),'ws-mbtn');
-    vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.title='Push out live settings (YouTube, TikTok, Instagram)';mb.append(vb,pb);mview.append(mb);
+    vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.title='Push out live settings (YouTube, TikTok, Instagram)';
+    // ⬚ Box: shows the faint box of what the vertical shows, right on the stream, even with the Vertical panel closed (J 2:08pm ET 20 Dec)
+    const bxOn=()=>{try{return localStorage.getItem('oneind_studio_vbox')!=='0'}catch{return true}},bx=button('⬚ Box',()=>{const on=!bxOn();try{localStorage.setItem('oneind_studio_vbox',on?'1':'0')}catch{}bx.classList.toggle('on',on);const c=$('#stVCrop');if(c&&!on)c.hidden=true},'ws-mbtn');
+    bx.title='Show or hide the vertical (TikTok / Instagram) box on the stream';bx.classList.toggle('on',bxOn());mb.append(bx,vb,pb);mview.append(mb);
     const vhead=make('div','ws-vhead'),vset=button('⚙ Settings',()=>{const on=vside.classList.toggle('vset');vset.classList.toggle('on',on);try{localStorage.setItem('oneind_studio_vset',on?'1':'0')}catch{}},'ws-mbtn');
-    // on/off for the box on the main stream that picks what the vertical shows (J 1:53pm ET 20 Dec)
-    const vbox=make('label','st-sw ws-vbsw');vbox.title='Show the vertical box on the main stream';vbox.innerHTML='<input type="checkbox"><i></i>';const vbi=vbox.querySelector('input');
-    try{vbi.checked=localStorage.getItem('oneind_studio_vbox')!=='0'}catch{vbi.checked=true}vbi.onchange=()=>{try{localStorage.setItem('oneind_studio_vbox',vbi.checked?'1':'0')}catch{}const c=$('#stVCrop');if(c&&!vbi.checked)c.hidden=true};
-    vhead.append(make('b','','📱 Vertical'),make('small','ws-vbl','Box'),vbox,vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
+    vhead.append(make('b','','📱 Vertical'),vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
     try{if(localStorage.getItem('oneind_studio_vset')==='1'){vside.classList.add('vset');vset.classList.add('on')}}catch{}
     function vertSide(on){const v=$('#stVert');monitor.classList.toggle('vert-on',on);vside.hidden=!on;vb.classList.toggle('on',on);
       if(v){if(on)vside.append(v);else{const d=$('#stVertD');if(d)d.append(v)}}try{localStorage.setItem('oneind_studio_vert',on?'1':'0')}catch{}dispatchEvent(new Event('resize'))}
@@ -657,7 +657,10 @@ function vertPaint() {
   const getCrop = () => { if (crop && crop.isConnected) return crop; crop = $('#stVCrop'); const mv = document.querySelector('.ws-mview');
     if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(h => `<i data-h="${h}"></i>`).join(''); mv.append(crop); }
     if (crop) bindCrop(); return crop; };
-  const placeCrop = () => { if (!getCrop()) return; const on = !!pv.closest('.ws-vside') && !!pv.offsetParent && localStorage.getItem('oneind_studio_vbox') !== '0', st = $('#stStage'), r = paint.rects && paint.rects.stream, f = on && r && cropFrac(o, r);
+  // the vertical's stream window, worked out from the settings (no painting needed, so the box works with the panel closed)
+  const streamRectOf = q => { if (q.layout === 'custom' && q.boxes && q.boxes.stream) return q.boxes.stream; if (q.layout === 'fill') return { x: 0, y: 0, w: 1080, h: 1920 };
+    return { x: 0, y: 0, w: 1080, h: Math.round(1080 * 9 / 16 * (q.layout === 'tall' ? 1.6 : 1)) }; };
+  const placeCrop = () => { if (!getCrop()) return; const on = localStorage.getItem('oneind_studio_vbox') !== '0' && !!$('#stStage') && !!$('#stStage').offsetParent, st = $('#stStage'), r = streamRectOf(o), f = on && r && cropFrac(o, r);
     crop.hidden = !f; if (!f || !st) return; const sb = st.getBoundingClientRect(), mb = crop.parentElement.getBoundingClientRect();
     Object.assign(crop.style, { left: (sb.left - mb.left + f.x * sb.width) + 'px', top: (sb.top - mb.top + f.y * sb.height) + 'px', width: f.w * sb.width + 'px', height: f.h * sb.height + 'px' });
     crop._f = f; crop._sb = sb; };
@@ -680,7 +683,7 @@ function vertPaint() {
     pc.fillStyle = '#39ff14'; for (const [hx, hy] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) pc.fillRect((r.x + r.w * hx) * k - 3.5, (r.y + r.h * hy) * k - 3.5, 7, 7);
     if (drag && Math.abs((r.x + r.w / 2) - VW / 2) < 2) { pc.strokeStyle = '#39ff1488'; pc.beginPath(); pc.moveTo(pv.width / 2, 0); pc.lineTo(pv.width / 2, pv.height); pc.stroke(); }
     pc.restore(); };
-  const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (!pv.offsetParent) { if (crop) crop.hidden = true; return; } if (t - lastT < (drag || cdrag ? 40 : 120)) return; lastT = t; draw(); };
+  const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (!pv.offsetParent) { if (t - lastT >= 150) { lastT = t; placeCrop(); } return; } if (t - lastT < (drag || cdrag ? 40 : 120)) return; lastT = t; draw(); };
   requestAnimationFrame(loop);
   const at = e => { const b = pv.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * VW, y: (e.clientY - b.top) / b.height * VH }; };
   // every edge and corner resizes (about 7 screen pixels wide), like a browser window
