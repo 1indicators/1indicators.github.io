@@ -736,6 +736,10 @@ let socRole = null; setInterval(() => { SOCP.forEach(p => { if (SOC[p].s && role
 // VERTICAL LOOK EDITOR (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): live 9:16 preview,
 // its own settings for TikTok and Instagram (saved in this browser, used by Send to TikTok / Instagram even while sending).
 let vertP = 'tt', vertLoop = 0;
+// ONE camera in the vertical for everyone in the Studio (J 4:16pm ET 20 Dec "he sees his camera and i only see mine"): the lead's while live,
+// before that the first person with a camera on (same order for everybody). Falls back to my own camera.
+const vertCam = () => { try { let u = null; if (lastLive) u = lastLive.hostUid; else if (wBack && roomOthers()) u = (roomL().people.filter(p => p.tracks && p.tracks.cam).map(p => p.uid).sort()[0]) || null;
+  if (!u || u === me) return S.cam; const sh = prog && prog.shown.get(u + ':cam'); return sh && sh.track ? sh.track : S.cam; } catch { return S.cam; } };
 function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), nm = q => q === 'yv' ? 'YouTube' : q === 'tt' ? 'TikTok' : 'Instagram';
@@ -766,7 +770,7 @@ function vertPaint() {
   // preview (about 8 frames a second, 25 while dragging) + DRAG EDITOR (J 1:05pm ET 20 Dec "customize the layout of the vertical"):
   // grab any piece (stream, camera, top text, LIVE badge, bottom text, small text) to move it; grab its bottom-right corner to resize.
   // The first drag switches the look to Custom, starting from where everything is now. Outlines show only here, never on stream.
-  const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), () => S.cam), my = ++vertLoop;
+  const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), vertCam), my = ++vertLoop;
   const VW = 1080, VH = 1920, k = pv.width / VW, ORDER = ['ban', 'live', 'head', 'foot', 'sub', 'cam', 'stream'], TXT = new Set(['ban', 'live', 'head', 'foot', 'sub']);
   let sel = null, drag = null, lastT = 0;
   // CROP BOX ON THE MAIN STREAM (J 1:07pm ET 20 Dec): a faint 9:16-ish box over the Studio stream showing what the vertical's
