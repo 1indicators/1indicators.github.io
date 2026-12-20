@@ -50,7 +50,7 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, banOn: true, animOn: true, boxes: null };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, banOn: true, animOn: true, scrs: null, boxes: null };
 const OPTS = {};
 export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } if (o.sub === 'Full stream + chat on the website') o.sub = DEF.sub; OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
@@ -61,7 +61,11 @@ export function cropFrac(o, r) { if (!r || !r.w || !r.h) return null; const br =
   const cx = Math.max(0, Math.min(1, +o.cx || 0.5)), cy = Math.max(0, Math.min(1, o.cy == null ? 0.5 : +o.cy));
   return { x: Math.max(0, Math.min(1 - fw, cx - fw / 2)), y: Math.max(0, Math.min(1 - fh, cy - fh / 2)), w: fw, h: fh, base: { fw: fw * z, fh: fh * z } }; }
 
-export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null) {
+export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null, scrTracks = () => null) {
+  // OWN SCREENS (J 4:50pm ET 20 Dec "we can each share a different screen on vertical"): scrTracks() = the shared screens picked for the vertical
+  // (any of them, whatever the main stream layout shows). They are stacked top to bottom in the stream box, each kept whole (zoom still crops).
+  const scrVs = new Map(), scrList = () => { const ts = (scrTracks() || []).filter(t => t && t.readyState === 'live').slice(0, 4); for (const [id, v] of scrVs) if (!ts.some(t => t.id === id)) { v.srcObject = null; scrVs.delete(id); }
+    return ts.map(t => { let v = scrVs.get(t.id); if (!v) { v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = new MediaStream([t]); v.play().catch(() => {}); scrVs.set(t.id, v); } return v; }).filter(v => v.videoWidth); };
   // when the vertical shows its own camera, leave the main stream's camera bubbles out of the stream picture (J 1:28pm ET 20 Dec)
   /* camTrack may give one camera or a list: everyone on the stream shares the camera box (J 4:19pm ET 20 Dec "i can only see me and he can only see him on vertical") */
   const camList = () => [].concat(camTrack() || []).filter(t => t && t.readyState === 'live').slice(0, 4), camVs = new Map();
@@ -72,8 +76,12 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
   const camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; let camId = '';
   // draw part of the 16:9 picture into a box: zoom crops it, cx moves the crop left/right
-  let cyNow = 0.5;
-  const put = (src, x, y, w, h, zoom, cx) => {
+  let cyNow = 0.5, SRC = null, scrNow = [];
+  const put = (src, x, y, w, h, zoom, cx) => { const own = src === SRC ? scrNow : null;
+    if (own && own.length) { const n = own.length, gap = n > 1 ? 8 : 0, th = (h - gap * (n - 1)) / n; ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h);
+      own.forEach((v, i) => { const ty = y + i * (th + gap), vw = v.videoWidth, vh = v.videoHeight, cw = vw / zoom, chh = vh / zoom, sx0 = Math.max(0, Math.min(vw - cw, cx * vw - cw / 2)), sy0 = Math.max(0, Math.min(vh - chh, cyNow * vh - chh / 2));
+        const k = Math.min(w / cw, th / chh), dw = cw * k, dh = chh * k; ctx.drawImage(v, sx0, sy0, cw, chh, x + (w - dw) / 2, ty + (th - dh) / 2, dw, dh); if (i) { ctx.fillStyle = '#39ff14'; ctx.fillRect(x, ty - gap / 2 - 2, w, 4); ctx.fillStyle = '#000'; } });
+      return; }
     const sr = src.width / src.height, br = w / h; let sw = src.width, sh = src.height;
     if (sr > br) sw = sh * br; else sh = sw / br;
     sw /= zoom; sh /= zoom;
@@ -238,7 +246,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   function frame(preview) {
     const o = getOpts() || DEF; R = {};
     if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); banV(o, preview); animV(); frame.rects = R; return cv; } if (endCardV(o)) { banV(o, preview); animV(); frame.rects = R; return cv; } } /* banners show over the break screens too, like on the main stream (J 2:45pm ET 20 Dec) */
-    const src = paint();
+    const src = paint(); SRC = src; scrNow = scrList(); const nScr = scrNow.length;
     // background
     if (o.bg === 'black') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
     else if (o.bg === 'brand') { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04140a'); g.addColorStop(0.5, '#000'); g.addColorStop(1, '#052012'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
@@ -262,7 +270,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     let bottom;
     if (o.layout === 'fill') { put(src, 0, 0, W, H, zoom, cx); bottom = H - 330; R.stream = { x: 0, y: 0, w: W, h: H }; }
     else {
-      const sh = Math.round(W * 9 / 16 * (o.layout === 'tall' ? 1.6 : 1)), y = Math.max(0, Math.min(H - sh, +o.y || 0));
+      const sh = nScr > 1 ? Math.round(Math.min(H - Math.min(+o.y || 0, 400) - 300, nScr * W * 9 / 16 + (nScr - 1) * 8)) : Math.round(W * 9 / 16 * (o.layout === 'tall' ? 1.6 : 1)), y = Math.max(0, Math.min(H - sh, +o.y || 0));
       ctx.fillStyle = '#000'; ctx.fillRect(0, y, W, sh); put(src, 0, y, W, sh, zoom, cx);
       ctx.fillStyle = '#39ff14'; ctx.fillRect(0, y - 4, W, 4); ctx.fillRect(0, y + sh, W, 4);
       R.stream = { x: 0, y, w: W, h: sh }; bottom = y + sh;
@@ -285,12 +293,12 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
 
 // ---------- the sender ----------
 // on(state): { status: 'starting'|'live'|'error'|'off', msg, kbps }
-export function start({ box, tracks, on = () => {}, p = 'tt', cam = () => null }) {
+export function start({ box, tracks, on = () => {}, p = 'tt', cam = () => null, scr = () => null }) {
   const name = p === 'yv' ? 'YouTube' : p === 'ig' ? 'Instagram' : 'TikTok', url = '/api/ttrelay?p=' + p, where = p === 'yv' ? 'YouTube Studio (Go live, Stream)' : p === 'ig' ? 'Instagram Live Producer' : 'TikTok LIVE Producer';
   let stopped = false, ws = null, venc = null, aenc = null, ac = null, reader = null, tick = null, sync = null, sid = 1;
   let frameN = 0, vSeq = false, aSeq = false, needKey = true, sent = 0, sentAt = 0;
   const t0 = performance.now(); let aBase = null;
-  const paint = verticalPainter(box, () => loadOpts(p), cam), srcs = new Map();
+  const paint = verticalPainter(box, () => loadOpts(p), cam, scr), srcs = new Map();
   const fail = m => { if (stopped) return; on({ status: 'error', msg: m }); stop(); };
   const out = b => { if (!ws || ws.readyState !== 1) return; ws.send(b); sent += b.length; };
   const busy = () => ws && ws.bufferedAmount > 3e6;

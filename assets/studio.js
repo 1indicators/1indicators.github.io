@@ -3,11 +3,11 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=26';
+import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=27';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=16';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=19';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=20';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -730,7 +730,7 @@ const SOC = { yv: { name: 'YouTube vertical', where: 'YouTube Studio, Go live, S
   ig: { name: 'Instagram', where: 'Instagram on a computer: Create, then Live video, then Streaming software', has: false, s: null, st: { status: 'off', msg: '' }, edit: false } };
 async function socGo(p) { const x = SOC[p]; if (x.s || role !== 'lead') return;
   const sp = await socSupport(); if (!sp.ok) { x.st = { status: 'error', msg: sp.why }; socPaint(); return; }
-  x.s = socStart({ box: $('#stStage'), tracks: ytTracks, p, cam: vertCam, on: st => { x.st = st; if (st.status === 'off' || st.status === 'error') x.s = null; socPaint(); } }); socPaint(); }
+  x.s = socStart({ box: $('#stStage'), tracks: ytTracks, p, cam: vertCam, scr: vertScrOf(() => p), on: st => { x.st = st; if (st.status === 'off' || st.status === 'error') x.s = null; socPaint(); } }); socPaint(); }
 function socStop(p) { const x = SOC[p]; if (x.s) x.s.stop(); x.s = null; socPaint(); }
 let socRole = null; setInterval(() => { SOCP.forEach(p => { if (SOC[p].s && role !== 'lead') socStop(p); }); if (socRole !== role) { socRole = role; socPaint(); } }, 2000); /* the stream ended: stop sending */
 // VERTICAL LOOK EDITOR (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): live 9:16 preview,
@@ -740,6 +740,12 @@ let vertP = 'tt', vertLoop = 0;
 const vertCam = () => { try { const L = lastLive && (role || wpeer) ? lastLive : (!lastLive && wBack && roomOthers() ? roomL() : null); if (!L) return S.cam;
   const us = (L.people || []).filter(p => p.uid === me ? !!S.cam : !!(p.tracks && p.tracks.cam)).map(p => p.uid).sort();
   const out = us.map(u => { if (u === me) return S.cam; const sh = prog && prog.shown.get(u + ':cam'); return sh && sh.track ? sh.track : null; }).filter(Boolean); return out.length ? out : S.cam; } catch { return S.cam; } };
+// SCREENS ON THE VERTICAL (J 4:50pm ET 20 Dec): each app's look can name the shared screens it shows (o.scrs = share ids "uid" / "uid#2"), whoever shares them.
+const vertShares = () => { const L = lastLive && (role || wpeer) ? withMe(lastLive) : (!lastLive && wBack && roomOthers() ? roomL() : { people: [{ uid: me, name: 'You', tracks: {} }] }), out = [];
+  (L.people || []).forEach(p => SCR_KEYS.forEach((k, i) => { if (p.uid === me ? S[k] : (p.tracks && p.tracks[k])) out.push({ id: i ? p.uid + '#' + (i + 1) : p.uid, name: (p.uid === me ? 'You' : p.name || 'Guest') + ' · Screen ' + (i + 1) }); })); return out; };
+const vertScrOf = gp => () => { try { const ids = loadOpts(gp()).scrs; if (!Array.isArray(ids) || !ids.length) return null;
+  const t = ids.map(id => { const u = String(id).split('#')[0], k = scrKey(id); if (u === me) return S[k]; const sh = prog && prog.shown.get(u + ':' + k); return sh && sh.track; }).filter(x => x && x.readyState === 'live'); return t.length ? t : null; } catch { return null; } };
+const vertExtra = () => { const out = new Set(); SOCP.forEach(p => { const ids = loadOpts(p).scrs; if (Array.isArray(ids)) ids.forEach(i => out.add(i)); }); return [...out]; };
 function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), nm = q => q === 'yv' ? 'YouTube' : q === 'tt' ? 'TikTok' : 'Instagram';
@@ -760,10 +766,16 @@ function vertPaint() {
       <label class="st-vck"><input type="checkbox" data-o="cards"> Own Be right back / Starting soon screens</label>
       <label class="st-vck"><input type="checkbox" data-o="banOn"> Show the banner and ticker on vertical</label>
       <label class="st-vck"><input type="checkbox" data-o="animOn"> Animations at full vertical size</label>
+      <div class="st-vscr" id="stVScr"></div>
       <div class="st-vbtns"><button type="button" class="btn ghost sm" data-a="copy">Copy to the other apps</button><button type="button" class="btn ghost sm" data-a="reset">Reset</button></div></div></div></div>`;
   const set = () => el.querySelectorAll('[data-o]').forEach(i => { const v = o[i.dataset.o]; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; });
   const camRow = () => { const L = o.layout; el.querySelector('[data-cam]').hidden = !(L === 'cam' || (L === 'custom' && o.showCam !== false)); el.querySelector('[data-cus]').hidden = L !== 'custom'; el.querySelector('[data-ht]').hidden = L === 'custom' || L === 'fill'; };
   set(); camRow();
+  { const sb = el.querySelector('#stVScr'), mine = vertLoop + 1; const paintScr = () => { const sh = vertShares(), cur = Array.isArray(o.scrs) ? o.scrs : [];
+      const html = sh.length ? '<b>Screens on vertical</b><small>None ticked = same as the main stream. Tick two and they stack.</small>' + sh.map(x => `<label class="st-vck"><input type="checkbox" data-scr="${esc(x.id)}" ${cur.includes(x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('') : '';
+      if (sb.dataset.h === html) return; sb.dataset.h = html; sb.innerHTML = html;
+      sb.querySelectorAll('[data-scr]').forEach(c => c.onchange = () => { const ids = [...sb.querySelectorAll('[data-scr]:checked')].map(x => x.dataset.scr); o.scrs = ids.length ? ids : null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); sb.dataset.h = ''; preview(); }); };
+    paintScr(); const it = setInterval(() => { if (mine !== vertLoop || !sb.isConnected) { clearInterval(it); return; } paintScr(); }, 1500); }
   el.querySelectorAll('[data-o]').forEach(i => { i.oninput = i.onchange = () => { const k = i.dataset.o; o[k] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); if (k === 'layout' && o.layout === 'custom') toCustom(); camRow(); }; });
   el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vertP = b.dataset.v; vertPaint(); });
   el.querySelector('[data-a="copy"]').onclick = () => { SOCP.filter(q => q !== vertP).forEach(q => saveOpts(q, JSON.parse(JSON.stringify(o)))); say('The other apps now use this look.'); };
@@ -771,7 +783,7 @@ function vertPaint() {
   // preview (about 8 frames a second, 25 while dragging) + DRAG EDITOR (J 1:05pm ET 20 Dec "customize the layout of the vertical"):
   // grab any piece (stream, camera, top text, LIVE badge, bottom text, small text) to move it; grab its bottom-right corner to resize.
   // The first drag switches the look to Custom, starting from where everything is now. Outlines show only here, never on stream.
-  const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), vertCam), my = ++vertLoop;
+  const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), vertCam, vertScrOf(() => vertP)), my = ++vertLoop;
   const VW = 1080, VH = 1920, k = pv.width / VW, ORDER = ['ban', 'live', 'head', 'foot', 'sub', 'cam', 'stream'], TXT = new Set(['ban', 'live', 'head', 'foot', 'sub']);
   let sel = null, drag = null, lastT = 0;
   // CROP BOX ON THE MAIN STREAM (J 1:07pm ET 20 Dec): a faint 9:16-ish box over the Studio stream showing what the vertical's
@@ -1338,7 +1350,7 @@ async function toggleRecOf(kind) {
   const b = $(kind === 'v' ? '#stRecV' : '#stRec'), name = kind === 'v' ? 'Vertical' : 'Record';
   if (recs[kind]) { recs[kind].stop(); return; }
   try {
-    const vp = kind === 'v' ? (() => { const p = vertP, f = verticalPainter($('#stStage'), () => loadOpts(p), vertCam); return () => f(false); })() : undefined;
+    const vp = kind === 'v' ? (() => { const p = vertP, f = verticalPainter($('#stStage'), () => loadOpts(p), vertCam, vertScrOf(() => p)); return () => f(false); })() : undefined;
     recs[kind] = await recStart({ box: $('#stStage'), tracks: ytTracks, paint: vp, done: (blob, ext) => { recs[kind] = null; b.classList.remove('on'); b.querySelector('b').textContent = name;
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `1indicators-${kind === 'v' ? 'vertical' : 'stream'}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`; document.body.append(a); a.click(); a.remove();
       say((kind === 'v' ? 'Vertical recording' : 'Recording') + ' saved to your Downloads folder.'); } });
@@ -1370,7 +1382,7 @@ export async function start() {
   mountVoice($('#stVcp'), { panel: true }); { const j = $('#stVcp .vc-join'); if (j) j.onclick = () => $('#stVJoin').click(); }
 $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { await vJoin(S.mic || undefined); if (window.__vc) window.__vc.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); } vPaint(); poll(); };
   $('#stVMute').onclick = vMicToggle; if ($('#stVMic')) $('#stVMic').onclick = vMicToggle; if ($('#stVHJoin')) $('#stVHJoin').onclick = () => $('#stVJoin').click();
-  prog = new Program(stg, () => peer || wpeer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
+  prog = new Program(stg, () => peer || wpeer, { me, local: () => S, sys: false }); prog.extra = vertExtra; prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
   $('#stCamOn').onchange = e => { if(e.target.checked)return enableDevice('cam');$('#stCamSel').value='';setCam(); };
   $('#stLiveSw').onchange = e => { e.target.checked = !!role; $('#stGo').click(); };

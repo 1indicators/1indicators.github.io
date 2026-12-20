@@ -6749,3 +6749,6 @@ body.workspace .lc-f textarea::placeholder,body.workspace .lc-f input::placehold
 
 /* one shared Studio: who else is here (J 4:02pm ET 20 Dec) */
 .st-who{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #39ff1455;background:#39ff1412;color:#d9ffd0;font:700 11px Inter,system-ui,sans-serif;white-space:nowrap;max-width:260px;overflow:hidden}.st-who[hidden]{display:none}.st-who i{width:7px;height:7px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;flex:none}.st-who b+b::before{content:'· ';opacity:.6}
+
+/* vertical: pick which shared screens show (J 4:50pm ET 20 Dec) */
+.st-vscr{display:grid;gap:4px;margin-top:6px}.st-vscr:empty{display:none}.st-vscr b{font:700 11px Inter,system-ui,sans-serif;color:#e8efe9}.st-vscr small{font-size:10px;color:#8a948d}
