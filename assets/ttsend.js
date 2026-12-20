@@ -82,9 +82,14 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   const txt = (key, t, x, y, px, weight, color, s = 1) => { if (!t) return; const sz = Math.round(px * s); ctx.font = `${weight} ${sz}px Inter, system-ui, sans-serif`;
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t, x + 3, y + 3); ctx.fillStyle = color; ctx.fillText(t, x, y);
     const w = ctx.measureText(t).width; R[key] = { x: x - w / 2, y: y - sz * 0.6, w, h: sz * 1.2, cx: x, cy: y, s }; };
-  const pill = (x, y, s = 1) => { const lw = 150 * s, lh = 48 * s; ctx.font = `800 ${Math.round(30 * s)}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#ff2d55';
+  // LIVE badge blinks like a real one (J 1:48pm ET 20 Dec): the dot fades on/off each second, soft red glow pulses
+  const pill = (x, y, s = 1) => { const lw = 150 * s, lh = 48 * s, ph = (performance.now() / 1000) % 1, on = ph < 0.55, pulse = 0.5 + 0.5 * Math.cos(ph * Math.PI * 2);
+    ctx.save(); ctx.shadowColor = '#ff2d55'; ctx.shadowBlur = (10 + 22 * pulse) * s; ctx.font = `800 ${Math.round(30 * s)}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#ff2d55';
     if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x - lw / 2, y - lh / 2, lw, lh, lh / 2); ctx.fill(); } else ctx.fillRect(x - lw / 2, y - lh / 2, lw, lh);
-    ctx.fillStyle = '#fff'; ctx.fillText('● LIVE', x, y + 1); R.live = { x: x - lw / 2, y: y - lh / 2, w: lw, h: lh, cx: x, cy: y, s }; };
+    ctx.restore(); ctx.font = `800 ${Math.round(30 * s)}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    const tw = ctx.measureText('LIVE').width, dr = 8 * s, gx = x - (tw + dr * 2 + 10 * s) / 2;
+    ctx.globalAlpha = on ? 1 : 0.18; ctx.beginPath(); ctx.arc(gx + dr, y, dr, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillText('LIVE', gx + dr * 2 + 10 * s, y + 1); ctx.textAlign = 'center'; R.live = { x: x - lw / 2, y: y - lh / 2, w: lw, h: lh, cx: x, cy: y, s }; };
   // camera into a box (cover crop, camY moves it up/down); round = rounded corners + green edge. Preview shows a stand-in if no camera.
   const camBox = (o, r, round, preview) => {
     const t = camTrack(); if (t && t.readyState === 'live' && camId !== t.id) { camId = t.id; camV.srcObject = new MediaStream([t]); camV.play().catch(() => {}); }
