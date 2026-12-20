@@ -5,7 +5,6 @@
 import { painter } from './ytsend.js?v=11';
 
 const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
-const STAGE_Y = 330; /* the 16:9 picture sits in the upper middle; TikTok draws its comments over the lower part */
 
 const vCfg = (codec, hw) => ({ codec, width: W, height: H, bitrate: VBR, framerate: FPS, latencyMode: 'realtime', avc: { format: 'avc' }, hardwareAcceleration: hw });
 const aCfg = () => ({ codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: 2, bitrate: ABR });
@@ -49,40 +48,70 @@ const vTag = (key, seq, data) => cat(Uint8Array.of(key ? 0x17 : 0x27, seq ? 0 : 
 const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 
 // ---------- vertical frame ----------
-export function verticalPainter(box) {
+// LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
+// settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5 };
+const OPTS = {};
+export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
+export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
+export const SIZE = { W, H };
+
+export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null) {
   const paint = painter(box), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d', { alpha: false });
   const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
-  const sh = Math.round(W * 9 / 16);
+  const camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; let camId = '';
+  // draw part of the 16:9 picture into a box: zoom crops it, cx moves the crop left/right
+  const put = (src, x, y, w, h, zoom, cx) => {
+    const sr = src.width / src.height, br = w / h; let sw = src.width, sh = src.height;
+    if (sr > br) sw = sh * br; else sh = sw / br;
+    sw /= zoom; sh /= zoom;
+    const sx0 = Math.max(0, Math.min(src.width - sw, cx * src.width - sw / 2)), sy0 = (src.height - sh) / 2;
+    ctx.drawImage(src, sx0, sy0, sw, sh, x, y, w, h);
+  };
+  const shadowText = (t, y, font, color) => { if (!t) return; ctx.font = font; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t, W / 2 + 3, y + 3); ctx.fillStyle = color; ctx.fillText(t, W / 2, y); };
   return () => {
-    const src = paint();
-    // background: the same picture, blurred and dark (drawn tiny, then scaled up)
-    sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96);
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H);
-    ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(0, 0, W, H);
-    // header
+    const o = getOpts() || DEF, src = paint();
+    // background
+    if (o.bg === 'black') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
+    else if (o.bg === 'brand') { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04140a'); g.addColorStop(0.5, '#000'); g.addColorStop(1, '#052012'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    else { sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96); ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(0, 0, W, H); }
     ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-    ctx.font = '800 64px Inter, system-ui, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('#1 INDICATORS', W / 2, 190);
-    ctx.font = '800 30px Inter, system-ui, sans-serif'; const lw = 150; ctx.fillStyle = '#ff2d55';
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(W / 2 - lw / 2, 245, lw, 48, 24); ctx.fill(); } else ctx.fillRect(W / 2 - lw / 2, 245, lw, 48);
-    ctx.fillStyle = '#fff'; ctx.fillText('● LIVE', W / 2, 270);
-    // the stream
-    ctx.fillStyle = '#000'; ctx.fillRect(0, STAGE_Y, W, sh); ctx.drawImage(src, 0, STAGE_Y, W, sh);
-    ctx.fillStyle = '#39ff14'; ctx.fillRect(0, STAGE_Y - 4, W, 4); ctx.fillRect(0, STAGE_Y + sh, W, 4);
-    ctx.font = '800 52px Inter, system-ui, sans-serif'; ctx.fillStyle = '#39ff14'; ctx.fillText('1INDICATORS.COM', W / 2, STAGE_Y + sh + 90);
-    ctx.font = '600 32px Inter, system-ui, sans-serif'; ctx.fillStyle = '#d7e3da'; ctx.fillText('Full stream + chat on the website', W / 2, STAGE_Y + sh + 150);
+    const zoom = Math.max(1, +o.zoom || 1), cx = Math.max(0, Math.min(1, +o.cx || 0.5));
+    let bottom;
+    if (o.layout === 'fill') { put(src, 0, 0, W, H, zoom, cx); bottom = H - 330; }
+    else {
+      const sh = Math.round(W * 9 / 16 * (o.layout === 'tall' ? 1.6 : 1)), y = Math.max(0, Math.min(H - sh, +o.y || 0));
+      ctx.fillStyle = '#000'; ctx.fillRect(0, y, W, sh); put(src, 0, y, W, sh, o.layout === 'tall' ? zoom * 1 : zoom, cx);
+      ctx.fillStyle = '#39ff14'; ctx.fillRect(0, y - 4, W, 4); ctx.fillRect(0, y + sh, W, 4);
+      bottom = y + sh;
+      if (o.layout === 'cam') { // camera under the picture
+        const t = camTrack(); if (t && t.readyState === 'live') { if (camId !== t.id) { camId = t.id; camV.srcObject = new MediaStream([t]); camV.play().catch(() => {}); }
+          if (camV.videoWidth) { const top = bottom + 4, ch = Math.min(H - top - 260, W * 0.9); if (ch > 100) { const vr = camV.videoWidth / camV.videoHeight, cw = W, br = cw / ch; let sw = camV.videoWidth, shh = camV.videoHeight;
+            if (vr > br) sw = shh * br; else shh = sw / br; const cy = Math.max(0, Math.min(1, +o.camY || 0.5));
+            ctx.drawImage(camV, (camV.videoWidth - sw) / 2, (camV.videoHeight - shh) * cy, sw, shh, 0, top, cw, ch); ctx.fillStyle = '#39ff14'; ctx.fillRect(0, top + ch, W, 4); bottom = top + ch + 4; } } }
+      }
+    }
+    // texts
+    shadowText(o.head, 190, '800 64px Inter, system-ui, sans-serif', '#ffffff');
+    if (o.live) { ctx.font = '800 30px Inter, system-ui, sans-serif'; const lw = 150; ctx.fillStyle = '#ff2d55';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(W / 2 - lw / 2, o.head ? 245 : 170, lw, 48, 24); ctx.fill(); } else ctx.fillRect(W / 2 - lw / 2, o.head ? 245 : 170, lw, 48);
+      ctx.fillStyle = '#fff'; ctx.fillText('● LIVE', W / 2, (o.head ? 245 : 170) + 25); }
+    const fy = Math.min(H - 220, bottom + 90);
+    shadowText(o.foot, fy, '800 52px Inter, system-ui, sans-serif', '#39ff14');
+    shadowText(o.sub, fy + 60, '600 32px Inter, system-ui, sans-serif', '#d7e3da');
     return cv;
   };
 }
 
 // ---------- the sender ----------
 // on(state): { status: 'starting'|'live'|'error'|'off', msg, kbps }
-export function start({ box, tracks, on = () => {}, p = 'tt' }) {
+export function start({ box, tracks, on = () => {}, p = 'tt', cam = () => null }) {
   const name = p === 'ig' ? 'Instagram' : 'TikTok', url = '/api/ttrelay?p=' + p, where = p === 'ig' ? 'Instagram Live Producer' : 'TikTok LIVE Producer';
   let stopped = false, ws = null, venc = null, aenc = null, ac = null, reader = null, tick = null, sync = null, sid = 1;
   let frameN = 0, vSeq = false, aSeq = false, needKey = true, sent = 0, sentAt = 0;
   const t0 = performance.now(); let aBase = null;
-  const paint = verticalPainter(box), srcs = new Map();
+  const paint = verticalPainter(box, () => loadOpts(p), cam), srcs = new Map();
   const fail = m => { if (stopped) return; on({ status: 'error', msg: m }); stop(); };
   const out = b => { if (!ws || ws.readyState !== 1) return; ws.send(b); sent += b.length; };
   const busy = () => ws && ws.bufferedAmount > 3e6;

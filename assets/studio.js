@@ -7,7 +7,7 @@ import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic,
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
-import { start as socStart, support as socSupport } from './ttsend.js?v=1';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, DEF as VDEF } from './ttsend.js?v=2';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -51,7 +51,7 @@ const ui = () => {
       </aside>
       <div class="st-main"><div id="stStage"></div>
         <p class="note" id="stScNote">Members see the scene you pick right away. Be right back and Starting soon cover the screen with a card. Keys 1-3 switch scenes, M mutes.</p>
-        <div class="st-tabs4" role="tablist"><button type="button" data-pan="ov">🏷️ Banners &amp; overlays</button><button type="button" data-pan="mic">🎚️ Mic sound</button><button type="button" data-pan="yt" id="stYtTab" hidden>▶️ YouTube</button></div>
+        <div class="st-tabs4" role="tablist"><button type="button" data-pan="ov">🏷️ Banners &amp; overlays</button><button type="button" data-pan="mic">🎚️ Mic sound</button><button type="button" data-pan="yt" id="stYtTab" hidden>📡 Push out live</button></div>
         <div class="st-below st-below4">
         <section class="st-card st-dsec st-ovc" data-pan="ov"><div class="st-dh">BANNER &amp; OVERLAYS <small>saved between streams</small></div><div id="stOv"></div></section>
         <section class="st-card st-dsec" data-pan="mic"><div class="st-dh">MIC SOUND</div>
@@ -59,7 +59,7 @@ const ui = () => {
           <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
           <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
           <div id="stEq"></div></section>
-          <div class="st-card" id="stYtG" data-pan="yt" hidden><h4>YouTube</h4><div id="stYt"></div><div id="stYtX"></div><div id="stSoc"></div></div>
+          <div class="st-card st-push" id="stYtG" data-pan="yt" hidden><h4>Push out live</h4><div class="st-dests"><div class="st-dest" id="stYt"></div><div id="stSoc"></div></div><details class="st-pd"><summary>YouTube title, description &amp; auto stop</summary><div id="stYtX"></div></details><details class="st-pd"><summary>Vertical look · TikTok &amp; Instagram</summary><div id="stVert"></div></details></div>
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the stream chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Stream chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
         <div class="st-card st-vcard open st-vcp" data-b="voice"><div class="st-vph"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="stVcp"></div>
@@ -113,9 +113,9 @@ function setupWorkspace(admin) {
   const link=label=>button(label,()=>show(label));
   const caps=$('#stCamsC');group('Layout',$('#stLayW'),caps);const micCard=$('#stEq').closest('section'),ovCard=$('#stOv').closest('section');
   [micCard,ovCard,$('#stYtG')].forEach(p=>p.classList.add('pan-open'));
-  group('Audio',micCard);group('Overlays',ovCard);group('YouTube',$('#stYtG'));group('Animations',$('#stAnTop'),$('#stAn').closest('section'));
+  group('Audio',micCard);group('Overlays',ovCard);group('Push out live',$('#stYtG'));group('Animations',$('#stAnTop'),$('#stAn').closest('section'));
   const persons=make('p','note','On-stream participants and their controls appear here during a broadcast.');group('People',persons,$('#stPeople'));
-  const more=group('More',link('Stream health'),link('Layout'),link('Audio'));if(isStaff)more.append(link('Animations'),link('Overlays'),link('YouTube'));
+  const more=group('More',link('Stream health'),link('Layout'),link('Audio'));if(isStaff)more.append(link('Animations'),link('Overlays'),link('Push out live'));
   const home=make('a','ws-key','Livestream page and settings ↗');home.href='/members/live/';home.target='_blank';home.rel='noopener';more.append(home,make('p','note','1 Starting soon · 2 Trading desk · 3 Be right back · M Mute · F Full screen'));
   group('Stream health',stats);signal.append(link('Stream health'));
   const sceneText=make('strong','');tools.append(sceneText,link('Layout'));if(isStaff)tools.append(link('Overlays'),link('Animations'));
@@ -215,7 +215,7 @@ function setupWorkspace(admin) {
   const summary=make('div','ws-summary');
   const launch=both=>{if(role||lastLive||!isStaff||$('#stGo').disabled||ytS||(!S.cam&&!S.screen)||(both&&!ytHas))return;ytWant=both;ytPaint();pop.close();goLive()};
   const start=button('Start members only',()=>launch(false)),both=button('▶ Start members + YouTube',()=>launch(true),'ws-key ws-start');
-  const ytLink=button('YouTube settings',()=>show('YouTube'));group('Ready to go live?',summary,both,start,ytLink);
+  const ytLink=button('Push out live',()=>show('Push out live'));group('Ready to go live?',summary,both,start,ytLink);
   const sendNow=button('Send to YouTube',()=>{if(role!=='lead'||!isStaff||ytS||ytWant||!ytHas)return;ytWant=true;ytPaint();ytGo()});sendNow.hidden=true;sendNow.title='Send the active members broadcast to the configured YouTube stream';foot.prepend(sendNow);
   setInterval(()=>{sendNow.hidden=role!=='lead'||!isStaff||!ytHas||!!ytS||ytWant},400);
   $('#stGo').onclick=()=>{if(role)return goLive();if(!isStaff||lastLive)return;const items=['Scene  ·  '+(namesByScene[scene]||scene),'Camera  ·  '+(S.cam?'On':'Off'),'Microphone  ·  '+(!S.mic?'Off':S.mic.enabled?'On':'Muted'),'Shared screens  ·  '+SCR_KEYS.filter(k=>S[k]).length];if(musicGain)items.push('Music  ·  '+(musicOn?'Playing':'Paused'));summary.replaceChildren(...items.map(x=>make('p','',x)));addYtCheck(summary);start.disabled=!S.cam&&!S.screen||!!ytS;both.disabled=start.disabled||!ytHas;ytLink.hidden=!!ytHas;if(ytS)summary.append(make('p','note','Finish the current YouTube feed before starting another.'));else if(start.disabled)summary.append(make('p','note','Enable your camera or share Screen 1 first.'));show('Ready to go live?')};
@@ -565,16 +565,47 @@ const SOC = { tt: { name: 'TikTok', where: 'TikTok LIVE Producer (livecenter.tik
   ig: { name: 'Instagram', where: 'Instagram on a computer: Create, then Live video, then Streaming software', has: false, s: null, st: { status: 'off', msg: '' }, edit: false } };
 async function socGo(p) { const x = SOC[p]; if (x.s || role !== 'lead') return;
   const sp = await socSupport(); if (!sp.ok) { x.st = { status: 'error', msg: sp.why }; socPaint(); return; }
-  x.s = socStart({ box: $('#stStage'), tracks: ytTracks, p, on: st => { x.st = st; if (st.status === 'off' || st.status === 'error') x.s = null; socPaint(); } }); socPaint(); }
+  x.s = socStart({ box: $('#stStage'), tracks: ytTracks, p, cam: () => S.cam, on: st => { x.st = st; if (st.status === 'off' || st.status === 'error') x.s = null; socPaint(); } }); socPaint(); }
 function socStop(p) { const x = SOC[p]; if (x.s) x.s.stop(); x.s = null; socPaint(); }
 let socRole = null; setInterval(() => { ['tt', 'ig'].forEach(p => { if (SOC[p].s && role !== 'lead') socStop(p); }); if (socRole !== role) { socRole = role; socPaint(); } }, 2000); /* the stream ended: stop sending */
+// VERTICAL LOOK EDITOR (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): live 9:16 preview,
+// its own settings for TikTok and Instagram (saved in this browser, used by Send to TikTok / Instagram even while sending).
+let vertP = 'tt', vertLoop = 0;
+function vertPaint() {
+  const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
+  const o = loadOpts(vertP), other = vertP === 'tt' ? 'ig' : 'tt', nm = q => q === 'tt' ? 'TikTok' : 'Instagram';
+  el.innerHTML = `<div class="st-vert"><h4>Vertical look</h4><div class="hmseg sm st-vtab" role="tablist"><button type="button" data-v="tt" class="${vertP === 'tt' ? 'on' : ''}">TikTok</button><button type="button" data-v="ig" class="${vertP === 'ig' ? 'on' : ''}">Instagram</button></div>
+    <div class="st-vgrid"><canvas class="st-vprev" width="270" height="480" aria-label="${nm(vertP)} preview"></canvas><div class="st-vopts">
+      <label>Layout <select data-o="layout"><option value="middle">Stream in the middle</option><option value="tall">Stream taller (cropped sides)</option><option value="cam">Stream + camera under it</option><option value="fill">Stream fills the screen</option></select></label>
+      <label>Picture height <input type="range" data-o="y" min="0" max="1300" step="10"></label>
+      <label>Zoom <input type="range" data-o="zoom" min="1" max="3" step="0.05"></label>
+      <label>Left ↔ right <input type="range" data-o="cx" min="0" max="1" step="0.01"></label>
+      <label data-cam>Camera up ↔ down <input type="range" data-o="camY" min="0" max="1" step="0.01"></label>
+      <label>Top text <input type="text" data-o="head" maxlength="40"></label>
+      <label class="st-vck"><input type="checkbox" data-o="live"> LIVE badge</label>
+      <label>Bottom text <input type="text" data-o="foot" maxlength="40"></label>
+      <label>Small text <input type="text" data-o="sub" maxlength="60"></label>
+      <label>Background <select data-o="bg"><option value="blur">Blurred stream</option><option value="black">Black</option><option value="brand">Dark green</option></select></label>
+      <div class="st-vbtns"><button type="button" class="btn ghost sm" data-a="copy">Copy to ${nm(other)}</button><button type="button" class="btn ghost sm" data-a="reset">Reset</button></div></div></div></div>`;
+  const set = () => el.querySelectorAll('[data-o]').forEach(i => { const v = o[i.dataset.o]; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; });
+  const camRow = () => { el.querySelector('[data-cam]').hidden = o.layout !== 'cam'; };
+  set(); camRow();
+  el.querySelectorAll('[data-o]').forEach(i => { i.oninput = i.onchange = () => { const k = i.dataset.o; o[k] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); camRow(); }; });
+  el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vertP = b.dataset.v; vertPaint(); });
+  el.querySelector('[data-a="copy"]').onclick = () => { saveOpts(other, { ...o }); say(`${nm(other)} now uses this look.`); };
+  el.querySelector('[data-a="reset"]').onclick = () => { saveOpts(vertP, { ...VDEF }); Object.assign(o, loadOpts(vertP)); set(); camRow(); };
+  // preview: about 8 frames a second while it's on screen
+  const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), () => S.cam), my = ++vertLoop;
+  let lastT = 0; const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (t - lastT < 120 || !pv.offsetParent) return; lastT = t; try { pc.drawImage(paint(), 0, 0, 270, 480); } catch { /* not ready */ } };
+  requestAnimationFrame(loop);
+}
 function socPaint() {
   const el = $('#stSoc'); if (!el) return;
-  el.innerHTML = ['tt', 'ig'].map(p => { const x = SOC[p], on = !!x.s, st = x.st.status;
-    if (!x.has || x.edit) return `<div class="st-soc" data-p="${p}"><h4>${x.name}</h4>${isHead ? `<p class="note">From ${esc(x.where)}: copy the <b>Server URL</b> and <b>Stream Key</b>. Saved on the site only, never shown again.${p === 'ig' ? ' Instagram makes a new key for every live, so paste it each time.' : ''}</p><div class="st-src"><input type="text" data-k="url" autocomplete="off" placeholder="Server URL (rtmp:// or rtmps://)" aria-label="${x.name} server URL"></div><div class="st-src"><input type="password" data-k="key" autocomplete="off" placeholder="Stream Key" aria-label="${x.name} stream key"><button type="button" class="btn sm" data-act="save">Save</button></div>${x.has ? '<button type="button" class="btn ghost sm" data-act="cancel">Cancel</button>' : ''}` : `<p class="note">The head admin needs to save a ${x.name} stream key here first.</p>`}</div>`;
-    const line = on ? (st === 'live' ? `● Sending to ${x.name} (vertical)${x.st.kbps ? ` · ${(x.st.kbps / 1000).toFixed(1)} Mbps` : ''}` : 'Starting…') : 'Off';
-    return `<div class="st-soc" data-p="${p}"><h4>${x.name}</h4><div class="st-vbtns"><button type="button" class="btn ${on ? '' : 'ghost'} sm" data-act="go"${!on && role !== 'lead' ? ' disabled title="Go live first"' : ''}>${on ? `■ Stop ${x.name}` : `▶ Send to ${x.name}`}</button>${isHead ? '<button type="button" class="btn ghost sm" data-act="key">Change key</button>' : ''}</div><p class="note st-yts ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</p>${x.st.msg ? `<p class="note ${st === 'error' ? 'bad' : ''}">${esc(x.st.msg)}</p>` : ''}</div>`; }).join('');
-  el.querySelectorAll('.st-soc').forEach(box => { const p = box.dataset.p, x = SOC[p], b = a => box.querySelector(`[data-act="${a}"]`);
+  el.innerHTML = ['tt', 'ig'].map(p => { const x = SOC[p], on = !!x.s, st = x.st.status, ic = p === 'tt' ? '♪' : '◎';
+    if (!x.has || x.edit) return `<div class="st-dest" data-p="${p}"><div class="st-drow"><span class="st-dic ${p}">${ic}</span><b>${x.name}</b><span class="st-dst">${x.has ? 'Change key' : 'Not set up'}</span></div>${isHead ? keyForm('', `${esc(x.where)}: copy the <b>Server URL</b> and <b>Stream Key</b>.${p === 'ig' ? ' Use Manage Persistent Key so it stays the same.' : ''}`, `<div class="st-src"><input type="text" data-k="url" autocomplete="off" placeholder="Server URL (rtmp:// or rtmps://)" aria-label="${x.name} server URL"></div><div class="st-src"><input type="password" data-k="key" autocomplete="off" placeholder="Stream Key" aria-label="${x.name} stream key"><button type="button" class="btn sm" data-act="save">Save</button>${x.has ? '<button type="button" class="btn ghost sm" data-act="cancel">Cancel</button>' : ''}</div>`) : `<p class="note">The head admin needs to save a ${x.name} key first.</p>`}</div>`;
+    const line = on ? (st === 'live' ? `Live · vertical${x.st.kbps ? ` · ${(x.st.kbps / 1000).toFixed(1)} Mbps` : ''}` : 'Starting…') : role === 'lead' ? 'Off' : 'Go live first';
+    return `<div class="st-dest" data-p="${p}"><div class="st-drow"><span class="st-dic ${p}">${ic}</span><b>${x.name}</b><span class="st-dst ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</span><span class="st-dsp"></span><button type="button" class="btn ${on ? '' : 'ghost'} sm" data-act="go"${!on && role !== 'lead' ? ' disabled' : ''}>${on ? '■ Stop' : '▶ Send'}</button>${isHead ? `<button type="button" class="st-dkb" data-act="key" title="Change the ${x.name} key">🔑</button>` : ''}</div>${x.st.msg ? `<p class="note st-dmsg ${st === 'error' ? 'bad' : ''}">${esc(x.st.msg)}</p>` : ''}</div>`; }).join('');
+  el.querySelectorAll('.st-dest').forEach(box => { const p = box.dataset.p, x = SOC[p], b = a => box.querySelector(`[data-act="${a}"]`);
     if (b('save')) b('save').onclick = async () => { const url = box.querySelector('[data-k="url"]').value.trim(), key = box.querySelector('[data-k="key"]').value.trim(); if (!url || !key) return say('Paste both the Server URL and the Stream Key.', true);
       try { await api(p + '_key', { url, key }); x.has = true; x.edit = false; say(`${x.name} stream key saved.`); } catch (e) { say(e.code === 'tturl' ? 'That Server URL should start with rtmp:// or rtmps://' : e.code === 'ttkey' ? 'That stream key doesn\'t look right.' : e.message, true); } socPaint(); };
     if (b('cancel')) b('cancel').onclick = () => { x.edit = false; socPaint(); };
@@ -582,22 +613,23 @@ function socPaint() {
     if (b('go')) b('go').onclick = () => { if (x.s) socStop(p); else { x.st = { status: 'off', msg: '' }; socGo(p); } }; });
 }
 function ytStop() { ytFlight++;ytWant = false; if (ytS) ytS.stop(); ytS = null; if (cardUntil) { cardUntil = 0; endCard(false); } ytPaint(); }
+// PUSH OUT LIVE (J 12:46pm ET 20 Dec "redesign the youtube section to just be push out live section"): one tidy row per place
+// (YouTube, TikTok, Instagram): name, status, Send / Stop, key. Details (YouTube title, auto stop, vertical look) fold below.
+const keyForm = (id, help, fields) => `<div class="st-dkey" id="${id}"><p class="note">${help}</p>${fields}</div>`;
 function ytPaint() {
   const el = $('#stYt'); if (!el) return;
-  const help = '<p class="note">In YouTube: Go live, then Stream, then Select stream key, then <b>Create new stream key</b> and pick <b>HLS</b>. Copy the <b>Stream URL</b> (it starts with https) and paste it here. It is saved on the site only and never shown again.</p>';
+  const on = !!ytS, st = ytSt.status;
   if (!ytHas || ytEdit) {
-    el.innerHTML = isHead ? `${help}<div class="st-src"><input type="password" id="stYtUrl" autocomplete="off" placeholder="Paste the HLS Stream URL" aria-label="YouTube HLS stream URL"><button type="button" class="btn sm" id="stYtSave">Save</button></div>${ytHas ? '<button type="button" class="btn ghost sm" id="stYtCancel">Cancel</button>' : ''}`
-      : '<p class="note">The head admin needs to save a YouTube stream URL here first.</p>';
+    el.innerHTML = `<div class="st-drow"><span class="st-dic yt">▶</span><b>YouTube</b><span class="st-dst">${ytHas ? 'Change key' : 'Not set up'}</span></div>` + (isHead ? keyForm('stYtK', 'YouTube Studio: Go live, Stream, Select stream key, Create new stream key, pick <b>HLS</b>, then copy the <b>Stream URL</b>.', `<div class="st-src"><input type="password" id="stYtUrl" autocomplete="off" placeholder="HLS Stream URL (https://…)" aria-label="YouTube HLS stream URL"><button type="button" class="btn sm" id="stYtSave">Save</button>${ytHas ? '<button type="button" class="btn ghost sm" id="stYtCancel">Cancel</button>' : ''}</div>`) : '<p class="note">The head admin needs to save a YouTube key first.</p>');
     const sv = $('#stYtSave'); if (sv) sv.onclick = async () => { const url = $('#stYtUrl').value.trim(); if (!url) return;
       try { await api('yt_key', { url }); ytHas = true; ytEdit = false; say('YouTube stream URL saved.'); } catch (e) { say(e.code === 'ytkey' ? 'That doesn\'t look like a YouTube HLS Stream URL.' : e.message, true); } ytPaint(); };
     const cc = $('#stYtCancel'); if (cc) cc.onclick = () => { ytEdit = false; ytPaint(); };
     return;
   }
-  const on = !!ytS, st = ytSt.status;
-  const line = on ? (st === 'live' ? `● Sending to YouTube${ytSt.kbps ? ` · ${(ytSt.kbps / 1000).toFixed(1)} Mbps` : ''}${ytSt.behind > 1 ? ` · ${ytSt.behind} pieces waiting (slow upload)` : ''}` : 'Starting…') : ytWant ? 'Starts when you go live.' : 'Off';
-  el.innerHTML = `<div class="st-vbtns"><button type="button" class="btn ${on || ytWant ? '' : 'ghost'} sm" id="stYtGo">${cardUntil && on ? '■ Stop now (skip the card)' : on ? '■ Stop YouTube now' : ytWant ? 'Cancel' : role === 'lead' ? '▶ Send to YouTube' : '▶ Send to YouTube when live'}</button>${on && !cardUntil && autoStop.card ? `<button type="button" class="btn ghost sm" id="stYtCard">🎬 End YouTube with the card (${cardMins()} min)</button>` : ''}${isHead ? '<button type="button" class="btn ghost sm" id="stYtKey">Change key</button>' : ''}</div>
-    <p class="note st-yts ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</p>${ytSt.msg ? `<p class="note ${st === 'error' ? 'bad' : ''}">${esc(ytSt.msg)}</p>` : ''}
-    <p class="note">This tab mixes what members see (with everyone's sound, not the voice room) and sends it to YouTube. YouTube runs about 10 to 20 seconds behind. Keep this window open; it can sit behind other windows.</p>`;
+  const line = on ? (st === 'live' ? `Live${ytSt.kbps ? ` · ${(ytSt.kbps / 1000).toFixed(1)} Mbps` : ''}${ytSt.behind > 1 ? ` · ${ytSt.behind} waiting` : ''}` : 'Starting…') : ytWant ? 'Starts when you go live' : 'Off';
+  el.innerHTML = `<div class="st-drow"><span class="st-dic yt">▶</span><b>YouTube</b><span class="st-dst ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</span><span class="st-dsp"></span>
+    <button type="button" class="btn ${on || ytWant ? '' : 'ghost'} sm" id="stYtGo">${cardUntil && on ? '■ Stop now' : on ? '■ Stop' : ytWant ? 'Cancel' : role === 'lead' ? '▶ Send' : '▶ Send when live'}</button>${isHead ? '<button type="button" class="st-dkb" id="stYtKey" title="Change the YouTube key">🔑</button>' : ''}</div>
+    ${on && !cardUntil && autoStop.card ? `<button type="button" class="btn ghost sm st-dsub" id="stYtCard">🎬 End YouTube with the card (${cardMins()} min)</button>` : ''}${ytSt.msg ? `<p class="note st-dmsg ${st === 'error' ? 'bad' : ''}">${esc(ytSt.msg)}</p>` : ''}`;
   $('#stYtGo').onclick = () => { if (ytS || ytWant) { ytStop(); return; } ytWant = true; ytSt = { status: 'off', msg: '' }; if (role === 'lead') ytGo(); else ytPaint(); };
   const yc = $('#stYtCard'); if (yc) yc.onclick = () => { cardStart(); say(`YouTube shows the end card for ${cardMins()} min, then stops. The site stream keeps going.`); };
   const k = $('#stYtKey'); if (k) k.onclick = () => { ytEdit = true; ytPaint(); };
@@ -957,7 +989,7 @@ export async function start() {
   const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
-  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); SOC.tt.has = !!r.me.tt; SOC.ig.has = !!r.me.ig; socPaint(); }
+  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); SOC.tt.has = !!r.me.tt; SOC.ig.has = !!r.me.ig; socPaint(); vertPaint(); }
   /* J 10:03am ET 20 Dec: voice box = the Dashboard's voice box (Join, volume, Mute, faces) + the stream controls under it; Join uses the Studio mic when one is picked */
   mountVoice($('#stVcp'), { panel: true }); { const j = $('#stVcp .vc-join'); if (j) j.onclick = () => $('#stVJoin').click(); }
 $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { await vJoin(S.mic || undefined); if (window.__vc) window.__vc.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); } vPaint(); poll(); };
