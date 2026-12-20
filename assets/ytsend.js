@@ -319,8 +319,8 @@ export function start({ box, tracks, on = () => {}, push = (f, body) => fetch('/
 }
 
 // RECORD (J 9:07pm ET 17 Dec, like StreamYard's recordings): the same mix as Send to YouTube, saved as a video file on this computer.
-export async function record({ box, tracks, done }) {
-  const paint = painter(box), cv = paint(), vs = cv.captureStream(FPS);
+export async function record({ box, tracks, done, paint: own }) { /* own = another painter (the vertical one) to record instead of the wide stream */
+  const paint = own || painter(box), cv = paint(), vs = cv.captureStream(FPS);
   const ac = new AudioContext({ sampleRate: 48000 }), dest = ac.createMediaStreamDestination(), srcs = new Map();
   const sync = () => { const want = new Map((tracks() || []).filter(t => t && t.readyState === 'live').map(t => [t.id, t]));
     srcs.forEach((n, k) => { if (!want.has(k)) { n.disconnect(); srcs.delete(k); } });

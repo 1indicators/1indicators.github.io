@@ -6,8 +6,8 @@
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=25';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=15';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=18';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=16';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=19';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -1331,17 +1331,21 @@ setInterval(() => {
   }
 }, 10000);
 // ---- RECORD what members see to a file (like StreamYard's recordings), using the same mix as Send to YouTube ----
-let rec = null;
-async function toggleRec() {
-  const b = $('#stRec');
-  if (rec) { rec.stop(); return; }
+// Two recordings (J 4:29pm ET 20 Dec "can it be 2 now, one of the livestream and one of the vertical"): #stRec = the wide stream, #stRecV = the vertical
+// (the look of the app tab picked in the Vertical panel). They run on their own, so both can record at once.
+const recs = { w: null, v: null };
+async function toggleRecOf(kind) {
+  const b = $(kind === 'v' ? '#stRecV' : '#stRec'), name = kind === 'v' ? 'Vertical' : 'Record';
+  if (recs[kind]) { recs[kind].stop(); return; }
   try {
-    rec = await recStart({ box: $('#stStage'), tracks: ytTracks, done: (blob, ext) => { rec = null; b.classList.remove('on'); b.querySelector('b').textContent = 'Record';
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `1indicators-stream-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`; document.body.append(a); a.click(); a.remove();
-      say('Recording saved to your Downloads folder.'); } });
-    b.classList.add('on'); const t0 = Date.now(); const tick = () => { if (!rec) return; const s2 = Math.floor((Date.now() - t0) / 1000); b.querySelector('b').textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; setTimeout(tick, 500); }; tick();
-  } catch (e) { rec = null; say('Recording could not start: ' + e.message, true); }
+    const vp = kind === 'v' ? (() => { const p = vertP, f = verticalPainter($('#stStage'), () => loadOpts(p), vertCam); return () => f(false); })() : undefined;
+    recs[kind] = await recStart({ box: $('#stStage'), tracks: ytTracks, paint: vp, done: (blob, ext) => { recs[kind] = null; b.classList.remove('on'); b.querySelector('b').textContent = name;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `1indicators-${kind === 'v' ? 'vertical' : 'stream'}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`; document.body.append(a); a.click(); a.remove();
+      say((kind === 'v' ? 'Vertical recording' : 'Recording') + ' saved to your Downloads folder.'); } });
+    b.classList.add('on'); const t0 = Date.now(); const tick = () => { if (!recs[kind]) return; const s2 = Math.floor((Date.now() - t0) / 1000); b.querySelector('b').textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; setTimeout(tick, 500); }; tick();
+  } catch (e) { recs[kind] = null; say('Recording could not start: ' + e.message, true); }
 }
+const toggleRec = () => toggleRecOf('w');
 
 export async function start() {
   const r = await state();
@@ -1353,7 +1357,7 @@ export async function start() {
   myAsks = r.myAsks || {};
   ytChatTabs(); ytExtras(); schPaint();
   mountChat($('#stChat'), { title: 'Stream chat', onShow: isStaff ? m => ovSave({ msg: { name: m.name, text: m.text } }) : null });
-  dragSetup(); $('#stRec').onclick = toggleRec; if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
+  dragSetup(); $('#stRec').onclick = toggleRec; { const rv = document.createElement('button'); rv.type = 'button'; rv.className = 'st-rec st-recv'; rv.id = 'stRecV'; rv.title = 'Record the vertical (9:16) version to a video file on this computer. Uses the app tab picked in the Vertical panel.'; rv.innerHTML = '<i></i><b>Vertical</b>'; $('#stRec').after(rv); rv.onclick = () => toggleRecOf('v'); $('#stRec').title = 'Record the wide stream (what members see) to a video file on this computer'; } if (isStaff) ovBox(); else box.querySelector('.st-ovc').hidden = true;
   // keyboard: 1-5 scenes, M mute (not while typing)
   addEventListener('keydown', e => { if (box.querySelector('dialog[open]') || e.repeat || e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return; const sc = ['soon', 'live', 'brb'][+e.key - 1]; if (sc && isStaff) { pickScene(sc); e.preventDefault(); } else if (e.key === 'm' || e.key === 'M') { muted = !muted; applyMute(); thumbs(); } });
   // J 8:46pm ET 17 Dec "stream as big as it can be ... settings below ... a collapsable live chat on the right"
