@@ -89,7 +89,14 @@ async function enableDevice(key){
     if(!sel.options[1]||sel.options[1].value==='ask')throw Error('No device available');
     sel.value=cam&&lastCam&&[...sel.options].some(o=>o.value===lastCam)?lastCam:sel.options[1].value;
     if(cam)await setCam();else await setMic();
-  }catch{say('Allow access to your '+(cam?'camera':'microphone')+' to use it.',true);sel.value='';if(cam)$('#stCamOn').checked=false}finally{sel.disabled=false}
+  }catch(e){say(devErr(e,cam),true);sel.value='';if(cam)$('#stCamOn').checked=false}finally{sel.disabled=false}
+}
+// say WHY a camera/mic didn't start (J 1:21pm ET 20 Dec: Mac Edge kept saying "allow access" with no reason)
+function devErr(e,cam){const w=cam?'camera':'microphone',n=(e&&e.name)||'',mac=/Mac/.test(navigator.platform||navigator.userAgent),app=/Edg\//.test(navigator.userAgent)?'Edge':/Chrome\//.test(navigator.userAgent)?'Chrome':'your browser';
+  if(n==='NotAllowedError'||n==='SecurityError')return mac?`${app} isn't allowed to use the ${w}. Allow it for this site (icon left of the address bar), and in Mac System Settings → Privacy & Security → ${cam?'Camera':'Microphone'} turn on ${app}, then quit ${app} with Cmd+Q and reopen it. (${n})`:`The ${w} is blocked. Allow it for this site (icon left of the address bar), then reload. (${n})`;
+  if(n==='NotReadableError'||n==='AbortError')return `The ${w} is busy or failed to start. Close other apps using it (FaceTime, Zoom, Teams, OBS, TikTok LIVE Studio) and try again. (${n})`;
+  if(n==='NotFoundError'||n==='OverconstrainedError'||/No device/.test(e&&e.message||''))return `No ${w} was found. Check it's plugged in, or pick another one in the list. (${n||'none found'})`;
+  return `The ${w} couldn't start: ${(e&&e.message)||n||'unknown error'}`;
 }
 
 let musicPlayer=null, musicGain=null, musicSource=null, musicDest=null, musicSent=false, musicOn=false;
@@ -298,7 +305,7 @@ const trackNames = () => Object.fromEntries(Object.keys(S).map(k => [k, S[k] && 
 
 async function setCam() {
   const id = $('#stCamSel').value; if (S.cam) S.cam.stop(); S.cam = null;
-  if (id) try { S.cam = (await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } })).getVideoTracks()[0]; } catch { say('That camera could not start. Is another app using it?', true); }
+  if (id) try { S.cam = (await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } })).getVideoTracks()[0]; } catch (e) { if (e && e.name === 'OverconstrainedError') { try { S.cam = (await navigator.mediaDevices.getUserMedia({ video: { deviceId: id } })).getVideoTracks()[0]; } catch (e2) { say(devErr(e2, true), true); } } else say(devErr(e, true), true); }
   if (id) lastCam = id; const sw = $('#stCamOn'); if (sw) sw.checked = !!S.cam;
   preview(); await send('cam', S.cam).catch(e => say('Camera: ' + e.message, true));
 }
