@@ -147,7 +147,7 @@ function setupWorkspace(admin) {
   const panels={};function group(label,...nodes){const pane=make('div','ws-pane');pane.hidden=true;pane.append(...nodes);body.append(pane);panels[label]=pane;return pane}
   function show(label){for(const [k,p] of Object.entries(panels))p.hidden=k!==label;title.textContent=label;if(!pop.open)pop.showModal();body.scrollTop=0;}
   const link=label=>button(label,()=>show(label));
-  const caps=$('#stCamsC');group('Layout',$('#stLayW'),caps);const micCard=$('#stEq').closest('section'),ovCard=$('#stOv').closest('section');
+  const caps=$('#stCamsC');group('Layout',caps);/* J 4:55pm ET 20 Dec: the layout picker stays under Screens, this pop-up keeps camera size & spot */const micCard=$('#stEq').closest('section'),ovCard=$('#stOv').closest('section');
   [micCard,ovCard,$('#stYtG')].forEach(p=>p.classList.add('pan-open'));
   group('Audio',micCard);group('Overlays',ovCard);group('Push out live',$('#stYtG'));group('Animations',$('#stAnTop'),$('#stAn').closest('section'));
   const persons=make('p','note','On-stream participants and their controls appear here during a broadcast.');group('People',persons,$('#stPeople'));
@@ -193,9 +193,14 @@ function setupWorkspace(admin) {
     const pk=make('div','ws-peek','Only you see the desk · viewers see the break screen');pk.hidden=true;mview.append(pk);
     setInterval(()=>{const br=/^(brb|soon)$/.test(stage.dataset.scene||'');ed.hidden=!br;if(!br&&stage.classList.contains('peekdesk')){stage.classList.remove('peekdesk');ed.classList.remove('on');pk.hidden=true}},400);
     const tb=button('📋 Templates',e=>{e&&e.stopPropagation&&e.stopPropagation();tplOpen()},'ws-mbtn');tb.title='Save this whole Studio setup as a template, or load one of yours';
-    mb.append(ed,bx,vb,pb,tb);mview.append(mb);
+    // ⛶ Full screen: just the stream fills the whole monitor (J 4:55pm ET 20 Dec). Esc or the button leaves.
+    const fb=button('⛶ Full screen stream',async()=>{try{if(document.fullscreenElement===mview)await document.exitFullscreen();else{if(document.fullscreenElement)await document.exitFullscreen();await (mview.requestFullscreen||mview.webkitRequestFullscreen).call(mview)}}catch{}},'ws-mbtn');fb.title='Show only the stream on the whole screen (Esc to leave)';
+    document.addEventListener('fullscreenchange',()=>{const on=document.fullscreenElement===mview;fb.classList.toggle('on',on);fb.textContent=on?'⛶ Exit full screen':'⛶ Full screen stream';window.dispatchEvent(new Event('resize'));setTimeout(()=>window.dispatchEvent(new Event('resize')),300)});
+    mb.append(ed,bx,vb,pb,tb,fb);mview.append(mb);
     const vhead=make('div','ws-vhead'),vset=button('⚙ Settings',()=>{const on=vside.classList.toggle('vset');vset.classList.toggle('on',on);try{localStorage.setItem('oneind_studio_vset',on?'1':'0')}catch{}},'ws-mbtn');
-    vhead.append(make('b','','📱 Vertical'),vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
+    // ⛶ on the vertical: only the 9:16 screen on the whole monitor, still draggable (J 4:56pm ET 20 Dec "especially for vertical")
+    const vfs=button('⛶',async()=>{const w=vside.querySelector('.st-vpw');if(!w)return;try{if(document.fullscreenElement)await document.exitFullscreen();if(!w.querySelector('.st-vfx')){const x=button('✕ Exit full screen',()=>document.exitFullscreen().catch(()=>{}),'ws-mbtn st-vfx');w.append(x)}await (w.requestFullscreen||w.webkitRequestFullscreen).call(w)}catch{}},'ws-mbtn x');vfs.title='Vertical on the full screen (Esc to leave)';
+    vhead.append(make('b','','📱 Vertical'),vset,vfs,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
     try{if(localStorage.getItem('oneind_studio_vset')==='1'){vside.classList.add('vset');vset.classList.add('on')}}catch{}
     function vertSide(on){const v=$('#stVert');monitor.classList.toggle('vert-on',on);vside.hidden=!on;vb.classList.toggle('on',on);
       if(v){if(on)vside.append(v);else{const d=$('#stVertD');if(d)d.append(v)}}try{localStorage.setItem('oneind_studio_vert',on?'1':'0')}catch{}dispatchEvent(new Event('resize'))}
