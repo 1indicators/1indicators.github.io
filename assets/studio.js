@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=22';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=23';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=14';
@@ -1051,7 +1051,17 @@ const edgeOf = (r, x, y, tol) => { if (x < r.left - tol || x > r.right + tol || 
 const CUR = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
 // ---- drag + resize on the preview: cameras (any layout) and screens (Free layout). Drag any edge or corner to resize. ----
 function dragSetup() {
-  const st = $('#stStage'); let g = null;
+  const st = $('#stStage'); let g = null, gb = null;
+  // BANNER DRAG (J 2:42pm ET 20 Dec "i tried to move the banner and it didnt move"): grab the banner on the stream and drop it anywhere
+  st.addEventListener('pointerdown', e => { if (!st.classList.contains('edit')) return; const el = e.target.closest('.lr-ban.on'); if (!el) return;
+    const R = st.getBoundingClientRect(), r = el.getBoundingClientRect(); gb = { el, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, h: r.height / R.height * 100 };
+    Object.assign(el.style, { left: gb.l + '%', top: gb.t + '%', right: 'auto', bottom: 'auto', translate: 'none' }); el.classList.add('drag'); el.setPointerCapture(e.pointerId); e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  st.addEventListener('pointermove', e => { if (!gb) { const b = e.target.closest && e.target.closest('.lr-ban.on'); if (b) b.style.cursor = st.classList.contains('edit') ? 'move' : ''; return; }
+    let x = gb.l + (e.clientX - gb.x0) / gb.R.width * 100, y = gb.t + (e.clientY - gb.y0) / gb.R.height * 100;
+    if (Math.abs(x + gb.w / 2 - 50) < 1.5) x = 50 - gb.w / 2; x = Math.max(0, Math.min(100 - gb.w, x)); y = Math.max(0, Math.min(100 - gb.h, y)); gb.x = x; gb.y = y;
+    gb.el.style.left = x + '%'; gb.el.style.top = y + '%'; });
+  const banUp = () => { if (!gb) return; const d = gb; gb = null; d.el.classList.remove('drag'); if (d.x != null) ovSave({ banXY: { x: Math.round(d.x * 10) / 10, y: Math.round(d.y * 10) / 10 } }); };
+  st.addEventListener('pointerup', banUp); st.addEventListener('pointercancel', banUp);
   st.addEventListener('pointerdown', e => {
     if (!st.classList.contains('edit')) return;
     const cb = e.target.closest('.lr-cams.pip .lr-cb'), sv = !cb && e.target.closest('.lr-scrs[data-lay=free] .lr-scr, .lr-scrs[data-lay=pip] .lr-scr:not(:first-child)');
@@ -1122,7 +1132,7 @@ function ovBox() {
   if (v('.st-bdd')) v('.st-bdd').ontoggle = e => { bDOpen = e.target.open; };
   v('#ovCol').onchange = e => ovSave({ color: e.target.value }); v('#ovSty').onchange = e => ovSave({ style: e.target.value });
   v('#ovNames').onchange = e => ovSave({ names: e.target.checked }); v('#ovLogo').onchange = e => ovSave({ logo: e.target.checked });
-  v('#ovLogoAt').onchange = e => ovSave({ logoAt: e.target.value, logo: true }); v('#ovBLg').onchange = e => ovSave({ banLogo: e.target.checked }); v('#ovBanAt').onchange = e => ovSave({ banAt: e.target.value });
+  v('#ovLogoAt').onchange = e => ovSave({ logoAt: e.target.value, logo: true }); v('#ovBLg').onchange = e => ovSave({ banLogo: e.target.checked }); v('#ovBanAt').onchange = e => ovSave({ banAt: e.target.value, banXY: null });
   v('#ovTickAt').onchange = e => ovSave({ tickAt: e.target.value }); v('#ovSpd').onchange = e => ovSave({ speed: +e.target.value }); v('#ovScroll').onchange = e => ovSave({ scroll: e.target.checked });
   el.querySelectorAll('[data-bshow]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ show: o.show === id ? null : id }); });
   el.querySelectorAll('[data-bdel]').forEach(b => b.onclick = () => { const id = b.closest('[data-id]').dataset.id; ovSave({ banners: o.banners.filter(x => x.id !== id), show: o.show === id ? null : o.show }); });

@@ -106,6 +106,8 @@ function cleanOv(o) {
   out.anim = o.anim && typeof o.anim === 'object' && ANIMS.includes(o.anim.k) ? { k: o.anim.k, text: str(o.anim.text, 60), at: +o.anim.at || now() } : null; /* J 10:07pm ET 17 Dec: bull + website animations */
   out.banAt = BANP.includes(o.banAt) ? o.banAt : 'bl'; out.tickAt = o.tickAt === 'top' ? 'top' : 'bottom'; /* J 10:03pm ET 17 Dec: banner spot, ticker speed, logo on banner */
   out.speed = Math.max(1, Math.min(10, Math.round(+o.speed || 5))); out.banLogo = !!o.banLogo;
+  /* J 2:42pm ET 20 Dec: drag the banner anywhere on the stream (top-left corner in % of the stream); a preset spot clears it */
+  out.banXY = o.banXY && Number.isFinite(+o.banXY.x) && Number.isFinite(+o.banXY.y) ? { x: Math.round(Math.max(0, Math.min(98, +o.banXY.x)) * 10) / 10, y: Math.round(Math.max(0, Math.min(98, +o.banXY.y)) * 10) / 10 } : null;
   /* banner design (J 11:15pm ET 17 Dec "more customization control for the banners like width and text"): 0 width = auto */
   const num = (v, lo, hi, d) => { const n = Math.round(+v); return Number.isFinite(n) && v !== '' && v != null ? Math.max(lo, Math.min(hi, n)) : d; }, hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : '';
   out.banW = num(o.banW, 0, 96, 0); out.banSz = num(o.banSz, 50, 250, 100); out.banPad = num(o.banPad, 40, 300, 100); out.banRad = num(o.banRad, 0, 40, 10); out.banOp = num(o.banOp, 20, 100, 100);
