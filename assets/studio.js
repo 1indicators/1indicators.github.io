@@ -440,7 +440,7 @@ async function goLive() {
   say('Going live…'); $('#stGo').disabled = true;
   try {
     await startPeer();
-    const r = await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value });
+    const r = await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value, hidden: !siteOn });
     role = 'lead'; started = Date.now(); lastLive = r.live; say('');
     (async () => { try { if (layPref !== 'auto') lastLive = (await api('layout', { lay: layPref })).live; /* one at a time so neither overwrites the other */
       if (S.cam && me) { const { corner, shape, size, mirror, show, free } = camPref; lastLive = (await api('layout', { cam: { uid: me, corner, shape, size, mirror, show } })).live;
@@ -624,7 +624,7 @@ let ytFlight=0;
 // one switch per place, saved in this browser. Go live sends to every place that's on; flipping one while live starts or stops just that one.
 // J 3:29pm ET 20 Dec "default that you manually have to turn all the other ones on so default them off": every place starts OFF each time the Studio opens.
 const PUSH = { yt: false, yv: false, tt: false, ig: false };
-let pushOnly = false;
+let pushOnly = false, siteOn = true; /* Members (site) switch: on every time the Studio opens (J 3:39pm ET 20 Dec) */
 const PNAME = { yt: 'YouTube', yv: 'YouTube vertical', tt: 'TikTok', ig: 'Instagram' };
 // YOUTUBE VERTICAL (J 3:08pm ET 20 Dec "Yes please do it"): a second YouTube stream with its own key that gets the 9:16 look, so YouTube shows it in the Shorts feed.
 const ALLP = ['yt', 'yv', 'tt', 'ig'], SOCP = ['yv', 'tt', 'ig'], PIC = { yt: '▶', yv: '▶', tt: '♪', ig: '◎' };
@@ -637,20 +637,21 @@ function pushSet(p, on) { PUSH[p] = !!on; try { localStorage.setItem('oneind_stu
 const pushOn = p => p === 'yt' ? !!(ytS || ytWant || (PUSH.yt && !role)) : !!(SOC[p].s || PUSH[p]);
 function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) return;
   const live = ALLP.filter(p => p === 'yt' ? ytS : SOC[p].s).length, n = pushNames();
-  b.innerHTML = `<span>📡</span><b>${n ? esc(n) : 'Members only'}</b><i>▾</i>`; b.classList.toggle('on', live > 0);
+  b.innerHTML = `<span>📡</span><b>${esc([siteOn ? 'Members' : '', n].filter(Boolean).join(', ') || 'Nowhere yet')}</b><i>▾</i>`; b.classList.toggle('on', live > 0);
   // J 2:33pm ET 20 Dec "i want the time settings here": the schedule's start / end times live in this drop-down too (same settings as Push out live)
   if (pop.hidden) { pop.dataset.sig = ''; return; }
   // J 3:28pm ET 20 Dec "every time i input times here the screen glitches and then everything erases": this used to redraw every 2s, which
   // closed the time picker and wiped a half-typed time. Now it only redraws when a switch or a key actually changed, never for a time.
-  const sig = JSON.stringify([sched.on, ALLP.map(p => [pushHas(p), !!PUSH[p]]), !!autoStop.card]);
+  const sig = JSON.stringify([siteOn, sched.on, ALLP.map(p => [pushHas(p), !!PUSH[p]]), !!autoStop.card]);
   if (pop.dataset.sig === sig) { schMsg(); return; } pop.dataset.sig = sig;
   const on = sched.on, tm = p => { const r = sched.rows[p] || {}; return on ? `<div class="st-pptm"><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><span>to</span><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end"></div>` : ''; };
-  pop.innerHTML = `<p class="st-pph">Go live on</p><div class="st-ppi"><label class="st-ppr"><span class="st-dic site">●</span><b>Members (site)</b><span class="st-ppal">Always</span></label>${tm('site')}</div>`
+  pop.innerHTML = `<p class="st-pph">Go live on</p><div class="st-ppi"><label class="st-ppr"><span class="st-dic site">●</span><b>Members (site)</b><span class="st-sw"><input type="checkbox" id="stPpSite"${siteOn ? ' checked' : ''}><i></i></span></label>${tm('site')}</div>`
     + ALLP.map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${PIC[p]}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp=""${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${p === 'yt' && pushHas(p) ? `<div class="st-pptt"><button type="button" class="st-pptl" title="Set the YouTube title to today's title">↻ Reset title</button><b id="stPpTt" class="st-ppok" title="The title is set for today"${((($('#stYmT') && $('#stYmT').value) || ytMeta.title || '') === todaysYTTitle()) ? '' : ' hidden'}>✓</b></div>` : ''}${pushHas(p) ? tm(p) : ''}</div>`).join('')
     + `<label class="st-ppr st-ppsch"><span>🎬</span><b>Play the ending when it stops</b><span class="st-sw"><input type="checkbox" id="stPpEnd"${autoStop.card ? ' checked' : ''}><i></i></span></label>`
     + `<label class="st-ppr"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
-    + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">The site stream always goes to members.</p>');
+    + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">Turn on each place you want before you go live.</p>');
   pop.querySelectorAll('[data-pp]').forEach(i => i.onchange = () => pushSet(i.dataset.pp, i.checked));
+  $('#stPpSite').onchange = e => { siteOn = e.target.checked; if (role === 'lead') api('scene', { hidden: !siteOn }).catch(x => say(x.message, true)); say(siteOn ? '' : role === 'lead' ? 'Members on the site no longer see the stream. It still goes out to the other places that are on.' : 'Members on the site will not see this stream. Turn it back on any time.'); pushTop(); };
   { const tl = pop.querySelector('.st-pptl'); if (tl) tl.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!$('#stYmT')) return say('Open Push out live once, then try again.', true); const t = newYTTitle(); ytMetaSave(!!ytS); const sp = $('#stPpTt'); if (sp) sp.hidden = false; }; } /* no banner message, the check mark is enough (J 3:36pm ET 20 Dec) */
   pop.querySelectorAll('[data-sp]').forEach(i => i.oninput = i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schPaint(); schMsg(); });
   // J 2:50pm ET 20 Dec "have a check where you want to play your ending or not": same setting as Auto stop's end card checkbox
@@ -1016,7 +1017,10 @@ async function tplOpen() { let el = $('#stTpl'); if (el) { el.remove(); return; 
 // Members start = Go live on the site only (the others wait for their own time). Members end = end the whole stream.
 const SCH_K = 'oneind_studio_sched', SCH_P = ['site', 'yt', 'yv', 'tt', 'ig'], SCH_N = { site: 'Members (site)', yt: 'YouTube', yv: 'YouTube vertical', tt: 'TikTok', ig: 'Instagram' };
 let sched = (() => { try { return { on: false, rows: {}, ...JSON.parse(localStorage.getItem(SCH_K) || '{}') }; } catch { return { on: false, rows: {} }; } })();
-const schSave = () => { try { localStorage.setItem(SCH_K, JSON.stringify(sched)); } catch { /* */ } };
+// saved in this browser AND on the account (rtc.js sched_save), so the times come back after any refresh, on any computer
+let schT = 0, schSaved = false, schPulled = false;
+const schSave = () => { try { localStorage.setItem(SCH_K, JSON.stringify(sched)); } catch { /* */ } schSaved = false; clearTimeout(schT);
+  schT = setTimeout(async () => { try { await api('sched_save', { sched }); schSaved = true; } catch (e) { say('The schedule could not be saved to your account: ' + e.message, true); } schMsg(); }, 250); };
 const schNowET = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, min: (+p.hour) * 60 + (+p.minute) }; };
 const hmMin = hm => { if (!/^\d\d:\d\d$/.test(hm || '')) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
@@ -1047,7 +1051,7 @@ function schTick() { if (!sched.on || !isStaff) { schPrev = {}; return; } const 
 function schMsg() { const ms = [$('#stSchMsg'), $('#stPpMsg')].filter(Boolean); if (!ms.length) return; const m = { set textContent(v) { ms.forEach(x => { x.textContent = v; }); } }; if (!sched.on) { m.textContent = 'Off. Turn it on to start and stop each place by itself.'; return; }
   const { min } = schNowET(), ev = [];
   for (const p of SCH_P) { const r = sched.rows[p] || {}; for (const [k, w] of [['s', p === 'site' ? 'goes live' : 'starts'], ['e', p === 'site' ? 'stream ends' : 'stops']]) { const v = hmMin(r[k]); if (v == null) continue; ev.push({ d: (v - min + 1440) % 1440 || 1440, t: `${SCH_N[p]} ${w} at ${hm12(r[k])}` }); } }
-  ev.sort((a, b) => a.d - b.d); m.textContent = ev.length ? `Next: ${ev[0].t} ET (in ${ev[0].d >= 60 ? Math.floor(ev[0].d / 60) + ' h ' : ''}${ev[0].d % 60} min).` + (role === 'lead' ? '' : ' Keep this Studio open with your camera or screen on.') : 'Pick a time for at least one place.'; }
+  const sv = schSaved ? ' ✓ Saved.' : ''; ev.sort((a, b) => a.d - b.d); m.textContent = ev.length ? `Next: ${ev[0].t} ET (in ${ev[0].d >= 60 ? Math.floor(ev[0].d / 60) + ' h ' : ''}${ev[0].d % 60} min).` + (role === 'lead' ? '' : ' Keep this Studio open with your camera or screen on.') : 'Pick a time for at least one place.'; if (sv) m.textContent += sv; }
 function schPaint() { const el = $('#stSch'); if (!el) return;
   el.innerHTML = `<div class="st-sch"><label class="st-schon"><span class="st-sw"><input type="checkbox" id="stSchOn"${sched.on ? ' checked' : ''}><i></i></span><b>Run on a schedule</b></label>
     <div class="st-schg"><span></span><small>Start</small><small>End</small>${SCH_P.map(p => { const r = sched.rows[p] || {};
@@ -1280,7 +1284,8 @@ export async function start() {
   const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; const sh = $('#stChatShow'); if (sh) sh.hidden = !c; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
-  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); SOC.yv.has = !!r.me.yv; SOC.tt.has = !!r.me.tt; SOC.ig.has = !!r.me.ig; socPaint(); vertPaint(); pushInit(); }
+  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); if (!schPulled) { schPulled = true; if (r.me.sched && typeof r.me.sched === 'object') { sched = { on: false, rows: {}, ...r.me.sched }; try { localStorage.setItem(SCH_K, JSON.stringify(sched)); } catch { /* */ } schPaint(); const pp = $('#stPushPop'); if (pp) pp.dataset.sig = ''; } else if (sched.on || Object.keys(sched.rows || {}).length) schSave(); }
+    SOC.yv.has = !!r.me.yv; SOC.tt.has = !!r.me.tt; SOC.ig.has = !!r.me.ig; socPaint(); vertPaint(); pushInit(); }
   /* J 10:03am ET 20 Dec: voice box = the Dashboard's voice box (Join, volume, Mute, faces) + the stream controls under it; Join uses the Studio mic when one is picked */
   mountVoice($('#stVcp'), { panel: true }); { const j = $('#stVcp .vc-join'); if (j) j.onclick = () => $('#stVJoin').click(); }
 $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { await vJoin(S.mic || undefined); if (window.__vc) window.__vc.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); } vPaint(); poll(); };

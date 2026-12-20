@@ -231,12 +231,13 @@ export async function onRequestGet(context) {
   if (q.has('chat')) return json({ chat: await chatList(d, Math.max(0, parseInt(q.get('chat'), 10) || 0)), rx: await rxList(d, w.user.id), me: { uid: w.user.id, host: w.host } }); /* quick chat poll */
   // a heartbeat from someone in the voice room keeps their seat
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
-  const raw = await liveState(d), live = await liveOut(d, raw), ytmRaw = w.host ? await S(d, 'rtc_yt_meta') : null;
+  // MEMBERS (SITE) SWITCH (J 3:39pm ET 20 Dec): raw.hidden = live, but not shown to members on the site (hosts and invited guests still see it)
+  const raw = await liveState(d), liveAll = await liveOut(d, raw), live = liveAll && raw.hidden && !w.host && !(await invitedOf(d, w.user.id)) ? null : liveAll, ytmRaw = w.host ? await S(d, 'rtc_yt_meta') : null;
   if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
   const watching = w.host && live && raw.started ? (await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null))?.n ?? null : undefined;
   const head = isAdmin(env, w.user), myAsks = Object.fromEntries((((await d.prepare('SELECT kind, status FROM rtc_ask WHERE uid = ? AND at > ?').bind(w.user.id, now() - 8 * 3600).all()).results) || []).map(r => [r.kind, r.status]));
   const asks = live && (live.hostUid === w.user.id || head) ? ((((await d.prepare("SELECT uid, kind, name, at FROM rtc_ask WHERE status = 'wait' AND at > ? ORDER BY at").bind(now() - 15 * 60).all()).results) || [])) : [];
-  return json({ asks, myAsks, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined, tt: w.host ? !!(await S(d, 'rtc_tt')) : undefined, ig: w.host ? !!(await S(d, 'rtc_ig')) : undefined, yv: w.host ? !!(await S(d, 'rtc_yv')) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ asks, myAsks, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined, tt: w.host ? !!(await S(d, 'rtc_tt')) : undefined, ig: w.host ? !!(await S(d, 'rtc_ig')) : undefined, yv: w.host ? !!(await S(d, 'rtc_yv')) : undefined, sched: w.host ? (await S(d, 'rtc_sched:' + w.user.id).then(v => { try { return JSON.parse(v || 'null'); } catch { return null; } })) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -292,11 +293,11 @@ export async function onRequestPost(context) {
         const tracks = pickTracks(b.tracks), takeover = b.a === 'go_live' || !was;
         const live = { on: true, session: b.session, tracks, scene: SCENES.includes(b.scene) ? b.scene : (was && prev.scene) || 'live',
           title: String(b.title || (was && prev.title) || 'The Morning Breakdown').slice(0, 80), started: takeover && !(was && prev.hostUid === uid) ? now() : prev.started,
-          host: nameOf(w.user), hostUid: uid, hostHead: isAdmin(env, w.user), layout: (was && prev.layout) || {}, scr_at: tracks.screen ? (was && prev.hostUid === uid && prev.tracks && prev.tracks.screen ? prev.scr_at || now() : now()) : 0, v: now(), beat: now() };
+          host: nameOf(w.user), hostUid: uid, hostHead: isAdmin(env, w.user), hidden: b.a === 'go_live' ? b.hidden === true : !!(was && prev.hidden), layout: (was && prev.layout) || {}, scr_at: tracks.screen ? (was && prev.hostUid === uid && prev.tracks && prev.tracks.screen ? prev.scr_at || now() : now()) : 0, v: now(), beat: now() };
         if (b.a === 'go_live') { await d.prepare('DELETE FROM rtc_guest WHERE uid = ?').bind(uid).run(); if (!was) { await d.prepare('DELETE FROM rtc_guest').run(); await d.prepare('DELETE FROM rtc_ask').run(); } }
         await setS(d, 'rtc_live', JSON.stringify(live));
         if (live.started) await statRow(d, live).catch(() => {});
-        if (b.a === 'go_live' && !was && context.waitUntil) context.waitUntil(announceLive(env, { live: true, video: 'room-' + live.started, privacy: 'unlisted' }).catch(() => {})); /* Discord: members stream link (website only) */
+        if (b.a === 'go_live' && !was && !live.hidden && context.waitUntil) context.waitUntil(announceLive(env, { live: true, video: 'room-' + live.started, privacy: 'unlisted' }).catch(() => {})); /* Discord: members stream link (website only) */
         return json({ ok: true, live: await liveOut(d, live) });
       }
       // ---- employees joining the lead's stream ----
@@ -382,7 +383,8 @@ export async function onRequestPost(context) {
         if (live.hostUid && live.hostUid !== uid) return json({ error: 'notlead' }, 409);
         if (SCENES.includes(b.scene)) live.scene = b.scene;
         if (typeof b.title === 'string') live.title = b.title.slice(0, 80);
-        if (SCENES.includes(b.scene) || typeof b.title === 'string') live.v = now();
+        if (typeof b.hidden === 'boolean') live.hidden = b.hidden;
+        if (SCENES.includes(b.scene) || typeof b.title === 'string' || typeof b.hidden === 'boolean') live.v = now();
         live.beat = now(); await setS(d, 'rtc_live', JSON.stringify(live));
         if (live.started) await d.prepare('UPDATE rtc_stats SET last = ?, title = ? WHERE sid = ?').bind(now(), live.title || '', live.started).run().catch(() => {}); /* the studio sends this every 15s: a closed studio tab ends the stream within a minute */
         return json({ ok: true, live: await liveOut(d, live) });
@@ -441,6 +443,12 @@ export async function onRequestPost(context) {
         if (JSON.stringify(one).length > 120000) return json({ error: 'big' }, 413);
         if (!all[name] && Object.keys(all).length >= 12) return json({ error: 'full' }, 409);
         all[name] = one; await setS(d, tk, JSON.stringify(all)); return json({ ok: true });
+      }
+      case 'sched_save': { // the Studio schedule, kept on the account so it never depends on one browser's storage (J 3:38pm ET 20 Dec "it still didn't save them")
+        if (!w.host) return json({ error: 'host' }, 403);
+        const sc = b.sched && typeof b.sched === 'object' ? b.sched : {}, rows = {}, hm = v => (/^\d\d:\d\d$/.test(String(v || '')) ? String(v) : '');
+        for (const p of ['site', 'yt', 'yv', 'tt', 'ig']) { const r = sc.rows && sc.rows[p]; if (r && (hm(r.s) || hm(r.e))) rows[p] = { s: hm(r.s), e: hm(r.e) }; }
+        await setS(d, 'rtc_sched:' + uid, JSON.stringify({ on: !!sc.on, rows })); return json({ ok: true });
       }
       case 'yt_key': {
         if (!w.host) return json({ error: 'head' }, 403);
