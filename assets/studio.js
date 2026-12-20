@@ -607,8 +607,17 @@ const pushOn = p => p === 'yt' ? !!(ytS || ytWant || (PUSH.yt && !role)) : !!(SO
 function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) return;
   const live = ['yt', 'tt', 'ig'].filter(p => p === 'yt' ? ytS : SOC[p].s).length, n = pushNames();
   b.innerHTML = `<span>📡</span><b>${n ? esc(n) : 'Members only'}</b><i>▾</i>`; b.classList.toggle('on', live > 0);
-  if (!pop.hidden) pop.innerHTML = `<p class="st-pph">Go live on</p>` + ['yt', 'tt', 'ig'].map(p => `<label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${p === 'yt' ? '▶' : p === 'tt' ? '♪' : '◎'}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>`).join('') + '<p class="note">The site stream always goes to members.</p>';
+  // J 2:33pm ET 20 Dec "i want the time settings here": the schedule's start / end times live in this drop-down too (same settings as Push out live)
+  if (pop.hidden || pop.contains(document.activeElement) && document.activeElement.matches('input[type=time]')) return;
+  const on = sched.on, tm = p => { const r = sched.rows[p] || {}; return on ? `<div class="st-pptm"><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><span>to</span><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end"></div>` : ''; };
+  pop.innerHTML = `<p class="st-pph">Go live on</p><div class="st-ppi"><label class="st-ppr"><span class="st-dic site">●</span><b>Members (site)</b><span class="st-ppal">Always</span></label>${tm('site')}</div>`
+    + ['yt', 'tt', 'ig'].map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${p === 'yt' ? '▶' : p === 'tt' ? '♪' : '◎'}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
+    + `<label class="st-ppr st-ppsch"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
+    + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">The site stream always goes to members.</p>');
   pop.querySelectorAll('[data-pp]').forEach(i => i.onchange = () => pushSet(i.dataset.pp, i.checked));
+  pop.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schPaint(); i.blur(); });
+  $('#stPpSch').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schPaint(); schTick(); pushTop(); };
+  schMsg();
   pop.querySelectorAll('.st-ppset').forEach(x => x.onclick = () => { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); const l = [...document.querySelectorAll('button')].find(y => y.textContent.trim() === 'Push out live'); if (l) l.click(); }); }
 let pushReady = false; function pushInit() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b || pushReady) return; pushReady = true; pushTop();
   b.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; b.setAttribute('aria-expanded', String(!pop.hidden)); pushTop(); };
@@ -956,7 +965,7 @@ function schTick() { if (!sched.on || !isStaff) { schPrev = {}; return; } const 
     if (e != null && schPrev[p] === true && !inw && schDone[p + 'e'] !== day) { schDone[p + 'e'] = day; schEnd(p); }
     schPrev[p] = inw; }
   schMsg(); }
-function schMsg() { const m = $('#stSchMsg'); if (!m) return; if (!sched.on) { m.textContent = 'Off. Turn it on to start and stop each place by itself.'; return; }
+function schMsg() { const ms = [$('#stSchMsg'), $('#stPpMsg')].filter(Boolean); if (!ms.length) return; const m = { set textContent(v) { ms.forEach(x => { x.textContent = v; }); } }; if (!sched.on) { m.textContent = 'Off. Turn it on to start and stop each place by itself.'; return; }
   const { min } = schNowET(), ev = [];
   for (const p of SCH_P) { const r = sched.rows[p] || {}; for (const [k, w] of [['s', p === 'site' ? 'goes live' : 'starts'], ['e', p === 'site' ? 'stream ends' : 'stops']]) { const v = hmMin(r[k]); if (v == null) continue; ev.push({ d: (v - min + 1440) % 1440 || 1440, t: `${SCH_N[p]} ${w} at ${hm12(r[k])}` }); } }
   ev.sort((a, b) => a.d - b.d); m.textContent = ev.length ? `Next: ${ev[0].t} ET (in ${ev[0].d >= 60 ? Math.floor(ev[0].d / 60) + ' h ' : ''}${ev[0].d % 60} min).` + (role === 'lead' ? '' : ' Keep this Studio open with your camera or screen on.') : 'Pick a time for at least one place.'; }
@@ -966,8 +975,8 @@ function schPaint() { const el = $('#stSch'); if (!el) return;
       return `<b>${p === 'site' ? '<span class="st-dic site">●</span>' : `<span class="st-dic ${p}">${p === 'yt' ? '▶' : p === 'tt' ? '♪' : '◎'}</span>`}${SCH_N[p]}</b><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end">`; }).join('')}</div>
     <p class="note" id="stSchMsg"></p><p class="note">New York time. Leave a box empty to do it by hand. Ending Members ends the whole stream. YouTube, TikTok and Instagram only start while you're live. Kept in this browser.</p>
     <button type="button" class="btn ghost sm" id="stSchClr">Clear times</button></div>`;
-  $('#stSchOn').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schTick(); };
-  el.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schMsg(); });
+  $('#stSchOn').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schTick(); pushTop(); };
+  el.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schMsg(); pushTop(); });
   $('#stSchClr').onclick = () => { sched.rows = {}; schDone = {}; schPrev = {}; schSave(); schPaint(); };
   schMsg(); }
 setInterval(schTick, 5000);
