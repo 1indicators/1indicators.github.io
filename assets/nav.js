@@ -468,7 +468,7 @@ header.top .menu :is(a.on,.cio>a.on):not(.btn,.login,.medrop a){color:#86ff61;te
       if (!matchMedia('(min-width: 768px)').matches || /^\/(auth|api|studio|checkout|logout|account)(\/|$)/.test(location.pathname)) return;
       const handoff = JSON.parse(saved);
       if (performance.getEntriesByType('navigation')[0]?.type !== 'reload' && !document.referrer.startsWith(location.origin + '/') && fromCache !== true) return;
-      import('/assets/voice.js?v=15').then(room => room.restoreVoice?.(handoff)).catch(() => {});
+      import('/assets/voice.js?v=16').then(room => room.restoreVoice?.(handoff)).catch(() => {});
     } catch { /* Storage may be disabled. */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resumeRoom, {once:true});

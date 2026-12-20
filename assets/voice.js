@@ -284,7 +284,7 @@ function dock() {
   addEventListener('pointerdown', () => { if (!listen.hidden) wake(); }, {passive:true});
   const draw = () => {
     if (VC.inVoice && !d.isConnected) document.body.append(d);
-    const panel = !matchMedia('(min-width:768px)').matches && [...document.querySelectorAll('.vcp,.vc:not(.vc-c)')].some(x => x.offsetParent);
+    const panel = [...document.querySelectorAll('.vcp,.vc:not(.vc-c),.st-vcard')].some(x => x.offsetParent); /* J 9:58am 20 Dec: pop-up only on pages WITHOUT voice controls */
     d.hidden = !VC.inVoice || panel; if (d.hidden) return;
     listen.hidden = link?.ctx?.state !== 'suspended' && ![...VC.voice.values()].some(v=>v.audio?.paused);
     const n = VC.list.length;
