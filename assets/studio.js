@@ -622,7 +622,8 @@ async function ytGo() {
 let ytFlight=0;
 // PUSH OUT SELECTION (J 12:47pm ET 20 Dec "a toggle on/off to go live ... in the top right a select for which ones you want to go live with"):
 // one switch per place, saved in this browser. Go live sends to every place that's on; flipping one while live starts or stops just that one.
-const PUSH = (() => { try { return { yt: true, yv: false, tt: false, ig: false, ...JSON.parse(localStorage.getItem('oneind_studio_push') || '{}') }; } catch { return { yt: true, yv: false, tt: false, ig: false }; } })();
+// J 3:29pm ET 20 Dec "default that you manually have to turn all the other ones on so default them off": every place starts OFF each time the Studio opens.
+const PUSH = { yt: false, yv: false, tt: false, ig: false };
 let pushOnly = false;
 const PNAME = { yt: 'YouTube', yv: 'YouTube vertical', tt: 'TikTok', ig: 'Instagram' };
 // YOUTUBE VERTICAL (J 3:08pm ET 20 Dec "Yes please do it"): a second YouTube stream with its own key that gets the 9:16 look, so YouTube shows it in the Shorts feed.
@@ -645,11 +646,12 @@ function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) ret
   if (pop.dataset.sig === sig) { schMsg(); return; } pop.dataset.sig = sig;
   const on = sched.on, tm = p => { const r = sched.rows[p] || {}; return on ? `<div class="st-pptm"><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><span>to</span><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end"></div>` : ''; };
   pop.innerHTML = `<p class="st-pph">Go live on</p><div class="st-ppi"><label class="st-ppr"><span class="st-dic site">●</span><b>Members (site)</b><span class="st-ppal">Always</span></label>${tm('site')}</div>`
-    + ALLP.map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${PIC[p]}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
+    + ALLP.map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${PIC[p]}</span><b>${PNAME[p]}</b>${p === 'yt' && pushHas(p) ? '<button type="button" class="st-pptl" title="Reset the YouTube title to today\'s title">↻ Title</button>' : ''}${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp=""${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
     + `<label class="st-ppr st-ppsch"><span>🎬</span><b>Play the ending when it stops</b><span class="st-sw"><input type="checkbox" id="stPpEnd"${autoStop.card ? ' checked' : ''}><i></i></span></label>`
     + `<label class="st-ppr"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
     + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">The site stream always goes to members.</p>');
   pop.querySelectorAll('[data-pp]').forEach(i => i.onchange = () => pushSet(i.dataset.pp, i.checked));
+  { const tl = pop.querySelector('.st-pptl'); if (tl) tl.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!$('#stYmT')) return say('Open Push out live once, then try again.', true); const t = newYTTitle(); ytMetaSave(!!ytS); say('YouTube title reset: ' + t); }; }
   pop.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schPaint(); schMsg(); });
   // J 2:50pm ET 20 Dec "have a check where you want to play your ending or not": same setting as Auto stop's end card checkbox
   $('#stPpEnd').onchange = e => { autoStop = { ...autoStop, card: e.target.checked }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const c = $('#stAsC'); if (c) { c.checked = e.target.checked; const cm = $('#stAsCm'); if (cm) cm.disabled = !e.target.checked; } asPaint(); ytPaint(); };
