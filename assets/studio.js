@@ -59,7 +59,7 @@ const ui = () => {
           <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
           <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
           <div id="stEq"></div></section>
-          <div class="st-card st-push" id="stYtG" data-pan="yt" hidden><h4>Push out live</h4><div class="st-dests"><div class="st-dest" id="stYt"></div><div id="stSoc"></div></div><details class="st-pd" id="stSchD"><summary>⏰ Schedule · start &amp; end times</summary><div id="stSch"></div></details><details class="st-pd"><summary>YouTube title, description &amp; auto stop</summary><div id="stYtX"></div></details><details class="st-pd" id="stVertD"><summary>Vertical look · TikTok &amp; Instagram</summary><div id="stVert"></div></details></div>
+          <div class="st-card st-push" id="stYtG" data-pan="yt" hidden><h4>Push out live</h4><div class="st-dests"><div class="st-dest" id="stYt"></div><div id="stSoc"></div></div><details class="st-pd" id="stSchD"><summary>⏰ Schedule · start &amp; end times</summary><div id="stSch"></div></details><details class="st-pd"><summary>YouTube title, description &amp; ending</summary><div id="stYtX"></div></details><details class="st-pd" id="stVertD"><summary>Vertical look · TikTok &amp; Instagram</summary><div id="stVert"></div></details></div>
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the stream chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Stream chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
         <div class="st-card st-vcard open st-vcp" data-b="voice"><div class="st-vph"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="stVcp"></div>
@@ -835,7 +835,7 @@ function ytChatTabs() {
 const AS_K = 'oneind_studio_autostop';
 const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, cardMins: 5, style: 'cine', dests: { yt: true, yv: true, tt: true, ig: true } };
 let cardUntil = 0; const cardMins = () => Math.max(1, Math.min(10, +autoStop.cardMins || 5));
-let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.getItem(AS_K) || '{}') }; } catch { return { ...AS_DEF }; } })();
+let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.getItem(AS_K) || '{}') }; } catch { return { ...AS_DEF }; } })(); autoStop.mode = 'off'; /* J 3:21pm ET 20 Dec: one set of times only, the Schedule (same as the Go live on drop-down) */
 // END CARD (J 1:41am ET 18 Dec "if we have it end can we have something on the end like we are streaming on our website join at 1indicators.com"):
 // drawn only in this Studio's preview, so it goes to YouTube (and the recording) while members on the site keep watching the stream.
 // END CARD STYLES (J 1:47am ET 18 Dec "can you show me different animation ones"): pulse (first one), news, gold, terminal, split.
@@ -938,15 +938,15 @@ function ytExtras() {
       <div class="st-vbtns"><button type="button" class="btn sm" id="stYmP">Push to YouTube now</button><button type="button" class="btn ghost sm" id="stYmS">Save</button></div>
       <label class="st-chk"><input type="checkbox" id="stYmA"${ytMetaPush ? ' checked' : ''}> Update YouTube automatically when the feed starts</label>
       <p class="note" id="stYmMsg"></p></div>
-    <div class="st-ytx"><h5>⏱ Auto stop</h5>
-      <div class="st-asr"><select id="stAsM" aria-label="Auto stop"><option value="off">Off</option><option value="at">At a time (New York)</option><option value="after">After a length</option></select>
+    <div class="st-ytx"><h5>🎬 Ending</h5><p class="note">Start and end times are set in ⏰ Schedule below. They are the same times as the 📡 Go live on drop-down.</p>
+      <div class="st-asr" style="display:none"><select id="stAsM" aria-label="Auto stop"><option value="off">Off</option><option value="at">At a time (New York)</option><option value="after">After a length</option></select>
       <input type="time" id="stAsAt" aria-label="Stop at"><span class="st-asmin"><input type="number" id="stAsMin" min="5" max="600" step="5" aria-label="Minutes"> min</span></div>
-      <div class="st-asr"><select id="stAsW" aria-label="What stops"><option value="yt">Stop the places picked below (the site stream keeps going)</option><option value="all">End the whole stream</option></select></div>
-      <div class="st-asr st-asd" id="stAsD">${ALLP.map(p => `<label class="st-chk"><input type="checkbox" data-asd="${p}"> ${PNAME[p]}</label>`).join('')}</div>
+      <div class="st-asr" style="display:none"><select id="stAsW" aria-label="What stops"><option value="yt">Stop the places picked below (the site stream keeps going)</option><option value="all">End the whole stream</option></select></div>
+      <div class="st-asr st-asd" id="stAsD" style="display:none">${ALLP.map(p => `<label class="st-chk"><input type="checkbox" data-asd="${p}"> ${PNAME[p]}</label>`).join('')}</div>
       <label class="st-chk"><input type="checkbox" id="stAsC"> When the stream ends, keep YouTube on the "join at 1INDICATORS.COM" end card for</label>
       <div class="st-asr"><select id="stAsCm" aria-label="End card minutes">${[1, 2, 3, 5, 10].map(n => `<option value="${n}">${n} min, then YouTube stops</option>`).join('')}</select></div>
       <div class="st-asr"><select id="stAsS" aria-label="End card look">${YTE_STYLES.map(([v, t]) => `<option value="${v}">End card: ${t}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="stAsP">Preview</button></div>
-      <p class="note" id="stAsMsg"></p><p class="note">Kept in this browser.</p></div>`;
+      <p class="note" id="stAsMsg" hidden></p><p class="note">Kept in this browser.</p></div>`;
   $('#stYmToday').onclick=newYTTitle;
   $('#stYmT').oninput=()=>{$('#stYmT').dataset.edited='1'};
   $('#stYmT').value = (!ytMeta.title||ytMeta.title.includes(' | Live ES Futures & Key Levels | '))?todaysYTTitle():ytMeta.title; $('#stYmD').value = ytMeta.description;
