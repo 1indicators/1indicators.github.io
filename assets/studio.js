@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=27';
+import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=28';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=17';
@@ -1188,7 +1188,7 @@ const edgeOf = (r, x, y, tol) => { if (x < r.left - tol || x > r.right + tol || 
 const CUR = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
 // ---- drag + resize on the preview: cameras (any layout) and screens (Free layout). Drag any edge or corner to resize. ----
 function dragSetup() {
-  const st = $('#stStage'); let g = null, gb = null;
+  const st = $('#stStage'); let g = null, gb = null, seedQ = null;
   // BANNER DRAG (J 2:42pm ET 20 Dec "i tried to move the banner and it didnt move"): grab the banner on the stream and drop it anywhere
   st.addEventListener('pointerdown', e => { if (!st.classList.contains('edit')) return; const tk = e.target.closest('.lr-tick.on');
     if (tk) { const R = st.getBoundingClientRect(), r = tk.getBoundingClientRect(); gb = { el: tk, tick: true, R, x0: e.clientX, y0: e.clientY, l: 0, t: (r.top - R.top) / R.height * 100, w: 100, h: r.height / R.height * 100 };
@@ -1204,35 +1204,52 @@ function dragSetup() {
   st.addEventListener('pointerup', banUp); st.addEventListener('pointercancel', banUp);
   st.addEventListener('pointerdown', e => {
     if (!st.classList.contains('edit')) return;
-    const cb = e.target.closest('.lr-cams.pip .lr-cb'), sv = !cb && e.target.closest('.lr-scrs[data-lay=free] .lr-scr, .lr-scrs[data-lay=pip] .lr-scr:not(:first-child)');
+    const cb = e.target.closest('.lr-cams.pip .lr-cb'); let sv = !cb && e.target.closest('.lr-scrs[data-lay=free] .lr-scr, .lr-scrs[data-lay=pip] .lr-scr:not(:first-child)');
+    // ANY LAYOUT (J 5:03pm ET 20 Dec "when youre in a layout you should be able to drag ... move screens in the layout"): grabbing a screen in
+    // Side by side, 2x2, Top + bottom... turns the layout into Free with every screen exactly where it was, then the drag goes on
+    if (!cb && !sv) { const t = e.target.closest('.lr-scrs .lr-scr:not(.cam)'), wrap = t && t.closest('.lr-scrs'); if (!t || !t.srcObject || wrap.dataset.lay === 'pip' || !(role === 'lead' || isHead || !lastLive || isStaff)) return;
+      const R0 = st.getBoundingClientRect(), seed = {}, norm = id => { const m = /^(.*):screen(\d?)$/.exec(id || ''); return m ? m[1] + (m[2] ? '#' + m[2] : '') : id || ''; };
+      wrap.querySelectorAll('.lr-scr:not(.cam)').forEach(v => { if (!v.srcObject || !v.videoWidth) return; const r = v.getBoundingClientRect(), k2 = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), w = v.videoWidth * k2, h = v.videoHeight * k2;
+        seed[norm(v.dataset.sid)] = { x: Math.round((r.left + (r.width - w) / 2 - R0.left) / R0.width * 1000) / 10, y: Math.round((r.top + (r.height - h) / 2 - R0.top) / R0.height * 1000) / 10, w: Math.round(w / R0.width * 1000) / 10 }; });
+      const id = norm(t.dataset.sid); if (!seed[id]) return;
+      layPref = 'free'; try { localStorage.setItem('oneind_studio_lay', 'free'); } catch { /* */ }
+      if (!onAir() || !lastLive) { spPref = { ...spPref, ...seed }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } if (!lastLive) deskPost({ lay: 'free', spos: spPref }); }
+      else { spLocal = { ...spLocal, ...seed }; lastLive = { ...lastLive, lay: 'free', tiles: null, split: false, grid: false, layout: { ...(lastLive.layout || {}), lay: 'free', split: false, grid: false } };
+        seedQ = (async () => { for (const [k2, v] of Object.entries(seed)) { if (k2 === id) continue; try { await api('layout', { spos: { id: k2, ...v } }); } catch { /* */ } } })(); }
+      preview(); layoutBox();
+      sv = [...st.querySelectorAll('.lr-scrs .lr-scr')].find(v => norm(v.dataset.sid) === id); if (!sv || sv.closest('.lr-scrs').dataset.lay !== 'free') return; }
     const el = cb || sv; if (!el) return;
     const R = st.getBoundingClientRect(), r = el.getBoundingClientRect();
     const resize = edgeOf(r, e.clientX, e.clientY, 12) || '';
-    g = { el, cam: !!cb, id: cb ? cb.dataset.u : sv.dataset.sid, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, h: r.height / R.height * 100, ar: r.height / r.width, resize };
+    g = { el, cam: !!cb, hasH: !cb && /%$/.test(el.style.height || ''), id: cb ? cb.dataset.u : sv.dataset.sid, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, h: r.height / R.height * 100, ar: r.height / r.width, resize };
     el.classList.add('drag'); if (!cb) el.style.zIndex = '99'; el.setPointerCapture(e.pointerId); e.preventDefault();
   });
   st.addEventListener('pointermove', e => {
     if (!g) { const sv = e.target.closest('.lr-cb, .lr-scr'); if (sv && st.classList.contains('edit')) { const r = sv.getBoundingClientRect(), ed = edgeOf(r, e.clientX, e.clientY, 12); sv.style.cursor = ed ? CUR[ed] : ''; } return; }
     const dx = (e.clientX - g.x0) / g.R.width * 100, dy = (e.clientY - g.y0) / g.R.height * 100;
-    if (g.resize) { const ed = g.resize, k = g.R.width / g.R.height; // picture keeps its shape: width follows whichever side is pulled
+    if (g.resize && !g.cam && g.resize.length === 1) { const ed = g.resize; // a SIDE of a screen: only the width or only the height changes, the picture is cropped to the box (J 5:03pm ET 20 Dec "customize the width and length")
+      let nw = g.w, nh = g.h, nx = g.l, ny = g.t; if (ed === 'e') nw = g.w + dx; if (ed === 'w') { nw = g.w - dx; } if (ed === 's') nh = g.h + dy; if (ed === 'n') { nh = g.h - dy; }
+      nw = Math.max(8, Math.min(100, nw)); nh = Math.max(6, Math.min(110, nh)); if (ed === 'w') nx = g.l + g.w - nw; if (ed === 'n') ny = g.t + g.h - nh; g.nw = nw; g.nh = nh; g.nx = nx; g.ny = ny; }
+    else if (g.resize) { const ed = g.resize, k = g.R.width / g.R.height; // picture keeps its shape: width follows whichever side is pulled
       let nw = ed.includes('e') ? g.w + dx : ed.includes('w') ? g.w - dx : g.w;
       if (!/[ew]/.test(ed)) nw = g.w + (ed.includes('s') ? dy : -dy) / (g.ar * k);
       else if (/[ns]/.test(ed)) { const byY = g.w + (ed.includes('s') ? dy : -dy) / (g.ar * k); if (Math.abs(byY - g.w) > Math.abs(nw - g.w)) nw = byY; }
       nw = Math.max(8, Math.min(100, nw)); const nh = nw * g.ar * k; g.nw = nw;
       g.nx = ed.includes('w') ? g.l + (g.w - nw) : /[ew]/.test(ed) ? g.l : g.l + (g.w - nw) / 2;
-      g.ny = ed.includes('n') ? g.t + (g.h - nh) : ed.includes('s') ? g.t : g.t + (g.h - nh) / 2; } else { g.nx = Math.max(-10, Math.min(95, g.l + dx)); g.ny = Math.max(-10, Math.min(95, g.t + dy)); }
+      g.ny = ed.includes('n') ? g.t + (g.h - nh) : ed.includes('s') ? g.t : g.t + (g.h - nh) / 2; if (g.hasH) g.nh = nh; } else { g.nx = Math.max(-10, Math.min(95, g.l + dx)); g.ny = Math.max(-10, Math.min(95, g.t + dy)); }
     if (g.cam) g.el.classList.add('free');
     g.el.style.left = (g.nx ?? g.l) + '%'; g.el.style.top = (g.ny ?? g.t) + '%'; g.el.style.width = (g.nw ?? g.w) + '%';
+    if (g.nh != null) { g.el.style.height = g.nh + '%'; g.el.style.aspectRatio = 'auto'; g.el.style.objectFit = 'cover'; }
   });
   const end = async () => { if (!g) return; const d = g; g = null; d.el.classList.remove('drag');
     if (d.nx === undefined && d.nw === undefined) return;
-    const x = d.nx ?? d.l, y = d.ny ?? d.t, w = d.nw ?? d.w;
+    const r1 = n => Math.round(n * 10) / 10, x = r1(d.nx ?? d.l), y = r1(d.ny ?? d.t), w = r1(d.nw ?? d.w), hx = !d.cam && (d.nh != null || d.hasH) ? { h: r1(d.nh ?? d.h) } : {}; if (seedQ) { try { await seedQ; } catch { /* */ } seedQ = null; }
     if (!onAir() || !lastLive) { /* before going live: remember it here, sent when you go live (J 10:54pm ET 17 Dec) */
       if (d.cam && d.id && d.id !== me && d.id !== 'me' && d.id !== 'mecam') { deskCam(d.id, { free: { x, y, w } }); preview(); } /* someone else's camera: move theirs, never mine */
-      else if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ spos: spPref }); }
+      else if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w, ...hx } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ spos: spPref }); }
       return; }
-    try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w } }) : await api('layout', { spos: { id: d.id, x, y, w } });
-      if (!d.cam) spLocal[d.id] = { x, y, w }; lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
+    try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w } }) : await api('layout', { spos: { id: d.id, x, y, w, ...hx } });
+      if (!d.cam) spLocal[d.id] = { x, y, w, ...hx }; lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
 }
 // ---- BANNERS & OVERLAYS (StreamYard-style) ----
