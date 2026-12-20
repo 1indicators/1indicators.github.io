@@ -6746,3 +6746,6 @@ body.workspace .lc-f textarea::placeholder,body.workspace .lc-f input::placehold
 /* vertical preview: scroll to zoom (J 3:57pm ET 20 Dec) */
 .st-vclip{position:relative;overflow:hidden;border-radius:9px;line-height:0;max-width:100%}.st-vzoom{position:relative;transform-origin:0 0;line-height:0}.st-vzoom .st-vedit{line-height:1.2}
 .st-vz1{position:absolute;top:6px;left:6px;z-index:4;padding:3px 8px;border-radius:999px;border:1px solid #ffffff44;background:#06120ad9;color:#e8efe9;font:700 11px Inter,system-ui,sans-serif;line-height:1.2;cursor:pointer}.st-vz1[hidden]{display:none}
+
+/* one shared Studio: who else is here (J 4:02pm ET 20 Dec) */
+.st-who{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #39ff1455;background:#39ff1412;color:#d9ffd0;font:700 11px Inter,system-ui,sans-serif;white-space:nowrap;max-width:260px;overflow:hidden}.st-who[hidden]{display:none}.st-who i{width:7px;height:7px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;flex:none}.st-who b+b::before{content:'· ';opacity:.6}

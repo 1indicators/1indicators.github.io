@@ -19,6 +19,11 @@ let studioAdmin=false;
 let isStaff = true, peer = null, role = null /* null | 'lead' | 'guest' */, scene = 'soon', started = 0, beatT = 0, muted = false, autoMute = true, snd = 'discord', gateDb = 10, micSens = null, phones = false, hearA = null, me = null, lastLive = null, isHead = false;
 const voice = new Map(); // uid -> { mid, audio, row }
 const live = () => !!role;
+// ONE SHARED STUDIO (J 4:02pm ET 20 Dec): every host in the Studio works on the same desk. watching() = a stream is on and I am not on it yet: I see the real stream.
+let wpeer = null, deskV = 0, studioNow = []; const CID = uid8(), vertSeen = {};
+const watching = () => !role && isStaff && !!lastLive; const onAir = () => live() || watching();
+const dropWatch = () => { if (wpeer) { try { prog.stop(); wpeer.end(); } catch { /* */ } wpeer = null; } };
+const deskPost = body => isStaff ? api('desk', { ...body, cid: CID }).then(r => { if (r.desk) deskV = Math.max(deskV, r.desk.v || 0); if (r.live && lastLive) { lastLive = r.live; } return r; }).catch(() => null) : Promise.resolve(null);
 
 // STUDIO v3 (J 8:53pm ET 17 Dec "put all the important source stuff on the left. now make it modern and advanced"):
 // sources dock on the left (live thumbnails, mic meter, 2 screens, scenes, layout), the stream big in the middle, chat on the right,
@@ -156,7 +161,7 @@ function setupWorkspace(admin) {
   const mview=make('div','ws-mview'),vside=make('aside','ws-vside');vside.hidden=true;mview.append(stage);monitor.classList.add('ws-mon2');monitor.append(mview,vside);
   if(isStaff){
     const mb=make('div','ws-mbtns'),vb=button('📱 Vertical',()=>vertSide(!monitor.classList.contains('vert-on')),'ws-mbtn'),pb=button('📡 Push out live',()=>show('Push out live'),'ws-mbtn');
-    vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.title='Push out live settings (YouTube, TikTok, Instagram)';
+    vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.style.display='none';/* J 4:04pm ET 20 Dec: no Push out live button on the video screen (still under More) */pb.title='Push out live settings (YouTube, TikTok, Instagram)';
     // ⬚ Box: shows the faint box of what the vertical shows, right on the stream, even with the Vertical panel closed (J 2:08pm ET 20 Dec)
     const bxOn=()=>{try{return localStorage.getItem('oneind_studio_vbox')!=='0'}catch{return true}},bx=button('⬚ Box',()=>{const on=!bxOn();try{localStorage.setItem('oneind_studio_vbox',on?'1':'0')}catch{}bx.classList.toggle('on',on);const c=$('#stVCrop');if(c&&!on)c.hidden=true},'ws-mbtn');
     bx.title='Show or hide the vertical (TikTok / Instagram) box on the stream';bx.classList.toggle('on',bxOn());
@@ -290,7 +295,7 @@ const withMe = L => { const r = withMe0(L), shares = [];
   r.spos = lay === 'free' || lay === 'pip' ? { ...((r.layout || {}).spos || r.spos || {}), ...spLocal } : null; r.nShares = shares.length; if (ovNow) r.ov = ovNow; return r; };
 // LAYOUT in the dock: Auto (one big screen) / Side by side (every screen) / 2x2 grid (screens + cameras as 4 tiles)
 function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are sharing have layouts"
-  const w = $('#stLayW'); if (!w) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
+  const w = $('#stLayW'); if (!w) return; const L = onAir() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
   const pre = !L, nLoc = [S.screen, S.screen2, S.screen3, S.screen4].filter(Boolean).length; /* J 10:38pm ET 17 Dec: pick the screen layout before going live too */
   w.hidden = false; /* J 10:59pm ET 17 Dec: layouts always showing, even before a screen is shared */
   const LL = pre ? { lay: layPref, nShares: nLoc } : L;
@@ -302,7 +307,7 @@ function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are 
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
   el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
     layPref = b.dataset.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ }
-    if (!live() || !lastLive) { preview(); return; }
+    if (!onAir() || !lastLive) { preview(); if (!lastLive) deskPost({ lay: layPref }); return; }
     try { const r = await api('layout', { lay: b.dataset.lay }); lastLive = r.live; spLocal = {}; preview(); people(); } catch (e) { say(e.message, true); } });
 }
 const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: { ...trackNames() } } : p));
@@ -312,9 +317,9 @@ const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? 
   let cams = (L.cams || []).filter(c => c.uid !== me || (mine && mine.tracks.cam));
   if (mine && mine.tracks.cam && !cams.some(c => c.uid === me)) cams = cams.concat({ uid: me, corner: 'br', show: true });
   return { ...L, people, main, cams }; };
-const curScene = () => (role === 'guest' && lastLive ? lastLive.scene : scene);
+const curScene = () => ((role === 'guest' || watching()) && lastLive ? lastLive.scene : scene);
 // the preview: what members see. Before going live, just your own sources; on stream, everyone, laid out the way members get it.
-const preview = () => { if (live() && lastLive) prog.update(withMe(lastLive)); else { localOnly(); stg.overlay(ovNow || {}); } stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); camsBox(); $('#stStage').classList.toggle('edit', live() ? (role === 'lead' || isHead) : true); };
+const preview = () => { if ((live() || (watching() && wpeer)) && lastLive) prog.update(withMe(lastLive)); else { localOnly(); stg.overlay(ovNow || {}); } stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); camsBox(); $('#stStage').classList.toggle('edit', live() ? (role === 'lead' || isHead) : true); };
 
 // send a source: first time = push a new track; later = swap what the same track carries
 async function send(kind, track) {
@@ -420,10 +425,10 @@ function thumbs() {
   $('#stScMic').classList.toggle('on', !!S.mic && !muted);
 }
 async function pickScene(s) {
-  if (role === 'guest') return;
+  if (role === 'guest' && !isStaff) return;
   if(s!==scene && ovNow?.sceneClock?.scene===scene && (!lastLive||role==='lead'))ovSave({sceneClock:null});
   scene = s; box.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === s)); applyMute(); preview();
-  if (role === 'lead') await api('scene', { scene: s }).catch(e => say(e.message, true));
+  if (lastLive) lastLive.scene = s; await deskPost({ scene: s }); preview(); /* one shared Studio: every host's scene pick goes to everyone, and to the stream while live */
 }
 
 async function startPeer() {
@@ -448,7 +453,7 @@ async function goLive() {
   if (lastLive && !confirm(`${lastLive.host || 'Someone'} is live right now. Take over as the lead? (To be on their stream instead, press Join the stream.)`)) return;
   say('Going live…'); $('#stGo').disabled = true;
   try {
-    await startPeer();
+    dropWatch(); await startPeer();
     const r = await api('go_live', { session: peer.session, tracks: trackNames(), scene, title: $('#stTitle').value, hidden: !siteOn });
     role = 'lead'; started = Date.now(); lastLive = r.live; say('');
     (async () => { try { if (layPref !== 'auto') lastLive = (await api('layout', { lay: layPref })).live; /* one at a time so neither overwrites the other */
@@ -474,7 +479,7 @@ async function joinStream() {
   if (!S.cam && !S.screen && !S.mic) { say('Turn on a camera, mic or screen first.', true); return; }
   say('Joining…'); $('#stJoin').disabled = true;
   try {
-    await startPeer();
+    dropWatch(); await startPeer();
     const r = await api('guest', { session: peer.session, tracks: trackNames() });
     if (r.scr === 'ask') { say('You\'re on. Your screen isn\'t shown yet: asking to share it.'); askFor('screen'); }
     role = 'guest'; started = r.live && r.live.started ? r.live.started * 1000 : Date.now(); lastLive = r.live; say('');
@@ -517,13 +522,13 @@ function paint() {
       : myAsks.join === 'wait' ? `Waiting for ${lastLive.host || 'the host'} to say yes…` : myAsks.join === 'no' ? `${lastLive.host || 'The host'} said not right now. You can ask again.`
       : `${lastLive.host || 'Someone'} is live right now. Press Ask to join and they'll get an alert.`) : '';
   box.querySelectorAll('[data-sc]').forEach(b => { b.disabled = role === 'guest'; b.classList.toggle('on', b.dataset.sc === curScene()); });
-  $('#stTitle').disabled = role === 'guest';
+  $('#stTitle').disabled = role === 'guest' && !isStaff;
   const ls = $('#stLiveSw'); if (ls) { ls.checked = !!role; ls.disabled = !isStaff && !role && !other; }
 }
 
 // "On stream": everyone's camera corner, hide, and whose screen is the big picture (the lead and the head admin can change it)
 function people() {
-  const wrap = $('#stPeople'), L = live() && lastLive ? withMe(lastLive) : null;
+  const wrap = $('#stPeople'), L = onAir() && lastLive ? withMe(lastLive) : null;
   wrap.hidden = !L;
   if (!L) return;
   const can = role === 'lead' || isHead, cams = Object.fromEntries((L.cams || []).map(c => [c.uid, c]));
@@ -562,11 +567,30 @@ function askPaint() { let el = $('#stAsks'); if (!el) { el = document.createElem
   el.innerHTML = list.map(a => `<div class="st-ask" data-u="${esc(a.uid)}" data-k="${a.kind}"><span>${a.kind === 'join' ? '✋' : '🖥'}</span><p><b>${esc(a.name || 'Someone')}</b> ${a.kind === 'join' ? 'asks to join the stream' : 'asks to share their screen'}</p><button type="button" class="btn sm" data-ok="1">Yes</button><button type="button" class="btn ghost sm" data-ok="0">Not now</button></div>`).join('');
   el.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const d = b.closest('.st-ask'); b.disabled = true;
     try { await api('ask_answer', { uid: d.dataset.u, kind: d.dataset.k, ok: b.dataset.ok === '1' }); asksNow = asksNow.filter(a => !(a.uid === d.dataset.u && a.kind === d.dataset.k)); askPaint(); } catch (e) { say(e.message, true); b.disabled = false; } }); }
+// ONE SHARED STUDIO: take in what another host changed on the desk (scene, title, layout, vertical looks), send up my own vertical look changes, show who is here
+let ptrDown = false; addEventListener('pointerdown', () => { ptrDown = true; }, true); addEventListener('pointerup', () => { ptrDown = false; }, true); addEventListener('pointercancel', () => { ptrDown = false; }, true);
+function deskSync(r) {
+  const who = (r.studio || []), sg = JSON.stringify(who); if (sg !== JSON.stringify(studioNow)) { studioNow = who; let el = $('#stWho'); if (!el) { el = document.createElement('span'); el.id = 'stWho'; el.className = 'st-who'; const k = box.querySelector('.st-kpiw'); if (k) k.before(el); }
+    if (el) { const others = who.filter(p => p.uid !== me); el.hidden = !others.length; el.title = 'Also in the Studio right now. You all work on the same Studio.'; el.innerHTML = '<i></i>' + others.map(p => `<b>${esc(p.name || 'Someone')}</b>`).join(''); } }
+  const dk = r.desk; let vch = false;
+  if (dk && dk.v && dk.v > deskV) { const mine = dk.cid === CID, first = !deskV; deskV = dk.v;
+    if (!mine) {
+      if (dk.scene && dk.scene !== scene && role !== 'guest') { scene = dk.scene; box.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === scene)); applyMute(); if (!first && dk.name) say(`${dk.name} changed the scene.`); }
+      const t = $('#stTitle'); if (typeof dk.title === 'string' && dk.title && t && document.activeElement !== t && t.value !== dk.title) t.value = dk.title;
+      if (!lastLive) { if (dk.lay && dk.lay !== layPref) { layPref = dk.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ } }
+        if (dk.spos && JSON.stringify(dk.spos) !== JSON.stringify(spPref) && !ptrDown) { spPref = dk.spos; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } } }
+      if (dk.vert && !ptrDown) for (const p of SOCP) { const t2 = dk.vert[p]; let cur = ''; try { cur = localStorage.getItem('oneind_vert_' + p) || ''; } catch { /* */ } if (t2 && t2 !== cur && cur === (vertSeen[p] ?? cur)) { try { saveOpts(p, JSON.parse(t2)); vertSeen[p] = localStorage.getItem('oneind_vert_' + p) || t2; vch = true; } catch { /* */ } } }
+      preview(); if (vch && $('#stVert') && !$('#stVert').querySelector(':focus')) { try { vertPaint(); } catch { /* */ } }
+    } }
+  const up = {}; for (const p of SOCP) { let cur = ''; try { cur = localStorage.getItem('oneind_vert_' + p) || ''; } catch { /* */ } if (!(p in vertSeen)) vertSeen[p] = cur; else if (cur !== vertSeen[p] && !ptrDown) { vertSeen[p] = cur; if (cur) up[p] = cur; } }
+  if (Object.keys(up).length) deskPost({ vert: up });
+}
 // every 3s: the stream's state (who's on, layout), plus the voice room: hear the members, mute or kick them
 async function poll() {
-  const r = await state().catch(()=>null); if (!r || r.error) {if(studioAdmin)$('#stKpi').textContent='Site  —';return;}
+  const r = await state('?studio=1').catch(()=>null); if (!r || r.error) {if(studioAdmin)$('#stKpi').textContent='Site  —';return;}
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null; askSync(r);
+  if (isStaff) { deskSync(r); if (watching() && !wpeer) { wpeer = new Peer(); wpeer.onstate = st => { if (st === 'failed') dropWatch(); }; preview(); } else if (!lastLive && wpeer) { dropWatch(); preview(); } else if (watching() && was !== sig(lastLive)) { preview(); people(); } }
   if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { const au = JSON.stringify((ovNow || {}).auto || []) !== JSON.stringify(r.ov.auto || []); ovNow = r.ov; if (isStaff) { ovBox(); if (au) autoBox(); } preview(); }
   if(studioAdmin){const k=$('#stKpi');k.hidden=false;k.textContent='Site  '+(r.live?(r.watching??'—'):0);k.disabled=!r.live;}
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
@@ -1086,7 +1110,7 @@ setInterval(schTick, 5000);
 // ---- CAMERAS card (J 9:07pm ET 17 Dec "add a section where we can move our cameras"): corner / free, shape, size, mirror, hide ----
 const camAct = async cam => { try { const r = await api('layout', { cam }); lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
 function camsBox() {
-  const wrap = $('#stCamsC'); if (!wrap) return; const L = live() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
+  const wrap = $('#stCamsC'); if (!wrap) return; const L = onAir() && lastLive ? withMe(lastLive) : null, can = role === 'lead' || isHead;
   wrap.hidden = false;
   const pre = !L; if (L && !(L.cams || []).length) { const el0 = $('#stCams'); el0.dataset.h = ''; el0.innerHTML = '<p class="note">Turn on a camera to set its size and spot.</p>'; return; }
   const LL = pre ? { cams: [{ uid: me || 'me', ...camPref }], people: [{ uid: me || 'me', name: 'Your camera' }] } : L;
@@ -1151,8 +1175,8 @@ function dragSetup() {
   const end = async () => { if (!g) return; const d = g; g = null; d.el.classList.remove('drag');
     if (d.nx === undefined && d.nw === undefined) return;
     const x = d.nx ?? d.l, y = d.ny ?? d.t, w = d.nw ?? d.w;
-    if (!live() || !lastLive) { /* before going live: remember it here, sent when you go live (J 10:54pm ET 17 Dec) */
-      if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); }
+    if (!onAir() || !lastLive) { /* before going live: remember it here, sent when you go live (J 10:54pm ET 17 Dec) */
+      if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ spos: spPref }); }
       return; }
     try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w } }) : await api('layout', { spos: { id: d.id, x, y, w } });
       if (!d.cam) spLocal[d.id] = { x, y, w }; lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
@@ -1309,7 +1333,7 @@ export async function start() {
   mountVoice($('#stVcp'), { panel: true }); { const j = $('#stVcp .vc-join'); if (j) j.onclick = () => $('#stVJoin').click(); }
 $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { await vJoin(S.mic || undefined); if (window.__vc) window.__vc.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); } vPaint(); poll(); };
   $('#stVMute').onclick = vMicToggle; if ($('#stVMic')) $('#stVMic').onclick = vMicToggle; if ($('#stVHJoin')) $('#stVHJoin').onclick = () => $('#stVJoin').click();
-  prog = new Program(stg, () => peer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
+  prog = new Program(stg, () => peer || wpeer, { me, local: () => S, sys: false }); prog.unmute(); /* the studio hears the others on stream, never its own mic or screen sound */
   if (!r.setup) say('Not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare (Settings > Variables and Secrets). You can still test your camera, mic and scenes here.', true);
   $('#stCamOn').onchange = e => { if(e.target.checked)return enableDevice('cam');$('#stCamSel').value='';setCam(); };
   $('#stLiveSw').onchange = e => { e.target.checked = !!role; $('#stGo').click(); };
@@ -1354,7 +1378,7 @@ $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { awa
     if (!S.mic) return; hearA = new Audio(); hearA.srcObject = new MediaStream([S.mic]); hearA.play().catch(() => {}); document.body.append(hearA); $('#stHear').classList.add('on'); $('#stHear').textContent = '🎧 Stop'; $('#stHear').title = 'Stop hearing yourself'; };
   box.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => pickScene(b.dataset.sc));
   $('#stJoin').onclick = joinStream;
-  $('#stTitle').onchange = () => role === 'lead' && api('scene', { title: $('#stTitle').value }).catch(() => {});
+  $('#stTitle').onchange = () => { deskPost({ title: $('#stTitle').value }); preview(); };
   pickScene('soon'); paint();
   setInterval(() => { paint(); const l = $('#stLvl'); if (l) l.style.width = Math.min(100, (lvl ? lvl() : 0) * 260) + '%'; }, 250);
   setInterval(poll, 3000); poll();
