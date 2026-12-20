@@ -6743,3 +6743,6 @@ body.workspace .lc-f textarea::placeholder,body.workspace .lc-f input::placehold
 #studio .ws-vdiv::after{content:"";position:absolute;top:50%;left:4px;width:4px;height:54px;margin-top:-27px;border-radius:4px;background:#ffffff3d;transition:background .15s,height .15s,margin .15s}
 #studio .ws-vdiv:hover::after,#studio .ws-vdiv.drag::after{background:#39ff14;height:90px;margin-top:-45px}
 @media(max-width:900px){#studio .ws-vdiv{display:none!important}}
+/* vertical preview: scroll to zoom (J 3:57pm ET 20 Dec) */
+.st-vclip{position:relative;overflow:hidden;border-radius:9px;line-height:0;max-width:100%}.st-vzoom{position:relative;transform-origin:0 0;line-height:0}.st-vzoom .st-vedit{line-height:1.2}
+.st-vz1{position:absolute;top:6px;left:6px;z-index:4;padding:3px 8px;border-radius:999px;border:1px solid #ffffff44;background:#06120ad9;color:#e8efe9;font:700 11px Inter,system-ui,sans-serif;line-height:1.2;cursor:pointer}.st-vz1[hidden]{display:none}

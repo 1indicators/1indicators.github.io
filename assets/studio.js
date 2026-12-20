@@ -690,7 +690,7 @@ function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), nm = q => q === 'yv' ? 'YouTube' : q === 'tt' ? 'TikTok' : 'Instagram';
   el.innerHTML = `<div class="st-vert"><h4>Vertical look</h4><div class="hmseg sm st-vtab" role="tablist"><button type="button" data-v="yv" class="${vertP === 'yv' ? 'on' : ''}">YouTube</button><button type="button" data-v="tt" class="${vertP === 'tt' ? 'on' : ''}">TikTok</button><button type="button" data-v="ig" class="${vertP === 'ig' ? 'on' : ''}">Instagram</button></div>
-    <div class="st-vgrid"><div class="st-vpw"><canvas class="st-vprev" width="360" height="640" aria-label="${nm(vertP)} preview" title="Drag a piece to move it"></canvas><button type="button" class="st-vedit" hidden>✎ Edit</button><div class="st-vted" hidden></div><small class="st-vhint">Drag to move · ✎ Edit for words and size</small></div><div class="st-vopts">
+    <div class="st-vgrid"><div class="st-vpw"><div class="st-vclip"><div class="st-vzoom"><canvas class="st-vprev" width="720" height="1280" aria-label="${nm(vertP)} preview" title="Drag a piece to move it. Scroll to zoom in and out."></canvas><button type="button" class="st-vedit" hidden>✎ Edit</button></div><button type="button" class="st-vz1" hidden title="Back to the full view">100%</button></div><div class="st-vted" hidden></div><small class="st-vhint">Drag to move · scroll to zoom · ✎ Edit for words and size</small></div><div class="st-vopts">
       <label>Layout <select data-o="layout"><option value="middle">Stream in the middle</option><option value="tall">Stream taller (cropped sides)</option><option value="cam">Stream + camera under it</option><option value="fill">Stream fills the screen</option><option value="custom">Custom (drag on the preview)</option></select></label>
       <label class="st-vck" data-cus><input type="checkbox" data-o="showCam"> Show camera</label>
       <label data-ht>Picture height <input type="range" data-o="y" min="0" max="1300" step="10"></label>
@@ -780,11 +780,18 @@ function vertPaint() {
     if (!b.head) b.head = { x: VW / 2, y: 190, s: 1 }; if (!b.live) b.live = { x: VW / 2, y: 269, s: 1 }; if (!b.foot) b.foot = { x: VW / 2, y: VH - 300, s: 1 }; if (!b.sub) b.sub = { x: VW / 2, y: VH - 240, s: 1 };
     o.boxes = b; o.showCam = !!R.cam; o.layout = 'custom'; set(); camRow(); };
   pv.style.touchAction = 'none';
-  pv.onpointermove = e => { if (drag) return; const h = hit(at(e)); pv.style.cursor = h ? (h.size ? CUR[h.size] : 'move') : 'default'; };
-  pv.onpointerdown = e => { const q = at(e), h = hit(q); sel = h && h.key; if (!h) { draw(); return; }
+  pv.onpointermove = e => { if (pan) { vtx = pan.tx + (e.clientX - pan.x); vty = pan.ty + (e.clientY - pan.y); zApply(); return; } if (drag) return; const h = hit(at(e)); pv.style.cursor = h ? (h.size ? CUR[h.size] : 'move') : 'default'; };
+  // SCROLL TO ZOOM (J 3:57pm ET 20 Dec "scroll in and out to zoom in and out of the space"): the wheel zooms the preview at the pointer
+  // (1x to 6x), dragging empty space pans, the 100% chip resets. Only the Studio view changes, never what is sent.
+  const clip = el.querySelector('.st-vclip'), zw = el.querySelector('.st-vzoom'), z1 = el.querySelector('.st-vz1'); let vz = 1, vtx = 0, vty = 0, pan = null;
+  const zApply = () => { const W = clip.clientWidth, H = clip.clientHeight; vtx = Math.min(0, Math.max(W - W * vz, vtx)); vty = Math.min(0, Math.max(H - H * vz, vty)); zw.style.transform = vz > 1.001 ? `translate(${vtx}px,${vty}px) scale(${vz})` : ''; z1.hidden = vz <= 1.001; z1.textContent = Math.round(vz * 100) + '% ✕'; };
+  clip.addEventListener('wheel', e => { e.preventDefault(); const b = clip.getBoundingClientRect(), cx = e.clientX - b.left, cy = e.clientY - b.top, nz = Math.max(1, Math.min(6, vz * Math.exp(-e.deltaY * 0.0016)));
+    const px = (cx - vtx) / vz, py = (cy - vty) / vz; vz = nz; vtx = cx - px * vz; vty = cy - py * vz; if (vz <= 1.001) { vz = 1; vtx = vty = 0; } zApply(); }, { passive: false });
+  z1.onclick = () => { vz = 1; vtx = vty = 0; zApply(); };
+  pv.onpointerdown = e => { const q = at(e), h = hit(q); sel = h && h.key; if (!h) { draw(); if (vz > 1) { pan = { x: e.clientX, y: e.clientY, tx: vtx, ty: vty }; pv.setPointerCapture(e.pointerId); } return; }
     if (h.key === 'ban') o.ban = { x: VW / 2, y: 1560, s: 1, ...(o.ban || {}) }; else toCustom(); const b = h.key === 'ban' ? o.ban : o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId); if (ed.dataset.k !== h.key) ed.hidden = true;
     const r = paint.rects[h.key] || { h: 60 }; drag = { ...h, q, b: { ...b }, rh: r.h || 60 }; draw(); e.preventDefault(); };
-  pv.onpointerup = pv.onpointercancel = () => { if (!drag) return; drag = null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); draw(); };
+  pv.onpointerup = pv.onpointercancel = () => { pan = null; if (!drag) return; drag = null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); draw(); };
   pv.addEventListener('pointermove', e => { if (!drag) return; const q = at(e), dx = q.x - drag.q.x, dy = q.y - drag.q.y, s0 = drag.b, box = drag.key === 'ban' ? o.ban : o.boxes[drag.key], txt = !('w' in s0);
     if (drag.size) { const ed = drag.size;
       if (txt) { const d0 = Math.hypot(drag.q.x - s0.x, drag.q.y - s0.y) || 1; box.s = Math.max(0.4, Math.min(4, s0.s * Math.hypot(q.x - s0.x, q.y - s0.y) / d0)); }

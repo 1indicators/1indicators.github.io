@@ -71,7 +71,7 @@ const ASK_KINDS = ['join', 'screen'];
 const askOk = async (d, uid, kind) => !!(await d.prepare("SELECT 1 FROM rtc_ask WHERE uid = ? AND kind = ? AND status = 'ok' AND at > ?").bind(uid, kind, now() - 8 * 3600).first());
 // J 3:22pm ET 20 Dec "the employee doesn't have to request to get onto the stream if I'm not on it": asking is only needed while the head admin
 // is on the stream, as the lead (live.hostHead) or as a guest (settings rtc_head_guest = last beat).
-const headOn = async (d, live) => !!(live && (live.hostHead || (+(await S(d, 'rtc_head_guest')) || 0) > now() - GUEST_STALE));
+const headOn = async (d, live) => !!live; /* J 4:00pm ET 20 Dec: ask to join whenever anyone is already live (was: only while the head admin is on) */
 const noScreens = t => ({ ...t, screen: null, screen2: null, screen3: null, screen4: null, sys: null });
 const invitedOf = async (d, uid) => !!(await d.prepare('SELECT 1 FROM rtc_invite WHERE uid = ? AND at > ?').bind(uid, now() - 3 * 3600).first());
 // SITE LIVE CHAT (J 8:22pm "live chat on the right", 8:24pm "a toggle between discord chat and live chat thats only for the site")
