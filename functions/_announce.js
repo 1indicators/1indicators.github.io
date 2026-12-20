@@ -37,9 +37,10 @@ export async function announceLive(env, own) {
   await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_last', '')").run();
   const won = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_last' AND v <> ?").bind(own.video, own.video).run();
   if (!won.meta || !won.meta.changes) return false;
-  // J 5:47pm ET 20 Dec "make it only once for every 12 hours": a second stream inside 12 hours of the last post stays quiet
-  { const t = Math.floor(Date.now() / 1000); await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_at', '0')").run();
-    const ok = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_at' AND CAST(v AS INTEGER) <= ?").bind(String(t), t - 12 * 3600).run();
+  // J 5:49pm ET 20 Dec "only one every 12am-12pm and once 12pm-12am": one post per half-day, New York time (slot = date + AM/PM)
+  { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    const slot = `${p.year}-${p.month}-${p.day}${+p.hour % 24 < 12 ? 'A' : 'P'}`; await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_at', '')").run();
+    const ok = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_at' AND v <> ?").bind(slot, slot).run();
     if (!ok.meta || !ok.meta.changes) return false; }
   try { await postToChannel(env, ch, liveMessage(env, own, await sget(d, 'live_dc_ping'))); await sset(d, 'live_dc_err', ''); return true; }
   catch (e) { await sset(d, 'live_dc_err', String(e.message || e)); return false; }
