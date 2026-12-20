@@ -2,7 +2,7 @@
 // TikTok LIVE is vertical (1080x1920) and only takes RTMP. This tab paints the Studio preview (same painter as
 // Send to YouTube) into a vertical frame, encodes H.264 + AAC with WebCodecs, packs them as RTMP messages and
 // sends them over a WebSocket to /api/ttrelay, which holds the TCP connection to TikTok and the stream key.
-import { painter } from './ytsend.js?v=11';
+import { painter } from './ytsend.js?v=12';
 
 const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
 
@@ -62,7 +62,9 @@ export function cropFrac(o, r) { if (!r || !r.w || !r.h) return null; const br =
   return { x: Math.max(0, Math.min(1 - fw, cx - fw / 2)), y: Math.max(0, Math.min(1 - fh, cy - fh / 2)), w: fw, h: fh, base: { fw: fw * z, fh: fh * z } }; }
 
 export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null) {
-  const paint = painter(box), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  // when the vertical shows its own camera, leave the main stream's camera bubbles out of the stream picture (J 1:28pm ET 20 Dec)
+  const ownCam = () => { const o = getOpts() || DEF, c = camTrack(); return !!(c && c.readyState === 'live') && (o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam))); };
+  const paint = painter(box, { noCams: ownCam }), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d', { alpha: false });
   const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
   const camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; let camId = '';

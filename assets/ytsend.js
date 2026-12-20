@@ -26,19 +26,20 @@ async function pickVideo() {
 }
 
 // ---------- drawing: copies the Studio preview box (videos, name tags, the Be right back / Starting soon card) ----------
-export function painter(box) {
+export function painter(box, opt = {}) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d', { alpha: false });
   const shown = el => { for (let e = el; e && e !== box.parentNode; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } return true; };
   const rad = el => { const v = getComputedStyle(el).borderTopLeftRadius, r = el.getBoundingClientRect(); return v.endsWith('%') ? Math.min(r.width, r.height) * parseFloat(v) / 100 : parseFloat(v) || 0; };
   const paint = () => {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    const R = box.getBoundingClientRect(); if (!R.width || !R.height) return cv;
+    const R = box.getBoundingClientRect(); if (!R.width || !R.height) return cv; const noCams = !!(opt.noCams && opt.noCams());
     const k = Math.min(W / R.width, H / R.height), ox = (W - R.width * k) / 2, oy = (H - R.height * k) / 2;
     const at = el => { const r = el.getBoundingClientRect(); return { x: ox + (r.left - R.left) * k, y: oy + (r.top - R.top) * k, w: r.width * k, h: r.height * k }; };
     const clip = (b, r, fn) => { ctx.save(); ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, r * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); fn(); ctx.restore(); };
     [...box.querySelectorAll('video')].map((v, i) => [v, i]).sort((a, b) => (a[0].closest('.lr-cams') ? 1e4 : (+a[0].style.zIndex || 0)) - (b[0].closest('.lr-cams') ? 1e4 : (+b[0].style.zIndex || 0)) || a[1] - b[1]).forEach(([v]) => {
       if (!v.srcObject || !v.videoWidth || !shown(v)) return;
+      if (noCams && v.closest('.lr-cams')) return; // the vertical shows its own camera (J 1:28pm ET 20 Dec)
       const b = at(v); if (b.w < 2 || b.h < 2) return;
       const holder = v.closest('.lr-cb'), fit = getComputedStyle(v).objectFit, vr = v.videoWidth / v.videoHeight, br = b.w / b.h;
       let dw = b.w, dh = b.h;
@@ -57,7 +58,7 @@ export function painter(box) {
       ctx.fillStyle = cs.color; ctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; ctx.textBaseline = 'middle';
       const al = cs.textAlign === 'center' || getComputedStyle(el.parentElement).alignItems === 'center' ? 'center' : 'left'; ctx.textAlign = al;
       const pl = parseFloat(cs.paddingLeft) * k || 0; ctx.fillText(el.textContent.trim(), al === 'center' ? b.x + b.w / 2 : b.x + pl, b.y + b.h / 2, b.w); };
-    box.querySelectorAll('.lr-cb > span').forEach(text);
+    if (!noCams) box.querySelectorAll('.lr-cb > span').forEach(text);
     // overlays: banner, ticker, chat message, countdown, logo (J 9:07pm ET 17 Dec)
     // animations: paint every piece (backgrounds, pictures, words) at its current spot, size and fade
     const all = root => root.querySelectorAll('*').forEach(e => { let op = 1; for (let p = e; p && p !== box; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (op < 0.03) return; const b = at(e), cs = getComputedStyle(e); if (!b.w || !b.h) return;
