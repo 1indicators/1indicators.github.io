@@ -157,6 +157,9 @@ export function stage(box) {
     const vs = [...scrsEl.querySelectorAll('video')];
     while (vs.length < Math.max(1, list.length)) { const v = document.createElement('video'); v.className = 'lr-scr'; v.autoplay = v.playsInline = v.muted = true; scrsEl.append(v); vs.push(v); }
     scrsEl.classList.toggle('tiles', !!cur.tiles); scrsEl.dataset.lay = cur.tiles ? 'grid' : cur.lay || 'auto';
+    { const f = cur.frac || {}, n = list.length, lay = scrsEl.dataset.lay, two = v => `minmax(0,${v}fr) minmax(0,${1 - v}fr)`; let gc = '', gr = ''; /* dragged dividers (J 5:15pm ET 20 Dec): tiles bigger or smaller, same structure */
+      if (lay === 'grid') { if (f.c && n >= 2) gc = two(f.c); if (f.r && n > 2) gr = two(f.r); } else if (lay === 'split' && n === 2 && f.c) gc = two(f.c); else if (lay === 'focus' && n >= 2 && f.c) gc = two(f.c); else if (lay === 'stack' && n === 2 && f.r) gr = two(f.r);
+      if (!scrsEl.classList.contains('dv')) { scrsEl.style.gridTemplateColumns = gc; scrsEl.style.gridTemplateRows = gr; } }
     const free = !cur.tiles && cur.lay === 'free', nFree = list.length, cols = Math.ceil(Math.sqrt(nFree || 1)), rows = Math.ceil((nFree || 1) / cols);
     vs.forEach((v, i) => { if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; v.dataset.sid = list[i].id || '';
         // Free layout (J 9:08pm ET 17 Dec "grab and resize the screen"): saved spot, else a neat grid to start from
@@ -254,7 +257,7 @@ export function stage(box) {
   };
   return {
     overlay,
-    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', spos: o.spos || null, tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
+    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', spos: o.spos || null, frac: o.frac || null, tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
     scene(s,title) {box.dataset.scene=s;updateScene(s,title,ovCur);draw();},
   };
 }
@@ -307,8 +310,8 @@ export class Program {
     const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
     const names = Object.fromEntries(people.map(p => [p.uid, p.name]));
     if (this.stg.overlay) this.stg.overlay(L.ov);
-    if (L.tiles) { this.stg.set({ tiles: true, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
-    this.stg.set({ lay: L.lay || (L.split ? 'split' : 'auto'), spos: L.spos || null, screens: (L.screens || (L.main ? [L.main] : [])).map(u => ({ id: u, stream: pick(u.split('#')[0], scrKey(u)) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
+    if (L.tiles) { this.stg.set({ tiles: true, frac: L.frac || null, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
+    this.stg.set({ lay: L.lay || (L.split ? 'split' : 'auto'), spos: L.spos || null, frac: L.frac || null, screens: (L.screens || (L.main ? [L.main] : [])).map(u => ({ id: u, stream: pick(u.split('#')[0], scrKey(u)) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
   }
   has(kind) { return [...this.shown.keys()].some(k => k.endsWith(':' + kind)) || (kind === 'video' && !!(this.L && this.me && (this.local().screen || this.local().cam))); }
   stop() { this.audio.forEach(a => a.remove()); this.audio.clear(); this.shown.clear(); }

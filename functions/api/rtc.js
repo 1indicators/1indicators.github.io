@@ -65,6 +65,8 @@ const num01 = (v, lo, hi) => (typeof v === 'number' && isFinite(v) ? Math.max(lo
 const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 // ONE SHARED STUDIO (J 4:02pm ET 20 Dec "its one studio basically not separate"): the desk every host works on together, live or not
 // (settings rtc_desk = { scene, title, lay, spos, vert, v, cid, name }), plus who has the Studio open (settings rtc_studio = { uid: { n, at } }).
+const ordIn = v => (Array.isArray(v) ? v.slice(0, 16).map(x => String(x).slice(0, 90)).filter(x => /^[^:]+:(screen[234]?|cam)$/.test(x)) : null);
+const fracIn = v => { if (!v || typeof v !== 'object') return null; const c = num01(v.c, 0.15, 0.85), r = num01(v.r, 0.15, 0.85), o = {}; if (c !== null) o.c = Math.round(v.c * 1000) / 1000; if (r !== null) o.r = Math.round(v.r * 1000) / 1000; if (o.c != null) o.c = Math.max(0.15, Math.min(0.85, o.c)); if (o.r != null) o.r = Math.max(0.15, Math.min(0.85, o.r)); return o; };
 const deskGet = async d => { try { return JSON.parse((await S(d, 'rtc_desk')) || 'null') || {}; } catch { return {}; } };
 // BACKSTAGE (J 4:08pm ET 20 Dec "he doesnt see my stream he sees his own only"): before anyone is live, every host's camera and screens
 // are sent to the others in the Studio (settings rtc_room = { uid: { n, s, t, at } }). No mic, so no echo. Members never get this.
@@ -158,6 +160,10 @@ async function liveOut(d, live) {
   if (lay !== 'grid' && lay !== 'free' && shares.length < 2) lay = 'auto';
   const ordered = main ? [main, ...shares.filter(x => x !== main)] : shares;
   const tiles = []; if (lay === 'grid') people.forEach(p => { [...SCR, 'cam'].forEach(k => { if (p.tracks[k]) tiles.push({ uid: p.uid, k }); }); });
+  // SET LAYOUTS KEEP THEIR STRUCTURE (J 5:15pm ET 20 Dec): L.ord = the order of the tiles ('uid:screen', 'uid:screen2', 'uid:cam'), so two can swap places;
+  // L.frac = { c, r } where the column and row dividers sit (0.15-0.85), so tiles can be made bigger or smaller
+  const ORD = Array.isArray(L.ord) ? L.ord : [], oi = k => { const i = ORD.indexOf(k); return i < 0 ? 999 : i; }, skey = id => { const [u, n] = String(id).split('#'); return u + ':screen' + (n || ''); };
+  if (ORD.length) { tiles.sort((a, b) => oi(a.uid + ':' + a.k) - oi(b.uid + ':' + b.k)); shares.sort((a, b) => oi(skey(a)) - oi(skey(b))); ordered.sort((a, b) => oi(skey(a)) - oi(skey(b))); }
   const used = new Set(people.map(p => lc[p.uid] && lc[p.uid].corner).filter(Boolean));
   const cams = people.filter(p => p.tracks.cam).map(p => {
     let c = lc[p.uid] && CORNERS.includes(lc[p.uid].corner) ? lc[p.uid].corner : null;
@@ -168,6 +174,7 @@ async function liveOut(d, live) {
   const ov = await ovGet(d);
   return { ...live, headOn: await headOn(d, live), ov, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4),
     mutes: (L.mutes || []).filter(u => people.some(p => p.uid === u)),
+    frac: L.frac || null,
     spos: lay === 'free' || lay === 'pip' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
 }
 const L0 = live => (live.layout = live.layout || {});
@@ -374,6 +381,8 @@ export async function onRequestPost(context) {
         // J 9:08pm "grab and resize the screen in the window": Free layout, each screen dragged (x, y, width in %)
         if (b.spos && typeof b.spos === 'object') { const id = String(b.spos.id || '').slice(0, 70), x = num01(b.spos.x, -20, 100), y = num01(b.spos.y, -20, 100), wd = num01(b.spos.w, 8, 100);
           if (id && x !== null && y !== null && wd !== null) { const l = L0(live); const o = { ...(l.spos || {}) }; delete o[id]; o[id] = { x, y, w: wd }; { const hh = num01(b.spos.h, 5, 120); if (hh !== null && b.spos.h != null) o[id].h = hh; /* own height: the screen is cropped to that box (J 5:03pm ET 20 Dec) */ } l.spos = o; /* last moved goes on top */ l.spos = Object.fromEntries(Object.entries(l.spos).slice(-16)); if (l.lay !== 'pip') l.lay = 'free'; l.split = l.grid = false; } } /* PiP keeps its layout when its small picture is moved (J 12:14am ET 18 Dec) */
+        if (b.ord !== undefined) { const o = ordIn(b.ord); if (o) L0(live).ord = o; }
+        if (b.frac !== undefined) { const f = fracIn(b.frac); if (f) L0(live).frac = { ...(L0(live).frac || {}), ...f }; }
         if (LAYS.includes(b.lay)) { const l = L0(live); l.lay = b.lay; l.split = b.lay === 'split'; l.grid = b.lay === 'grid'; }
         else if (typeof b.split === 'boolean' || typeof b.grid === 'boolean') L0(live).lay = live.layout.grid ? 'grid' : live.layout.split ? 'split' : 'auto';
         const L = L0(live), cams = { ...(L.cams || {}) };
@@ -414,6 +423,8 @@ export async function onRequestPost(context) {
         if (SCENES.includes(b.scene)) { desk.scene = b.scene; if (fresh(live)) { live.scene = b.scene; lv = true; } }
         if (typeof b.title === 'string') { desk.title = b.title.slice(0, 80); if (fresh(live)) { live.title = desk.title; lv = true; } }
         if (LAYS.includes(b.lay)) desk.lay = b.lay;
+        if (b.ord !== undefined) { const o = ordIn(b.ord); if (o) desk.ord = o; }
+        if (b.frac !== undefined) { const f = fracIn(b.frac); if (f) desk.frac = { ...(desk.frac || {}), ...f }; }
         if (b.spos && typeof b.spos === 'object') { const o = {}; for (const [k, v] of Object.entries(b.spos).slice(-16)) { const x = num01(v && v.x, -20, 100), y = num01(v && v.y, -20, 100), wd = num01(v && v.w, 8, 100); if (x !== null && y !== null && wd !== null) { o[String(k).slice(0, 70)] = { x, y, w: wd }; const hh = v && v.h != null ? num01(v.h, 5, 120) : null; if (hh !== null) o[String(k).slice(0, 70)].h = hh; } } desk.spos = o; }
         if (b.cams && typeof b.cams === 'object') { const cc = { ...(desk.cams || {}) }; for (const [u, c] of Object.entries(b.cams).slice(0, 8)) { if (!c || typeof c !== 'object') continue; const o = { ...(cc[String(u).slice(0, 64)] || {}) };
           if (CORNERS.includes(c.corner)) o.corner = c.corner; if (SHAPES.includes(c.shape)) o.shape = c.shape; if (SIZES.includes(c.size)) o.size = c.size; if (typeof c.mirror === 'boolean') o.mirror = c.mirror; if (typeof c.show === 'boolean') o.show = c.show;

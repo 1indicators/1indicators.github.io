@@ -6775,3 +6775,7 @@ body.workspace #stLayW .st-lays button{flex-direction:column;align-items:center;
 .vc-tip{display:none;position:relative;width:20px;height:20px;border-radius:50%;border:1px solid #ffffff33;color:#cfd8d2;font:700 12px/18px Inter,system-ui,sans-serif;text-align:center;cursor:help;flex:none}
 @media (max-width:820px),(pointer:coarse){.vc-tip{display:inline-block}}
 .vc-tip:hover::after,.vc-tip:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(240px,70vw);padding:9px 11px;border-radius:10px;background:#0b110c;border:1px solid #39ff1466;color:#e8efe9;font:500 12px/1.4 Inter,system-ui,sans-serif;text-align:left;z-index:60;box-shadow:0 8px 24px #000a;white-space:normal}
+/* J 5:15pm ET 20 Dec: swap tiles / drag the divider inside a set layout */
+.lr-stage.edit .lr-scrs:not([data-lay=free]):not([data-lay=pip]):not([data-lay=auto]) .lr-scr{cursor:grab}
+.lr-scrs .lr-scr.swapping{z-index:50;opacity:.85;box-shadow:0 12px 40px #000c;outline:2px solid #39ff14}
+.lr-scrs .lr-scr.swap-to{outline:3px dashed #39ff14;outline-offset:-3px;filter:brightness(1.15)}
