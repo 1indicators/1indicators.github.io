@@ -111,11 +111,16 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   const breakScene = () => { const c = box.querySelector('.lr-card'), sc = c && c.shadowRoot && c.shadowRoot.querySelector('#scene'); if (!sc || !c.getClientRects().length || getComputedStyle(c).display === 'none') return null;
     const k = sc.classList.contains('brb') ? 'brb' : sc.classList.contains('soon') ? 'soon' : ''; if (!k) return null;
     const q = s => { const n = sc.querySelector(s); return n && !n.hidden ? n.textContent.trim() : ''; };
-    return { k, title: q('.subtitle'), remain: sc.querySelector('#counter') && !sc.querySelector('#counter').hidden ? q('#remain') : '' }; };
+    // follow the main card's theme (J 2:19pm ET 20 Dec): look 0-4 + its colors + its bull art
+    const id = Number((sc.className.match(/look(\d)/) || [])[1]) || 0, cs = getComputedStyle(sc), art = sc.querySelector('.art');
+    return { k, id, A: cs.getPropertyValue('--lime').trim(), A2: cs.getPropertyValue('--aqua').trim(), art, title: q('.subtitle'), remain: sc.querySelector('#counter') && !sc.querySelector('#counter').hidden ? q('#remain') : '' }; };
+  // background colors of each main-card look (same as the .lr-card CSS in rtc.js): [center, middle, edge]
+  const LOOKBG = { soon: [['#17432f', '#09180f', '#05090a'], ['#381376', '#120b2e', '#050617'], ['#372713', '#100e0b', '#050607'], ['#b72810', '#260b0d', '#110707'], ['#0c315a', '#050f20', '#030815']],
+    brb: [['#123e40', '#07191c', '#05090c'], ['#163071', '#121339', '#050617'], ['#1b2b3b', '#0a1017', '#04060a'], ['#733111', '#1f1005', '#0e0d0a'], ['#06382e', '#061b19', '#030c09']] };
   const fitText = (s, max, px, weight) => { let z = px; ctx.font = `${weight} ${z}px Inter, system-ui, sans-serif`; while (z > 20 && ctx.measureText(s).width > max) { z -= 2; ctx.font = `${weight} ${z}px Inter, system-ui, sans-serif`; } return z; };
   const breakCard = (o, b) => {
-    const br = b.k === 'brb', A = br ? '#ffc94a' : '#39ff14', A2 = br ? '#ff9f1c' : '#14edb6', t = performance.now() / 1000;
-    const g = ctx.createRadialGradient(W / 2, 760, 0, W / 2, 760, 1250); g.addColorStop(0, br ? '#3a2a08' : '#0f3a1c'); g.addColorStop(0.55, br ? '#140e04' : '#06150b'); g.addColorStop(1, '#030504');
+    const br = b.k === 'brb', A = b.A || (br ? '#65ffcf' : '#a0ff49'), A2 = b.A2 || (br ? '#52cfff' : '#14edb6'), t = performance.now() / 1000, bgc = LOOKBG[b.k][b.id] || LOOKBG[b.k][0];
+    const g = ctx.createRadialGradient(W / 2, 680, 0, W / 2, 680, 1300); g.addColorStop(0, bgc[0]); g.addColorStop(0.5, bgc[1]); g.addColorStop(1, bgc[2]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // drifting candles along the bottom half
     ctx.save(); ctx.globalAlpha = 0.16; for (let i = 0; i < 26; i++) { const x = ((i * 52 + t * 30) % (W + 60)) - 30, base = 1250 + Math.sin(i * 1.7) * 120 - i * 6, h = 70 + (i * 37 % 110), up = (i * 7) % 3 !== 0;
@@ -125,10 +130,11 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     ctx.fillStyle = '#00000088'; ctx.strokeStyle = A; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - pw / 2, 150, pw, 80, 40) : ctx.rect(W / 2 - pw / 2, 150, pw, 80); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillText('#1 INDICATORS', W / 2, 192);
     // bull + spinning ring
-    const cy = 620, img = br ? bull.y : bull.g; ctx.save(); ctx.translate(W / 2, cy); ctx.rotate(t * 0.6); ctx.strokeStyle = A; ctx.lineWidth = 8; ctx.setLineDash([4, 22]); ctx.beginPath(); ctx.arc(0, 0, 250, 0, Math.PI * 2); ctx.stroke();
+    const cy = 620, img = b.art && b.art.complete && b.art.naturalWidth ? b.art : b.id === 2 ? bull.y : bull.g; ctx.save(); ctx.translate(W / 2, cy); ctx.rotate(t * 0.6); ctx.strokeStyle = A; ctx.lineWidth = 8; ctx.setLineDash([4, 22]); ctx.beginPath(); ctx.arc(0, 0, 250, 0, Math.PI * 2); ctx.stroke();
     ctx.rotate(-t * 1.4); ctx.setLineDash([120, 60]); ctx.lineWidth = 3; ctx.strokeStyle = A2; ctx.beginPath(); ctx.arc(0, 0, 222, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     ctx.save(); ctx.shadowColor = A; ctx.shadowBlur = 60; ctx.fillStyle = '#00000066'; ctx.beginPath(); ctx.arc(W / 2, cy, 200, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    if (img.complete && img.naturalWidth) { const s = 300 + Math.sin(t * 2) * 8, r = img.naturalWidth / img.naturalHeight; ctx.drawImage(img, W / 2 - s * r / 2, cy - s / 2, s * r, s); }
+    if (img.complete && img.naturalWidth) { const s = (img === b.art ? 380 : 300) + Math.sin(t * 2) * 8, r = img.naturalWidth / img.naturalHeight, ww = Math.min(s * r, 560), hh = ww / r;
+      ctx.save(); if (img === b.art) { const f = getComputedStyle(img).filter; ctx.filter = (f && f.split('drop-shadow')[0].trim()) || 'none'; } ctx.drawImage(img, W / 2 - ww / 2, cy - hh / 2, ww, hh); ctx.restore(); }
     // title
     const l1 = br ? 'BE RIGHT' : 'STARTING', l2 = br ? 'BACK' : 'SOON';
     ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 20; ctx.fillStyle = '#fff'; fitText(l1, W - 120, 150, 900); ctx.fillText(l1, W / 2, 1010);
