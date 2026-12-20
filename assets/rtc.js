@@ -283,8 +283,8 @@ export class Program {
     people.forEach(p => { if (p.uid === this.me) return; const t = p.tracks || {};
       const scr = L.tiles ? L.tiles.filter(x => x.uid === p.uid).map(x => x.k) : (L.screens || [L.main]).filter(x => x && x.split('#')[0] === p.uid).map(scrKey);
       SCR_KEYS.forEach(k => { if (t[k] && scr.includes(k)) want.set(p.uid + ':' + k, { session: p.session, name: t[k] }); });
-      if (t.music && p.uid === L.hostUid) want.set(p.uid + ':music', { session: p.session, name: t.music });
-      if (t.sys && p.uid === L.main && this.sys) want.set(p.uid + ':sys', { session: p.session, name: t.sys });
+      if (t.music && (p.uid === L.hostUid || L.room)) want.set(p.uid + ':music', { session: p.session, name: t.music });
+      if (t.sys && ((p.uid === L.main && this.sys) || L.room)) want.set(p.uid + ':sys', { session: p.session, name: t.sys });
       if (t.cam) want.set(p.uid + ':cam', { session: p.session, name: t.cam });
       if (t.mic) want.set(p.uid + ':mic', { session: p.session, name: t.mic }); });
     const peer = this.peer();

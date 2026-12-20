@@ -403,7 +403,7 @@ export async function onRequestPost(context) {
         if (!w.host) return json({ error: 'host' }, 403);
         const o = await roomList(d); for (const k of Object.keys(o)) if (o[k].at < now() - 60) delete o[k];
         if (b.a === 'room_leave') delete o[uid];
-        else { if (!(await mine(b.session))) return json({ error: 'bad' }, 400); const t = pickTracks(b.tracks); t.mic = t.sys = t.music = null; o[uid] = { n: nameOf(w.user), s: b.session, t, at: now() }; }
+        else { if (!(await mine(b.session))) return json({ error: 'bad' }, 400); const t = pickTracks(b.tracks); t.mic = null; /* screen sound + music are shared, the mic is not (no echo) */ o[uid] = { n: nameOf(w.user), s: b.session, t, at: now() }; }
         await setS(d, 'rtc_room', JSON.stringify(o)); return json({ ok: true, room: roomOut(o) });
       }
       case 'desk': { // any host changes the shared Studio desk; while a stream is on, the scene and title go to the stream too

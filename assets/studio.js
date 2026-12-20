@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=25';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=26';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=16';
@@ -33,7 +33,7 @@ const roomL = () => { const mineT = Object.fromEntries([...SCR_KEYS, 'cam'].map(
 async function backSync(r) {
   const rs = JSON.stringify(roomNow), nx = r.room || []; roomNow = nx;
   if (lastLive || role) return; if (bBusy) return;
-  const ks = [...SCR_KEYS, 'cam'].filter(k => S[k]), sig = ks.map(k => k + ':' + S[k].id).join('|'), others = roomOthers();
+  const ks = [...SCR_KEYS, 'cam', 'sys', 'music'].filter(k => S[k] && S[k].readyState !== 'ended'), sig = ks.map(k => k + ':' + S[k].id).join('|'), others = roomOthers();
   if (sig !== bSig || (!wpeer && (sig || others))) { bBusy = true; const had = !!bSig;
     try { dropWatch(); bNames = {};
       if (sig || others) { wpeer = new Peer(); wBack = true; wpeer.onstate = st => { if (st === 'failed') dropWatch(); };
