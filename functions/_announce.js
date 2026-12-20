@@ -37,6 +37,10 @@ export async function announceLive(env, own) {
   await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_last', '')").run();
   const won = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_last' AND v <> ?").bind(own.video, own.video).run();
   if (!won.meta || !won.meta.changes) return false;
+  // J 5:47pm ET 20 Dec "make it only once for every 12 hours": a second stream inside 12 hours of the last post stays quiet
+  { const t = Math.floor(Date.now() / 1000); await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_at', '0')").run();
+    const ok = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_at' AND CAST(v AS INTEGER) <= ?").bind(String(t), t - 12 * 3600).run();
+    if (!ok.meta || !ok.meta.changes) return false; }
   try { await postToChannel(env, ch, liveMessage(env, own, await sget(d, 'live_dc_ping'))); await sset(d, 'live_dc_err', ''); return true; }
   catch (e) { await sset(d, 'live_dc_err', String(e.message || e)); return false; }
 }
