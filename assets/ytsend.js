@@ -64,7 +64,7 @@ export function painter(box, opt = {}) {
     const clip = (b, r, fn) => { ctx.save(); ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, r * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); fn(); ctx.restore(); };
     [...box.querySelectorAll('video')].map((v, i) => [v, i]).sort((a, b) => (a[0].closest('.lr-cams') ? 1e4 : (+a[0].style.zIndex || 0)) - (b[0].closest('.lr-cams') ? 1e4 : (+b[0].style.zIndex || 0)) || a[1] - b[1]).forEach(([v]) => {
       if (!v.srcObject || !v.videoWidth || !shown(v)) return;
-      if (noCams && v.closest('.lr-cams')) return; // the vertical shows its own camera (J 1:28pm ET 20 Dec)
+      if (noCams && (v.closest('.lr-cams') || v.classList.contains('cam'))) return; /* camera tiles of the 2x2 layout too (J 5:03pm ET 20 Dec "i dont want the redundant camera") */ // the vertical shows its own camera (J 1:28pm ET 20 Dec)
       const b = at(v); if (b.w < 2 || b.h < 2) return;
       const holder = v.closest('.lr-cb'), fit = getComputedStyle(v).objectFit, vr = v.videoWidth / v.videoHeight, br = b.w / b.h;
       let dw = b.w, dh = b.h;

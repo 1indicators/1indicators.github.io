@@ -6,8 +6,8 @@
 import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=27';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=16';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=20';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=17';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=21';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -748,8 +748,10 @@ const vertCam = () => { try { const L = lastLive && (role || wpeer) ? lastLive :
 // SCREENS ON THE VERTICAL (J 4:50pm ET 20 Dec): each app's look can name the shared screens it shows (o.scrs = share ids "uid" / "uid#2"), whoever shares them.
 const vertShares = () => { const L = lastLive && (role || wpeer) ? withMe(lastLive) : (!lastLive && wBack && roomOthers() ? roomL() : { people: [{ uid: me, name: 'You', tracks: {} }] }), out = [];
   (L.people || []).forEach(p => SCR_KEYS.forEach((k, i) => { if (p.uid === me ? S[k] : (p.tracks && p.tracks[k])) out.push({ id: i ? p.uid + '#' + (i + 1) : p.uid, name: (p.uid === me ? 'You' : p.name || 'Guest') + ' · Screen ' + (i + 1) }); })); return out; };
-const vertScrOf = gp => () => { try { const ids = loadOpts(gp()).scrs; if (!Array.isArray(ids) || !ids.length) return null;
-  const t = ids.map(id => { const u = String(id).split('#')[0], k = scrKey(id); if (u === me) return S[k]; const sh = prog && prog.shown.get(u + ':' + k); return sh && sh.track; }).filter(x => x && x.readyState === 'live'); return t.length ? t : null; } catch { return null; } };
+// none ticked + the vertical has its own camera box + the main stream is the 2x2 with cameras: every shared screen becomes its own piece, so the
+// camera is not there twice (J 5:03pm ET 20 Dec "i dont want the redundant camera")
+const vertScrOf = gp => () => { try { const q = loadOpts(gp()); let ids = q.scrs; if (!Array.isArray(ids) || !ids.length) { const own = q.layout === 'cam' || (q.layout === 'custom' && q.showCam !== false && !!(q.boxes && q.boxes.cam)); if (!own || !document.querySelector('#stStage .lr-scrs.tiles')) return null; ids = vertShares().map(x => x.id); if (!ids.length) return null; }
+  const t = ids.map(id => { const u = String(id).split('#')[0], k = scrKey(id); let tr; if (u === me) tr = S[k]; else { const sh = prog && prog.shown.get(u + ':' + k); tr = sh && sh.track; } if (tr) { try { tr._sid = id; } catch { /* */ } } return tr; }).filter(x => x && x.readyState === 'live'); return t.length ? t : null; } catch { return null; } };
 const vertExtra = () => { const out = new Set(); SOCP.forEach(p => { const ids = loadOpts(p).scrs; if (Array.isArray(ids)) ids.forEach(i => out.add(i)); }); return [...out]; };
 function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
@@ -844,11 +846,12 @@ function vertPaint() {
   // every edge and corner resizes (about 7 screen pixels wide), like a browser window
   const hit = q => { const R = paint.rects || {}, tol = 7 * VW / Math.max(60, pv.clientWidth), box = r => ({ left: r.x, right: r.x + r.w, top: r.y, bottom: r.y + r.h });
     if (sel && R[sel] && !TXT.has(sel)) { const ed = edgeOf(box(R[sel]), q.x, q.y, tol); if (ed) return { key: sel, size: ed }; }
-    for (const key of ORDER) { const r = R[key]; if (!r) continue; const ed = edgeOf(box(r), q.x, q.y, tol); if (ed !== null) return { key, size: TXT.has(key) ? '' : ed }; }
+    for (const key of [...ORDER.slice(0, -1), ...Object.keys(R).filter(x => x.startsWith('s:')).reverse(), 'stream']) { const r = R[key]; if (!r) continue; const ed = edgeOf(box(r), q.x, q.y, tol); if (ed !== null) return { key, size: TXT.has(key) ? '' : ed }; }
     return null; };
   const toCustom = () => { if (o.layout === 'custom' && o.boxes && o.boxes.stream) { set(); camRow(); return; } const R = paint.rects || {}, b = {};
     b.stream = { ...(R.stream || { x: 0, y: 330, w: VW, h: 608 }) };
     b.cam = R.cam ? { ...R.cam } : { x: VW - 400, y: (b.stream.y + b.stream.h) + 40, w: 360, h: 480 };
+    for (const key of Object.keys(R)) if (key.startsWith('s:')) b[key] = { x: R[key].x, y: R[key].y, w: R[key].w, h: R[key].h };
     for (const t of ['head', 'live', 'foot', 'sub']) b[t] = R[t] ? { x: R[t].cx, y: R[t].cy, s: R[t].s || 1 } : undefined;
     if (!b.head) b.head = { x: VW / 2, y: 190, s: 1 }; if (!b.live) b.live = { x: VW / 2, y: 269, s: 1 }; if (!b.foot) b.foot = { x: VW / 2, y: VH - 300, s: 1 }; if (!b.sub) b.sub = { x: VW / 2, y: VH - 240, s: 1 };
     o.boxes = b; o.showCam = !!R.cam; o.layout = 'custom'; set(); camRow(); };
@@ -862,7 +865,7 @@ function vertPaint() {
   clip.addEventListener('wheel', e => { e.preventDefault(); const z = Math.max(1, Math.min(3, (+o.zoom || 1) * Math.exp(-e.deltaY * 0.0012))); o.zoom = Math.round(z * 100) / 100; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); set(); draw(); }, { passive: false });
   z1.onclick = () => { vz = 1; vtx = vty = 0; zApply(); };
   pv.onpointerdown = e => { const q = at(e), h = hit(q); sel = h && h.key; if (!h) { draw(); if (vz > 1) { pan = { x: e.clientX, y: e.clientY, tx: vtx, ty: vty }; pv.setPointerCapture(e.pointerId); } return; }
-    if (h.key === 'ban') o.ban = { x: VW / 2, y: 1560, s: 1, ...(o.ban || {}) }; else toCustom(); const b = h.key === 'ban' ? o.ban : o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId); if (ed.dataset.k !== h.key) ed.hidden = true;
+    if (h.key === 'ban') o.ban = { x: VW / 2, y: 1560, s: 1, ...(o.ban || {}) }; else toCustom(); if (h.key.startsWith('s:') && o.boxes && !o.boxes[h.key] && paint.rects[h.key]) { const r0 = paint.rects[h.key]; o.boxes[h.key] = { x: r0.x, y: r0.y, w: r0.w, h: r0.h }; } const b = h.key === 'ban' ? o.ban : o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId); if (ed.dataset.k !== h.key) ed.hidden = true;
     const r = paint.rects[h.key] || { h: 60 }; drag = { ...h, q, b: { ...b }, rh: r.h || 60 }; draw(); e.preventDefault(); };
   pv.onpointerup = pv.onpointercancel = () => { pan = null; if (!drag) return; drag = null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); draw(); };
   pv.addEventListener('pointermove', e => { if (!drag) return; const q = at(e), dx = q.x - drag.q.x, dy = q.y - drag.q.y, s0 = drag.b, box = drag.key === 'ban' ? o.ban : o.boxes[drag.key], txt = !('w' in s0);

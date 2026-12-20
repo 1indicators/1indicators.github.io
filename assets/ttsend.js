@@ -2,7 +2,7 @@
 // TikTok LIVE is vertical (1080x1920) and only takes RTMP. This tab paints the Studio preview (same painter as
 // Send to YouTube) into a vertical frame, encodes H.264 + AAC with WebCodecs, packs them as RTMP messages and
 // sends them over a WebSocket to /api/ttrelay, which holds the TCP connection to TikTok and the stream key.
-import { painter } from './ytsend.js?v=16';
+import { painter } from './ytsend.js?v=17';
 
 const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
 
@@ -65,7 +65,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null,
   // OWN SCREENS (J 4:50pm ET 20 Dec "we can each share a different screen on vertical"): scrTracks() = the shared screens picked for the vertical
   // (any of them, whatever the main stream layout shows). They are stacked top to bottom in the stream box, each kept whole (zoom still crops).
   const scrVs = new Map(), scrList = () => { const ts = (scrTracks() || []).filter(t => t && t.readyState === 'live').slice(0, 4); for (const [id, v] of scrVs) if (!ts.some(t => t.id === id)) { v.srcObject = null; scrVs.delete(id); }
-    return ts.map(t => { let v = scrVs.get(t.id); if (!v) { v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = new MediaStream([t]); v.play().catch(() => {}); scrVs.set(t.id, v); } return v; }).filter(v => v.videoWidth); };
+    return ts.map(t => { let v = scrVs.get(t.id); if (!v) { v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = new MediaStream([t]); v.play().catch(() => {}); scrVs.set(t.id, v); } v._sid = t._sid || t.id; return v; }).filter(v => v.videoWidth); };
   // when the vertical shows its own camera, leave the main stream's camera bubbles out of the stream picture (J 1:28pm ET 20 Dec)
   /* camTrack may give one camera or a list: everyone on the stream shares the camera box (J 4:19pm ET 20 Dec "i can only see me and he can only see him on vertical") */
   const camList = () => [].concat(camTrack() || []).filter(t => t && t.readyState === 'live').slice(0, 4), camVs = new Map();
@@ -77,9 +77,13 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null,
   const camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; let camId = '';
   // draw part of the 16:9 picture into a box: zoom crops it, cx moves the crop left/right
   let cyNow = 0.5, SRC = null, scrNow = [];
-  const put = (src, x, y, w, h, zoom, cx) => { const own = src === SRC ? scrNow : null;
+  // one shared screen, whole, inside a box (zoom still crops it)
+  const putV = (v, x, y, w, h, zoom, cx) => { const vw = v.videoWidth, vh = v.videoHeight, cw = vw / zoom, chh = vh / zoom, sx0 = Math.max(0, Math.min(vw - cw, cx * vw - cw / 2)), sy0 = Math.max(0, Math.min(vh - chh, cyNow * vh - chh / 2));
+    const k = Math.min(w / cw, h / chh), dw = cw * k, dh = chh * k; ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); ctx.drawImage(v, sx0, sy0, cw, chh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
+  let tiles = [];
+  const put = (src, x, y, w, h, zoom, cx) => { const own = src === SRC ? scrNow : null; tiles = [];
     if (own && own.length) { const n = own.length, gap = n > 1 ? 8 : 0, th = (h - gap * (n - 1)) / n; ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h);
-      own.forEach((v, i) => { const ty = y + i * (th + gap), vw = v.videoWidth, vh = v.videoHeight, cw = vw / zoom, chh = vh / zoom, sx0 = Math.max(0, Math.min(vw - cw, cx * vw - cw / 2)), sy0 = Math.max(0, Math.min(vh - chh, cyNow * vh - chh / 2));
+      own.forEach((v, i) => { tiles.push({ id: v._sid, x, y: Math.round(y + i * (th + gap)), w, h: Math.round(th) }); const ty = y + i * (th + gap), vw = v.videoWidth, vh = v.videoHeight, cw = vw / zoom, chh = vh / zoom, sx0 = Math.max(0, Math.min(vw - cw, cx * vw - cw / 2)), sy0 = Math.max(0, Math.min(vh - chh, cyNow * vh - chh / 2));
         const k = Math.min(w / cw, th / chh), dw = cw * k, dh = chh * k; ctx.drawImage(v, sx0, sy0, cw, chh, x + (w - dw) / 2, ty + (th - dh) / 2, dw, dh); if (i) { ctx.fillStyle = '#39ff14'; ctx.fillRect(x, ty - gap / 2 - 2, w, 4); ctx.fillStyle = '#000'; } });
       return; }
     const sr = src.width / src.height, br = w / h; let sw = src.width, sh = src.height;
@@ -256,8 +260,11 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null,
     // CUSTOM (J 1:05pm ET 20 Dec "customize the layout of the vertical"): every piece where it was dragged to
     if (o.layout === 'custom' && o.boxes && o.boxes.stream) {
       const b = o.boxes, st = b.stream;
-      ctx.fillStyle = '#000'; ctx.fillRect(st.x, st.y, st.w, st.h); put(src, st.x, st.y, st.w, st.h, zoom, cx);
-      ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 4; ctx.strokeRect(st.x - 2, st.y - 2, st.w + 4, st.h + 4); R.stream = { ...st };
+      ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 4;
+      if (nScr > 1) { // EVERY SCREEN ITS OWN PIECE (J 5:03pm ET 20 Dec "he should have his own draggable screen for the vertical"): the first sits in the stream box, each other one in its own box 's:<share id>'
+        let prev = st; scrNow.forEach((v, i) => { const key = 's:' + v._sid, bx = i ? (b[key] || { x: prev.x, y: Math.min(H - 200, prev.y + prev.h + 12), w: prev.w, h: Math.round(prev.w * 9 / 16) }) : st;
+          putV(v, bx.x, bx.y, bx.w, bx.h, zoom, cx); ctx.strokeRect(bx.x - 2, bx.y - 2, bx.w + 4, bx.h + 4); R[i ? key : 'stream'] = { ...bx }; prev = bx; }); }
+      else { ctx.fillStyle = '#000'; ctx.fillRect(st.x, st.y, st.w, st.h); put(src, st.x, st.y, st.w, st.h, zoom, cx); ctx.strokeRect(st.x - 2, st.y - 2, st.w + 4, st.h + 4); R.stream = { ...st }; }
       if (o.showCam !== false && b.cam) camBox(o, b.cam, true, preview);
       const T = (k, d) => b[k] || d;
       const h = T('head', { x: W / 2, y: 190, s: 1 }), lv = T('live', { x: W / 2, y: 269, s: 1 }), f = T('foot', { x: W / 2, y: H - 245, s: 1 }), sb = T('sub', { x: W / 2, y: H - 305, s: 1 });
@@ -279,6 +286,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null,
         if (ch > 100 && camBox(o, { x: 0, y: top, w: W, h: ch }, false, preview)) { ctx.fillStyle = '#39ff14'; ctx.fillRect(0, top + ch, W, 4); bottom = top + ch + 4; }
       }
     }
+    if (tiles.length > 1) tiles.forEach((t, i) => { R[i ? 's:' + t.id : 'stream'] = { x: t.x, y: t.y, w: t.w, h: t.h }; }); /* stacked screens: each one can be grabbed on its own */
     // texts
     txt('head', o.head, W / 2, 190, 64, 800, '#ffffff');
     if (o.live) pill(W / 2, o.head ? 269 : 194);
