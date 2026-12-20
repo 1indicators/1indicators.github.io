@@ -50,7 +50,7 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, boxes: null };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, banOn: true, boxes: null };
 const OPTS = {};
 export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } if (o.sub === 'Full stream + chat on the website') o.sub = DEF.sub; OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
@@ -204,6 +204,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   const vis = n => !!(n && n.getClientRects().length && getComputedStyle(n).display !== 'none');
   const wrap = (t, max) => { const out = []; let line = ''; for (const w of t.split(/\s+/)) { const tryL = line ? line + ' ' + w : w; if (line && ctx.measureText(tryL).width > max) { out.push(line); line = w; } else line = tryL; } if (line) out.push(line); return out.slice(0, 3); };
   const banV = (o, preview) => {
+    if (o.banOn === false) return; /* J 4:06pm ET 20 Dec: the banner can be turned off on the vertical */
     const p = { x: W / 2, y: 1560, s: 1, ...(o.ban || {}) }, s = Math.max(0.4, Math.min(3, +p.s || 1)), el = box.querySelector('.lr-ban.on'), tk = box.querySelector('.lr-tick.on');
     const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
     ctx.save(); ctx.textBaseline = 'middle';

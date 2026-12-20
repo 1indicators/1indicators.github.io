@@ -7,7 +7,7 @@ import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic,
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=14';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=15';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=16';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -728,6 +728,7 @@ function vertPaint() {
       <label>Small text <input type="text" data-o="sub" maxlength="60"></label>
       <label>Background <select data-o="bg"><option value="blur">Blurred stream</option><option value="black">Black</option><option value="brand">Dark green</option></select></label>
       <label class="st-vck"><input type="checkbox" data-o="cards"> Own Be right back / Starting soon screens</label>
+      <label class="st-vck"><input type="checkbox" data-o="banOn"> Show the banner and ticker on vertical</label>
       <div class="st-vbtns"><button type="button" class="btn ghost sm" data-a="copy">Copy to the other apps</button><button type="button" class="btn ghost sm" data-a="reset">Reset</button></div></div></div></div>`;
   const set = () => el.querySelectorAll('[data-o]').forEach(i => { const v = o[i.dataset.o]; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; });
   const camRow = () => { const L = o.layout; el.querySelector('[data-cam]').hidden = !(L === 'cam' || (L === 'custom' && o.showCam !== false)); el.querySelector('[data-cus]').hidden = L !== 'custom'; el.querySelector('[data-ht]').hidden = L === 'custom' || L === 'fill'; };
