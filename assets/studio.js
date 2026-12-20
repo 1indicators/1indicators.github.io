@@ -351,7 +351,7 @@ function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are 
   let okeys = [...document.querySelectorAll('#stStage .lr-scrs .lr-scr')].filter(v => v.srcObject && v.dataset.sid).map(v => ordKey(v.dataset.sid)); if (curLay === 'auto' || curLay === 'free' || okeys.length < 2) okeys = shs.length > 1 ? ordSort(shs.map(x => ordKey(x.id)), ordNow(), k => k) : [];
   const oname = k => nmS[k] || (/:cam$/.test(k) ? (pplN[k.split(':')[0]] || 'You') + ' · Camera' : k);
   const ordH = '<div class="st-sub st-bigh">Order (which is on top)</div>' + (okeys.length > 1 ? '' : '<small class="note st-lhint">With two or more screens or cameras in the layout, they list here with ▲▼ to change which is on top or first.</small>') + (okeys.length < 2 ? '' : '<div class="st-ordl">' + okeys.map((k, i) => `<div class="st-ordr"><span>${i + 1}. ${esc(oname(k))}</span><button type="button" data-up="${i}" ${i ? '' : 'disabled'} ${dis} title="Move up">▲</button><button type="button" data-up="${i + 1}" ${i < okeys.length - 1 ? '' : 'disabled'} ${dis} title="Move down">▼</button></div>`).join('') + '</div>');
-  const html = big + ordH + '<div class="st-sub st-bigh">Layouts (press again to reset)</div>' + html0;
+  const html = big + ordH + '<div class="st-sub st-bigh">Layouts</div>' + html0;
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
   el.querySelectorAll('[data-up]').forEach(b => b.onclick = async () => { const i = +b.dataset.up, keys = okeys.slice(); if (!(i > 0 && i < keys.length)) return; [keys[i - 1], keys[i]] = [keys[i], keys[i - 1]]; await saveOrd(keys); el.dataset.h = ''; layoutBox(); });
   el.querySelectorAll('[data-big]').forEach(b => b.onclick = async () => { const id = b.dataset.big; layPref = 'auto'; try { localStorage.setItem('oneind_studio_lay', 'auto'); } catch { /* */ }
@@ -359,10 +359,8 @@ function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are 
     try { await api('layout', { lay: 'auto' }); const r = await api('layout', { pin: id }); lastLive = r.live; spLocal = {}; preview(); people(); el.dataset.h = ''; layoutBox(); } catch (e) { say(e.message, true); } });
   el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
     layPref = b.dataset.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ }
-    /* J 5:29pm ET 20 Dec "when you hit a certain layout again it should reset to it": every press gives the clean layout (no moved lines, swaps or dragged spots) */
-    ordPref = null; fracPref = null; spPref = {}; ordLocal = fracLocal = null; spLocal = {}; try { localStorage.removeItem('oneind_studio_ord'); localStorage.removeItem('oneind_studio_frac'); localStorage.setItem('oneind_studio_spos', '{}'); } catch { /* */ }
-    if (!onAir() || !lastLive) { el.dataset.h = ''; preview(); if (!lastLive) deskPost({ lay: layPref, reset: true }); return; }
-    try { const r = await api('layout', { lay: b.dataset.lay, reset: true }); lastLive = r.live; el.dataset.h = ''; preview(); people(); } catch (e) { say(e.message, true); } });
+    if (!onAir() || !lastLive) { el.dataset.h = ''; preview(); if (!lastLive) deskPost({ lay: layPref }); return; }
+    try { const r = await api('layout', { lay: b.dataset.lay }); lastLive = r.live; spLocal = {}; el.dataset.h = ''; preview(); people(); } catch (e) { say(e.message, true); } });
 }
 const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: L.room ? p.tracks : { ...trackNames() } } : p));
   let main = L.main; const mine = people.find(p => p.uid === me);
