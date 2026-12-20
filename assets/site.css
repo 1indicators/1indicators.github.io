@@ -6573,3 +6573,23 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
 .st-dkey .st-src{display:flex;gap:8px;align-items:center}.st-dkey .st-src input{flex:1;min-width:0}
 .st-dkey .st-src .btn{flex:none!important;width:auto!important;height:32px;min-height:0;padding:0 16px!important;font-size:12px!important}
 .st-asd{display:flex;gap:14px;flex-wrap:wrap}.st-asd[hidden]{display:none}
+/* Studio stream corner buttons + vertical look beside the stream (J 20 Dec) */
+#studio .ws-monitor.ws-mon2{place-items:stretch;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;container-type:normal}
+#studio .ws-monitor.ws-mon2.vert-on{grid-template-columns:minmax(0,1fr) 300px;background:transparent}
+#studio .ws-mview{position:relative;display:grid;place-items:center;container-type:size;min-width:0;min-height:0;background:#040609;border-radius:9px;overflow:hidden}
+#studio .ws-mbtns{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:5;opacity:.55;transition:opacity .15s}
+#studio .ws-mview:hover .ws-mbtns,#studio .ws-mbtns:focus-within{opacity:1}
+#studio .ws-mbtn{background:#0b110cd9;border:1px solid #ffffff26;color:#e8efe9;border-radius:8px;padding:5px 9px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
+#studio .ws-mbtn:hover{border-color:#39ff14aa}
+#studio .ws-mbtn.on{border-color:#39ff14;color:#39ff14}
+#studio .ws-mbtn.x{padding:3px 8px}
+#studio .ws-vside{min-width:0;min-height:0;overflow-y:auto;scrollbar-width:none;background:#0a0f0b;border:1px solid #ffffff14;border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:8px}
+#studio .ws-vside::-webkit-scrollbar{display:none}
+#studio .ws-vside[hidden]{display:none}
+#studio .ws-vhead{display:flex;align-items:center;justify-content:space-between}
+#studio .ws-vhead b{font-size:13px}
+#studio .ws-vside .st-vgrid{flex-direction:column;align-items:center;flex-wrap:nowrap}
+#studio .ws-vside .st-vprev{width:auto;height:min(48vh,420px);max-width:100%;aspect-ratio:9/16}
+#studio .ws-vside .st-vopts{width:100%;min-width:0}
+#studio .ws-vside .st-vopts input[type=text],#studio .ws-vside .st-vopts select,#studio .ws-vside .st-vopts input[type=range]{max-width:160px}
+@media(max-width:900px){#studio .ws-monitor.ws-mon2{aspect-ratio:auto;grid-template-rows:auto}#studio .ws-monitor.ws-mon2.vert-on{grid-template-columns:1fr}#studio .ws-mview{aspect-ratio:16/9}#studio .ws-vside .st-vprev{height:360px}}

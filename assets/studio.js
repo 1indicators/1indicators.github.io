@@ -59,7 +59,7 @@ const ui = () => {
           <div class="st-src" id="stGateW"><label>Sensitivity</label><input type="range" id="stGate" min="4" max="20" step="1" aria-label="How much louder than the room a sound must be to pass"><small class="note" id="stGateV"></small></div>
           <label class="st-chk"><input type="checkbox" id="stPhones"> I'm wearing headphones (clearer voice: turns off echo cancelling)</label>
           <div id="stEq"></div></section>
-          <div class="st-card st-push" id="stYtG" data-pan="yt" hidden><h4>Push out live</h4><div class="st-dests"><div class="st-dest" id="stYt"></div><div id="stSoc"></div></div><details class="st-pd"><summary>YouTube title, description &amp; auto stop</summary><div id="stYtX"></div></details><details class="st-pd"><summary>Vertical look · TikTok &amp; Instagram</summary><div id="stVert"></div></details></div>
+          <div class="st-card st-push" id="stYtG" data-pan="yt" hidden><h4>Push out live</h4><div class="st-dests"><div class="st-dest" id="stYt"></div><div id="stSoc"></div></div><details class="st-pd"><summary>YouTube title, description &amp; auto stop</summary><div id="stYtX"></div></details><details class="st-pd" id="stVertD"><summary>Vertical look · TikTok &amp; Instagram</summary><div id="stVert"></div></details></div>
         </div></div>
       <aside class="st-chatw"><div class="st-anbox" id="stAnTop" role="group" aria-label="Animations"></div><button type="button" class="st-chatt" id="stChatT" title="Hide or show the stream chat"><span>💬</span><b>Hide chat</b></button><div class="st-ctabs" role="tablist"><button type="button" data-ct="site" class="on">💬 Stream chat</button><button type="button" data-ct="yt">▶ YouTube chat</button></div><div class="st-chat" id="stChat"></div><div class="st-ytchat" id="stYtChat" hidden></div>
         <div class="st-card st-vcard open st-vcp" data-b="voice"><div class="st-vph"><b>Voice room</b><span class="hmsp"></span><small class="vcp-n"></small></div><div id="stVcp"></div>
@@ -142,7 +142,18 @@ function setupWorkspace(admin) {
     }
     mountMusic();
   }
-  monitor.append(stage);frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
+  // STREAM CORNER BUTTONS (J 12:53-12:55pm ET 20 Dec): "📱 Vertical" opens the TikTok/Instagram 9:16 look beside the stream
+  // (preview + its settings, so both are seen and tuned at once); "📡 Push out live" opens those settings. Outside #stStage, so never on stream.
+  const mview=make('div','ws-mview'),vside=make('aside','ws-vside');vside.hidden=true;mview.append(stage);monitor.classList.add('ws-mon2');monitor.append(mview,vside);
+  if(isStaff){
+    const mb=make('div','ws-mbtns'),vb=button('📱 Vertical',()=>vertSide(!monitor.classList.contains('vert-on')),'ws-mbtn'),pb=button('📡 Push out live',()=>show('Push out live'),'ws-mbtn');
+    vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.title='Push out live settings (YouTube, TikTok, Instagram)';mb.append(vb,pb);mview.append(mb);
+    const vhead=make('div','ws-vhead');vhead.append(make('b','','Vertical look'),button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
+    function vertSide(on){const v=$('#stVert');monitor.classList.toggle('vert-on',on);vside.hidden=!on;vb.classList.toggle('on',on);
+      if(v){if(on)vside.append(v);else{const d=$('#stVertD');if(d)d.append(v)}}try{localStorage.setItem('oneind_studio_vert',on?'1':'0')}catch{}dispatchEvent(new Event('resize'))}
+    try{if(localStorage.getItem('oneind_studio_vert')==='1')vertSide(true)}catch{}
+  }
+  frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
   const foot=make('div','ws-info ws-foot');foot.append(make('span','','Members'),make('span','ws-route'),box.querySelector('.st-kpiw'));center.append(foot);
 
   const audience=make('div','ws-audience');
