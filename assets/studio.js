@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=30';
+import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=31';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=18';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=17';
@@ -506,7 +506,7 @@ async function goLive() {
     role = 'lead'; started = Date.now(); lastLive = r.live; say('');
     (async () => { try { if (layPref !== 'auto') lastLive = (await api('layout', { lay: layPref })).live; /* one at a time so neither overwrites the other */
       if (S.cam && me) { const { corner, shape, size, mirror, show, free } = camPref; lastLive = (await api('layout', { cam: { uid: me, corner, shape, size, mirror, show } })).live;
-        if (free) lastLive = (await api('layout', { cam: { uid: me, free: true, x: free.x, y: free.y, w: free.w } })).live; }
+        if (free) lastLive = (await api('layout', { cam: { uid: me, free: true, x: free.x, y: free.y, w: free.w, ...(free.h ? { h: free.h } : {}) } })).live; }
       if (ordPref || fracPref) lastLive = (await api('layout', { ...(ordPref ? { ord: ordPref } : {}), ...(fracPref ? { frac: fracPref } : {}) })).live;
       if (layPref === 'free' || layPref === 'pip') for (const [k, v] of Object.entries(spPref)) { const n = +String(k).replace('me', ''); if (!(n >= 0 && n < 4) || !me) continue; lastLive = (await api('layout', { spos: { id: n ? `${me}#${n + 1}` : me, ...v } })).live; }
       preview(); } catch { /* keep defaults */ } })();
@@ -1243,7 +1243,7 @@ function dragSetup() {
     const el = cb || sv; if (!el) return;
     const R = st.getBoundingClientRect(), r = el.getBoundingClientRect();
     const resize = edgeOf(r, e.clientX, e.clientY, 12) || '';
-    g = { el, cam: !!cb, hasH: !cb && /%$/.test(el.style.height || ''), id: cb ? cb.dataset.u : sv.dataset.sid, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, h: r.height / R.height * 100, ar: r.height / r.width, resize };
+    g = { el, cam: !!cb, hasH: /%$/.test(el.style.height || ''), id: cb ? cb.dataset.u : sv.dataset.sid, R, x0: e.clientX, y0: e.clientY, l: (r.left - R.left) / R.width * 100, t: (r.top - R.top) / R.height * 100, w: r.width / R.width * 100, h: r.height / R.height * 100, ar: r.height / r.width, resize };
     el.classList.add('drag'); if (!cb) el.style.zIndex = '99'; el.setPointerCapture(e.pointerId); e.preventDefault();
   });
   st.addEventListener('pointermove', e => {
@@ -1252,7 +1252,7 @@ function dragSetup() {
       if (to !== gs.to) { if (gs.to) gs.to.classList.remove('swap-to'); gs.to = to; if (to) to.classList.add('swap-to'); } return; }
     if (!g) { const sv = e.target.closest('.lr-cb, .lr-scr'); if (sv && st.classList.contains('edit')) { const r = sv.getBoundingClientRect(), ed = edgeOf(r, e.clientX, e.clientY, 12); sv.style.cursor = ed ? CUR[ed] : ''; } return; }
     const dx = (e.clientX - g.x0) / g.R.width * 100, dy = (e.clientY - g.y0) / g.R.height * 100;
-    if (g.resize && !g.cam && g.resize.length === 1) { const ed = g.resize; // a SIDE of a screen: only the width or only the height changes, the picture is cropped to the box (J 5:03pm ET 20 Dec "customize the width and length")
+    if (g.resize && g.resize.length === 1) { const ed = g.resize; // a SIDE of a screen: only the width or only the height changes, the picture is cropped to the box (J 5:03pm ET 20 Dec "customize the width and length")
       let nw = g.w, nh = g.h, nx = g.l, ny = g.t; if (ed === 'e') nw = g.w + dx; if (ed === 'w') { nw = g.w - dx; } if (ed === 's') nh = g.h + dy; if (ed === 'n') { nh = g.h - dy; }
       nw = Math.max(8, Math.min(100, nw)); nh = Math.max(6, Math.min(110, nh)); if (ed === 'w') nx = g.l + g.w - nw; if (ed === 'n') ny = g.t + g.h - nh; g.nw = nw; g.nh = nh; g.nx = nx; g.ny = ny; }
     else if (g.resize) { const ed = g.resize, k = g.R.width / g.R.height; // picture keeps its shape: width follows whichever side is pulled
@@ -1276,12 +1276,12 @@ function dragSetup() {
       ordLocal = keys; preview(); try { lastLive = (await api('layout', { ord: keys })).live; } catch (e) { say(e.message, true); } ordLocal = null; preview(); return; }
     if (!g) return; const d = g; g = null; d.el.classList.remove('drag');
     if (d.nx === undefined && d.nw === undefined) return;
-    const r1 = n => Math.round(n * 10) / 10, x = r1(d.nx ?? d.l), y = r1(d.ny ?? d.t), w = r1(d.nw ?? d.w), hx = !d.cam && (d.nh != null || d.hasH) ? { h: r1(d.nh ?? d.h) } : {}; if (seedQ) { try { await seedQ; } catch { /* */ } seedQ = null; }
+    const r1 = n => Math.round(n * 10) / 10, x = r1(d.nx ?? d.l), y = r1(d.ny ?? d.t), w = r1(d.nw ?? d.w), hx = d.nh != null || d.hasH ? { h: r1(d.nh ?? d.h) } : {}; if (seedQ) { try { await seedQ; } catch { /* */ } seedQ = null; }
     if (!onAir() || !lastLive) { /* before going live: remember it here, sent when you go live (J 10:54pm ET 17 Dec) */
-      if (d.cam && d.id && d.id !== me && d.id !== 'me' && d.id !== 'mecam') { deskCam(d.id, { free: { x, y, w } }); preview(); } /* someone else's camera: move theirs, never mine */
-      else if (d.cam) setCamPref({ free: { x, y, w } }); else { spPref = { ...spPref, [d.id]: { x, y, w, ...hx } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ spos: spPref }); }
+      if (d.cam && d.id && d.id !== me && d.id !== 'me' && d.id !== 'mecam') { deskCam(d.id, { free: { x, y, w, ...hx } }); preview(); } /* someone else's camera: move theirs, never mine */
+      else if (d.cam) setCamPref({ free: { x, y, w, ...hx } }); else { spPref = { ...spPref, [d.id]: { x, y, w, ...hx } }; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ spos: spPref }); }
       return; }
-    try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w } }) : await api('layout', { spos: { id: d.id, x, y, w, ...hx } });
+    try { const r = d.cam ? await api('layout', { cam: { uid: d.id, free: true, x, y, w, ...hx } }) : await api('layout', { spos: { id: d.id, x, y, w, ...hx } });
       if (!d.cam) spLocal[d.id] = { x, y, w, ...hx }; lastLive = r.live; preview(); } catch (e) { say(e.message, true); } };
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
 }

@@ -168,7 +168,7 @@ async function liveOut(d, live) {
   const cams = people.filter(p => p.tracks.cam).map(p => {
     let c = lc[p.uid] && CORNERS.includes(lc[p.uid].corner) ? lc[p.uid].corner : null;
     if (!c) { c = CORNERS.find(x => !used.has(x)) || 'br'; used.add(c); }
-    const o = lc[p.uid] || {}, free = o.free && typeof o.x === 'number' ? { x: o.x, y: o.y, w: o.w } : null;
+    const o = lc[p.uid] || {}, free = o.free && typeof o.x === 'number' ? { x: o.x, y: o.y, w: o.w, ...(typeof o.h === 'number' ? { h: o.h } : {}) } : null;
     return { uid: p.uid, corner: c, show: o.show !== false, free, shape: SHAPES.includes(o.shape) ? o.shape : 'round', mirror: !!o.mirror, size: SIZES.includes(o.size) ? o.size : 'm' };
   });
   const ov = await ovGet(d);
@@ -389,7 +389,7 @@ export async function onRequestPost(context) {
         if ('pin' in b) L.pin = b.pin ? String(b.pin).slice(0, 64) : null;
         if (b.cam && typeof b.cam === 'object') { const u = String(b.cam.uid || '').slice(0, 64); if (u) { const c = { ...(cams[u] || {}) }; if (CORNERS.includes(b.cam.corner)) { c.corner = b.cam.corner; c.free = false; } if (typeof b.cam.show === 'boolean') c.show = b.cam.show;
           // J 9:07pm ET 17 Dec "add a section where we can move our cameras": dragged anywhere (x, y, width in % of the stream)
-          if (b.cam.free === true) { const x = num01(b.cam.x, 0, 95), y = num01(b.cam.y, 0, 95), wd = num01(b.cam.w, 8, 100); if (x !== null && y !== null && wd !== null) Object.assign(c, { free: true, x, y, w: wd }); }
+          if (b.cam.free === true) { const x = num01(b.cam.x, 0, 95), y = num01(b.cam.y, 0, 95), wd = num01(b.cam.w, 8, 100); if (x !== null && y !== null && wd !== null) { Object.assign(c, { free: true, x, y, w: wd }); const hh = b.cam.h != null ? num01(b.cam.h, 5, 100) : null; if (hh !== null) c.h = hh; else delete c.h; /* own height: any shape of camera box (J 5:24pm ET 20 Dec) */ } }
           if (SHAPES.includes(b.cam.shape)) c.shape = b.cam.shape; if (SIZES.includes(b.cam.size)) c.size = b.cam.size; if (typeof b.cam.mirror === 'boolean') c.mirror = b.cam.mirror;
           cams[u] = c; } }
 
@@ -429,7 +429,7 @@ export async function onRequestPost(context) {
         if (b.spos && typeof b.spos === 'object') { const o = {}; for (const [k, v] of Object.entries(b.spos).slice(-16)) { const x = num01(v && v.x, -20, 100), y = num01(v && v.y, -20, 100), wd = num01(v && v.w, 8, 100); if (x !== null && y !== null && wd !== null) { o[String(k).slice(0, 70)] = { x, y, w: wd }; const hh = v && v.h != null ? num01(v.h, 5, 120) : null; if (hh !== null) o[String(k).slice(0, 70)].h = hh; } } desk.spos = o; }
         if (b.cams && typeof b.cams === 'object') { const cc = { ...(desk.cams || {}) }; for (const [u, c] of Object.entries(b.cams).slice(0, 8)) { if (!c || typeof c !== 'object') continue; const o = { ...(cc[String(u).slice(0, 64)] || {}) };
           if (CORNERS.includes(c.corner)) o.corner = c.corner; if (SHAPES.includes(c.shape)) o.shape = c.shape; if (SIZES.includes(c.size)) o.size = c.size; if (typeof c.mirror === 'boolean') o.mirror = c.mirror; if (typeof c.show === 'boolean') o.show = c.show;
-          if (c.free === null) o.free = null; else if (c.free && typeof c.free === 'object') { const x = num01(c.free.x, 0, 95), y = num01(c.free.y, 0, 95), wd = num01(c.free.w, 8, 100); if (x !== null && y !== null && wd !== null) o.free = { x, y, w: wd }; }
+          if (c.free === null) o.free = null; else if (c.free && typeof c.free === 'object') { const x = num01(c.free.x, 0, 95), y = num01(c.free.y, 0, 95), wd = num01(c.free.w, 8, 100); if (x !== null && y !== null && wd !== null) { o.free = { x, y, w: wd }; const hh = c.free.h != null ? num01(c.free.h, 5, 100) : null; if (hh !== null) o.free.h = hh; } }
           delete cc[String(u).slice(0, 64)]; cc[String(u).slice(0, 64)] = o; } desk.cams = Object.fromEntries(Object.entries(cc).slice(-12)); } /* camera spots before going live, shared by everyone in the Studio (J 4:15pm ET 20 Dec) */
         if (b.vert && typeof b.vert === 'object') { const vv = { ...(desk.vert || {}) }; for (const k of ['yv', 'tt', 'ig']) { const t = b.vert[k]; if (typeof t === 'string' && t.length < 6000) { try { if (JSON.parse(t) && typeof JSON.parse(t) === 'object') { vv[k] = t; desk.vertLast = k; } } catch { /* not a look */ } } } desk.vert = vv; }
         desk.v = Date.now(); desk.cid = String(b.cid || '').slice(0, 16); desk.name = nameOf(w.user);

@@ -186,7 +186,7 @@ export function stage(box) {
       el.lastChild.textContent = c.name || ''; el.classList.toggle('named', (list.length > 1 || !!c.name && grid) && box.dataset.names !== '0');
       // J 9:07pm ET 17 Dec: cameras moved anywhere, shapes, mirror, sizes
       const fr = !grid && c.free; el.classList.toggle('free', !!fr); el.dataset.shape = c.shape || 'round'; el.dataset.size = c.size || 'm'; el.classList.toggle('mir', !!c.mirror); el.dataset.u = c.id;
-      if (fr) { el.style.left = fr.x + '%'; el.style.top = fr.y + '%'; el.style.width = fr.w + '%'; } else { el.style.left = el.style.top = el.style.width = ''; }
+      if (fr) { el.style.left = fr.x + '%'; el.style.top = fr.y + '%'; el.style.width = fr.w + '%'; if (fr.h) { el.style.height = fr.h + '%'; el.style.aspectRatio = 'auto'; } else el.style.height = el.style.aspectRatio = ''; } else { el.style.left = el.style.top = el.style.width = el.style.height = el.style.aspectRatio = ''; }
       const k = c.corner || 'br'; per[k] = (per[k] || 0) + 1;
       el.dataset.c = k; el.style.setProperty('--i', per[k] - 1); el.style.order = i;
       if (el.parentNode !== camsEl) camsEl.append(el);
