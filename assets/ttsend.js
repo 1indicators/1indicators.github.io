@@ -63,7 +63,9 @@ export function cropFrac(o, r) { if (!r || !r.w || !r.h) return null; const br =
 
 export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null) {
   // when the vertical shows its own camera, leave the main stream's camera bubbles out of the stream picture (J 1:28pm ET 20 Dec)
-  const ownCam = () => { const o = getOpts() || DEF, c = camTrack(); return !!(c && c.readyState === 'live') && (o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam))); };
+  /* camTrack may give one camera or a list: everyone on the stream shares the camera box (J 4:19pm ET 20 Dec "i can only see me and he can only see him on vertical") */
+  const camList = () => [].concat(camTrack() || []).filter(t => t && t.readyState === 'live').slice(0, 4), camVs = new Map();
+  const ownCam = () => { const o = getOpts() || DEF; return camList().length > 0 && (o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam))); };
   const paint = painter(box, { noCams: ownCam, noBan: () => true }), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d', { alpha: false });
   const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
@@ -92,13 +94,14 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     ctx.fillText('LIVE', gx + dr * 2 + 10 * s, y + 1); ctx.textAlign = 'center'; R.live = { x: x - lw / 2, y: y - lh / 2, w: lw, h: lh, cx: x, cy: y, s }; };
   // camera into a box (cover crop, camY moves it up/down); round = rounded corners + green edge. Preview shows a stand-in if no camera.
   const camBox = (o, r, round, preview) => {
-    const t = camTrack(); if (t && t.readyState === 'live' && camId !== t.id) { camId = t.id; camV.srcObject = new MediaStream([t]); camV.play().catch(() => {}); }
-    const ok = t && t.readyState === 'live' && camV.videoWidth;
+    const ts = camList(); for (const [id, v] of camVs) if (!ts.some(t => t.id === id)) { v.srcObject = null; camVs.delete(id); }
+    const vids = ts.map(t => { let v = camVs.get(t.id); if (!v) { v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = new MediaStream([t]); v.play().catch(() => {}); camVs.set(t.id, v); } return v; }).filter(v => v.videoWidth);
+    const ok = vids.length > 0;
     if (!ok && !preview) return false;
     ctx.save(); if (round && ctx.roundRect) { ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 28); ctx.clip(); }
-    if (ok) { const vr = camV.videoWidth / camV.videoHeight, br = r.w / r.h; let sw = camV.videoWidth, shh = camV.videoHeight;
-      if (vr > br) sw = shh * br; else shh = sw / br; const cy = Math.max(0, Math.min(1, +o.camY || 0.5));
-      ctx.drawImage(camV, (camV.videoWidth - sw) / 2, (camV.videoHeight - shh) * cy, sw, shh, r.x, r.y, r.w, r.h); }
+    if (ok) { const n = vids.length, cols = n === 1 ? 1 : 2, rows = n > 2 ? 2 : 1, cw = r.w / cols, ch = r.h / rows, cy = Math.max(0, Math.min(1, +o.camY || 0.5));
+      vids.forEach((v, k) => { const bx = r.x + (k % cols) * cw, by = r.y + Math.floor(k / cols) * ch, vr = v.videoWidth / v.videoHeight, br = cw / ch; let sw = v.videoWidth, shh = v.videoHeight;
+        if (vr > br) sw = shh * br; else shh = sw / br; ctx.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - shh) * cy, sw, shh, bx, by, cw, ch); }); }
     else { ctx.fillStyle = '#1b241d'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.font = '700 40px Inter, system-ui, sans-serif'; ctx.fillStyle = '#8a948d'; ctx.fillText('Camera', r.x + r.w / 2, r.y + r.h / 2); }
     ctx.restore();
     if (round) { ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 5; if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 28); ctx.stroke(); } else ctx.strokeRect(r.x, r.y, r.w, r.h); }

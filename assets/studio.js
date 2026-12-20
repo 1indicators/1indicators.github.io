@@ -7,7 +7,7 @@ import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic,
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=14';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=16';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=17';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -606,7 +606,7 @@ function deskSync(r) {
         if (dk.spos && JSON.stringify(dk.spos) !== JSON.stringify(spPref) && !ptrDown) { spPref = dk.spos; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } } }
       if (dk.cams && !ptrDown) { deskCams = { ...dk.cams }; const mc = dk.cams[me]; if (mc && JSON.stringify({ ...myCam(), ...mc }) !== JSON.stringify(myCam())) { camPref = { ...camPref, ...mc }; try { localStorage.setItem('oneind_studio_cam', JSON.stringify(camPref)); } catch { /* */ } } }
       if (dk.vert && !ptrDown) for (const p of SOCP) { const t2 = dk.vert[p]; let cur = ''; try { cur = localStorage.getItem('oneind_vert_' + p) || ''; } catch { /* */ } if (t2 && t2 !== cur && cur === (vertSeen[p] ?? cur)) { try { saveOpts(p, JSON.parse(t2)); vertSeen[p] = localStorage.getItem('oneind_vert_' + p) || t2; vch = true; } catch { /* */ } } }
-      preview(); if (vch && $('#stVert') && !$('#stVert').querySelector(':focus')) { try { vertPaint(); } catch { /* */ } }
+      preview(); if (vch && $('#stVert') && !$('#stVert').querySelector(':focus')) { try { $('#stVert').dataset.p = ''; vertPaint(); } catch { /* */ } }
     } }
   const up = {}; for (const p of SOCP) { let cur = ''; try { cur = localStorage.getItem('oneind_vert_' + p) || ''; } catch { /* */ } if (!(p in vertSeen)) vertSeen[p] = cur; else if (cur !== vertSeen[p] && !ptrDown) { vertSeen[p] = cur; if (cur) up[p] = cur; } }
   if (Object.keys(up).length) deskPost({ vert: up });
@@ -730,16 +730,16 @@ const SOC = { yv: { name: 'YouTube vertical', where: 'YouTube Studio, Go live, S
   ig: { name: 'Instagram', where: 'Instagram on a computer: Create, then Live video, then Streaming software', has: false, s: null, st: { status: 'off', msg: '' }, edit: false } };
 async function socGo(p) { const x = SOC[p]; if (x.s || role !== 'lead') return;
   const sp = await socSupport(); if (!sp.ok) { x.st = { status: 'error', msg: sp.why }; socPaint(); return; }
-  x.s = socStart({ box: $('#stStage'), tracks: ytTracks, p, cam: () => S.cam, on: st => { x.st = st; if (st.status === 'off' || st.status === 'error') x.s = null; socPaint(); } }); socPaint(); }
+  x.s = socStart({ box: $('#stStage'), tracks: ytTracks, p, cam: vertCam, on: st => { x.st = st; if (st.status === 'off' || st.status === 'error') x.s = null; socPaint(); } }); socPaint(); }
 function socStop(p) { const x = SOC[p]; if (x.s) x.s.stop(); x.s = null; socPaint(); }
 let socRole = null; setInterval(() => { SOCP.forEach(p => { if (SOC[p].s && role !== 'lead') socStop(p); }); if (socRole !== role) { socRole = role; socPaint(); } }, 2000); /* the stream ended: stop sending */
 // VERTICAL LOOK EDITOR (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): live 9:16 preview,
 // its own settings for TikTok and Instagram (saved in this browser, used by Send to TikTok / Instagram even while sending).
 let vertP = 'tt', vertLoop = 0;
-// ONE camera in the vertical for everyone in the Studio (J 4:16pm ET 20 Dec "he sees his camera and i only see mine"): the lead's while live,
-// before that the first person with a camera on (same order for everybody). Falls back to my own camera.
-const vertCam = () => { try { let u = null; if (lastLive) u = lastLive.hostUid; else if (wBack && roomOthers()) u = (roomL().people.filter(p => p.tracks && p.tracks.cam).map(p => p.uid).sort()[0]) || null;
-  if (!u || u === me) return S.cam; const sh = prog && prog.shown.get(u + ':cam'); return sh && sh.track ? sh.track : S.cam; } catch { return S.cam; } };
+// The vertical's camera box shows EVERY camera on the stream / in the Studio, in the same order for everybody (J 4:16-4:19pm ET 20 Dec). Alone = my own camera.
+const vertCam = () => { try { const L = lastLive && (role || wpeer) ? lastLive : (!lastLive && wBack && roomOthers() ? roomL() : null); if (!L) return S.cam;
+  const us = (L.people || []).filter(p => p.uid === me ? !!S.cam : !!(p.tracks && p.tracks.cam)).map(p => p.uid).sort();
+  const out = us.map(u => { if (u === me) return S.cam; const sh = prog && prog.shown.get(u + ':cam'); return sh && sh.track ? sh.track : null; }).filter(Boolean); return out.length ? out : S.cam; } catch { return S.cam; } };
 function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), nm = q => q === 'yv' ? 'YouTube' : q === 'tt' ? 'TikTok' : 'Instagram';
