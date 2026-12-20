@@ -6524,3 +6524,5 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
 .st-vcp .st-vph{display:flex;align-items:center;gap:8px;margin:0 0 8px}.st-vcp .st-vph b{font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e8efe9}.st-vcp .st-vph .hmsp{flex:1}
 .st-vcp .vcp-n{font-size:11px;font-weight:700;color:#7cf0b0;border:1px solid #39ff1455;border-radius:999px;padding:2px 9px;white-space:nowrap}.st-vcp .vcp-n:empty{display:none}
 .st-vcp .st-vsall{margin-top:10px}.st-vcp .st-voice:empty{display:none}
+#studio .st-vcard.st-vcp,.st-vcard.st-vcp{max-height:none!important;overflow:visible!important;flex:none}
+.st-vcp .vcp-ctl{flex-wrap:wrap;row-gap:6px}.st-vcp .vcp-ctl .btn{padding:0 12px!important}.st-vcp .vcp-vol{min-width:70px}
