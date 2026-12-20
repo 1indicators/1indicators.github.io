@@ -1,5 +1,6 @@
 // POST /api/profile  (form: first_name, last_name, username) -> sets the account's name and username.
 import { currentUser, sameOrigin, updateUser, cleanName, cleanUsername, usernameTaken, RESERVED_USERNAME, redirect, safeNext } from '../_lib.js';
+import { isAdmin } from './admin.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -16,7 +17,7 @@ export async function onRequestPost(context) {
     const un = cleanUsername(f.get('username'));
     if (!un) return redirect('/account/?error=username' + fin);
     if (un.toLowerCase() !== String(user.web_name || '').toLowerCase()) {
-      if (RESERVED_USERNAME.test(un) || await usernameTaken(env, un, user.id)) return redirect('/account/?error=usertaken' + fin);
+      if ((RESERVED_USERNAME.test(un) && !isAdmin(env, user)) /* the head admin may take a reserved name like jpeezy (J 3:01pm ET 20 Dec) */ || await usernameTaken(env, un, user.id)) return redirect('/account/?error=usertaken' + fin);
     }
     fields.web_name = un;
   }

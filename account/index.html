@@ -208,7 +208,7 @@
   }
   const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Member Zone</b><br><small class="note" style="margin:0">Your dashboard, the courses and your account.</small></div>
     <a class="btn sm" style="margin-left:auto" href="/members/welcome/">Open</a></div>` : '';
-  const nameForm = u.firstName && u.lastName && u.username ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>${u.firstName && u.lastName ? 'Pick a username' : 'Finish your account'}</h3>
+  const nameForm = u.firstName && u.lastName && u.username && !q.get('edit') ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>${q.get('edit') && u.username ? 'Change your name or username' : u.firstName && u.lastName ? 'Pick a username' : 'Finish your account'}</h3>
     <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
     <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(u.lastName)}"></div></div>
     <label for="un">Username</label><input id="un" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" placeholder="3-20 letters, numbers, _ or ." value="${esc(u.username)}">
