@@ -1,0 +1,175 @@
+// SEND TO TIKTOK (J 11:42am ET 20 Dec "can we set it up in the studio so we can go tik tok live here").
+// TikTok LIVE is vertical (1080x1920) and only takes RTMP. This tab paints the Studio preview (same painter as
+// Send to YouTube) into a vertical frame, encodes H.264 + AAC with WebCodecs, packs them as RTMP messages and
+// sends them over a WebSocket to /api/ttrelay, which holds the TCP connection to TikTok and the stream key.
+import { painter } from './ytsend.js?v=11';
+
+const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
+const STAGE_Y = 330; /* the 16:9 picture sits in the upper middle; TikTok draws its comments over the lower part */
+
+const vCfg = (codec, hw) => ({ codec, width: W, height: H, bitrate: VBR, framerate: FPS, latencyMode: 'realtime', avc: { format: 'avc' }, hardwareAcceleration: hw });
+const aCfg = () => ({ codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: 2, bitrate: ABR });
+async function pickVideo() {
+  if (!('VideoEncoder' in window)) return null;
+  for (const c of ['avc1.640028', 'avc1.4d4028', 'avc1.640032']) for (const hw of ['prefer-hardware', 'no-preference']) {
+    try { if ((await VideoEncoder.isConfigSupported(vCfg(c, hw))).supported) return vCfg(c, hw); } catch { /* next */ }
+  }
+  return null;
+}
+export async function support() {
+  if (!('VideoEncoder' in window)) return { ok: false, why: 'This browser can\'t send vertical live video. Use Chrome or Edge.' };
+  if (!(await pickVideo())) return { ok: false, why: 'This computer can\'t encode vertical H.264 video in the browser.' };
+  const a = 'AudioEncoder' in window && (await AudioEncoder.isConfigSupported(aCfg()).catch(() => ({}))).supported;
+  if (!a) return { ok: false, why: 'This browser can\'t make the live sound (AAC). Use Chrome or Edge on Windows or Mac.' };
+  return { ok: true };
+}
+
+// ---------- RTMP / FLV packing ----------
+const cat = (...a) => { const n = a.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let p = 0; a.forEach(x => { o.set(x, p); p += x.length; }); return o; };
+export function rtmpMsg(csid, type, msid, ts, body, size = CHUNK) {
+  ts = Math.max(0, Math.round(ts)) >>> 0;
+  const ext = ts >= 0xffffff, t = ext ? 0xffffff : ts, parts = [];
+  const h = new Uint8Array(12 + (ext ? 4 : 0)), dv = new DataView(h.buffer);
+  h[0] = csid & 63; h[1] = t >> 16; h[2] = (t >> 8) & 255; h[3] = t & 255;
+  h[4] = body.length >> 16; h[5] = (body.length >> 8) & 255; h[6] = body.length & 255; h[7] = type; dv.setUint32(8, msid, true);
+  if (ext) dv.setUint32(12, ts);
+  for (let o = 0; o < body.length; o += size) {
+    if (o) { const c = new Uint8Array(1 + (ext ? 4 : 0)); c[0] = 0xc0 | (csid & 63); if (ext) new DataView(c.buffer).setUint32(1, ts); parts.push(c); } else parts.push(h);
+    parts.push(body.subarray(o, o + size));
+  }
+  return cat(...parts);
+}
+const te = new TextEncoder();
+const aStr = s => { const b = te.encode(s); return cat(Uint8Array.of(2, b.length >> 8, b.length & 255), b); };
+const aNum = n => { const b = new Uint8Array(9); new DataView(b.buffer).setFloat64(1, n); return b; };
+const aBool = v => Uint8Array.of(1, v ? 1 : 0);
+const aEcma = o => { const e = Object.entries(o), n = new Uint8Array(5); n[0] = 8; new DataView(n.buffer).setUint32(1, e.length);
+  return cat(n, ...e.map(([k, v]) => { const kb = te.encode(k); return cat(Uint8Array.of(kb.length >> 8, kb.length & 255), kb, typeof v === 'boolean' ? aBool(v) : typeof v === 'number' ? aNum(v) : aStr(String(v))); }), Uint8Array.of(0, 0, 9)); };
+const vTag = (key, seq, data) => cat(Uint8Array.of(key ? 0x17 : 0x27, seq ? 0 : 1, 0, 0, 0), data);
+const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
+
+// ---------- vertical frame ----------
+export function verticalPainter(box) {
+  const paint = painter(box), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', { alpha: false });
+  const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
+  const sh = Math.round(W * 9 / 16);
+  return () => {
+    const src = paint();
+    // background: the same picture, blurred and dark (drawn tiny, then scaled up)
+    sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(0, 0, W, H);
+    // header
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.font = '800 64px Inter, system-ui, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('#1 INDICATORS', W / 2, 190);
+    ctx.font = '800 30px Inter, system-ui, sans-serif'; const lw = 150; ctx.fillStyle = '#ff2d55';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(W / 2 - lw / 2, 245, lw, 48, 24); ctx.fill(); } else ctx.fillRect(W / 2 - lw / 2, 245, lw, 48);
+    ctx.fillStyle = '#fff'; ctx.fillText('● LIVE', W / 2, 270);
+    // the stream
+    ctx.fillStyle = '#000'; ctx.fillRect(0, STAGE_Y, W, sh); ctx.drawImage(src, 0, STAGE_Y, W, sh);
+    ctx.fillStyle = '#39ff14'; ctx.fillRect(0, STAGE_Y - 4, W, 4); ctx.fillRect(0, STAGE_Y + sh, W, 4);
+    ctx.font = '800 52px Inter, system-ui, sans-serif'; ctx.fillStyle = '#39ff14'; ctx.fillText('1INDICATORS.COM', W / 2, STAGE_Y + sh + 90);
+    ctx.font = '600 32px Inter, system-ui, sans-serif'; ctx.fillStyle = '#d7e3da'; ctx.fillText('Full stream + chat on the website', W / 2, STAGE_Y + sh + 150);
+    return cv;
+  };
+}
+
+// ---------- the sender ----------
+// on(state): { status: 'starting'|'live'|'error'|'off', msg, kbps }
+export function start({ box, tracks, on = () => {}, p = 'tt' }) {
+  const name = p === 'ig' ? 'Instagram' : 'TikTok', url = '/api/ttrelay?p=' + p, where = p === 'ig' ? 'Instagram Live Producer' : 'TikTok LIVE Producer';
+  let stopped = false, ws = null, venc = null, aenc = null, ac = null, reader = null, tick = null, sync = null, sid = 1;
+  let frameN = 0, vSeq = false, aSeq = false, needKey = true, sent = 0, sentAt = 0;
+  const t0 = performance.now(); let aBase = null;
+  const paint = verticalPainter(box), srcs = new Map();
+  const fail = m => { if (stopped) return; on({ status: 'error', msg: m }); stop(); };
+  const out = b => { if (!ws || ws.readyState !== 1) return; ws.send(b); sent += b.length; };
+  const busy = () => ws && ws.bufferedAmount > 3e6;
+
+  const why = e => ({ nokey: `No ${name} Server URL and Stream Key saved yet.`, denied: `${name} refused the stream key. Copy a fresh Stream Key from ${where} and save it again.`, connect: `Could not reach ${name}'s server. Check the Server URL.`, timeout: `${name} did not answer. Try again in a minute.`, 'tiktok-closed': `${name} ended the stream.`, signin: 'Sign in again.', host: `Only hosts can send to ${name}.` }[e] || `${name} stopped: ` + e);
+
+  async function encoders() {
+    const vc = await pickVideo(); if (!vc) return fail('This computer can\'t encode vertical H.264 video in the browser.');
+    venc = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (stopped) return;
+        const ms = chunk.timestamp / 1000;
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !vSeq) {
+          const desc = new Uint8Array(meta.decoderConfig.description instanceof ArrayBuffer ? meta.decoderConfig.description : meta.decoderConfig.description.buffer.slice(meta.decoderConfig.description.byteOffset, meta.decoderConfig.description.byteOffset + meta.decoderConfig.description.byteLength));
+          out(rtmpMsg(6, 9, sid, ms, vTag(true, true, desc))); vSeq = true;
+        }
+        if (!vSeq) return;
+        const key = chunk.type === 'key';
+        if (busy()) { needKey = true; return; } /* slow upload: drop frames until the next key frame */
+        if (needKey && !key) return; needKey = false;
+        const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+        out(rtmpMsg(6, 9, sid, ms, vTag(key, false, d)));
+      },
+      error: e => fail('Video encoder stopped: ' + e.message),
+    });
+    venc.configure(vc);
+    ac = new AudioContext({ sampleRate: RATE }); const dest = ac.createMediaStreamDestination(); dest.channelCount = 2;
+    const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
+    const mix = () => { const want = new Map((tracks() || []).filter(t => t && t.readyState === 'live').map(t => [t.id, t]));
+      srcs.forEach((n, k) => { if (!want.has(k)) { n.disconnect(); srcs.delete(k); } });
+      want.forEach((t, k) => { if (!srcs.has(k)) { const n = ac.createMediaStreamSource(new MediaStream([t])); n.connect(dest); srcs.set(k, n); } }); };
+    mix(); sync = setInterval(mix, 1000);
+    aenc = new AudioEncoder({
+      output: (chunk, meta) => {
+        if (stopped) return;
+        const ms = chunk.timestamp / 1000;
+        if (!aSeq) { const asc = meta && meta.decoderConfig && meta.decoderConfig.description ? new Uint8Array(meta.decoderConfig.description instanceof ArrayBuffer ? meta.decoderConfig.description : meta.decoderConfig.description.buffer) : Uint8Array.of(0x12, 0x10); out(rtmpMsg(4, 8, sid, ms, aTag(true, asc))); aSeq = true; }
+        if (busy()) return;
+        const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); out(rtmpMsg(4, 8, sid, ms, aTag(false, d)));
+      },
+      error: e => fail('Sound encoder stopped: ' + e.message),
+    });
+    aenc.configure(aCfg());
+    reader = new MediaStreamTrackProcessor({ track: dest.stream.getAudioTracks()[0] }).readable.getReader();
+    (async () => { while (!stopped) { const { value, done } = await reader.read().catch(() => ({ done: true })); if (done) break;
+      if (aBase === null) aBase = value.timestamp - (performance.now() - t0) * 1000;
+      if (aenc.state === 'configured') {
+        const n = value.numberOfFrames, ch = value.numberOfChannels, planar = value.format.endsWith('planar'), buf = new Float32Array(n * ch);
+        if (planar) for (let p = 0; p < ch; p++) value.copyTo(buf.subarray(p * n, (p + 1) * n), { planeIndex: p, format: 'f32-planar' });
+        else value.copyTo(buf, { planeIndex: 0, format: 'f32' });
+        const f = new AudioData({ format: planar ? 'f32-planar' : 'f32', sampleRate: value.sampleRate, numberOfFrames: n, numberOfChannels: ch, timestamp: value.timestamp - aBase, data: buf });
+        aenc.encode(f); f.close();
+      }
+      value.close(); } })();
+    const wk = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${Math.round(1000 / FPS)})`], { type: 'text/javascript' })));
+    tick = wk; let last = -1;
+    wk.onmessage = () => {
+      if (stopped || venc.state !== 'configured') return;
+      const us = Math.round((performance.now() - t0) * 1000), slot = Math.floor(us / (1e6 / FPS));
+      if (slot === last) return; last = slot;
+      if (venc.encodeQueueSize > 3) return;
+      const fr = new VideoFrame(paint(), { timestamp: us });
+      venc.encode(fr, { keyFrame: frameN % GOP === 0 }); fr.close(); frameN++;
+      if (frameN % FPS === 0) { const s = (performance.now() - sentAt) / 1000; on({ status: 'live', msg: busy() ? 'Upload is slow: skipping frames.' : '', kbps: s > 0 ? Math.round(sent * 8 / s / 1000) : 0 }); }
+    };
+  }
+
+  on({ status: 'starting', msg: `Connecting to ${name}…` });
+  try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + url); } catch (e) { fail(`Could not open the ${name} relay.`); return { stop }; }
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = e => { if (typeof e.data !== 'string') return; let m = {}; try { m = JSON.parse(e.data); } catch { /* */ }
+    if (m.error) return fail(why(m.error));
+    if (m.ok && !venc) { sid = m.sid || 1; sentAt = performance.now();
+      out(rtmpMsg(5, 18, sid, 0, cat(aStr('@setDataFrame'), aStr('onMetaData'), aEcma({ width: W, height: H, framerate: FPS, videocodecid: 7, videodatarate: VBR / 1000, audiocodecid: 10, audiodatarate: ABR / 1000, audiosamplerate: RATE, audiosamplesize: 16, stereo: true, encoder: '1indicators studio' }))));
+      on({ status: 'live', msg: '' }); encoders().catch(x => fail('Could not start: ' + x.message)); } };
+  ws.onclose = () => { if (!stopped) fail(`The connection to ${name} closed.`); };
+  ws.onerror = () => {};
+
+  function stop() {
+    if (stopped) return; stopped = true;
+    if (tick) tick.terminate(); if (sync) clearInterval(sync);
+    try { reader && reader.cancel(); } catch { /* */ }
+    try { venc && venc.state !== 'closed' && venc.close(); } catch { /* */ }
+    try { aenc && aenc.state !== 'closed' && aenc.close(); } catch { /* */ }
+    if (ac) ac.close().catch(() => {});
+    try { ws && ws.close(); } catch { /* */ }
+    on({ status: 'off', msg: '' });
+  }
+  return { stop };
+}
