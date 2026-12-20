@@ -64,7 +64,7 @@ const ui = () => {
         <div class="st-card st-vcard"><div class="st-vhead"><button type="button" class="st-vfold" id="stVFold" title="Open or close the voice room" aria-expanded="false"><i class="st-vcar">▸</i><h4>Voice + Discord</h4><b class="st-vnum" id="stVn">0</b></button><div class="st-tgls"><label class="st-tg" title="Join website voice and TRADING LIVESTREAMS on Discord"><span>🎙️</span><span class="st-sw"><input type="checkbox" id="stVoiceSw"><i></i></span></label><button type="button" class="st-vmic" id="stVMic" title="Mute or unmute your mic in the voice room (you still hear everyone)">🎙️</button></div></div>
           <label class="st-vsall" title="Everyone in the voice room goes into the stream sound (YouTube and the recording). Members on the site always hear the voice room."><span>📡 Everyone in voice on stream</span><span class="st-sw"><input type="checkbox" id="stVsAll"><i></i></span></label><div class="st-vbtns"><button type="button" class="btn ghost sm" id="stVJoin">Join site + Discord</button><button type="button" class="btn ghost sm" id="stVMute" hidden>Mute in voice</button></div>
           <div id="stVoice" class="st-voice"><p class="note">Members who join voice show up here.</p></div>
-          <p class="note st-vnote" id="stVNote">Voice on = you hear everyone in the room. Your mic is separate: 🎙️ talks, 🔇 listens only. Joining also links TRADING LIVESTREAMS on Discord.</p></div></aside>
+          <p class="note st-vnote" id="stVNote">🎙️ mutes only you. You always hear the room.</p></div></aside>
     </div>`;
 };
 const say = (t, bad) => { const m = $('#stMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
