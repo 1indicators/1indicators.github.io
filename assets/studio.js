@@ -3,7 +3,7 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=29';
+import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=30';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=18';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=17';
@@ -29,7 +29,7 @@ const roomL = () => { const mineT = Object.fromEntries([...SCR_KEYS, 'cam'].map(
   let ppl = roomNow.map(p => (p.uid === me ? { ...p, tracks: mineT } : p)); if (has && !ppl.some(p => p.uid === me)) ppl = ppl.concat({ uid: me, name: 'You', tracks: mineT }); if (!has) ppl = ppl.filter(p => p.uid !== me);
   const CN = ['br', 'bl', 'tr', 'tl'], used = new Set([camPref.corner]);
   const cams = ppl.filter(p => p.tracks && p.tracks.cam).map(p => { if (p.uid === me) return { uid: me, corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }; const dc = deskCams[p.uid] || {}; let c = dc.corner; if (!c) { c = CN.find(x => !used.has(x)) || 'bl'; } used.add(c); return { uid: p.uid, corner: c, show: dc.show !== false, shape: dc.shape || 'round', size: dc.size || 'm', mirror: !!dc.mirror, free: dc.free || null }; });
-  return { room: true, people: ppl, cams, lay: layPref, layout: { lay: layPref, spos: spPref, ord: ordPref, frac: fracPref }, main: null, hostUid: null, mutes: [] }; };
+  return { room: true, people: ppl, cams, lay: layPref, layout: { lay: layPref, spos: spPref, ord: ordPref, frac: fracPref }, pin: pinPref, main: null, hostUid: null, mutes: [] }; };
 async function backSync(r) {
   const rs = JSON.stringify(roomNow), nx = r.room || []; roomNow = nx;
   if (lastLive || role) return; if (bBusy) return;
@@ -306,12 +306,13 @@ let deskCams = {}; const myCam = () => ({ corner: camPref.corner, shape: camPref
 const deskCam = (u, p) => { deskCams = { ...deskCams, [u]: { ...(deskCams[u] || {}), ...p } }; if (!lastLive) deskPost({ cams: { [u]: deskCams[u] } }); };
 let spPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_spos') || '{}'); } catch { return {}; } })();
 let layPref = (() => { try { return localStorage.getItem('oneind_studio_lay') || 'auto'; } catch { return 'auto'; } })();
-const localOnly = () => { const scr = ordSort([S.screen, S.screen2, S.screen3, S.screen4].map((t, i) => t && { id: 'me' + i, stream: msOf(t) }).filter(Boolean), ordPref, x => ordKey(x.id));
+const localOnly = () => { const scr = ordSort([S.screen, S.screen2, S.screen3, S.screen4].map((t, i) => t && { id: 'me' + i, stream: msOf(t) }).filter(Boolean), ordPref, x => ordKey(x.id)); { const pi = pinPref ? scr.findIndex(x => ordKey(x.id) === ordKey(pinPref)) : -1; if (pi > 0) scr.unshift(scr.splice(pi, 1)[0]); }
   if (layPref === 'grid' && scr.length + (S.cam ? 1 : 0) >= 2) return stg.set({ tiles: true, frac: fracPref, screens: ordSort([...scr, ...(S.cam ? [{ id: 'mecam', cam: true, stream: msOf(S.cam) }] : [])], ordPref, x => ordKey(x.id)).slice(0, 4), cams: [] });
-  return localOnly0(scr); };
+  return localOnly0(layPref === 'auto' ? scr.slice(0, 1) : scr); }; /* Full screen = one big screen, like on the live stream */
 const localOnly0 = scr => stg.set({ lay: layPref === 'grid' ? 'auto' : layPref, spos: spPref, frac: fracPref, screens: scr, cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
 const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
+let pinPref = (() => { try { return localStorage.getItem('oneind_studio_pin') || null; } catch { return null; } })();
 let ordPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_ord') || 'null'); } catch { return null; } })(), fracPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_frac') || 'null'); } catch { return null; } })(), ordLocal = null, fracLocal = null;
 const ordKey = id => { id = String(id || ''); if (/:(screen\d?|cam)$/.test(id)) return id; if (id === 'mecam') return (me || 'me') + ':cam'; const m = /^me(\d)$/.exec(id); if (m) return (me || 'me') + ':screen' + (+m[1] ? +m[1] + 1 : ''); const [u, n] = id.split('#'); return u + ':screen' + (n || ''); };
 const ordSort = (list, ord, key) => { if (!Array.isArray(ord) || !ord.length) return list; const oi = k => { const i = ord.indexOf(k); return i < 0 ? 999 : i; }; return list.map((x, i) => [x, i]).sort((a, b) => oi(key(a[0])) - oi(key(b[0])) || a[1] - b[1]).map(x => x[0]); };
@@ -337,8 +338,15 @@ function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are 
   const ic = k => k === 'free' ? '<span class="st-li st-li-free"><i></i><i></i></span>' : `<span class="st-li st-li-${k}" data-n="${Math.min(4, Math.max(2, n))}">${'<i></i>'.repeat(k === 'auto' ? 1 : k === 'grid' ? 4 : Math.min(4, Math.max(2, n)))}</span>`;
   const opts = [['auto', n > 1 ? 'One big' : 'Full screen', 1], ['split', n >= 4 ? 'Grid of 4' : n === 3 ? 'Row of 3' : 'Side by side', 2], ['focus', n >= 3 ? `Big + ${Math.min(3, n - 1)}` : 'Big + small', 2], ['pip', 'Picture in picture', 2], ['stack', 'Top + bottom', 2], ['grid', '2x2 with cameras', 2], ['free', 'Free: drag + resize', 1]];
   const dis = can || pre ? '' : 'disabled';
-  const html = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t, need]) => `<button type="button" data-lay="${k}" class="${(LL.lay || 'auto') === k ? 'on' : ''} ${(k === 'grid' ? srcs : n) < need ? 'st-lneed' : ''}" title="${t}${(k === 'grid' ? srcs : n) < need ? (k === 'grid' ? ' (needs 2 sources, like a screen + your camera)' : ' (share 2 screens to see it)') : ''}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>' + ((LL.lay || 'auto') === 'free' ? '<small class="note st-lhint">Drag a screen or your camera on the stream to move it. Drag its bottom-right corner to resize.</small>' : (n ? '<small class="note st-lhint">Pick Free to drag and resize screens yourself. Drag your camera anytime.</small>' : '<small class="note st-lhint">Pick a layout now. It kicks in as soon as you share screens.</small>'));
+  const html0 = `<small class="note st-lan">${n ? `${n} screen${n > 1 ? 's' : ''} shared` : 'No screens shared'}</small><div class="st-lays">` + opts.map(([k, t, need]) => `<button type="button" data-lay="${k}" class="${(LL.lay || 'auto') === k ? 'on' : ''} ${(k === 'grid' ? srcs : n) < need ? 'st-lneed' : ''}" title="${t}${(k === 'grid' ? srcs : n) < need ? (k === 'grid' ? ' (needs 2 sources, like a screen + your camera)' : ' (share 2 screens to see it)') : ''}" ${dis}>${ic(k)}<b>${t}</b></button>`).join('') + '</div>' + ((LL.lay || 'auto') === 'free' ? '<small class="note st-lhint">Drag a screen or your camera on the stream to move it. Drag its bottom-right corner to resize.</small>' : (n ? '<small class="note st-lhint">Pick Free to drag and resize screens yourself. Drag your camera anytime.</small>' : '<small class="note st-lhint">Pick a layout now. It kicks in as soon as you share screens.</small>'));
+  // FULL PICTURE (J 5:20pm ET 20 Dec "bounce back and forth between a screen i have up and someone else screen in full picture"): one button per shared screen
+  const shs = vertShares(), bigNow = L ? L.main : (pinPref && shs.some(x => ordKey(x.id) === ordKey(pinPref)) ? shs.find(x => ordKey(x.id) === ordKey(pinPref)).id : (shs[0] || {}).id), isAuto = (LL.lay || 'auto') === 'auto';
+  const big = shs.length > 1 ? '<div class="st-sub st-bigh">Full picture</div><div class="st-big">' + shs.map(x => `<button type="button" data-big="${esc(x.id)}" class="${isAuto && x.id === bigNow ? 'on' : ''}" ${dis}>${esc(x.name)}</button>`).join('') + '</div>' : '';
+  const html = big + html0;
   const el = $('#stLay'); if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
+  el.querySelectorAll('[data-big]').forEach(b => b.onclick = async () => { const id = b.dataset.big; layPref = 'auto'; try { localStorage.setItem('oneind_studio_lay', 'auto'); } catch { /* */ }
+    if (!onAir() || !lastLive) { pinPref = id; try { localStorage.setItem('oneind_studio_pin', id); } catch { /* */ } preview(); if (!lastLive) deskPost({ lay: 'auto', pin: id }); el.dataset.h = ''; layoutBox(); return; }
+    try { await api('layout', { lay: 'auto' }); const r = await api('layout', { pin: id }); lastLive = r.live; spLocal = {}; preview(); people(); el.dataset.h = ''; layoutBox(); } catch (e) { say(e.message, true); } });
   el.querySelectorAll('[data-lay]').forEach(b => b.onclick = async () => {
     layPref = b.dataset.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ }
     if (!onAir() || !lastLive) { preview(); if (!lastLive) deskPost({ lay: layPref }); return; }
@@ -613,6 +621,7 @@ function deskSync(r) {
       if (dk.scene && dk.scene !== scene && role !== 'guest') { scene = dk.scene; box.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === scene)); applyMute(); if (!first && dk.name) say(`${dk.name} changed the scene.`); }
       const t = $('#stTitle'); if (typeof dk.title === 'string' && dk.title && t && document.activeElement !== t && t.value !== dk.title) t.value = dk.title;
       if (!lastLive) { if (dk.lay && dk.lay !== layPref) { layPref = dk.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ } }
+        if ('pin' in dk && (dk.pin || null) !== pinPref) { pinPref = dk.pin || null; try { localStorage.setItem('oneind_studio_pin', pinPref || ''); } catch { /* */ } }
         if (!ptrDown && dk.ord && JSON.stringify(dk.ord) !== JSON.stringify(ordPref)) { ordPref = dk.ord; try { localStorage.setItem('oneind_studio_ord', JSON.stringify(ordPref)); } catch { /* */ } }
         if (!ptrDown && dk.frac && JSON.stringify(dk.frac) !== JSON.stringify(fracPref)) { fracPref = dk.frac; try { localStorage.setItem('oneind_studio_frac', JSON.stringify(fracPref)); } catch { /* */ } }
         if (dk.spos && JSON.stringify(dk.spos) !== JSON.stringify(spPref) && !ptrDown) { spPref = dk.spos; try { localStorage.setItem('oneind_studio_spos', JSON.stringify(spPref)); } catch { /* */ } } }
@@ -1218,7 +1227,8 @@ function dragSetup() {
       const tl = [...wrap.querySelectorAll('.lr-scr')].filter(v => v.srcObject); if (tl.length < 2) return; const W = wrap.getBoundingClientRect(), r = t.getBoundingClientRect(), ed = edgeOf(r, e.clientX, e.clientY, 10) || '';
       const inner = ed.length === 1 && ((ed === 'e' && r.right < W.right - 8) || (ed === 'w' && r.left > W.left + 8) || (ed === 's' && r.bottom < W.bottom - 8) || (ed === 'n' && r.top > W.top + 8));
       const canC = (lay === 'grid') || (lay === 'split' && tl.length === 2) || lay === 'focus', canR = (lay === 'grid' && tl.length > 2) || (lay === 'stack' && tl.length === 2);
-      if (inner && ((/[ew]/.test(ed) && canC) || (/[ns]/.test(ed) && canR))) { gd = { wrap, W, ax: /[ew]/.test(ed) ? 'c' : 'r' }; wrap.classList.add('dv'); }
+      if (inner && ((/[ew]/.test(ed) && canC) || (/[ns]/.test(ed) && canR))) { const liveNow = onAir() && !!lastLive, base = { ...((liveNow ? (lastLive.frac || (lastLive.layout || {}).frac) : fracPref) || {}) }; if (lay === 'grid' && tl.length === 4 && base.c2 == null) base.c2 = base.c || 0.5;
+        gd = { wrap, W, liveNow, base, ax: /[ew]/.test(ed) ? (lay === 'grid' && tl.length === 4 && tl.indexOf(t) >= 2 ? 'c2' : 'c') : 'r' }; }
       else { gs = { el: t, wrap, x0: e.clientX, y0: e.clientY, to: null }; t.classList.add('swapping'); }
       t.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     const el = cb || sv; if (!el) return;
@@ -1228,7 +1238,7 @@ function dragSetup() {
     el.classList.add('drag'); if (!cb) el.style.zIndex = '99'; el.setPointerCapture(e.pointerId); e.preventDefault();
   });
   st.addEventListener('pointermove', e => {
-    if (gd) { const v = gd.ax === 'c' ? (e.clientX - gd.W.left) / gd.W.width : (e.clientY - gd.W.top) / gd.W.height; gd.v = Math.round(Math.max(0.15, Math.min(0.85, v)) * 1000) / 1000; gd.wrap.style[gd.ax === 'c' ? 'gridTemplateColumns' : 'gridTemplateRows'] = `minmax(0,${gd.v}fr) minmax(0,${1 - gd.v}fr)`; return; }
+    if (gd) { const v = gd.ax === 'r' ? (e.clientY - gd.W.top) / gd.W.height : (e.clientX - gd.W.left) / gd.W.width; gd.v = Math.round(Math.max(0.15, Math.min(0.85, v)) * 1000) / 1000; const f = { ...gd.base, [gd.ax]: gd.v }; gd.f = f; if (gd.liveNow) fracLocal = f; else fracPref = f; preview(); return; }
     if (gs) { const dx = e.clientX - gs.x0, dy = e.clientY - gs.y0; gs.moved = gs.moved || Math.hypot(dx, dy) > 6; gs.el.style.transform = `translate(${dx}px,${dy}px) scale(.92)`; const to = document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== gs.el && x.classList && x.classList.contains('lr-scr') && gs.wrap.contains(x) && x.srcObject) || null;
       if (to !== gs.to) { if (gs.to) gs.to.classList.remove('swap-to'); gs.to = to; if (to) to.classList.add('swap-to'); } return; }
     if (!g) { const sv = e.target.closest('.lr-cb, .lr-scr'); if (sv && st.classList.contains('edit')) { const r = sv.getBoundingClientRect(), ed = edgeOf(r, e.clientX, e.clientY, 12); sv.style.cursor = ed ? CUR[ed] : ''; } return; }
@@ -1248,9 +1258,9 @@ function dragSetup() {
     if (g.nh != null) { g.el.style.height = g.nh + '%'; g.el.style.aspectRatio = 'auto'; g.el.style.objectFit = 'cover'; }
   });
   const end = async () => {
-    if (gd) { const d = gd; gd = null; d.wrap.classList.remove('dv'); if (d.v == null) return; const f = { [d.ax]: d.v };
-      if (!onAir() || !lastLive) { fracPref = { ...(fracPref || {}), ...f }; try { localStorage.setItem('oneind_studio_frac', JSON.stringify(fracPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ frac: fracPref }); return; }
-      fracLocal = { ...((lastLive.layout || {}).frac || lastLive.frac || {}), ...(fracLocal || {}), ...f }; preview(); try { lastLive = (await api('layout', { frac: f })).live; } catch (e) { say(e.message, true); } fracLocal = null; preview(); return; }
+    if (gd) { const d = gd; gd = null; if (d.v == null) return;
+      if (!d.liveNow) { fracPref = d.f; try { localStorage.setItem('oneind_studio_frac', JSON.stringify(fracPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ frac: fracPref }); return; }
+      fracLocal = d.f; preview(); try { lastLive = (await api('layout', { frac: d.f })).live; } catch (e) { say(e.message, true); } fracLocal = null; preview(); return; }
     if (gs) { const d = gs; gs = null; d.el.classList.remove('swapping'); d.el.style.transform = ''; if (d.to) d.to.classList.remove('swap-to'); if (!d.to || !d.moved) return;
       const keys = [...d.wrap.querySelectorAll('.lr-scr')].filter(v => v.srcObject).map(v => ordKey(v.dataset.sid)), a = keys.indexOf(ordKey(d.el.dataset.sid)), b = keys.indexOf(ordKey(d.to.dataset.sid)); if (a < 0 || b < 0) return; [keys[a], keys[b]] = [keys[b], keys[a]];
       if (!onAir() || !lastLive) { ordPref = keys; try { localStorage.setItem('oneind_studio_ord', JSON.stringify(ordPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ ord: ordPref }); return; }

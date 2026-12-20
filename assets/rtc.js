@@ -159,9 +159,11 @@ export function stage(box) {
     scrsEl.classList.toggle('tiles', !!cur.tiles); scrsEl.dataset.lay = cur.tiles ? 'grid' : cur.lay || 'auto';
     { const f = cur.frac || {}, n = list.length, lay = scrsEl.dataset.lay, two = v => `minmax(0,${v}fr) minmax(0,${1 - v}fr)`; let gc = '', gr = ''; /* dragged dividers (J 5:15pm ET 20 Dec): tiles bigger or smaller, same structure */
       if (lay === 'grid') { if (f.c && n >= 2) gc = two(f.c); if (f.r && n > 2) gr = two(f.r); } else if (lay === 'split' && n === 2 && f.c) gc = two(f.c); else if (lay === 'focus' && n >= 2 && f.c) gc = two(f.c); else if (lay === 'stack' && n === 2 && f.r) gr = two(f.r);
-      if (!scrsEl.classList.contains('dv')) { scrsEl.style.gridTemplateColumns = gc; scrsEl.style.gridTemplateRows = gr; } }
+      // 2x2: the top row and the bottom row each have their own left-right line (J 5:21pm ET 20 Dec "top and bottom screens should be independent of each other in length")
+      let cells = null; if (lay === 'grid' && n === 4 && (f.c || f.c2)) { const c1 = f.c || 0.5, c2 = f.c2 == null ? c1 : f.c2; if (Math.abs(c1 - c2) > 0.002) { const a = Math.min(c1, c2), b = Math.abs(c1 - c2), d = 1 - Math.max(c1, c2); gc = `minmax(0,${a}fr) minmax(0,${b}fr) minmax(0,${d}fr)`; cells = [c1 > c2 ? '1 / 3' : '1 / 2', c1 > c2 ? '3 / 4' : '2 / 4', c2 > c1 ? '1 / 3' : '1 / 2', c2 > c1 ? '3 / 4' : '2 / 4']; } }
+      scrsEl.style.gridTemplateColumns = gc; scrsEl.style.gridTemplateRows = gr; scrsEl._cells = cells; }
     const free = !cur.tiles && cur.lay === 'free', nFree = list.length, cols = Math.ceil(Math.sqrt(nFree || 1)), rows = Math.ceil((nFree || 1) / cols);
-    vs.forEach((v, i) => { if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; v.dataset.sid = list[i].id || '';
+    vs.forEach((v, i) => { { const cc = scrsEl._cells; v.style.gridColumn = cc && cc[i] ? cc[i] : ''; v.style.gridRow = cc && cc[i] ? (i < 2 ? '1' : '2') : ''; } if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; v.dataset.sid = list[i].id || '';
         // Free layout (J 9:08pm ET 17 Dec "grab and resize the screen"): saved spot, else a neat grid to start from
         const pp = !cur.tiles && cur.lay === 'pip' && i > 0 && list[i] && (cur.spos || {})[list[i].id]; /* J 12:14am ET 18 Dec: drag + resize the small picture in picture */
         if (pp) { v.style.left = pp.x + '%'; v.style.top = pp.y + '%'; v.style.width = pp.w + '%'; v.style.right = v.style.bottom = 'auto'; v.style.zIndex = '3'; }

@@ -66,7 +66,7 @@ const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 // ONE SHARED STUDIO (J 4:02pm ET 20 Dec "its one studio basically not separate"): the desk every host works on together, live or not
 // (settings rtc_desk = { scene, title, lay, spos, vert, v, cid, name }), plus who has the Studio open (settings rtc_studio = { uid: { n, at } }).
 const ordIn = v => (Array.isArray(v) ? v.slice(0, 16).map(x => String(x).slice(0, 90)).filter(x => /^[^:]+:(screen[234]?|cam)$/.test(x)) : null);
-const fracIn = v => { if (!v || typeof v !== 'object') return null; const c = num01(v.c, 0.15, 0.85), r = num01(v.r, 0.15, 0.85), o = {}; if (c !== null) o.c = Math.round(v.c * 1000) / 1000; if (r !== null) o.r = Math.round(v.r * 1000) / 1000; if (o.c != null) o.c = Math.max(0.15, Math.min(0.85, o.c)); if (o.r != null) o.r = Math.max(0.15, Math.min(0.85, o.r)); return o; };
+const fracIn = v => { if (!v || typeof v !== 'object') return null; const o = {}; for (const k of ['c', 'c2', 'r']) { if (typeof v[k] === 'number' && isFinite(v[k])) o[k] = Math.max(0.15, Math.min(0.85, Math.round(v[k] * 1000) / 1000)); } return o; }; /* c = top row (or the only) left-right line, c2 = bottom row of the 2x2, r = up-down line */
 const deskGet = async d => { try { return JSON.parse((await S(d, 'rtc_desk')) || 'null') || {}; } catch { return {}; } };
 // BACKSTAGE (J 4:08pm ET 20 Dec "he doesnt see my stream he sees his own only"): before anyone is live, every host's camera and screens
 // are sent to the others in the Studio (settings rtc_room = { uid: { n, s, t, at } }). No mic, so no echo. Members never get this.
@@ -423,6 +423,7 @@ export async function onRequestPost(context) {
         if (SCENES.includes(b.scene)) { desk.scene = b.scene; if (fresh(live)) { live.scene = b.scene; lv = true; } }
         if (typeof b.title === 'string') { desk.title = b.title.slice(0, 80); if (fresh(live)) { live.title = desk.title; lv = true; } }
         if (LAYS.includes(b.lay)) desk.lay = b.lay;
+        if ('pin' in b) desk.pin = b.pin ? String(b.pin).slice(0, 70) : null;
         if (b.ord !== undefined) { const o = ordIn(b.ord); if (o) desk.ord = o; }
         if (b.frac !== undefined) { const f = fracIn(b.frac); if (f) desk.frac = { ...(desk.frac || {}), ...f }; }
         if (b.spos && typeof b.spos === 'object') { const o = {}; for (const [k, v] of Object.entries(b.spos).slice(-16)) { const x = num01(v && v.x, -20, 100), y = num01(v && v.y, -20, 100), wd = num01(v && v.w, 8, 100); if (x !== null && y !== null && wd !== null) { o[String(k).slice(0, 70)] = { x, y, w: wd }; const hh = v && v.h != null ? num01(v.h, 5, 120) : null; if (hh !== null) o[String(k).slice(0, 70)].h = hh; } } desk.spos = o; }
