@@ -50,7 +50,7 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5 };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5, showCam: true, boxes: null };
 const OPTS = {};
 export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
@@ -69,39 +69,71 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     const sx0 = Math.max(0, Math.min(src.width - sw, cx * src.width - sw / 2)), sy0 = (src.height - sh) / 2;
     ctx.drawImage(src, sx0, sy0, sw, sh, x, y, w, h);
   };
-  const shadowText = (t, y, font, color) => { if (!t) return; ctx.font = font; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t, W / 2 + 3, y + 3); ctx.fillStyle = color; ctx.fillText(t, W / 2, y); };
-  return () => {
-    const o = getOpts() || DEF, src = paint();
+  // every piece is drawn by name and its box kept in frame.rects (1080x1920 px), so the Studio preview can drag and resize it
+  let R = {};
+  const txt = (key, t, x, y, px, weight, color, s = 1) => { if (!t) return; const sz = Math.round(px * s); ctx.font = `${weight} ${sz}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t, x + 3, y + 3); ctx.fillStyle = color; ctx.fillText(t, x, y);
+    const w = ctx.measureText(t).width; R[key] = { x: x - w / 2, y: y - sz * 0.6, w, h: sz * 1.2, cx: x, cy: y, s }; };
+  const pill = (x, y, s = 1) => { const lw = 150 * s, lh = 48 * s; ctx.font = `800 ${Math.round(30 * s)}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#ff2d55';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x - lw / 2, y - lh / 2, lw, lh, lh / 2); ctx.fill(); } else ctx.fillRect(x - lw / 2, y - lh / 2, lw, lh);
+    ctx.fillStyle = '#fff'; ctx.fillText('● LIVE', x, y + 1); R.live = { x: x - lw / 2, y: y - lh / 2, w: lw, h: lh, cx: x, cy: y, s }; };
+  // camera into a box (cover crop, camY moves it up/down); round = rounded corners + green edge. Preview shows a stand-in if no camera.
+  const camBox = (o, r, round, preview) => {
+    const t = camTrack(); if (t && t.readyState === 'live' && camId !== t.id) { camId = t.id; camV.srcObject = new MediaStream([t]); camV.play().catch(() => {}); }
+    const ok = t && t.readyState === 'live' && camV.videoWidth;
+    if (!ok && !preview) return false;
+    ctx.save(); if (round && ctx.roundRect) { ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 28); ctx.clip(); }
+    if (ok) { const vr = camV.videoWidth / camV.videoHeight, br = r.w / r.h; let sw = camV.videoWidth, shh = camV.videoHeight;
+      if (vr > br) sw = shh * br; else shh = sw / br; const cy = Math.max(0, Math.min(1, +o.camY || 0.5));
+      ctx.drawImage(camV, (camV.videoWidth - sw) / 2, (camV.videoHeight - shh) * cy, sw, shh, r.x, r.y, r.w, r.h); }
+    else { ctx.fillStyle = '#1b241d'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.font = '700 40px Inter, system-ui, sans-serif'; ctx.fillStyle = '#8a948d'; ctx.fillText('Camera', r.x + r.w / 2, r.y + r.h / 2); }
+    ctx.restore();
+    if (round) { ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 5; if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 28); ctx.stroke(); } else ctx.strokeRect(r.x, r.y, r.w, r.h); }
+    R.cam = { ...r }; return true;
+  };
+  function frame(preview) {
+    const o = getOpts() || DEF, src = paint(); R = {};
     // background
     if (o.bg === 'black') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
     else if (o.bg === 'brand') { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04140a'); g.addColorStop(0.5, '#000'); g.addColorStop(1, '#052012'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
     else { sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96); ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(0, 0, W, H); }
     ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
     const zoom = Math.max(1, +o.zoom || 1), cx = Math.max(0, Math.min(1, +o.cx || 0.5));
+    // CUSTOM (J 1:05pm ET 20 Dec "customize the layout of the vertical"): every piece where it was dragged to
+    if (o.layout === 'custom' && o.boxes && o.boxes.stream) {
+      const b = o.boxes, st = b.stream;
+      ctx.fillStyle = '#000'; ctx.fillRect(st.x, st.y, st.w, st.h); put(src, st.x, st.y, st.w, st.h, zoom, cx);
+      ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 4; ctx.strokeRect(st.x - 2, st.y - 2, st.w + 4, st.h + 4); R.stream = { ...st };
+      if (o.showCam !== false && b.cam) camBox(o, b.cam, true, preview);
+      const T = (k, d) => b[k] || d;
+      const h = T('head', { x: W / 2, y: 190, s: 1 }), lv = T('live', { x: W / 2, y: 269, s: 1 }), f = T('foot', { x: W / 2, y: H - 300, s: 1 }), sb = T('sub', { x: W / 2, y: H - 240, s: 1 });
+      txt('head', o.head, h.x, h.y, 64, 800, '#ffffff', h.s);
+      if (o.live) pill(lv.x, lv.y, lv.s);
+      txt('foot', o.foot, f.x, f.y, 52, 800, '#39ff14', f.s);
+      txt('sub', o.sub, sb.x, sb.y, 32, 600, '#d7e3da', sb.s);
+      frame.rects = R; return cv;
+    }
     let bottom;
-    if (o.layout === 'fill') { put(src, 0, 0, W, H, zoom, cx); bottom = H - 330; }
+    if (o.layout === 'fill') { put(src, 0, 0, W, H, zoom, cx); bottom = H - 330; R.stream = { x: 0, y: 0, w: W, h: H }; }
     else {
       const sh = Math.round(W * 9 / 16 * (o.layout === 'tall' ? 1.6 : 1)), y = Math.max(0, Math.min(H - sh, +o.y || 0));
-      ctx.fillStyle = '#000'; ctx.fillRect(0, y, W, sh); put(src, 0, y, W, sh, o.layout === 'tall' ? zoom * 1 : zoom, cx);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, y, W, sh); put(src, 0, y, W, sh, zoom, cx);
       ctx.fillStyle = '#39ff14'; ctx.fillRect(0, y - 4, W, 4); ctx.fillRect(0, y + sh, W, 4);
-      bottom = y + sh;
+      R.stream = { x: 0, y, w: W, h: sh }; bottom = y + sh;
       if (o.layout === 'cam') { // camera under the picture
-        const t = camTrack(); if (t && t.readyState === 'live') { if (camId !== t.id) { camId = t.id; camV.srcObject = new MediaStream([t]); camV.play().catch(() => {}); }
-          if (camV.videoWidth) { const top = bottom + 4, ch = Math.min(H - top - 260, W * 0.9); if (ch > 100) { const vr = camV.videoWidth / camV.videoHeight, cw = W, br = cw / ch; let sw = camV.videoWidth, shh = camV.videoHeight;
-            if (vr > br) sw = shh * br; else shh = sw / br; const cy = Math.max(0, Math.min(1, +o.camY || 0.5));
-            ctx.drawImage(camV, (camV.videoWidth - sw) / 2, (camV.videoHeight - shh) * cy, sw, shh, 0, top, cw, ch); ctx.fillStyle = '#39ff14'; ctx.fillRect(0, top + ch, W, 4); bottom = top + ch + 4; } } }
+        const top = bottom + 4, ch = Math.min(H - top - 260, W * 0.9);
+        if (ch > 100 && camBox(o, { x: 0, y: top, w: W, h: ch }, false, preview)) { ctx.fillStyle = '#39ff14'; ctx.fillRect(0, top + ch, W, 4); bottom = top + ch + 4; }
       }
     }
     // texts
-    shadowText(o.head, 190, '800 64px Inter, system-ui, sans-serif', '#ffffff');
-    if (o.live) { ctx.font = '800 30px Inter, system-ui, sans-serif'; const lw = 150; ctx.fillStyle = '#ff2d55';
-      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(W / 2 - lw / 2, o.head ? 245 : 170, lw, 48, 24); ctx.fill(); } else ctx.fillRect(W / 2 - lw / 2, o.head ? 245 : 170, lw, 48);
-      ctx.fillStyle = '#fff'; ctx.fillText('● LIVE', W / 2, (o.head ? 245 : 170) + 25); }
+    txt('head', o.head, W / 2, 190, 64, 800, '#ffffff');
+    if (o.live) pill(W / 2, o.head ? 269 : 194);
     const fy = Math.min(H - 220, bottom + 90);
-    shadowText(o.foot, fy, '800 52px Inter, system-ui, sans-serif', '#39ff14');
-    shadowText(o.sub, fy + 60, '600 32px Inter, system-ui, sans-serif', '#d7e3da');
-    return cv;
-  };
+    txt('foot', o.foot, W / 2, fy, 52, 800, '#39ff14');
+    txt('sub', o.sub, W / 2, fy + 60, 32, 600, '#d7e3da');
+    frame.rects = R; return cv;
+  }
+  frame.rects = R; return frame;
 }
 
 // ---------- the sender ----------

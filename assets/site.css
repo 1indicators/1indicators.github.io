@@ -6593,3 +6593,6 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
 #studio .ws-vside .st-vopts{width:100%;min-width:0}
 #studio .ws-vside .st-vopts input[type=text],#studio .ws-vside .st-vopts select,#studio .ws-vside .st-vopts input[type=range]{max-width:160px}
 @media(max-width:900px){#studio .ws-monitor.ws-mon2{aspect-ratio:auto;grid-template-rows:auto}#studio .ws-monitor.ws-mon2.vert-on{grid-template-columns:1fr}#studio .ws-mview{aspect-ratio:16/9}#studio .ws-vside .st-vprev{height:360px}}
+.st-vpw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.st-vpw .st-vprev{cursor:default;touch-action:none}
+.st-vhint{font-size:11px;color:#8a948d}

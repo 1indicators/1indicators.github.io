@@ -7,7 +7,7 @@ import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic,
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, DEF as VDEF } from './ttsend.js?v=2';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, DEF as VDEF } from './ttsend.js?v=3';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -608,9 +608,10 @@ function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), other = vertP === 'tt' ? 'ig' : 'tt', nm = q => q === 'tt' ? 'TikTok' : 'Instagram';
   el.innerHTML = `<div class="st-vert"><h4>Vertical look</h4><div class="hmseg sm st-vtab" role="tablist"><button type="button" data-v="tt" class="${vertP === 'tt' ? 'on' : ''}">TikTok</button><button type="button" data-v="ig" class="${vertP === 'ig' ? 'on' : ''}">Instagram</button></div>
-    <div class="st-vgrid"><canvas class="st-vprev" width="270" height="480" aria-label="${nm(vertP)} preview"></canvas><div class="st-vopts">
-      <label>Layout <select data-o="layout"><option value="middle">Stream in the middle</option><option value="tall">Stream taller (cropped sides)</option><option value="cam">Stream + camera under it</option><option value="fill">Stream fills the screen</option></select></label>
-      <label>Picture height <input type="range" data-o="y" min="0" max="1300" step="10"></label>
+    <div class="st-vgrid"><div class="st-vpw"><canvas class="st-vprev" width="360" height="640" aria-label="${nm(vertP)} preview" title="Drag a piece to move it · drag its corner to resize"></canvas><small class="st-vhint">Drag to move · corner to resize</small></div><div class="st-vopts">
+      <label>Layout <select data-o="layout"><option value="middle">Stream in the middle</option><option value="tall">Stream taller (cropped sides)</option><option value="cam">Stream + camera under it</option><option value="fill">Stream fills the screen</option><option value="custom">Custom (drag on the preview)</option></select></label>
+      <label class="st-vck" data-cus><input type="checkbox" data-o="showCam"> Show camera</label>
+      <label data-ht>Picture height <input type="range" data-o="y" min="0" max="1300" step="10"></label>
       <label>Zoom <input type="range" data-o="zoom" min="1" max="3" step="0.05"></label>
       <label>Left ↔ right <input type="range" data-o="cx" min="0" max="1" step="0.01"></label>
       <label data-cam>Camera up ↔ down <input type="range" data-o="camY" min="0" max="1" step="0.01"></label>
@@ -621,16 +622,55 @@ function vertPaint() {
       <label>Background <select data-o="bg"><option value="blur">Blurred stream</option><option value="black">Black</option><option value="brand">Dark green</option></select></label>
       <div class="st-vbtns"><button type="button" class="btn ghost sm" data-a="copy">Copy to ${nm(other)}</button><button type="button" class="btn ghost sm" data-a="reset">Reset</button></div></div></div></div>`;
   const set = () => el.querySelectorAll('[data-o]').forEach(i => { const v = o[i.dataset.o]; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; });
-  const camRow = () => { el.querySelector('[data-cam]').hidden = o.layout !== 'cam'; };
+  const camRow = () => { const L = o.layout; el.querySelector('[data-cam]').hidden = !(L === 'cam' || (L === 'custom' && o.showCam !== false)); el.querySelector('[data-cus]').hidden = L !== 'custom'; el.querySelector('[data-ht]').hidden = L === 'custom' || L === 'fill'; };
   set(); camRow();
-  el.querySelectorAll('[data-o]').forEach(i => { i.oninput = i.onchange = () => { const k = i.dataset.o; o[k] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); camRow(); }; });
+  el.querySelectorAll('[data-o]').forEach(i => { i.oninput = i.onchange = () => { const k = i.dataset.o; o[k] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); if (k === 'layout' && o.layout === 'custom') toCustom(); camRow(); }; });
   el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vertP = b.dataset.v; vertPaint(); });
-  el.querySelector('[data-a="copy"]').onclick = () => { saveOpts(other, { ...o }); say(`${nm(other)} now uses this look.`); };
+  el.querySelector('[data-a="copy"]').onclick = () => { saveOpts(other, JSON.parse(JSON.stringify(o))); say(`${nm(other)} now uses this look.`); };
   el.querySelector('[data-a="reset"]').onclick = () => { saveOpts(vertP, { ...VDEF }); Object.assign(o, loadOpts(vertP)); set(); camRow(); };
-  // preview: about 8 frames a second while it's on screen
+  // preview (about 8 frames a second, 25 while dragging) + DRAG EDITOR (J 1:05pm ET 20 Dec "customize the layout of the vertical"):
+  // grab any piece (stream, camera, top text, LIVE badge, bottom text, small text) to move it; grab its bottom-right corner to resize.
+  // The first drag switches the look to Custom, starting from where everything is now. Outlines show only here, never on stream.
   const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), () => S.cam), my = ++vertLoop;
-  let lastT = 0; const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (t - lastT < 120 || !pv.offsetParent) return; lastT = t; try { pc.drawImage(paint(), 0, 0, 270, 480); } catch { /* not ready */ } };
+  const VW = 1080, VH = 1920, k = pv.width / VW, ORDER = ['live', 'head', 'foot', 'sub', 'cam', 'stream'];
+  let sel = null, drag = null, lastT = 0;
+  const draw = () => { try { pc.drawImage(paint(true), 0, 0, pv.width, pv.height); } catch { return; }
+    const r = sel && paint.rects[sel]; if (!r) return;
+    pc.save(); pc.strokeStyle = '#39ff14'; pc.lineWidth = 1.5; pc.setLineDash([5, 4]); pc.strokeRect(r.x * k, r.y * k, r.w * k, r.h * k); pc.setLineDash([]);
+    pc.fillStyle = '#39ff14'; pc.fillRect((r.x + r.w) * k - 5, (r.y + r.h) * k - 5, 10, 10);
+    if (drag && Math.abs((r.x + r.w / 2) - VW / 2) < 2) { pc.strokeStyle = '#39ff1488'; pc.beginPath(); pc.moveTo(pv.width / 2, 0); pc.lineTo(pv.width / 2, pv.height); pc.stroke(); }
+    pc.restore(); };
+  const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (t - lastT < (drag ? 40 : 120) || !pv.offsetParent) return; lastT = t; draw(); };
   requestAnimationFrame(loop);
+  const at = e => { const b = pv.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * VW, y: (e.clientY - b.top) / b.height * VH }; };
+  const hit = q => { const R = paint.rects || {}; const pad = 30;
+    if (sel && R[sel]) { const r = R[sel]; if (Math.abs(q.x - (r.x + r.w)) < 45 && Math.abs(q.y - (r.y + r.h)) < 45) return { key: sel, size: true }; }
+    for (const key of ORDER) { const r = R[key]; if (!r) continue;
+      if (Math.abs(q.x - (r.x + r.w)) < 40 && Math.abs(q.y - (r.y + r.h)) < 40 && key === sel) return { key, size: true };
+      if (q.x >= r.x - pad && q.x <= r.x + r.w + pad && q.y >= r.y - pad && q.y <= r.y + r.h + pad) return { key, size: false }; }
+    return null; };
+  const toCustom = () => { if (o.layout === 'custom' && o.boxes && o.boxes.stream) { set(); camRow(); return; } const R = paint.rects || {}, b = {};
+    b.stream = { ...(R.stream || { x: 0, y: 330, w: VW, h: 608 }) };
+    b.cam = R.cam ? { ...R.cam } : { x: VW - 400, y: (b.stream.y + b.stream.h) + 40, w: 360, h: 480 };
+    for (const t of ['head', 'live', 'foot', 'sub']) b[t] = R[t] ? { x: R[t].cx, y: R[t].cy, s: R[t].s || 1 } : undefined;
+    if (!b.head) b.head = { x: VW / 2, y: 190, s: 1 }; if (!b.live) b.live = { x: VW / 2, y: 269, s: 1 }; if (!b.foot) b.foot = { x: VW / 2, y: VH - 300, s: 1 }; if (!b.sub) b.sub = { x: VW / 2, y: VH - 240, s: 1 };
+    o.boxes = b; o.showCam = !!R.cam; o.layout = 'custom'; set(); camRow(); };
+  pv.style.touchAction = 'none';
+  pv.onpointermove = e => { if (drag) return; const h = hit(at(e)); pv.style.cursor = h ? (h.size ? 'nwse-resize' : 'move') : 'default'; };
+  pv.onpointerdown = e => { const q = at(e), h = hit(q); sel = h && h.key; if (!h) { draw(); return; }
+    toCustom(); const b = o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId);
+    const r = paint.rects[h.key] || { h: 60 }; drag = { ...h, q, b: { ...b }, rh: r.h || 60 }; draw(); e.preventDefault(); };
+  pv.onpointerup = pv.onpointercancel = () => { if (!drag) return; drag = null; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); draw(); };
+  pv.addEventListener('pointermove', e => { if (!drag) return; const q = at(e), dx = q.x - drag.q.x, dy = q.y - drag.q.y, s0 = drag.b, box = o.boxes[drag.key], txt = !('w' in s0);
+    if (drag.size) {
+      if (txt) box.s = Math.max(0.4, Math.min(4, s0.s * (drag.rh + dy) / drag.rh));
+      else { box.w = Math.max(120, Math.round(s0.w + dx)); box.h = Math.max(90, Math.round(s0.h + dy));
+        if (e.shiftKey) box.h = Math.round(box.w * s0.h / s0.w); }
+    } else if (txt) { let x = s0.x + dx; if (Math.abs(x - VW / 2) < 25) x = VW / 2; box.x = Math.round(x); box.y = Math.round(Math.max(0, Math.min(VH, s0.y + dy))); }
+    else { let x = s0.x + dx; if (Math.abs(x + s0.w / 2 - VW / 2) < 25) x = VW / 2 - s0.w / 2; if (Math.abs(x) < 20) x = 0; if (Math.abs(x + s0.w - VW) < 20) x = VW - s0.w;
+      let y = s0.y + dy; if (Math.abs(y) < 20) y = 0; if (Math.abs(y + s0.h - VH) < 20) y = VH - s0.h;
+      box.x = Math.round(x); box.y = Math.round(y); }
+    saveOpts(vertP, o); });
 }
 function socPaint() {
   const el = $('#stSoc'); if (!el) return;
