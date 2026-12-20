@@ -243,6 +243,8 @@ export async function onRequestGet(context) {
   await d.prepare('UPDATE rtc_voice SET at = ? WHERE uid = ?').bind(now(), w.user.id).run();
   // MEMBERS (SITE) SWITCH (J 3:39pm ET 20 Dec): raw.hidden = live, but not shown to members on the site (hosts and invited guests still see it)
   const raw = await liveState(d), liveAll = await liveOut(d, raw), live = liveAll && raw.hidden && !w.host && !(await invitedOf(d, w.user.id)) ? null : liveAll, ytmRaw = w.host ? await S(d, 'rtc_yt_meta') : null;
+  // the hosts' vertical look, for members who pick Vertical on a phone (J 5:06pm ET 20 Dec): the look that was changed last
+  if (q.has('vlook')) { const dk = await deskGet(d), v = dk.vert || {}; return json({ vlook: v[dk.vertLast] || v.yv || v.tt || v.ig || null }); }
   if (q.has('watch') && live) await countView(d, raw, live, w.user.id).catch(() => {});
   const watching = w.host && live && raw.started ? (await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null))?.n ?? null : undefined;
   const head = isAdmin(env, w.user), myAsks = Object.fromEntries((((await d.prepare('SELECT kind, status FROM rtc_ask WHERE uid = ? AND at > ?').bind(w.user.id, now() - 8 * 3600).all()).results) || []).map(r => [r.kind, r.status]));
@@ -417,7 +419,7 @@ export async function onRequestPost(context) {
           if (CORNERS.includes(c.corner)) o.corner = c.corner; if (SHAPES.includes(c.shape)) o.shape = c.shape; if (SIZES.includes(c.size)) o.size = c.size; if (typeof c.mirror === 'boolean') o.mirror = c.mirror; if (typeof c.show === 'boolean') o.show = c.show;
           if (c.free === null) o.free = null; else if (c.free && typeof c.free === 'object') { const x = num01(c.free.x, 0, 95), y = num01(c.free.y, 0, 95), wd = num01(c.free.w, 8, 100); if (x !== null && y !== null && wd !== null) o.free = { x, y, w: wd }; }
           delete cc[String(u).slice(0, 64)]; cc[String(u).slice(0, 64)] = o; } desk.cams = Object.fromEntries(Object.entries(cc).slice(-12)); } /* camera spots before going live, shared by everyone in the Studio (J 4:15pm ET 20 Dec) */
-        if (b.vert && typeof b.vert === 'object') { const vv = { ...(desk.vert || {}) }; for (const k of ['yv', 'tt', 'ig']) { const t = b.vert[k]; if (typeof t === 'string' && t.length < 6000) { try { if (JSON.parse(t) && typeof JSON.parse(t) === 'object') vv[k] = t; } catch { /* not a look */ } } } desk.vert = vv; }
+        if (b.vert && typeof b.vert === 'object') { const vv = { ...(desk.vert || {}) }; for (const k of ['yv', 'tt', 'ig']) { const t = b.vert[k]; if (typeof t === 'string' && t.length < 6000) { try { if (JSON.parse(t) && typeof JSON.parse(t) === 'object') { vv[k] = t; desk.vertLast = k; } } catch { /* not a look */ } } } desk.vert = vv; }
         desk.v = Date.now(); desk.cid = String(b.cid || '').slice(0, 16); desk.name = nameOf(w.user);
         await setS(d, 'rtc_desk', JSON.stringify(desk));
         if (lv) { live.v = now(); await setS(d, 'rtc_live', JSON.stringify(live)); }

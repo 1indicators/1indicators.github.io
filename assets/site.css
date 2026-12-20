@@ -6765,3 +6765,9 @@ body.workspace .lc-f textarea::placeholder,body.workspace .lc-f input::placehold
 /* layout picker back under Screens (narrow column): small tiles, icon over the name */
 body.workspace #stLayW .st-lays{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 body.workspace #stLayW .st-lays button{flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;font-size:9.5px;line-height:1.1;text-align:center;min-width:0;overflow:hidden}
+/* J 5:06pm ET 20 Dec: phone viewers can watch the vertical version. The wide stage stays laid out underneath (it is what gets drawn), the 9:16 canvas covers it */
+.lr-wrap.vert{aspect-ratio:9/16;max-height:82vh;margin-inline:auto;overflow:hidden;background:#000;border-radius:12px}
+.lr-wrap.vert .lr-st{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none}
+.lr-wrap.vert .lr-vcv{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;object-fit:contain;background:#000}
+.lr-wrap.vert .lr-snd,.lr-wrap.vert .lr-vol,.lr-wrap.vert .lr-wait{z-index:3}
+.lr-wrap.vert:fullscreen{aspect-ratio:auto;max-height:none;border-radius:0;display:block}

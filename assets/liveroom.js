@@ -1,6 +1,6 @@
 // LIVE ROOM, member side (J 7:29pm ET 17 Dec): our own stream (under a second of delay), with the site's live chat and the voice room beside it.
 // Shown instead of the YouTube player while the host is live from the Studio. mount() returns a stop function.
-import { stage, Program, Peer, state } from './rtc.js?v=25';
+import { stage, Program, Peer, state } from './rtc.js?v=28';
 import { mountVoice, setSkip, setWatch, unlock } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 
@@ -9,7 +9,7 @@ export function mount(el, first, onEnd, opt = {}) {
   let dead = false, peer = null, L = null, loud = false;
   const TK = 'oneind_room_side'; let side = 'chat'; try { side = localStorage.getItem(TK) === 'voice' ? 'voice' : 'chat'; } catch { /* default */ }
   el.innerHTML = `<div class="lr${MINI ? ' mini' : ''}">
-    <div class="lr-head"><span class="lvdot"><i></i>LIVE</span><b class="lr-title"></b><span class="lr-time"></span><span class="hmsp"></span><button type="button" class="btn ghost sm lr-fs" title="Full screen">⤢ Full screen</button></div>
+    <div class="lr-head"><span class="lvdot"><i></i>LIVE</span><b class="lr-title"></b><span class="lr-time"></span><span class="hmsp"></span><button type="button" class="btn ghost sm lr-vt" hidden title="Watch the tall phone version or the wide one">📱 Vertical</button><button type="button" class="btn ghost sm lr-fs" title="Full screen">⤢ Full screen</button></div>
     <div class="lr-grid"><div class="lr-wrap"><div class="lr-st"></div><button type="button" class="lvsnd lr-snd" hidden>🔊 Tap for sound</button><p class="lr-wait">Connecting…</p>
       <label class="lr-vol" title="Stream volume"><button type="button" class="lr-vmute" aria-label="Mute the stream">🔊</button><input type="range" min="0" max="100" step="1" aria-label="Stream volume"></label></div>
       ${MINI ? '' : `<aside class="lr-vc"><div class="lr-tabs" role="tablist"><button type="button" role="tab" data-s="chat">💬 Stream chat</button><button type="button" role="tab" data-s="voice">🎙️ Voice room <small class="lr-tn"></small></button></div>
@@ -36,6 +36,23 @@ export function mount(el, first, onEnd, opt = {}) {
   const sound = () => { loud = true; q('.lr-snd').hidden = true; prog.unmute(); unlock(); };
   q('.lr-snd').onclick = sound;
   q('.lr-fs').onclick = () => { const w = q('.lr-wrap'); document.fullscreenElement ? document.exitFullscreen() : w.requestFullscreen && w.requestFullscreen(); };
+  // PHONES ONLY: Wide or Vertical (J 5:06pm ET 20 Dec "have an option on mobile only if you want to watch the horizontal or vertical stream").
+  // Vertical = the same 9:16 picture the hosts set up in the Studio (their vertical look), drawn here from the stream.
+  const VTK = 'oneind_room_vert', phone = () => matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1100px)').matches; let vOn = false, vCv = null, vLook = null, vRaf = 0, vT = 0, vAt = 0;
+  const scrKeyOf = id => { const n = +String(id).split('#')[1] || 1; return n > 1 ? 'screen' + n : 'screen'; };
+  const vertSet = async on => { vOn = on; const w = q('.lr-wrap'), b = q('.lr-vt'); b.textContent = on ? '🖥 Wide' : '📱 Vertical'; w.classList.toggle('vert', on); try { localStorage.setItem(VTK, on ? '1' : ''); } catch { /* */ }
+    if (!on) { cancelAnimationFrame(vRaf); if (vCv) vCv.remove(); vCv = null; return; }
+    try { const m = await import('./ttsend.js?v=21'); if (!vOn || dead) return;
+      const look = () => ({ ...m.DEF, ...(vLook || {}) });
+      const cams = () => [...prog.shown.entries()].filter(([k, x]) => /:cam$/.test(k) && x && x.track).sort((a, c) => a[0] < c[0] ? -1 : 1).map(([, x]) => x.track);
+      const scrs = () => { const o = look(), all = [...prog.shown.keys()].filter(k => /:screen\d?$/.test(k)).sort().map(k => { const [u, s2] = k.split(':'), n = +s2.replace('screen', '') || 1; return n > 1 ? u + '#' + n : u; });
+        let ids = Array.isArray(o.scrs) && o.scrs.length ? o.scrs : null; if (!ids) { const own = o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam)); if (!own || !el.querySelector('.lr-st .lr-scrs.tiles')) return null; ids = all; }
+        const t = ids.map(id => { const x = prog.shown.get(String(id).split('#')[0] + ':' + scrKeyOf(id)), tr = x && x.track; if (tr) { try { tr._sid = id; } catch { /* */ } } return tr; }).filter(x => x && x.readyState === 'live'); return t.length ? t : null; };
+      const frame = m.verticalPainter(q('.lr-st'), look, cams, scrs), draw = t => { if (!vOn || dead) return; vRaf = requestAnimationFrame(draw); if (t - vT < 50) return; vT = t;
+        if (Date.now() - vAt > 15000) { vAt = Date.now(); fetch('/api/rtc?vlook=1', { credentials: 'same-origin' }).then(r => r.json()).then(r => { try { vLook = r.vlook ? JSON.parse(r.vlook) : null; } catch { /* */ } }).catch(() => {}); }
+        try { const c = frame(false); if (!vCv) { vCv = c; c.className = 'lr-vcv'; w.prepend(c); } } catch { /* next frame */ } };
+      vRaf = requestAnimationFrame(draw); } catch { vOn = false; w.classList.remove('vert'); b.textContent = '📱 Vertical'; } };
+  { const b = q('.lr-vt'), fit = () => { const p = phone(); b.hidden = !p || MINI; if (!p && vOn) vertSet(false); }; fit(); addEventListener('resize', fit); b.onclick = () => vertSet(!vOn); let was = false; try { was = localStorage.getItem(VTK) === '1'; } catch { /* */ } if (was && phone() && !MINI) vertSet(true); }
   const ensurePeer = () => { if (!peer) { peer = new Peer(); peer.onstate = s => { if (s === 'failed' && !dead) { try { peer.end(); } catch { /* */ } peer = null; prog.stop(); } }; } return peer; };
 
   // everyone on stream: pull what the stage needs (the program does the bookkeeping)
@@ -60,6 +77,6 @@ export function mount(el, first, onEnd, opt = {}) {
   };
   const poll = setInterval(async () => { if (!watching() || !el.isConnected) { stop(); return; } tick(await state('?watch=1')); }, 2000); /* leaving the page stops watching (voice stays on) */
   tick(first);
-  function stop() { if (dead) return; dead = true; clearInterval(poll); clearInterval(clock); (el._side || []).forEach(f => f && f()); prog.stop(); try { peer && peer.end(); } catch { /* */ } }
+  function stop() { if (dead) return; dead = true; cancelAnimationFrame(vRaf); clearInterval(poll); clearInterval(clock); (el._side || []).forEach(f => f && f()); prog.stop(); try { peer && peer.end(); } catch { /* */ } }
   return stop;
 }
