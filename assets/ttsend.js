@@ -50,9 +50,9 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, boxes: null };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, boxes: null };
 const OPTS = {};
-export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
+export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } if (o.sub === 'Full stream + chat on the website') o.sub = DEF.sub; OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
 export const SIZE = { W, H };
 // which part of the 16:9 stream the vertical's stream window shows, as fractions of the stream (for the box drawn on the Studio stream)
@@ -141,8 +141,8 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     const f = (t * 0.35) % 1, seg = 220; ctx.fillStyle = A; ctx.fillRect(bx + Math.max(0, f * (bw + seg) - seg), by, Math.min(seg, f * (bw + seg), bw - Math.max(0, f * (bw + seg) - seg)), 12);
     ctx.fillStyle = '#9fb0a5'; ctx.font = '700 40px Inter, system-ui, sans-serif'; ctx.fillText(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date()) + ' ET', W / 2, by + 80);
     // footer
-    ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 58, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1760);
-    ctx.fillStyle = '#d7e3da'; ctx.font = '600 34px Inter, system-ui, sans-serif'; ctx.fillText(br ? 'Chat is open · back in a moment' : 'Chat is open · say hi', W / 2, 1830);
+    if (o.sub) { ctx.fillStyle = '#d7e3da'; fitText(o.sub, W - 120, 36, 600); ctx.fillText(o.sub, W / 2, 1730); }
+    ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 64, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1800);
   };
   // END CARDS IN VERTICAL (J 2:00pm ET 20 Dec "each ending animation should be ratioed for the vertical"): when the Studio's
   // end card (.lr-yte, any style) is up, the vertical shows the whole 16:9 card uncropped in the middle, framed for 9:16:
@@ -150,19 +150,19 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   const endCardV = (o) => { const y = box.querySelector('.lr-yte'); if (!y || y.hidden || getComputedStyle(y).display === 'none') return false;
     const src = paint(), v = (y.className.match(/v-(\w+)/) || [])[1] || 'cine', A = v === 'gold' ? '#ffc94a' : v === 'news' || v === 'split' ? '#ff4d5e' : '#39ff14', t = performance.now() / 1000;
     sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96); ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H);
-    ctx.fillStyle = 'rgba(0,0,0,.86)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.92)'; ctx.fillRect(0, 0, W, H);
     const ch = Math.round(W * 9 / 16), cy0 = Math.round((H - ch) / 2) - 40;
     ctx.save(); ctx.shadowColor = A; ctx.shadowBlur = 40 + 20 * Math.sin(t * 2); ctx.fillStyle = '#000'; ctx.fillRect(0, cy0, W, ch); ctx.restore();
     ctx.drawImage(src, 0, cy0, W, ch); ctx.fillStyle = A; ctx.fillRect(0, cy0 - 4, W, 4); ctx.fillRect(0, cy0 + ch, W, 4);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 40px Inter, system-ui, sans-serif'; const pw = ctx.measureText('#1 INDICATORS').width + 80;
     ctx.fillStyle = '#00000088'; ctx.strokeStyle = A; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - pw / 2, 170, pw, 80, 40) : ctx.rect(W / 2 - pw / 2, 170, pw, 80); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillText('#1 INDICATORS', W / 2, 212);
-    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; fitText('THANKS FOR', W - 120, 110, 900); ctx.fillText('THANKS FOR', W / 2, 360);
-    ctx.fillStyle = A; ctx.shadowColor = A; ctx.shadowBlur = 30; fitText('WATCHING', W - 120, 130, 900); ctx.fillText('WATCHING', W / 2, 480); ctx.restore();
+    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; fitText('THE STREAM', W - 120, 110, 900); ctx.fillText('THE STREAM', W / 2, 360);
+    ctx.fillStyle = A; ctx.shadowColor = A; ctx.shadowBlur = 30; fitText('KEEPS GOING', W - 120, 130, 900); ctx.fillText('KEEPS GOING', W / 2, 480); ctx.restore();
     const n = y.querySelector('.yte-n'), cd = n && n.textContent.trim(), by = cy0 + ch + 110;
-    if (cd) { ctx.fillStyle = '#9fb0a5'; ctx.font = '700 38px Inter, system-ui, sans-serif'; ctx.fillText('STREAM ENDS IN', W / 2, by); ctx.fillStyle = '#fff'; ctx.font = '800 100px Inter, system-ui, sans-serif'; ctx.fillText(cd, W / 2, by + 85); }
-    ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 58, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1760);
-    ctx.fillStyle = '#d7e3da'; ctx.font = '600 34px Inter, system-ui, sans-serif'; ctx.fillText('Replays + chat on the website', W / 2, 1830);
+    if (cd) { ctx.fillStyle = '#9fb0a5'; ctx.font = '700 38px Inter, system-ui, sans-serif'; ctx.fillText('ENDS HERE IN', W / 2, by); ctx.fillStyle = '#fff'; ctx.font = '800 100px Inter, system-ui, sans-serif'; ctx.fillText(cd, W / 2, by + 85); }
+    if (o.sub) { ctx.fillStyle = '#d7e3da'; fitText(o.sub, W - 120, 36, 600); ctx.fillText(o.sub, W / 2, 1730); }
+    ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 64, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1800);
     return true; };
   function frame(preview) {
     const o = getOpts() || DEF; R = {};
@@ -181,7 +181,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
       ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 4; ctx.strokeRect(st.x - 2, st.y - 2, st.w + 4, st.h + 4); R.stream = { ...st };
       if (o.showCam !== false && b.cam) camBox(o, b.cam, true, preview);
       const T = (k, d) => b[k] || d;
-      const h = T('head', { x: W / 2, y: 190, s: 1 }), lv = T('live', { x: W / 2, y: 269, s: 1 }), f = T('foot', { x: W / 2, y: H - 300, s: 1 }), sb = T('sub', { x: W / 2, y: H - 240, s: 1 });
+      const h = T('head', { x: W / 2, y: 190, s: 1 }), lv = T('live', { x: W / 2, y: 269, s: 1 }), f = T('foot', { x: W / 2, y: H - 245, s: 1 }), sb = T('sub', { x: W / 2, y: H - 305, s: 1 });
       txt('head', o.head, h.x, h.y, 64, 800, '#ffffff', h.s);
       if (o.live) pill(lv.x, lv.y, lv.s);
       txt('foot', o.foot, f.x, f.y, 52, 800, '#39ff14', f.s);
@@ -204,8 +204,9 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     txt('head', o.head, W / 2, 190, 64, 800, '#ffffff');
     if (o.live) pill(W / 2, o.head ? 269 : 194);
     const fy = Math.min(H - 220, bottom + 90);
-    txt('foot', o.foot, W / 2, fy, 52, 800, '#39ff14');
-    txt('sub', o.sub, W / 2, fy + 60, 32, 600, '#d7e3da');
+    // "Full stream, chat, and much more at" sits ABOVE 1INDICATORS.COM (J 2:03pm ET 20 Dec)
+    txt('sub', o.sub, W / 2, fy - 5, 32, 600, '#d7e3da');
+    txt('foot', o.foot, W / 2, fy + 55, 52, 800, '#39ff14');
     frame.rects = R; return cv;
   }
   frame.rects = R; return frame;
