@@ -148,21 +148,50 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   // end card (.lr-yte, any style) is up, the vertical shows the whole 16:9 card uncropped in the middle, framed for 9:16:
   // blurred card behind, #1 INDICATORS pill, THANKS FOR WATCHING, the card's own countdown, site link. Accent follows the style.
   const endCardV = (o) => { const y = box.querySelector('.lr-yte'); if (!y || y.hidden || getComputedStyle(y).display === 'none') return false;
-    const src = paint(), v = (y.className.match(/v-(\w+)/) || [])[1] || 'cine', A = v === 'gold' ? '#ffc94a' : v === 'news' || v === 'split' ? '#ff4d5e' : '#39ff14', t = performance.now() / 1000;
-    sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96); ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H);
-    ctx.fillStyle = 'rgba(0,0,0,.92)'; ctx.fillRect(0, 0, W, H);
-    const ch = Math.round(W * 9 / 16), cy0 = Math.round((H - ch) / 2) - 40;
-    ctx.save(); ctx.shadowColor = A; ctx.shadowBlur = 40 + 20 * Math.sin(t * 2); ctx.fillStyle = '#000'; ctx.fillRect(0, cy0, W, ch); ctx.restore();
-    ctx.drawImage(src, 0, cy0, W, ch); ctx.fillStyle = A; ctx.fillRect(0, cy0 - 4, W, 4); ctx.fillRect(0, cy0 + ch, W, 4);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 40px Inter, system-ui, sans-serif'; const pw = ctx.measureText('#1 INDICATORS').width + 80;
-    ctx.fillStyle = '#00000088'; ctx.strokeStyle = A; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - pw / 2, 170, pw, 80, 40) : ctx.rect(W / 2 - pw / 2, 170, pw, 80); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.fillText('#1 INDICATORS', W / 2, 212);
-    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; fitText('THE STREAM', W - 120, 110, 900); ctx.fillText('THE STREAM', W / 2, 360);
-    ctx.fillStyle = A; ctx.shadowColor = A; ctx.shadowBlur = 30; fitText('KEEPS GOING', W - 120, 130, 900); ctx.fillText('KEEPS GOING', W / 2, 480); ctx.restore();
-    const n = y.querySelector('.yte-n'), cd = n && n.textContent.trim(), by = cy0 + ch + 110;
-    if (cd) { ctx.fillStyle = '#9fb0a5'; ctx.font = '700 38px Inter, system-ui, sans-serif'; ctx.fillText('ENDS HERE IN', W / 2, by); ctx.fillStyle = '#fff'; ctx.font = '800 100px Inter, system-ui, sans-serif'; ctx.fillText(cd, W / 2, by + 85); }
-    if (o.sub) { ctx.fillStyle = '#d7e3da'; fitText(o.sub, W - 120, 36, 600); ctx.fillText(o.sub, W / 2, 1730); }
-    ctx.fillStyle = A; fitText(o.foot || '1INDICATORS.COM', W - 120, 64, 800); ctx.fillText(o.foot || '1INDICATORS.COM', W / 2, 1800);
+    // VERTICAL END CARD v2 (J 2:11pm ET 20 Dec "a different design, that one sucks"): made for 9:16, not a squeezed 16:9 card.
+    const v = (y.className.match(/v-(\w+)/) || [])[1] || 'cine', A = v === 'gold' ? '#ffc94a' : v === 'news' || v === 'split' ? '#ff4d5e' : '#39ff14', A2 = v === 'gold' ? '#ff9f1c' : v === 'news' || v === 'split' ? '#ff9f1c' : '#14edb6';
+    const t = performance.now() / 1000, F = (px, w = 800) => `${w} ${px}px Inter, system-ui, sans-serif`, rr = (x, yy, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, yy, w, h, r) : ctx.rect(x, yy, w, h); };
+    // background: deep gradient + slow light beams + rising candles
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#020403'); g.addColorStop(0.45, v === 'gold' ? '#1d1504' : v === 'news' || v === 'split' ? '#1c0608' : '#04190d'); g.addColorStop(1, '#010201');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) { const x = W * (0.2 + 0.3 * i) + Math.sin(t * 0.4 + i * 2) * 120, gr = ctx.createRadialGradient(x, 820, 0, x, 820, 520); gr.addColorStop(0, A + '22'); gr.addColorStop(1, A + '00'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.13; for (let i = 0; i < 22; i++) { const x = (i * 51) % W, rise = (t * 40 + i * 97) % 600, h = 60 + (i * 41 % 140), base = H - 80 - rise * 0.3;
+      ctx.fillStyle = (i % 4) ? A : '#ff4d5e'; ctx.fillRect(x, base - h, 24, h); ctx.fillRect(x + 11, base - h - 26, 3, h + 52); } ctx.restore();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // top: countdown pill
+    const n = y.querySelector('.yte-n'), cd = n && n.textContent.trim();
+    ctx.font = F(36); const lab = cd ? `ENDING HERE IN ${cd}` : 'ENDING HERE', pw = ctx.measureText(lab).width + 110;
+    ctx.fillStyle = '#ffffff10'; ctx.strokeStyle = '#ffffff30'; ctx.lineWidth = 2; rr(W / 2 - pw / 2, 120, pw, 76, 38); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(t * 3)); ctx.fillStyle = '#ff2d55'; ctx.beginPath(); ctx.arc(W / 2 - pw / 2 + 40, 158, 10, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#e8efe9'; ctx.fillText(lab, W / 2 + 18, 160);
+    // bull in a glowing ring
+    const cy = 470, img = v === 'gold' ? bull.y : bull.g;
+    ctx.save(); ctx.translate(W / 2, cy); ctx.rotate(t * 0.5); ctx.strokeStyle = A; ctx.lineWidth = 6; ctx.setLineDash([3, 18]); ctx.beginPath(); ctx.arc(0, 0, 200, 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(-t * 1.2); ctx.setLineDash([90, 50]); ctx.lineWidth = 3; ctx.strokeStyle = A2; ctx.beginPath(); ctx.arc(0, 0, 178, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.shadowColor = A; ctx.shadowBlur = 70; ctx.fillStyle = '#000000aa'; ctx.beginPath(); ctx.arc(W / 2, cy, 160, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (img.complete && img.naturalWidth) { const s = 240 + Math.sin(t * 2) * 6, r = img.naturalWidth / img.naturalHeight; ctx.drawImage(img, W / 2 - s * r / 2, cy - s / 2, s * r, s); }
+    // headline
+    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 20; ctx.fillStyle = '#9fb0a5'; fitText('THE STREAM', W - 140, 64, 800); ctx.fillText('THE STREAM', W / 2, 770);
+    ctx.fillStyle = '#fff'; fitText('KEEPS GOING', W - 100, 150, 900); ctx.fillText('KEEPS GOING', W / 2, 880); ctx.restore();
+    ctx.fillStyle = '#cfdad2'; ctx.font = F(40, 600); ctx.fillText('Live right now on our website', W / 2, 990);
+    // arrows pulsing down to the link
+    for (let i = 0; i < 3; i++) { const ph = (t * 1.6 - i * 0.25) % 1, a = Math.max(0, Math.sin(ph * Math.PI)); ctx.globalAlpha = 0.25 + 0.75 * a; ctx.strokeStyle = A; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      const yy = 1060 + i * 34; ctx.beginPath(); ctx.moveTo(W / 2 - 34, yy); ctx.lineTo(W / 2, yy + 26); ctx.lineTo(W / 2 + 34, yy); ctx.stroke(); } ctx.globalAlpha = 1;
+    // the link: glowing pill with a shine sweep
+    const url = o.foot || '1INDICATORS.COM', uw = W - 140, uh = 150, ux = 70, uy = 1200;
+    ctx.save(); ctx.shadowColor = A; ctx.shadowBlur = 50 + 25 * Math.sin(t * 2.5); const lg = ctx.createLinearGradient(ux, 0, ux + uw, 0); lg.addColorStop(0, A); lg.addColorStop(1, A2); ctx.fillStyle = lg; rr(ux, uy, uw, uh, 75); ctx.fill(); ctx.restore();
+    ctx.save(); rr(ux, uy, uw, uh, 75); ctx.clip(); const sx0 = ux - 300 + ((t * 0.45) % 1) * (uw + 600); const sg = ctx.createLinearGradient(sx0, 0, sx0 + 240, 0); sg.addColorStop(0, '#ffffff00'); sg.addColorStop(0.5, '#ffffff66'); sg.addColorStop(1, '#ffffff00'); ctx.fillStyle = sg; ctx.fillRect(ux, uy, uw, uh); ctx.restore();
+    ctx.fillStyle = '#04110a'; fitText(url, uw - 80, 86, 900); ctx.fillText(url, W / 2, uy + uh / 2 + 3);
+    // what's there
+    const items = ['Live levels', 'Trade calls', 'Voice room', 'Members chat']; ctx.font = F(38, 700);
+    items.forEach((s, i) => { const col = i % 2, row = Math.floor(i / 2), x = W / 2 + (col ? 40 : -440), yy = 1470 + row * 86, on = ((t * 0.8) % 4) >= i;
+      ctx.fillStyle = on ? A : '#ffffff40'; ctx.beginPath(); ctx.arc(x + 22, yy, 20, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#04110a'; ctx.font = F(26, 900); ctx.fillText('✓', x + 22, yy + 1);
+      ctx.fillStyle = '#e8efe9'; ctx.font = F(38, 700); ctx.textAlign = 'left'; ctx.fillText(s, x + 60, yy + 2); ctx.textAlign = 'center'; });
+    // bottom
+    ctx.fillStyle = '#fff'; ctx.font = F(44, 800); ctx.fillText('#1 INDICATORS', W / 2, 1770);
+    ctx.fillStyle = '#9fb0a5'; ctx.font = F(32, 600); ctx.fillText('See you there', W / 2, 1830);
     return true; };
   function frame(preview) {
     const o = getOpts() || DEF; R = {};
