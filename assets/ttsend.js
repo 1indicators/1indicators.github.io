@@ -281,7 +281,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
 // ---------- the sender ----------
 // on(state): { status: 'starting'|'live'|'error'|'off', msg, kbps }
 export function start({ box, tracks, on = () => {}, p = 'tt', cam = () => null }) {
-  const name = p === 'ig' ? 'Instagram' : 'TikTok', url = '/api/ttrelay?p=' + p, where = p === 'ig' ? 'Instagram Live Producer' : 'TikTok LIVE Producer';
+  const name = p === 'yv' ? 'YouTube' : p === 'ig' ? 'Instagram' : 'TikTok', url = '/api/ttrelay?p=' + p, where = p === 'yv' ? 'YouTube Studio (Go live, Stream)' : p === 'ig' ? 'Instagram Live Producer' : 'TikTok LIVE Producer';
   let stopped = false, ws = null, venc = null, aenc = null, ac = null, reader = null, tick = null, sync = null, sid = 1;
   let frameN = 0, vSeq = false, aSeq = false, needKey = true, sent = 0, sentAt = 0;
   const t0 = performance.now(); let aBase = null;

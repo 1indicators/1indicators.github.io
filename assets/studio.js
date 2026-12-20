@@ -7,7 +7,7 @@ import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic,
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=14';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=14';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=15';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -449,7 +449,7 @@ async function goLive() {
     beatT = setInterval(() => api('scene', {}).catch(e => { if (e.code === 'notlead') stopAll('Someone else took over the stream.'); }), 15000);
     await catchUp();
     if (ytWant) ytGo();
-    if (!pushOnly) ['tt', 'ig'].forEach(p => { if (PUSH[p] && SOC[p].has) socGo(p); }); pushOnly = false;
+    if (!pushOnly) SOCP.forEach(p => { if (PUSH[p] && SOC[p].has) socGo(p); }); pushOnly = false;
   } catch (e) { say(e.code === 'setup' ? 'The live room is not switched on yet: RTC_APP_ID and RTC_APP_SECRET need adding in Cloudflare.' : 'Could not go live: ' + e.message, true); stopAll(); }
   $('#stGo').disabled = false; paint(); preview(); people(); ytPaint();
 }
@@ -621,24 +621,26 @@ async function ytGo() {
 let ytFlight=0;
 // PUSH OUT SELECTION (J 12:47pm ET 20 Dec "a toggle on/off to go live ... in the top right a select for which ones you want to go live with"):
 // one switch per place, saved in this browser. Go live sends to every place that's on; flipping one while live starts or stops just that one.
-const PUSH = (() => { try { return { yt: true, tt: false, ig: false, ...JSON.parse(localStorage.getItem('oneind_studio_push') || '{}') }; } catch { return { yt: true, tt: false, ig: false }; } })();
+const PUSH = (() => { try { return { yt: true, yv: false, tt: false, ig: false, ...JSON.parse(localStorage.getItem('oneind_studio_push') || '{}') }; } catch { return { yt: true, yv: false, tt: false, ig: false }; } })();
 let pushOnly = false;
-const PNAME = { yt: 'YouTube', tt: 'TikTok', ig: 'Instagram' };
+const PNAME = { yt: 'YouTube', yv: 'YouTube vertical', tt: 'TikTok', ig: 'Instagram' };
+// YOUTUBE VERTICAL (J 3:08pm ET 20 Dec "Yes please do it"): a second YouTube stream with its own key that gets the 9:16 look, so YouTube shows it in the Shorts feed.
+const ALLP = ['yt', 'yv', 'tt', 'ig'], SOCP = ['yv', 'tt', 'ig'], PIC = { yt: '▶', yv: '▶', tt: '♪', ig: '◎' };
 const pushHas = p => p === 'yt' ? ytHas : SOC[p].has;
-const pushNames = () => ['yt', 'tt', 'ig'].filter(p => PUSH[p] && pushHas(p)).map(p => PNAME[p]).join(', ');
+const pushNames = () => ALLP.filter(p => PUSH[p] && pushHas(p)).map(p => PNAME[p]).join(', ');
 function pushSet(p, on) { PUSH[p] = !!on; try { localStorage.setItem('oneind_studio_push', JSON.stringify(PUSH)); } catch { /* */ }
   if (p === 'yt') { if (on) { ytWant = true; ytSt = { status: 'off', msg: '' }; if (role === 'lead') ytGo(); } else ytStop(); ytPaint(); }
   else { if (on) { if (role === 'lead') { SOC[p].st = { status: 'off', msg: '' }; socGo(p); } } else socStop(p); socPaint(); }
   pushTop(); }
 const pushOn = p => p === 'yt' ? !!(ytS || ytWant || (PUSH.yt && !role)) : !!(SOC[p].s || PUSH[p]);
 function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) return;
-  const live = ['yt', 'tt', 'ig'].filter(p => p === 'yt' ? ytS : SOC[p].s).length, n = pushNames();
+  const live = ALLP.filter(p => p === 'yt' ? ytS : SOC[p].s).length, n = pushNames();
   b.innerHTML = `<span>📡</span><b>${n ? esc(n) : 'Members only'}</b><i>▾</i>`; b.classList.toggle('on', live > 0);
   // J 2:33pm ET 20 Dec "i want the time settings here": the schedule's start / end times live in this drop-down too (same settings as Push out live)
   if (pop.hidden || pop.contains(document.activeElement) && document.activeElement.matches('input[type=time]')) return;
   const on = sched.on, tm = p => { const r = sched.rows[p] || {}; return on ? `<div class="st-pptm"><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><span>to</span><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end"></div>` : ''; };
   pop.innerHTML = `<p class="st-pph">Go live on</p><div class="st-ppi"><label class="st-ppr"><span class="st-dic site">●</span><b>Members (site)</b><span class="st-ppal">Always</span></label>${tm('site')}</div>`
-    + ['yt', 'tt', 'ig'].map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${p === 'yt' ? '▶' : p === 'tt' ? '♪' : '◎'}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
+    + ALLP.map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${PIC[p]}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
     + `<label class="st-ppr st-ppsch"><span>🎬</span><b>Play the ending when it stops</b><span class="st-sw"><input type="checkbox" id="stPpEnd"${autoStop.card ? ' checked' : ''}><i></i></span></label>`
     + `<label class="st-ppr"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
     + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">The site stream always goes to members.</p>');
@@ -653,20 +655,21 @@ let pushReady = false; function pushInit() { const b = $('#stPushB'), pop = $('#
   b.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; b.setAttribute('aria-expanded', String(!pop.hidden)); pushTop(); };
   document.addEventListener('click', e => { if (!pop.hidden && !e.target.closest('.st-pushw')) { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); } }); setInterval(pushTop, 2000); }
 // ---- SEND TO TIKTOK + INSTAGRAM (J 11:42 / 11:46am ET 20 Dec): assets/ttsend.js (vertical 1080x1920, RTMP over a WebSocket), functions/api/ttrelay.js ----
-const SOC = { tt: { name: 'TikTok', where: 'TikTok LIVE Producer (livecenter.tiktok.com/producer)', has: false, s: null, st: { status: 'off', msg: '' }, edit: false },
+const SOC = { yv: { name: 'YouTube vertical', where: 'YouTube Studio, Go live, Stream: make a NEW stream key just for the vertical (Stream key menu, Create new stream key)', has: false, s: null, st: { status: 'off', msg: '' }, edit: false },
+  tt: { name: 'TikTok', where: 'TikTok LIVE Producer (livecenter.tiktok.com/producer)', has: false, s: null, st: { status: 'off', msg: '' }, edit: false },
   ig: { name: 'Instagram', where: 'Instagram on a computer: Create, then Live video, then Streaming software', has: false, s: null, st: { status: 'off', msg: '' }, edit: false } };
 async function socGo(p) { const x = SOC[p]; if (x.s || role !== 'lead') return;
   const sp = await socSupport(); if (!sp.ok) { x.st = { status: 'error', msg: sp.why }; socPaint(); return; }
   x.s = socStart({ box: $('#stStage'), tracks: ytTracks, p, cam: () => S.cam, on: st => { x.st = st; if (st.status === 'off' || st.status === 'error') x.s = null; socPaint(); } }); socPaint(); }
 function socStop(p) { const x = SOC[p]; if (x.s) x.s.stop(); x.s = null; socPaint(); }
-let socRole = null; setInterval(() => { ['tt', 'ig'].forEach(p => { if (SOC[p].s && role !== 'lead') socStop(p); }); if (socRole !== role) { socRole = role; socPaint(); } }, 2000); /* the stream ended: stop sending */
+let socRole = null; setInterval(() => { SOCP.forEach(p => { if (SOC[p].s && role !== 'lead') socStop(p); }); if (socRole !== role) { socRole = role; socPaint(); } }, 2000); /* the stream ended: stop sending */
 // VERTICAL LOOK EDITOR (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): live 9:16 preview,
 // its own settings for TikTok and Instagram (saved in this browser, used by Send to TikTok / Instagram even while sending).
 let vertP = 'tt', vertLoop = 0;
 function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
-  const o = loadOpts(vertP), other = vertP === 'tt' ? 'ig' : 'tt', nm = q => q === 'tt' ? 'TikTok' : 'Instagram';
-  el.innerHTML = `<div class="st-vert"><h4>Vertical look</h4><div class="hmseg sm st-vtab" role="tablist"><button type="button" data-v="tt" class="${vertP === 'tt' ? 'on' : ''}">TikTok</button><button type="button" data-v="ig" class="${vertP === 'ig' ? 'on' : ''}">Instagram</button></div>
+  const o = loadOpts(vertP), nm = q => q === 'yv' ? 'YouTube' : q === 'tt' ? 'TikTok' : 'Instagram';
+  el.innerHTML = `<div class="st-vert"><h4>Vertical look</h4><div class="hmseg sm st-vtab" role="tablist"><button type="button" data-v="yv" class="${vertP === 'yv' ? 'on' : ''}">YouTube</button><button type="button" data-v="tt" class="${vertP === 'tt' ? 'on' : ''}">TikTok</button><button type="button" data-v="ig" class="${vertP === 'ig' ? 'on' : ''}">Instagram</button></div>
     <div class="st-vgrid"><div class="st-vpw"><canvas class="st-vprev" width="360" height="640" aria-label="${nm(vertP)} preview" title="Drag a piece to move it"></canvas><button type="button" class="st-vedit" hidden>✎ Edit</button><div class="st-vted" hidden></div><small class="st-vhint">Drag to move · ✎ Edit for words and size</small></div><div class="st-vopts">
       <label>Layout <select data-o="layout"><option value="middle">Stream in the middle</option><option value="tall">Stream taller (cropped sides)</option><option value="cam">Stream + camera under it</option><option value="fill">Stream fills the screen</option><option value="custom">Custom (drag on the preview)</option></select></label>
       <label class="st-vck" data-cus><input type="checkbox" data-o="showCam"> Show camera</label>
@@ -681,13 +684,13 @@ function vertPaint() {
       <label>Small text <input type="text" data-o="sub" maxlength="60"></label>
       <label>Background <select data-o="bg"><option value="blur">Blurred stream</option><option value="black">Black</option><option value="brand">Dark green</option></select></label>
       <label class="st-vck"><input type="checkbox" data-o="cards"> Own Be right back / Starting soon screens</label>
-      <div class="st-vbtns"><button type="button" class="btn ghost sm" data-a="copy">Copy to ${nm(other)}</button><button type="button" class="btn ghost sm" data-a="reset">Reset</button></div></div></div></div>`;
+      <div class="st-vbtns"><button type="button" class="btn ghost sm" data-a="copy">Copy to the other apps</button><button type="button" class="btn ghost sm" data-a="reset">Reset</button></div></div></div></div>`;
   const set = () => el.querySelectorAll('[data-o]').forEach(i => { const v = o[i.dataset.o]; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; });
   const camRow = () => { const L = o.layout; el.querySelector('[data-cam]').hidden = !(L === 'cam' || (L === 'custom' && o.showCam !== false)); el.querySelector('[data-cus]').hidden = L !== 'custom'; el.querySelector('[data-ht]').hidden = L === 'custom' || L === 'fill'; };
   set(); camRow();
   el.querySelectorAll('[data-o]').forEach(i => { i.oninput = i.onchange = () => { const k = i.dataset.o; o[k] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); if (k === 'layout' && o.layout === 'custom') toCustom(); camRow(); }; });
   el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vertP = b.dataset.v; vertPaint(); });
-  el.querySelector('[data-a="copy"]').onclick = () => { saveOpts(other, JSON.parse(JSON.stringify(o))); say(`${nm(other)} now uses this look.`); };
+  el.querySelector('[data-a="copy"]').onclick = () => { SOCP.filter(q => q !== vertP).forEach(q => saveOpts(q, JSON.parse(JSON.stringify(o)))); say('The other apps now use this look.'); };
   el.querySelector('[data-a="reset"]').onclick = () => { saveOpts(vertP, { ...VDEF }); Object.assign(o, loadOpts(vertP)); set(); camRow(); };
   // preview (about 8 frames a second, 25 while dragging) + DRAG EDITOR (J 1:05pm ET 20 Dec "customize the layout of the vertical"):
   // grab any piece (stream, camera, top text, LIVE badge, bottom text, small text) to move it; grab its bottom-right corner to resize.
@@ -779,8 +782,8 @@ function vertPaint() {
 }
 function socPaint() {
   const el = $('#stSoc'); if (!el) return;
-  el.innerHTML = ['tt', 'ig'].map(p => { const x = SOC[p], on = !!x.s, st = x.st.status, ic = p === 'tt' ? '♪' : '◎';
-    if (!x.has || x.edit) return `<div class="st-dest" data-p="${p}"><div class="st-drow"><span class="st-dic ${p}">${ic}</span><b>${x.name}</b><span class="st-dst">${x.has ? 'Change key' : 'Not set up'}</span></div>${isHead ? keyForm('', `${esc(x.where)}: copy the <b>Server URL</b> and <b>Stream Key</b>.${p === 'ig' ? ' Use Manage Persistent Key so it stays the same.' : ''}`, `<div class="st-src"><input type="text" data-k="url" autocomplete="off" placeholder="Server URL (rtmp:// or rtmps://)" aria-label="${x.name} server URL"></div><div class="st-src"><input type="password" data-k="key" autocomplete="off" placeholder="Stream Key" aria-label="${x.name} stream key"><button type="button" class="btn sm" data-act="save">Save</button>${x.has ? '<button type="button" class="btn ghost sm" data-act="cancel">Cancel</button>' : ''}</div>`) : `<p class="note">The head admin needs to save a ${x.name} key first.</p>`}</div>`;
+  el.innerHTML = SOCP.map(p => { const x = SOC[p], on = !!x.s, st = x.st.status, ic = PIC[p];
+    if (!x.has || x.edit) return `<div class="st-dest" data-p="${p}"><div class="st-drow"><span class="st-dic ${p}">${ic}</span><b>${x.name}</b><span class="st-dst">${x.has ? 'Change key' : 'Not set up'}</span></div>${isHead ? keyForm('', `${esc(x.where)}: copy the <b>Server URL</b> and <b>Stream Key</b>.${p === 'ig' ? ' Use Manage Persistent Key so it stays the same.' : p === 'yv' ? ' The Server URL is the <b>Stream URL</b> (rtmp://a.rtmp.youtube.com/live2). Do not reuse the key of the wide YouTube stream.' : ''}`, `<div class="st-src"><input type="text" data-k="url" autocomplete="off" placeholder="Server URL (rtmp:// or rtmps://)" aria-label="${x.name} server URL"></div><div class="st-src"><input type="password" data-k="key" autocomplete="off" placeholder="Stream Key" aria-label="${x.name} stream key"><button type="button" class="btn sm" data-act="save">Save</button>${x.has ? '<button type="button" class="btn ghost sm" data-act="cancel">Cancel</button>' : ''}</div>`) : `<p class="note">The head admin needs to save a ${x.name} key first.</p>`}</div>`;
     const sw = on || PUSH[p], line = on ? (st === 'live' ? `Live · vertical${x.st.kbps ? ` · ${(x.st.kbps / 1000).toFixed(1)} Mbps` : ''}` : 'Starting…') : sw ? (role === 'lead' ? 'On' : 'On · goes out when you go live') : 'Off';
     return `<div class="st-dest" data-p="${p}"><div class="st-drow"><span class="st-dic ${p}">${ic}</span><b>${x.name}</b><span class="st-dst ${on && st === 'live' ? 'ok' : ''}">${esc(line)}</span><span class="st-dsp"></span><label class="st-sw" title="${x.name} on or off"><input type="checkbox" data-act="go"${sw ? ' checked' : ''}><i></i></label>${isHead ? `<button type="button" class="st-dkb" data-act="key" title="Change the ${x.name} key">🔑</button>` : ''}</div>${x.st.msg ? `<p class="note st-dmsg ${st === 'error' ? 'bad' : ''}">${esc(x.st.msg)}</p>` : ''}</div>`; }).join('');
   el.querySelectorAll('.st-dest').forEach(box => { const p = box.dataset.p, x = SOC[p], b = a => box.querySelector(`[data-act="${a}"]`);
@@ -830,7 +833,7 @@ function ytChatTabs() {
 
 // ---- YOUTUBE TITLE + DESCRIPTION and AUTO STOP (J 1:39am ET 18 Dec "set a time that it automatically turns off" + "add a title and description of the youtube from our site") ----
 const AS_K = 'oneind_studio_autostop';
-const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, cardMins: 5, style: 'cine', dests: { yt: true, tt: true, ig: true } };
+const AS_DEF = { mode: 'off', at: '09:00', mins: 60, what: 'yt', card: true, cardMins: 5, style: 'cine', dests: { yt: true, yv: true, tt: true, ig: true } };
 let cardUntil = 0; const cardMins = () => Math.max(1, Math.min(10, +autoStop.cardMins || 5));
 let autoStop = (() => { try { return { ...AS_DEF, ...JSON.parse(localStorage.getItem(AS_K) || '{}') }; } catch { return { ...AS_DEF }; } })();
 // END CARD (J 1:41am ET 18 Dec "if we have it end can we have something on the end like we are streaming on our website join at 1indicators.com"):
@@ -939,7 +942,7 @@ function ytExtras() {
       <div class="st-asr"><select id="stAsM" aria-label="Auto stop"><option value="off">Off</option><option value="at">At a time (New York)</option><option value="after">After a length</option></select>
       <input type="time" id="stAsAt" aria-label="Stop at"><span class="st-asmin"><input type="number" id="stAsMin" min="5" max="600" step="5" aria-label="Minutes"> min</span></div>
       <div class="st-asr"><select id="stAsW" aria-label="What stops"><option value="yt">Stop the places picked below (the site stream keeps going)</option><option value="all">End the whole stream</option></select></div>
-      <div class="st-asr st-asd" id="stAsD">${['yt', 'tt', 'ig'].map(p => `<label class="st-chk"><input type="checkbox" data-asd="${p}"> ${PNAME[p]}</label>`).join('')}</div>
+      <div class="st-asr st-asd" id="stAsD">${ALLP.map(p => `<label class="st-chk"><input type="checkbox" data-asd="${p}"> ${PNAME[p]}</label>`).join('')}</div>
       <label class="st-chk"><input type="checkbox" id="stAsC"> When the stream ends, keep YouTube on the "join at 1INDICATORS.COM" end card for</label>
       <div class="st-asr"><select id="stAsCm" aria-label="End card minutes">${[1, 2, 3, 5, 10].map(n => `<option value="${n}">${n} min, then YouTube stops</option>`).join('')}</select></div>
       <div class="st-asr"><select id="stAsS" aria-label="End card look">${YTE_STYLES.map(([v, t]) => `<option value="${v}">End card: ${t}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="stAsP">Preview</button></div>
@@ -950,14 +953,14 @@ function ytExtras() {
   $('#stYmP').onclick = () => ytMetaSave(true); $('#stYmS').onclick = () => ytMetaSave(false);
   $('#stYmA').onchange = e => { ytMetaPush = e.target.checked; try { localStorage.setItem('oneind_studio_ytpush', ytMetaPush ? '1' : '0'); } catch { /* */ } };
   const M = $('#stAsM'), A = $('#stAsAt'), N = $('#stAsMin'), W = $('#stAsW'), C = $('#stAsC'), S = $('#stAsS'), CM = $('#stAsCm');
-  const D = $('#stAsD'); const sync = () => { const dd = { yt: true, tt: true, ig: true, ...(autoStop.dests || {}) }; D.querySelectorAll('[data-asd]').forEach(i => { i.checked = !!dd[i.dataset.asd]; }); D.hidden = autoStop.what === 'all'; M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; CM.value = String(cardMins()); CM.disabled = !autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'cine'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
+  const D = $('#stAsD'); const sync = () => { const dd = { yt: true, yv: true, tt: true, ig: true, ...(autoStop.dests || {}) }; D.querySelectorAll('[data-asd]').forEach(i => { i.checked = !!dd[i.dataset.asd]; }); D.hidden = autoStop.what === 'all'; M.value = autoStop.mode; A.value = autoStop.at; N.value = autoStop.mins; W.value = autoStop.what; C.checked = !!autoStop.card; CM.value = String(cardMins()); CM.disabled = !autoStop.card; S.value = YTE[autoStop.style] ? autoStop.style : 'cine'; A.hidden = autoStop.mode !== 'at'; N.parentElement.hidden = autoStop.mode !== 'after'; asPaint(); };
   const save = () => { const dests = {}; D.querySelectorAll('[data-asd]').forEach(i => { dests[i.dataset.asd] = i.checked; }); autoStop = { dests, mode: M.value, at: A.value || '09:00', mins: Math.max(5, Math.min(600, +N.value || 60)), what: W.value, card: C.checked, cardMins: +CM.value || 5, style: S.value }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } sync(); };
   M.onchange = A.onchange = N.onchange = W.onchange = C.onchange = CM.onchange = save; D.querySelectorAll('[data-asd]').forEach(i => { i.onchange = save; }); S.onchange = () => { save(); $('#stAsP').click(); }; sync();
   let pv = 0; $('#stAsP').onclick = () => { clearTimeout(pv); endCard(false); endCard(true, S.value); yteDemo = Date.now() + 10000; pv = setTimeout(() => { yteDemo = 0; endCard(false); }, 10000); };
 }
 function asPaint() { const m = $('#stAsMsg'); if (!m) return; const w = stopWhen();
   const fmt = t => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET';
-  const dd = { yt: true, tt: true, ig: true, ...(autoStop.dests || {}) }, picked = ['yt', 'tt', 'ig'].filter(p => dd[p]).map(p => PNAME[p]).join(', ') || 'nothing'; const what = autoStop.what === 'all' ? 'The stream ends' : `Pushing out to ${picked} stops`;
+  const dd = { yt: true, yv: true, tt: true, ig: true, ...(autoStop.dests || {}) }, picked = ALLP.filter(p => dd[p]).map(p => PNAME[p]).join(', ') || 'nothing'; const what = autoStop.what === 'all' ? 'The stream ends' : `Pushing out to ${picked} stops`;
   m.textContent = autoStop.mode === 'off' ? 'Off.' : !w ? (autoStop.mode === 'at' ? `${what} at ${fmt(etAt(autoStop.at, Date.now()))} once you're live.` : `${what} ${autoStop.mins} min after you go live.`) : `${what} at ${fmt(w)} (in ${Math.max(0, Math.round((w - Date.now()) / 60000))} min).`; if (autoStop.mode !== 'off' && autoStop.card) m.textContent += ` If YouTube is on, it then shows the end card for ${cardMins()} min before it stops.`; }
 let yteDemo = 0; // a Preview keeps the card up for 10s
 // J 2:02am ET 18 Dec "have it run for 5 minutes after we end": when the show ends, YouTube stays on the end card for cardMins, then stops
@@ -967,9 +970,9 @@ setInterval(async () => { asPaint();
   if (yteDemo > Date.now()) return; const w = stopWhen(); if (!w) { endCard(false); return; }
   if (Date.now() < w) return;
   autoStop = { ...autoStop, mode: 'off' }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const M = $('#stAsM'); if (M) M.value = 'off';
-  const dd = { yt: true, tt: true, ig: true, ...(autoStop.dests || {}) };
-  if (autoStop.what !== 'all') ['tt', 'ig'].forEach(p => { if (dd[p] && SOC[p].s) { PUSH[p] = false; socStop(p); } });
-  if (autoStop.what !== 'all' && !dd.yt) { say('Auto stop: TikTok / Instagram stopped. The site stream is still live.'); asPaint(); return; }
+  const dd = { yt: true, yv: true, tt: true, ig: true, ...(autoStop.dests || {}) };
+  if (autoStop.what !== 'all') SOCP.forEach(p => { if (dd[p] && SOC[p].s) { PUSH[p] = false; socStop(p); } });
+  if (autoStop.what !== 'all' && !dd.yt) { say('Auto stop: the vertical streams stopped. The site stream is still live.'); asPaint(); return; }
   const card = ytS && autoStop.card;
   if (autoStop.what === 'all') { await api('end').catch(() => {}); stopAll(card ? 'Auto stop: the stream ended. YouTube shows the end card, then stops.' : 'Auto stop: the stream ended at its set time.', card); }
   if (card) { cardStart(); if (autoStop.what !== 'all') say(`Auto stop: YouTube shows the end card for ${cardMins()} min, then stops. The site stream is still live.`); }
@@ -979,7 +982,7 @@ setInterval(async () => { asPaint();
 // ---- SCHEDULE (J 2:22pm ET 20 Dec "a custom time you can push out for all four, so if we go out to stream at 8 for members, 8:30 for all the others,
 // and have a time when they end for each"): a start and an end time (New York) per place. Checked every 5s while this Studio is open.
 // Members start = Go live on the site only (the others wait for their own time). Members end = end the whole stream.
-const SCH_K = 'oneind_studio_sched', SCH_P = ['site', 'yt', 'tt', 'ig'], SCH_N = { site: 'Members (site)', yt: 'YouTube', tt: 'TikTok', ig: 'Instagram' };
+const SCH_K = 'oneind_studio_sched', SCH_P = ['site', 'yt', 'yv', 'tt', 'ig'], SCH_N = { site: 'Members (site)', yt: 'YouTube', yv: 'YouTube vertical', tt: 'TikTok', ig: 'Instagram' };
 let sched = (() => { try { return { on: false, rows: {}, ...JSON.parse(localStorage.getItem(SCH_K) || '{}') }; } catch { return { on: false, rows: {} }; } })();
 const schSave = () => { try { localStorage.setItem(SCH_K, JSON.stringify(sched)); } catch { /* */ } };
 const schNowET = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
@@ -1016,7 +1019,7 @@ function schMsg() { const ms = [$('#stSchMsg'), $('#stPpMsg')].filter(Boolean); 
 function schPaint() { const el = $('#stSch'); if (!el) return;
   el.innerHTML = `<div class="st-sch"><label class="st-schon"><span class="st-sw"><input type="checkbox" id="stSchOn"${sched.on ? ' checked' : ''}><i></i></span><b>Run on a schedule</b></label>
     <div class="st-schg"><span></span><small>Start</small><small>End</small>${SCH_P.map(p => { const r = sched.rows[p] || {};
-      return `<b>${p === 'site' ? '<span class="st-dic site">●</span>' : `<span class="st-dic ${p}">${p === 'yt' ? '▶' : p === 'tt' ? '♪' : '◎'}</span>`}${SCH_N[p]}</b><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end">`; }).join('')}</div>
+      return `<b>${p === 'site' ? '<span class="st-dic site">●</span>' : `<span class="st-dic ${p}">${PIC[p]}</span>`}${SCH_N[p]}</b><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end">`; }).join('')}</div>
     <p class="note" id="stSchMsg"></p><p class="note">New York time. Leave a box empty to do it by hand. Ending Members ends the whole stream. YouTube, TikTok and Instagram only start while you're live. Kept in this browser.</p>
     <button type="button" class="btn ghost sm" id="stSchClr">Clear times</button></div>`;
   $('#stSchOn').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schTick(); pushTop(); };
@@ -1245,7 +1248,7 @@ export async function start() {
   const chatSet = c => { $('#stGrid').classList.toggle('nochat', c); $('#stChatT b').textContent = c ? 'Chat' : 'Hide chat'; const sh = $('#stChatShow'); if (sh) sh.hidden = !c; try { localStorage.setItem('oneind_studio_chat', c ? '0' : '1'); } catch { /* private */ } };
   chatSet(localStorage.getItem('oneind_studio_chat') === '0'); $('#stChatT').onclick = () => chatSet(!$('#stGrid').classList.contains('nochat'));
   if (!isStaff) { box.querySelector('.st-scenes').hidden = true; $('#stScNote').hidden = true; }
-  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); SOC.tt.has = !!r.me.tt; SOC.ig.has = !!r.me.ig; socPaint(); vertPaint(); pushInit(); }
+  else { ytHas = !!r.me.yt; $('#stYtG').hidden = false; $('#stYtTab').hidden = false; ytPaint(); SOC.yv.has = !!r.me.yv; SOC.tt.has = !!r.me.tt; SOC.ig.has = !!r.me.ig; socPaint(); vertPaint(); pushInit(); }
   /* J 10:03am ET 20 Dec: voice box = the Dashboard's voice box (Join, volume, Mute, faces) + the stream controls under it; Join uses the Studio mic when one is picked */
   mountVoice($('#stVcp'), { panel: true }); { const j = $('#stVcp .vc-join'); if (j) j.onclick = () => $('#stVJoin').click(); }
 $('#stVJoin').onclick = async () => { if (vIn()) await vLeave(false); else { await vJoin(S.mic || undefined); if (window.__vc) window.__vc.voice.forEach(v => v.audio && v.audio.play().catch(() => {})); } vPaint(); poll(); };

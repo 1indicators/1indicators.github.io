@@ -233,7 +233,7 @@ export async function onRequestGet(context) {
   const watching = w.host && live && raw.started ? (await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null))?.n ?? null : undefined;
   const head = isAdmin(env, w.user), myAsks = Object.fromEntries((((await d.prepare('SELECT kind, status FROM rtc_ask WHERE uid = ? AND at > ?').bind(w.user.id, now() - 8 * 3600).all()).results) || []).map(r => [r.kind, r.status]));
   const asks = live && (live.hostUid === w.user.id || head) ? ((((await d.prepare("SELECT uid, kind, name, at FROM rtc_ask WHERE status = 'wait' AND at > ? ORDER BY at").bind(now() - 15 * 60).all()).results) || [])) : [];
-  return json({ asks, myAsks, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined, tt: w.host ? !!(await S(d, 'rtc_tt')) : undefined, ig: w.host ? !!(await S(d, 'rtc_ig')) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ asks, myAsks, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined, tt: w.host ? !!(await S(d, 'rtc_tt')) : undefined, ig: w.host ? !!(await S(d, 'rtc_ig')) : undefined, yv: w.host ? !!(await S(d, 'rtc_yv')) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -431,9 +431,9 @@ export async function onRequestPost(context) {
       }
       // ---- SEND TO TIKTOK (J 11:42am ET 20 Dec): the head admin saves TikTok's Server URL + Stream Key once (TikTok LIVE Producer).
       // Kept only in D1 (settings rtc_tt) and never sent back to a browser. functions/api/ttrelay.js uses it.
-      case 'tt_key': case 'ig_key': { /* ig = Instagram Live Producer (J 11:46am ET 20 Dec), same shape */
+      case 'tt_key': case 'ig_key': case 'yv_key': { /* yv = YouTube vertical (second YouTube stream key, RTMP) */ /* ig = Instagram Live Producer (J 11:46am ET 20 Dec), same shape */
         if (!w.host) return json({ error: 'host' }, 403); /* like yt_key: everyone with Studio controls */
-        const sk = b.a === 'ig_key' ? 'rtc_ig' : 'rtc_tt';
+        const sk = b.a === 'ig_key' ? 'rtc_ig' : b.a === 'yv_key' ? 'rtc_yv' : 'rtc_tt';
         const url = String(b.url || '').trim(), key = String(b.key || '').trim();
         if (!url && !key) { await setS(d, sk, ''); return json({ ok: true, on: false }); }
         if (!/^rtmps?:\/\/[A-Za-z0-9.-]+(:\d{2,5})?\/\S+$/.test(url)) return json({ error: 'tturl' }, 400);

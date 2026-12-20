@@ -54,7 +54,7 @@ export async function onRequestGet(context) {
   if (!user) return json({ error: 'signin' }, 401);
   if (!isAdmin(env, user) && !(await staffOf(env, user))) return json({ error: 'host' }, 403);
   const d = await db(env);
-  const plat = new URL(request.url).searchParams.get('p') === 'ig' ? 'ig' : 'tt';
+  const pq = new URL(request.url).searchParams.get('p'), plat = pq === 'ig' ? 'ig' : pq === 'yv' ? 'yv' : 'tt'; /* yv = YouTube vertical: a second YouTube stream key (J 3:08pm ET 20 Dec) */
   let cfg = null; try { cfg = JSON.parse((await S(d, 'rtc_' + plat)) || 'null'); } catch { /* none */ }
   const u = cfg && parseUrl(cfg.url);
 
