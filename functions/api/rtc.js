@@ -387,6 +387,7 @@ export async function onRequestPost(context) {
         if (b.spos && typeof b.spos === 'object') { const id = String(b.spos.id || '').slice(0, 70), x = num01(b.spos.x, -20, 100), y = num01(b.spos.y, -20, 100), wd = num01(b.spos.w, 8, 100);
           if (id && x !== null && y !== null && wd !== null) { const l = L0(live); const o = { ...(l.spos || {}) }; delete o[id]; o[id] = { x, y, w: wd }; { const hh = num01(b.spos.h, 5, 120); if (hh !== null && b.spos.h != null) o[id].h = hh; /* own height: the screen is cropped to that box (J 5:03pm ET 20 Dec) */ } l.spos = o; /* last moved goes on top */ l.spos = Object.fromEntries(Object.entries(l.spos).slice(-16)); if (l.lay !== 'pip') l.lay = 'free'; l.split = l.grid = false; } } /* PiP keeps its layout when its small picture is moved (J 12:14am ET 18 Dec) */
         if (b.crop && typeof b.crop === 'object') L0(live).crop = cropIn(L0(live).crop, b.crop);
+        if (b.reset === true) { const l = L0(live); l.ord = []; l.frac = {}; l.spos = {}; } /* pressing a layout again = back to its clean form (J 5:29pm ET 20 Dec) */
         if (b.ord !== undefined) { const o = ordIn(b.ord); if (o) L0(live).ord = o; }
         if (b.frac !== undefined) { const f = fracIn(b.frac); if (f) L0(live).frac = { ...(L0(live).frac || {}), ...f }; }
         if (LAYS.includes(b.lay)) { const l = L0(live); l.lay = b.lay; l.split = b.lay === 'split'; l.grid = b.lay === 'grid'; }
@@ -431,6 +432,7 @@ export async function onRequestPost(context) {
         if (LAYS.includes(b.lay)) desk.lay = b.lay;
         if ('pin' in b) desk.pin = b.pin ? String(b.pin).slice(0, 70) : null;
         if (b.crop && typeof b.crop === 'object') desk.crop = cropIn(desk.crop, b.crop);
+        if (b.reset === true) { desk.ord = []; desk.frac = {}; desk.spos = {}; }
         if (b.ord !== undefined) { const o = ordIn(b.ord); if (o) desk.ord = o; }
         if (b.frac !== undefined) { const f = fracIn(b.frac); if (f) desk.frac = { ...(desk.frac || {}), ...f }; }
         if (b.spos && typeof b.spos === 'object') { const o = {}; for (const [k, v] of Object.entries(b.spos).slice(-16)) { const x = num01(v && v.x, -20, 100), y = num01(v && v.y, -20, 100), wd = num01(v && v.w, 8, 100); if (x !== null && y !== null && wd !== null) { o[String(k).slice(0, 70)] = { x, y, w: wd }; const hh = v && v.h != null ? num01(v.h, 5, 120) : null; if (hh !== null) o[String(k).slice(0, 70)].h = hh; } } desk.spos = o; }
