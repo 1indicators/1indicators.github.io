@@ -6735,3 +6735,11 @@ body.workspace :is(.ab-b,.ab-tip,.ab-p,.ab-zoom){display:none!important}
 .st-pptt{justify-content:flex-start}.st-ppok{color:#39ff14;font:800 15px Inter,system-ui,sans-serif}.st-ppok[hidden]{display:none}
 body.workspace .lc-f textarea::placeholder,body.workspace .lc-f input::placeholder{color:transparent}
 #studio .st-gohide,.st-gohide{display:none!important}.st-ppgo{display:block;width:100%;margin-top:12px;padding:11px 14px;font-size:14px}.st-ppgo.end{background:#ff3b3b;color:#fff}
+/* Studio: drag the divider between the stream and the vertical side (J 3:52pm ET 20 Dec) */
+#studio .ws-monitor.ws-mon2{position:relative}
+#studio .ws-monitor.ws-mon2.vert-on{grid-template-columns:minmax(0,1fr) var(--vsw,220px)}
+#studio .ws-vdiv{display:none;position:absolute;top:0;bottom:0;right:calc(var(--vsw,220px) - 2px);width:12px;cursor:col-resize;z-index:30;touch-action:none}
+#studio .ws-monitor.vert-on .ws-vdiv{display:block}
+#studio .ws-vdiv::after{content:"";position:absolute;top:50%;left:4px;width:4px;height:54px;margin-top:-27px;border-radius:4px;background:#ffffff3d;transition:background .15s,height .15s,margin .15s}
+#studio .ws-vdiv:hover::after,#studio .ws-vdiv.drag::after{background:#39ff14;height:90px;margin-top:-45px}
+@media(max-width:900px){#studio .ws-vdiv{display:none!important}}

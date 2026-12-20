@@ -172,6 +172,15 @@ function setupWorkspace(admin) {
     try{if(localStorage.getItem('oneind_studio_vset')==='1'){vside.classList.add('vset');vset.classList.add('on')}}catch{}
     function vertSide(on){const v=$('#stVert');monitor.classList.toggle('vert-on',on);vside.hidden=!on;vb.classList.toggle('on',on);
       if(v){if(on)vside.append(v);else{const d=$('#stVertD');if(d)d.append(v)}}try{localStorage.setItem('oneind_studio_vert',on?'1':'0')}catch{}dispatchEvent(new Event('resize'))}
+    // DIVIDER (J 3:52pm ET 20 Dec "take the divider in the middle and make the vertical area bigger and the livestream smaller"):
+    // drag the bar between the stream and the vertical side; double-click puts it back. Saved in this browser (oneind_studio_vsw).
+    const vdiv=make('div','ws-vdiv');vdiv.title='Drag to make the vertical side bigger or smaller. Double-click to reset.';monitor.append(vdiv);
+    const setVsw=w=>{const mw=monitor.getBoundingClientRect().width||1200;w=Math.max(180,Math.min(Math.round(w),Math.round(mw*0.72)));monitor.style.setProperty('--vsw',w+'px');return w};
+    try{const w0=+localStorage.getItem('oneind_studio_vsw');if(w0>0)setVsw(w0)}catch{}
+    vdiv.onpointerdown=e=>{e.preventDefault();vdiv.setPointerCapture(e.pointerId);vdiv.classList.add('drag');let w=0;
+      vdiv.onpointermove=m=>{w=setVsw(monitor.getBoundingClientRect().right-m.clientX-4);dispatchEvent(new Event('resize'))};
+      vdiv.onpointerup=vdiv.onpointercancel=()=>{vdiv.onpointermove=null;vdiv.classList.remove('drag');if(w)try{localStorage.setItem('oneind_studio_vsw',String(w))}catch{}dispatchEvent(new Event('resize'))}};
+    vdiv.ondblclick=()=>{monitor.style.removeProperty('--vsw');try{localStorage.removeItem('oneind_studio_vsw')}catch{}dispatchEvent(new Event('resize'))};
     try{if(localStorage.getItem('oneind_studio_vert')==='1')vertSide(true)}catch{}
   }
   frame.append(info,monitor,tools);center.prepend(frame);center.append(dock);
