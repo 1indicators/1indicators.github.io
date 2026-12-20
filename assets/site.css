@@ -6727,3 +6727,6 @@ body.workspace :is(.ab-b,.ab-tip,.ab-p,.ab-zoom){display:none!important}
 #studio .ws-vgrip:hover,#studio .ws-vcrop.drag .ws-vgrip{opacity:1}
 .st-pushpop .st-ppr>span:first-child:not(.st-dic){width:28px;text-align:center;flex:none}
 #stStage.edit .lr-ovs .lr-tick.on{pointer-events:auto}
+
+/* Studio templates pop-up (J 3:25pm ET 20 Dec) */
+.st-tpl{position:fixed;top:120px;left:50%;transform:translateX(-50%);z-index:9700;width:min(420px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:#0b110cf2;border:1px solid #39ff1455;border-radius:14px;padding:16px;box-shadow:0 18px 50px #000a;backdrop-filter:blur(8px);color:#e8efe9;font:500 13px Inter,system-ui,sans-serif}.st-tpl h4{margin:0 0 6px;font:800 15px Inter,system-ui,sans-serif}.st-tpl .note{margin:6px 0;font-size:12px;opacity:.75}.st-tplr{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #ffffff14}.st-tplr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-tplr small{color:#39ff14;font-weight:600;margin-left:6px}.st-tpl .st-src{display:flex;gap:6px;margin-top:10px}.st-tpl .st-src input{flex:1;min-width:0}

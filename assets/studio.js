@@ -165,7 +165,8 @@ function setupWorkspace(admin) {
     const ed=button('🛠 Edit desk',()=>{const on=stage.classList.toggle('peekdesk');ed.classList.toggle('on',on);pk.hidden=!on},'ws-mbtn');ed.title='See and arrange the trading desk while viewers still see the break screen';ed.hidden=true;
     const pk=make('div','ws-peek','Only you see the desk · viewers see the break screen');pk.hidden=true;mview.append(pk);
     setInterval(()=>{const br=/^(brb|soon)$/.test(stage.dataset.scene||'');ed.hidden=!br;if(!br&&stage.classList.contains('peekdesk')){stage.classList.remove('peekdesk');ed.classList.remove('on');pk.hidden=true}},400);
-    mb.append(ed,bx,vb,pb);mview.append(mb);
+    const tb=button('📋 Templates',e=>{e&&e.stopPropagation&&e.stopPropagation();tplOpen()},'ws-mbtn');tb.title='Save this whole Studio setup as a template, or load one of yours';
+    mb.append(ed,bx,vb,pb,tb);mview.append(mb);
     const vhead=make('div','ws-vhead'),vset=button('⚙ Settings',()=>{const on=vside.classList.toggle('vset');vset.classList.toggle('on',on);try{localStorage.setItem('oneind_studio_vset',on?'1':'0')}catch{}},'ws-mbtn');
     vhead.append(make('b','','📱 Vertical'),vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
     try{if(localStorage.getItem('oneind_studio_vset')==='1'){vside.classList.add('vset');vset.classList.add('on')}}catch{}
@@ -429,12 +430,12 @@ async function startPeer() {
 }
 // a source switched on while "Going live…" was still connecting: send it now
 async function catchUp() { for (const k of Object.keys(S)) if (live() && (S[k] ? !mids[k] : mids[k])) await send(k, S[k]).catch(() => {}); }
-async function goLive(auto) {
+async function goLive() {
   if (role === 'guest') { await api('guest_leave').catch(() => {}); stopAll('You left the stream.'); return; }
   if (role === 'lead') { const card = ytS && autoStop.card;
     if (!confirm(card ? `End the stream for everyone? YouTube stays on the end card for ${cardMins()} min, then stops.` : 'End the stream for everyone?')) return;
     await api('end').catch(() => {}); stopAll(card ? 'Stream ended. YouTube is showing the end card, then it stops.' : undefined, card); if (card) cardStart(); return; }
-  if (!S.cam && !S.screen && !(auto === true && scene === 'soon')) { say('Turn on a camera or share your screen first.', true); return; }
+  if (!S.cam && !S.screen) { say('Turn on a camera or share your screen first.', true); return; }
   if (lastLive && !confirm(`${lastLive.host || 'Someone'} is live right now. Take over as the lead? (To be on their stream instead, press Join the stream.)`)) return;
   say('Going live…'); $('#stGo').disabled = true;
   try {
@@ -643,13 +644,11 @@ function pushTop() { const b = $('#stPushB'), pop = $('#stPushPop'); if (!b) ret
     + ALLP.map(p => `<div class="st-ppi"><label class="st-ppr${pushHas(p) ? '' : ' off'}"><span class="st-dic ${p}">${PIC[p]}</span><b>${PNAME[p]}</b>${pushHas(p) ? `<span class="st-sw"><input type="checkbox" data-pp="${p}"${PUSH[p] ? ' checked' : ''}><i></i></span>` : '<button type="button" class="st-ppset">Set up</button>'}</label>${pushHas(p) ? tm(p) : ''}</div>`).join('')
     + `<label class="st-ppr st-ppsch"><span>🎬</span><b>Play the ending when it stops</b><span class="st-sw"><input type="checkbox" id="stPpEnd"${autoStop.card ? ' checked' : ''}><i></i></span></label>`
     + `<label class="st-ppr"><span>⏰</span><b>Start and stop on a schedule</b><span class="st-sw"><input type="checkbox" id="stPpSch"${on ? ' checked' : ''}><i></i></span></label>`
-    + (on ? `<label class="st-ppr"><span>🌅</span><b>Auto go live on Starting soon</b><span class="st-sw"><input type="checkbox" id="stPpSoon"${sched.soon !== false ? ' checked' : ''}><i></i></span></label>` : '')
     + (on ? `<p class="note st-ppnx" id="stPpMsg"></p><p class="note">New York time. Empty box = by hand. Ending Members ends the whole stream. Keep the Studio open.</p>` : '<p class="note">The site stream always goes to members.</p>');
   pop.querySelectorAll('[data-pp]').forEach(i => i.onchange = () => pushSet(i.dataset.pp, i.checked));
   pop.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schPaint(); i.blur(); });
   // J 2:50pm ET 20 Dec "have a check where you want to play your ending or not": same setting as Auto stop's end card checkbox
   $('#stPpEnd').onchange = e => { autoStop = { ...autoStop, card: e.target.checked }; try { localStorage.setItem(AS_K, JSON.stringify(autoStop)); } catch { /* */ } const c = $('#stAsC'); if (c) { c.checked = e.target.checked; const cm = $('#stAsCm'); if (cm) cm.disabled = !e.target.checked; } asPaint(); ytPaint(); };
-  if ($('#stPpSoon')) $('#stPpSoon').onchange = e => { sched.soon = e.target.checked; schSave(); schPaint(); };
   $('#stPpSch').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schPaint(); schTick(); pushTop(); };
   schMsg();
   pop.querySelectorAll('.st-ppset').forEach(x => x.onclick = () => { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); const l = [...document.querySelectorAll('button')].find(y => y.textContent.trim() === 'Push out live'); if (l) l.click(); }); }
@@ -981,6 +980,31 @@ setInterval(async () => { asPaint();
   else { ytStop(); if (autoStop.what !== 'all') say('Auto stop: YouTube stopped. The site stream is still live.'); }
   asPaint(); }, 5000);
 
+// ---- TEMPLATES (J 3:25pm ET 20 Dec "add templates so when i get on stream everything is that way and then employees can save their templates"):
+// a template = every Studio setting kept in this browser (layout, camera, sound, vertical looks, push switches, schedule...) plus the
+// stream's overlays (banners, ticker, break screen themes). Saved per account on the server (rtc.js tpl_*), so it follows you to any computer.
+const TPL_RX = /^oneind_(studio_|vert_)/, TPL_SKIP = ['anim', 'msg', 'sceneClock'];
+const tplSnap = () => { const ls = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (TPL_RX.test(k)) ls[k] = localStorage.getItem(k); } } catch { /* private */ }
+  const ov = { ...(ovNow || {}) }; TPL_SKIP.forEach(k => delete ov[k]); return { ls, ov }; };
+async function tplLoad(name) { if (role) return say('Load a template before you go live. Loading one reloads the Studio.', true);
+  try { const r = await api('tpl_get', { name }), t = r.tpl; if (!t) return say('That template is gone.', true);
+    try { const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (TPL_RX.test(k)) old.push(k); } old.forEach(k => localStorage.removeItem(k)); Object.entries(t.ls || {}).forEach(([k, v]) => { if (TPL_RX.test(k)) localStorage.setItem(k, String(v)); }); localStorage.setItem('oneind_studio_tpl', name); } catch { /* private */ }
+    if (t.ov && !lastLive) await api('overlay', { ov: { ...t.ov, anim: null } }).catch(() => {});
+    location.reload(); } catch (e) { say('Could not load it: ' + e.message, true); } }
+async function tplOpen() { let el = $('#stTpl'); if (el) { el.remove(); return; }
+  el = document.createElement('div'); el.id = 'stTpl'; el.className = 'st-tpl'; document.body.append(el);
+  const close = e => { if (!el.isConnected) return document.removeEventListener('click', close); if (!e.target.closest('#stTpl')) { el.remove(); document.removeEventListener('click', close); } }; setTimeout(() => document.addEventListener('click', close), 0);
+  const cur = (() => { try { return localStorage.getItem('oneind_studio_tpl') || ''; } catch { return ''; } })();
+  const draw = async () => { let names = []; try { names = (await api('tpl_list')).names || []; } catch { /* */ }
+    el.innerHTML = `<h4>📋 My templates</h4><p class="note">A template keeps your whole Studio setup: layout, camera, sound, vertical looks, where you push out, schedule, banners and break screens. Each person has their own.</p>`
+      + (names.length ? names.map(n => `<div class="st-tplr" data-n="${esc(n)}"><b>${esc(n)}${n === cur ? ' <small>loaded</small>' : ''}</b><button type="button" class="btn sm" data-t="load">Load</button><button type="button" class="btn ghost sm" data-t="over" title="Save the setup you have now over this template">Update</button><button type="button" class="btn ghost sm" data-t="del" title="Delete">✕</button></div>`).join('') : '<p class="note">No templates yet.</p>')
+      + `<div class="st-src"><input type="text" id="stTplN" maxlength="30" placeholder="Name, like Morning show" aria-label="Template name"><button type="button" class="btn sm" id="stTplS">Save current</button></div><p class="note" id="stTplM">${role ? 'You are live: you can save now, but load only before going live.' : 'Loading a template reloads the Studio.'}</p>`;
+    const save = async name => { name = String(name || '').trim(); if (!name) return void ($('#stTplM').textContent = 'Type a name first.'); try { await api('tpl_save', { name, tpl: tplSnap() }); try { localStorage.setItem('oneind_studio_tpl', name); } catch { /* */ } say(`Template "${name}" saved.`); el.remove(); } catch (e) { $('#stTplM').textContent = e.code === 'full' ? 'You have 12 templates. Delete one first.' : e.code === 'big' ? 'This setup is too big to save.' : 'Could not save: ' + e.message; } };
+    $('#stTplS').onclick = () => save($('#stTplN').value); $('#stTplN').onkeydown = e => { if (e.key === 'Enter') save($('#stTplN').value); };
+    el.querySelectorAll('.st-tplr').forEach(r => { const n = r.dataset.n; r.querySelector('[data-t="load"]').onclick = () => tplLoad(n); r.querySelector('[data-t="over"]').onclick = () => save(n);
+      r.querySelector('[data-t="del"]').onclick = async () => { if (!confirm(`Delete the template "${n}"?`)) return; await api('tpl_del', { name: n }).catch(() => {}); draw(); }; }); };
+  draw(); }
+
 // ---- SCHEDULE (J 2:22pm ET 20 Dec "a custom time you can push out for all four, so if we go out to stream at 8 for members, 8:30 for all the others,
 // and have a time when they end for each"): a start and an end time (New York) per place. Checked every 5s while this Studio is open.
 // Members start = Go live on the site only (the others wait for their own time). Members end = end the whole stream.
@@ -997,10 +1021,8 @@ const schHas = p => p === 'site' ? true : pushHas(p);
 let schPrev = {}, schDone = {};
 function schStart(p) {
   if (p === 'site') { if (role || !isStaff || $('#stGo').disabled) return; if (lastLive) return say('Schedule: someone else is already live, so the Studio did not take over.', true);
-    // AUTO GO LIVE (J 3:22pm ET 20 Dec "a starting soon is there and set to a certain time every morning"): opens on the Starting soon screen, no camera needed
-    const soon = sched.soon !== false; if (soon) pickScene('soon');
-    if (!soon && !S.cam && !S.screen) return say('Schedule: it is time to go live for members. Turn on a camera or share a screen, then press Go live.', true);
-    ytWant = false; pushOnly = true; say(soon ? 'Schedule: live for members on Starting soon. Switch to Live when you are ready.' : 'Schedule: going live for members.'); goLive(true); return; }
+    if (!S.cam && !S.screen) return say('Schedule: it is time to go live for members. Turn on a camera or share a screen, then press Go live.', true);
+    ytWant = false; pushOnly = true; say('Schedule: going live for members.'); goLive(); return; } /* auto go live on Starting soon was built 3:22pm and removed 3:26pm ET 20 Dec (J: "if the studio has to be up then forget about it") */
   if (role !== 'lead' || !schHas(p) || schLive(p)) return; pushSet(p, true); say(`Schedule: ${PNAME[p]} started.`); }
 async function schEnd(p) {
   if (p === 'site') { if (role !== 'lead') return; const card = ytS && autoStop.card; await api('end').catch(() => {}); stopAll(card ? 'Schedule: the stream ended. YouTube shows the end card, then stops.' : 'Schedule: the stream ended at its set time.', card); if (card) cardStart(); return; }
@@ -1024,12 +1046,10 @@ function schPaint() { const el = $('#stSch'); if (!el) return;
   el.innerHTML = `<div class="st-sch"><label class="st-schon"><span class="st-sw"><input type="checkbox" id="stSchOn"${sched.on ? ' checked' : ''}><i></i></span><b>Run on a schedule</b></label>
     <div class="st-schg"><span></span><small>Start</small><small>End</small>${SCH_P.map(p => { const r = sched.rows[p] || {};
       return `<b>${p === 'site' ? '<span class="st-dic site">●</span>' : `<span class="st-dic ${p}">${PIC[p]}</span>`}${SCH_N[p]}</b><input type="time" data-sp="${p}" data-sk="s" value="${r.s || ''}" aria-label="${SCH_N[p]} start"><input type="time" data-sp="${p}" data-sk="e" value="${r.e || ''}" aria-label="${SCH_N[p]} end">`; }).join('')}</div>
-    <label class="st-chk"><input type="checkbox" id="stSchSoon"${sched.soon !== false ? ' checked' : ''}> Auto go live: Members opens on the Starting soon screen every day at its start time (no camera needed)</label>
     <p class="note" id="stSchMsg"></p><p class="note">New York time. Leave a box empty to do it by hand. Ending Members ends the whole stream. YouTube, TikTok and Instagram only start while you're live. Kept in this browser.</p>
     <button type="button" class="btn ghost sm" id="stSchClr">Clear times</button></div>`;
   $('#stSchOn').onchange = e => { sched.on = e.target.checked; schPrev = {}; schSave(); schTick(); pushTop(); };
   el.querySelectorAll('[data-sp]').forEach(i => i.onchange = () => { const r = sched.rows[i.dataset.sp] = sched.rows[i.dataset.sp] || {}; r[i.dataset.sk] = i.value; delete schDone[i.dataset.sp + i.dataset.sk]; schSave(); schMsg(); pushTop(); });
-  $('#stSchSoon').onchange = e => { sched.soon = e.target.checked; schSave(); pushTop(); };
   $('#stSchClr').onclick = () => { sched.rows = {}; schDone = {}; schPrev = {}; schSave(); schPaint(); };
   schMsg(); }
 setInterval(schTick, 5000);

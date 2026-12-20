@@ -426,6 +426,22 @@ export async function onRequestPost(context) {
       }
       // ---- SEND TO YOUTUBE (J 8:38pm ET 17 Dec "i want a send to youtube"): the head admin saves the HLS stream URL from YouTube once.
       // Only its key (cid) is kept, server side, and it is never sent back to any browser. functions/api/ytpush.js uses it.
+      // ---- TEMPLATES (J 3:25pm ET 20 Dec): each host account saves its own Studio setups (settings rtc_tpl:<uid> = { name: { ls, ov } }) ----
+      case 'tpl_list': case 'tpl_get': case 'tpl_save': case 'tpl_del': {
+        if (!w.host) return json({ error: 'host' }, 403);
+        const tk = 'rtc_tpl:' + uid; let all = {}; try { all = JSON.parse((await S(d, tk)) || '{}') || {}; } catch { all = {}; }
+        const name = String(b.name || '').replace(/[<>"]/g, '').trim().slice(0, 30);
+        if (b.a === 'tpl_list') return json({ ok: true, names: Object.keys(all) });
+        if (!name) return json({ error: 'bad' }, 400);
+        if (b.a === 'tpl_get') return json({ ok: true, tpl: all[name] || null });
+        if (b.a === 'tpl_del') { delete all[name]; await setS(d, tk, JSON.stringify(all)); return json({ ok: true }); }
+        const t = b.tpl && typeof b.tpl === 'object' ? b.tpl : null; if (!t) return json({ error: 'bad' }, 400);
+        const ls = {}; Object.entries(t.ls && typeof t.ls === 'object' ? t.ls : {}).slice(0, 60).forEach(([k, v]) => { if (/^oneind_(studio_|vert_)[a-z0-9_]{1,30}$/.test(k) && typeof v === 'string') ls[k] = v; });
+        const one = { ls, ov: t.ov && typeof t.ov === 'object' ? cleanOv(t.ov) : null, at: now() };
+        if (JSON.stringify(one).length > 120000) return json({ error: 'big' }, 413);
+        if (!all[name] && Object.keys(all).length >= 12) return json({ error: 'full' }, 409);
+        all[name] = one; await setS(d, tk, JSON.stringify(all)); return json({ ok: true });
+      }
       case 'yt_key': {
         if (!w.host) return json({ error: 'head' }, 403);
         const raw = String(b.url || '').trim();
