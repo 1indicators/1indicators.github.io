@@ -50,11 +50,16 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5, showCam: true, boxes: null };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream + chat on the website', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, boxes: null };
 const OPTS = {};
 export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
 export const SIZE = { W, H };
+// which part of the 16:9 stream the vertical's stream window shows, as fractions of the stream (for the box drawn on the Studio stream)
+export function cropFrac(o, r) { if (!r || !r.w || !r.h) return null; const br = r.w / r.h, sr = 16 / 9, z = Math.max(1, +o.zoom || 1);
+  let fw = 1, fh = 1; if (sr > br) fw = br / sr; else fh = sr / br; fw /= z; fh /= z;
+  const cx = Math.max(0, Math.min(1, +o.cx || 0.5)), cy = Math.max(0, Math.min(1, o.cy == null ? 0.5 : +o.cy));
+  return { x: Math.max(0, Math.min(1 - fw, cx - fw / 2)), y: Math.max(0, Math.min(1 - fh, cy - fh / 2)), w: fw, h: fh, base: { fw: fw * z, fh: fh * z } }; }
 
 export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null) {
   const paint = painter(box), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -62,11 +67,12 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
   const camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; let camId = '';
   // draw part of the 16:9 picture into a box: zoom crops it, cx moves the crop left/right
+  let cyNow = 0.5;
   const put = (src, x, y, w, h, zoom, cx) => {
     const sr = src.width / src.height, br = w / h; let sw = src.width, sh = src.height;
     if (sr > br) sw = sh * br; else sh = sw / br;
     sw /= zoom; sh /= zoom;
-    const sx0 = Math.max(0, Math.min(src.width - sw, cx * src.width - sw / 2)), sy0 = (src.height - sh) / 2;
+    const sx0 = Math.max(0, Math.min(src.width - sw, cx * src.width - sw / 2)), sy0 = Math.max(0, Math.min(src.height - sh, cyNow * src.height - sh / 2));
     ctx.drawImage(src, sx0, sy0, sw, sh, x, y, w, h);
   };
   // every piece is drawn by name and its box kept in frame.rects (1080x1920 px), so the Studio preview can drag and resize it
@@ -98,7 +104,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     else if (o.bg === 'brand') { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04140a'); g.addColorStop(0.5, '#000'); g.addColorStop(1, '#052012'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
     else { sx.drawImage(src, (src.width - src.height * 9 / 16) / 2, 0, src.height * 9 / 16, src.height, 0, 0, 54, 96); ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(0, 0, W, H); }
     ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-    const zoom = Math.max(1, +o.zoom || 1), cx = Math.max(0, Math.min(1, +o.cx || 0.5));
+    const zoom = Math.max(1, +o.zoom || 1), cx = Math.max(0, Math.min(1, +o.cx || 0.5)); cyNow = Math.max(0, Math.min(1, o.cy == null ? 0.5 : +o.cy));
     // CUSTOM (J 1:05pm ET 20 Dec "customize the layout of the vertical"): every piece where it was dragged to
     if (o.layout === 'custom' && o.boxes && o.boxes.stream) {
       const b = o.boxes, st = b.stream;

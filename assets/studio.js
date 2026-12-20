@@ -7,7 +7,7 @@ import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic,
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=11';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, DEF as VDEF } from './ttsend.js?v=3';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=4';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -614,6 +614,7 @@ function vertPaint() {
       <label data-ht>Picture height <input type="range" data-o="y" min="0" max="1300" step="10"></label>
       <label>Zoom <input type="range" data-o="zoom" min="1" max="3" step="0.05"></label>
       <label>Left ↔ right <input type="range" data-o="cx" min="0" max="1" step="0.01"></label>
+      <label>Up ↕ down <input type="range" data-o="cy" min="0" max="1" step="0.01"></label>
       <label data-cam>Camera up ↔ down <input type="range" data-o="camY" min="0" max="1" step="0.01"></label>
       <label>Top text <input type="text" data-o="head" maxlength="40"></label>
       <label class="st-vck"><input type="checkbox" data-o="live"> LIVE badge</label>
@@ -634,13 +635,30 @@ function vertPaint() {
   const pv = el.querySelector('.st-vprev'), pc = pv.getContext('2d'), paint = verticalPainter($('#stStage'), () => loadOpts(vertP), () => S.cam), my = ++vertLoop;
   const VW = 1080, VH = 1920, k = pv.width / VW, ORDER = ['live', 'head', 'foot', 'sub', 'cam', 'stream'];
   let sel = null, drag = null, lastT = 0;
-  const draw = () => { try { pc.drawImage(paint(true), 0, 0, pv.width, pv.height); } catch { return; }
+  // CROP BOX ON THE MAIN STREAM (J 1:07pm ET 20 Dec): a faint 9:16-ish box over the Studio stream showing what the vertical's
+  // stream window shows. Drag it to move (left/right, up/down), drag its corner to zoom. Only while the Vertical panel is open; never on stream.
+  let crop = $('#stVCrop'); const mv = document.querySelector('.ws-mview');
+  if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = '<span></span><i></i>'; mv.append(crop); }
+  let cdrag = null;
+  const placeCrop = () => { if (!crop) return; const on = !!pv.closest('.ws-vside') && !!pv.offsetParent, st = $('#stStage'), r = paint.rects && paint.rects.stream, f = on && r && cropFrac(o, r);
+    crop.hidden = !f; if (!f || !st) return; const sb = st.getBoundingClientRect(), mb = crop.parentElement.getBoundingClientRect();
+    Object.assign(crop.style, { left: (sb.left - mb.left + f.x * sb.width) + 'px', top: (sb.top - mb.top + f.y * sb.height) + 'px', width: f.w * sb.width + 'px', height: f.h * sb.height + 'px' });
+    crop.firstChild.textContent = (vertP === 'tt' ? 'TikTok' : 'Instagram') + ' view'; crop._f = f; crop._sb = sb; };
+  if (crop) {
+    crop.onpointerdown = e => { if (!crop._f) return; e.preventDefault(); crop.setPointerCapture(e.pointerId); cdrag = { x: e.clientX, y: e.clientY, f: { ...crop._f }, sb: crop._sb, size: e.target.tagName === 'I', z: Math.max(1, +o.zoom || 1) }; crop.classList.add('drag'); };
+    crop.onpointermove = e => { if (!cdrag) return; const d = cdrag, dx = (e.clientX - d.x) / d.sb.width, dy = (e.clientY - d.y) / d.sb.height;
+      if (d.size) { const nw = Math.max(0.05, d.f.w + dx); o.zoom = Math.round(Math.max(1, Math.min(4, d.f.base.fw / nw)) * 100) / 100; }
+      else { const w = d.f.w, h = d.f.h; o.cx = Math.round(Math.max(w / 2, Math.min(1 - w / 2, d.f.x + w / 2 + dx)) * 1000) / 1000; o.cy = Math.round(Math.max(h / 2, Math.min(1 - h / 2, d.f.y + h / 2 + dy)) * 1000) / 1000; }
+      saveOpts(vertP, o); placeCrop(); };
+    crop.onpointerup = crop.onpointercancel = () => { if (!cdrag) return; cdrag = null; crop.classList.remove('drag'); saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); set(); };
+  }
+  const draw = () => { try { pc.drawImage(paint(true), 0, 0, pv.width, pv.height); } catch { return; } placeCrop();
     const r = sel && paint.rects[sel]; if (!r) return;
     pc.save(); pc.strokeStyle = '#39ff14'; pc.lineWidth = 1.5; pc.setLineDash([5, 4]); pc.strokeRect(r.x * k, r.y * k, r.w * k, r.h * k); pc.setLineDash([]);
     pc.fillStyle = '#39ff14'; pc.fillRect((r.x + r.w) * k - 5, (r.y + r.h) * k - 5, 10, 10);
     if (drag && Math.abs((r.x + r.w / 2) - VW / 2) < 2) { pc.strokeStyle = '#39ff1488'; pc.beginPath(); pc.moveTo(pv.width / 2, 0); pc.lineTo(pv.width / 2, pv.height); pc.stroke(); }
     pc.restore(); };
-  const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (t - lastT < (drag ? 40 : 120) || !pv.offsetParent) return; lastT = t; draw(); };
+  const loop = t => { if (my !== vertLoop || !pv.isConnected) return; requestAnimationFrame(loop); if (!pv.offsetParent) { if (crop) crop.hidden = true; return; } if (t - lastT < (drag || cdrag ? 40 : 120)) return; lastT = t; draw(); };
   requestAnimationFrame(loop);
   const at = e => { const b = pv.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * VW, y: (e.clientY - b.top) / b.height * VH }; };
   const hit = q => { const R = paint.rects || {}; const pad = 30;

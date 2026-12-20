@@ -6596,3 +6596,8 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
 .st-vpw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 .st-vpw .st-vprev{cursor:default;touch-action:none}
 .st-vhint{font-size:11px;color:#8a948d}
+#studio .ws-vcrop{position:absolute;z-index:4;border:2px dashed #39ff1499;background:#39ff140a;border-radius:6px;cursor:move;touch-action:none;box-shadow:0 0 0 9999px #0000002e;transition:border-color .15s}
+#studio .ws-vcrop[hidden]{display:none}
+#studio .ws-vcrop:hover,#studio .ws-vcrop.drag{border-color:#39ff14;border-style:solid}
+#studio .ws-vcrop span{position:absolute;top:4px;left:6px;font:700 10.5px Inter,system-ui,sans-serif;color:#39ff14cc;text-shadow:0 1px 2px #000;pointer-events:none}
+#studio .ws-vcrop i{position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;background:#39ff14;border-radius:3px;cursor:nwse-resize}
