@@ -199,7 +199,7 @@ function setupWorkspace(admin) {
     fxHead.append(make('b','ws-label','Effects'),cat,collapse);fxPanel.append(fxHead,fxList);right.append(fxPanel);updateEffects();
     addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||document.hidden||pop.open||e.target.closest('input,textarea,select,[contenteditable]')||(!role&&lastLive))return;const i=keys.indexOf(e.key.toUpperCase());if(i>=0&&e.key.length===1){e.preventDefault();quick.children[i]?.click()}});
   }
-  const room=right.querySelector('.st-vcard');right.prepend(room);right.prepend(make('strong','ws-chat-title','Live chat'));right.querySelector('[data-ct=site]').textContent='Members';right.querySelector('[data-ct=yt]').textContent='YouTube';
+  const room=right.querySelector('.st-vcard');right.prepend(make('strong','ws-chat-title','Live chat'));{const yc=right.querySelector('#stYtChat');if(yc)yc.after(room);else right.append(room);} /* J 9:37am ET 20 Dec: voice box BELOW the chat */right.querySelector('[data-ct=site]').textContent='Members';right.querySelector('[data-ct=yt]').textContent='YouTube';
   const old=box.querySelector('.st-toplive');old.style.setProperty('display','none','important');
   const quickMic=button('Mic',()=>S.mic?$('#stMute').click():enableDevice('mic')),quickCamera=button('Camera',()=>S.cam?$('#stCamOn').click():enableDevice('cam')),quickScreen=button('Screen',()=>$('#stScr').click());
   dock.append(quickMic,quickCamera,quickScreen,link('Audio'),link('People'),link('More'));
