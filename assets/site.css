@@ -6719,3 +6719,9 @@ body.workspace .studio-header{z-index:40!important}
 
 /* no Robo Bull chat bubble in the Studio (J 2:42pm ET 20 Dec) */
 body.workspace :is(.ab-b,.ab-tip,.ab-p,.ab-zoom){display:none!important}
+
+/* the banner can be grabbed on the Studio stream (J 2:45pm ET 20 Dec) */
+#stStage.edit .lr-ovs .lr-ban.on{pointer-events:auto;cursor:move}
+#studio .ws-vcrop{pointer-events:none}#studio .ws-vcrop i,#studio .ws-vcrop .ws-vgrip{pointer-events:auto}
+#studio .ws-vgrip{position:absolute;left:50%;top:50%;translate:-50% -50%;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#06120acc;border:1px solid #39ff1466;color:#39ff14;font-size:14px;line-height:1;cursor:move;opacity:.45}
+#studio .ws-vgrip:hover,#studio .ws-vcrop.drag .ws-vgrip{opacity:1}

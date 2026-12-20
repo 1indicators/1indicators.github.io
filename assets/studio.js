@@ -3,11 +3,11 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=23';
+import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=24';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
 import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=14';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=13';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=14';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -697,7 +697,7 @@ function vertPaint() {
   let crop = null, cdrag = null;
   // made when first needed: the Studio workspace may be built after this editor (the box never showed before, J 1:46pm ET 20 Dec)
   const getCrop = () => { if (crop && crop.isConnected) return crop; crop = $('#stVCrop'); const mv = document.querySelector('.ws-mview');
-    if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(h => `<i data-h="${h}"></i>`).join(''); mv.append(crop); }
+    if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(h => `<i data-h="${h}"></i>`).join('') + '<b class="ws-vgrip" title="Drag to move the vertical box">✥</b>'; /* J 2:45pm ET 20 Dec: the box no longer blocks the banner / cameras underneath: only its handles and the middle grip take the mouse */ mv.append(crop); }
     if (crop) bindCrop(); return crop; };
   // the vertical's stream window, worked out from the settings (no painting needed, so the box works with the panel closed)
   const streamRectOf = q => { if (q.layout === 'custom' && q.boxes && q.boxes.stream) return q.boxes.stream; if (q.layout === 'fill') return { x: 0, y: 0, w: 1080, h: 1920 };

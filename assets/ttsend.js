@@ -232,7 +232,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     R.ban = { x, y, w, h, cx: p.x, cy: p.y, s }; ctx.restore(); };
   function frame(preview) {
     const o = getOpts() || DEF; R = {};
-    if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); frame.rects = R; return cv; } if (endCardV(o)) { frame.rects = R; return cv; } }
+    if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); banV(o, preview); frame.rects = R; return cv; } if (endCardV(o)) { banV(o, preview); frame.rects = R; return cv; } } /* banners show over the break screens too, like on the main stream (J 2:45pm ET 20 Dec) */
     const src = paint();
     // background
     if (o.bg === 'black') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }

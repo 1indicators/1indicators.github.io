@@ -232,7 +232,7 @@ export function stage(box) {
   const overlay = ov => {
     ovCur = ov || {}; updateScene(box.dataset.scene,undefined,ovCur); const o = ovCur, col = o.color || '#39ff14';
     ovEl.style.setProperty('--brand', col); ovEl.dataset.style = o.style || 'brand'; ovEl.dataset.ban = o.banAt || 'bl'; ovEl.dataset.tick = o.tickAt || 'bottom'; ovEl.dataset.blg = o.banLogo ? '1' : '0'; box.dataset.names = o.names === false ? '0' : '1';
-    { const be = q('.lr-ban'), xy = o.banXY; if (xy) { ovEl.dataset.ban = 'free'; Object.assign(be.style, { left: xy.x + '%', top: xy.y + '%', right: 'auto', bottom: 'auto', translate: 'none' }); } else for (const k of ['left', 'top', 'right', 'bottom', 'translate']) be.style[k] = ''; }
+    { const be = q('.lr-ban'), xy = o.banXY; if (be.classList.contains('drag')) { /* being dragged in the Studio */ } else if (xy) { ovEl.dataset.ban = 'free'; Object.assign(be.style, { left: xy.x + '%', top: xy.y + '%', right: 'auto', bottom: 'auto', translate: 'none' }); } else for (const k of ['left', 'top', 'right', 'bottom', 'translate']) be.style[k] = ''; }
     const ban = (o.banners || []).find(b => b.id === o.show);
     q('.lr-ban').classList.toggle('on', !!ban && !o.scroll); q('.lr-tick').classList.toggle('on', !!ban && !!o.scroll);
     if (ban) { q('.lr-ban b').textContent = ban.text; q('.lr-ban span').textContent = ban.sub || ''; q('.lr-ban span').hidden = !ban.sub;
