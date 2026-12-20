@@ -6,8 +6,8 @@
 import { SCR_KEYS, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=22';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=16';
 import { mount as mountChat } from './livechat.js?v=10';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=12';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=9';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=13';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=10';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -159,7 +159,13 @@ function setupWorkspace(admin) {
     vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.title='Push out live settings (YouTube, TikTok, Instagram)';
     // ⬚ Box: shows the faint box of what the vertical shows, right on the stream, even with the Vertical panel closed (J 2:08pm ET 20 Dec)
     const bxOn=()=>{try{return localStorage.getItem('oneind_studio_vbox')!=='0'}catch{return true}},bx=button('⬚ Box',()=>{const on=!bxOn();try{localStorage.setItem('oneind_studio_vbox',on?'1':'0')}catch{}bx.classList.toggle('on',on);const c=$('#stVCrop');if(c&&!on)c.hidden=true},'ws-mbtn');
-    bx.title='Show or hide the vertical (TikTok / Instagram) box on the stream';bx.classList.toggle('on',bxOn());mb.append(bx,vb,pb);mview.append(mb);
+    bx.title='Show or hide the vertical (TikTok / Instagram) box on the stream';bx.classList.toggle('on',bxOn());
+    // 🛠 Edit desk: during Be right back / Starting soon, show the trading desk HERE ONLY so it can be arranged; viewers, YouTube,
+    // TikTok/Instagram and the recording keep the break screen (J 2:11pm ET 20 Dec)
+    const ed=button('🛠 Edit desk',()=>{const on=stage.classList.toggle('peekdesk');ed.classList.toggle('on',on);pk.hidden=!on},'ws-mbtn');ed.title='See and arrange the trading desk while viewers still see the break screen';ed.hidden=true;
+    const pk=make('div','ws-peek','Only you see the desk · viewers see the break screen');pk.hidden=true;mview.append(pk);
+    setInterval(()=>{const br=/^(brb|soon)$/.test(stage.dataset.scene||'');ed.hidden=!br;if(!br&&stage.classList.contains('peekdesk')){stage.classList.remove('peekdesk');ed.classList.remove('on');pk.hidden=true}},400);
+    mb.append(ed,bx,vb,pb);mview.append(mb);
     const vhead=make('div','ws-vhead'),vset=button('⚙ Settings',()=>{const on=vside.classList.toggle('vset');vset.classList.toggle('on',on);try{localStorage.setItem('oneind_studio_vset',on?'1':'0')}catch{}},'ws-mbtn');
     vhead.append(make('b','','📱 Vertical'),vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
     try{if(localStorage.getItem('oneind_studio_vset')==='1'){vside.classList.add('vset');vset.classList.add('on')}}catch{}

@@ -2,7 +2,7 @@
 // TikTok LIVE is vertical (1080x1920) and only takes RTMP. This tab paints the Studio preview (same painter as
 // Send to YouTube) into a vertical frame, encodes H.264 + AAC with WebCodecs, packs them as RTMP messages and
 // sends them over a WebSocket to /api/ttrelay, which holds the TCP connection to TikTok and the stream key.
-import { painter } from './ytsend.js?v=12';
+import { painter } from './ytsend.js?v=13';
 
 const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
 

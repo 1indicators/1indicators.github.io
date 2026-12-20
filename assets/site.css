@@ -6684,3 +6684,9 @@ body.workspace #studio .studio-right .st-ctabs{align-items:center}
 body.workspace #studio .studio-right .st-ctabs #stChatT{flex:none;margin-left:auto;padding:4px 7px;font-size:10.5px;background:none;border:0;color:#8a948d;border-radius:6px;cursor:pointer}
 body.workspace #studio .studio-right .st-ctabs #stChatT:hover{color:#fff;background:#ffffff12}
 body.workspace #studio .studio-right .st-ctabs #stChatT span{display:none}
+/* Edit desk during breaks: only the Studio host sees the desk (J 2:11pm ET 20 Dec) */
+.lr-stage.peekdesk[data-scene=brb] .lr-card,.lr-stage.peekdesk[data-scene=soon] .lr-card{opacity:0!important;pointer-events:none}
+.lr-stage.peekdesk .lr-cams{opacity:1!important}
+.lr-stage.peekdesk.has-scr .lr-scrs{opacity:1!important}
+#studio .ws-peek{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;background:#ffc94ae6;color:#1a1200;font:700 11px Inter,system-ui,sans-serif;padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}
+#studio .ws-peek[hidden]{display:none}

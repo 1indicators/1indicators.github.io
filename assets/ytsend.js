@@ -93,7 +93,8 @@ export function painter(box, opt = {}) {
         ctx.restore(); } };
     const yte = box.querySelector('.lr-yte'); if (yte && !yte.hidden && shown(yte)) { deep(yte); return cv; }
     const card = box.querySelector('.lr-card');
-    if(card && shown(card) && card.shadowRoot){
+    // Edit desk (J 2:11pm ET 20 Dec): the host sees the desk, but YouTube/recording/vertical still get the break card
+    if(card && (shown(card) || (box.classList.contains('peekdesk') && /^(brb|soon)$/.test(box.dataset.scene || ''))) && card.shadowRoot){
       const root=card.shadowRoot, get=s=>root.querySelector(s), scene=get('#scene'), b=at(card),br=scene.classList.contains('brb'), id=Number(scene.className.slice(-1))||0;
       const style=getComputedStyle(scene),a=style.getPropertyValue('--lime').trim()||'#8eff62',c=style.getPropertyValue('--aqua').trim()||'#13edb6',t=performance.now()/1000;
       clip(b,0,()=>{
