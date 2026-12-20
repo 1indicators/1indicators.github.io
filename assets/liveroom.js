@@ -46,7 +46,7 @@ export function mount(el, first, onEnd, opt = {}) {
     try { const m = await import('./ttsend.js?v=21'); if (!vOn || dead) return;
       const look = () => ({ ...m.DEF, ...(vLook || {}) });
       const cams = () => [...prog.shown.entries()].filter(([k, x]) => /:cam$/.test(k) && x && x.track).sort((a, c) => a[0] < c[0] ? -1 : 1).map(([, x]) => x.track);
-      const scrs = () => { const o = look(), all = [...prog.shown.keys()].filter(k => /:screen\d?$/.test(k)).sort().map(k => { const [u, s2] = k.split(':'), n = +s2.replace('screen', '') || 1; return n > 1 ? u + '#' + n : u; });
+      const scrs = () => { const o = look(), all = [...prog.shown.keys()].filter(k => /:screen\d?$/.test(k)).sort((a, c) => { const ord = (L && L.layout && L.layout.ord) || [], oi = k => { const i = ord.indexOf(k.replace(/:screen1$/, ':screen')); return i < 0 ? 999 : i; }; return oi(a) - oi(c) || (a < c ? -1 : 1); }).map(k => { const [u, s2] = k.split(':'), n = +s2.replace('screen', '') || 1; return n > 1 ? u + '#' + n : u; });
         let ids = Array.isArray(o.scrs) && o.scrs.length ? o.scrs : null; if (!ids) { const own = o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam)); if (all.length < 2 && !(all.length && own && el.querySelector('.lr-st .lr-scrs.tiles'))) return null; ids = all; }
         const t = ids.map(id => { const x = prog.shown.get(String(id).split('#')[0] + ':' + scrKeyOf(id)), tr = x && x.track; if (tr) { try { tr._sid = id; } catch { /* */ } } return tr; }).filter(x => x && x.readyState === 'live'); return t.length ? t : null; };
       const frame = m.verticalPainter(q('.lr-st'), look, cams, scrs), draw = t => { if (!vOn || dead) return; vRaf = requestAnimationFrame(draw); if (t - vT < 50) return; vT = t;

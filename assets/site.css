@@ -6787,3 +6787,10 @@ body.workspace #stLayW .st-lays button{flex-direction:column;align-items:center;
 /* J 5:22pm ET 20 Dec: in the 2x2 every tile fills its cell (cropped at the edges when the cell is not 16:9), no black bars */
 .lr-scrs.tiles .lr-scr{object-fit:cover;width:100%;height:100%;aspect-ratio:auto}
 .lr-scrs.tiles[data-n="2"] .lr-scr{height:auto;aspect-ratio:16/9}
+/* J 5:23pm ET 20 Dec: Order list under Layout */
+#stLayW .st-ordl{display:grid;gap:3px;margin:4px 0 6px}
+#stLayW .st-ordr{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid #ffffff14;border-radius:8px;background:#ffffff05;font:600 11px/1.2 Inter,system-ui,sans-serif;color:#cfd8d2}
+#stLayW .st-ordr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stLayW .st-ordr button{flex:none;width:22px;height:20px;border-radius:6px;border:1px solid #ffffff22;background:none;color:#39ff14;font-size:10px;cursor:pointer;padding:0}
+#stLayW .st-ordr button:disabled{opacity:.25;cursor:default}
+#stLayW .st-ordr button:not(:disabled):hover{border-color:#39ff14}
