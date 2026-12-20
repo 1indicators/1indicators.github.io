@@ -27,11 +27,36 @@ async function pickVideo() {
 
 // ---------- drawing: copies the Studio preview box (videos, name tags, the Be right back / Starting soon card) ----------
 export function painter(box, opt = {}) {
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d', { alpha: false });
+  const cv = document.createElement('canvas'); cv.width = opt.size ? opt.size.w : W; cv.height = opt.size ? opt.size.h : H;
+  const ctx = cv.getContext('2d', { alpha: !!opt.animOnly });
   const shown = el => { for (let e = el; e && e !== box.parentNode; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } return true; };
   const rad = el => { const v = getComputedStyle(el).borderTopLeftRadius, r = el.getBoundingClientRect(); return v.endsWith('%') ? Math.min(r.width, r.height) * parseFloat(v) / 100 : parseFloat(v) || 0; };
   const paint = () => {
+    // ANIMATIONS ONLY, re-fitted to another shape (J 4:24pm ET 20 Dec "if you do one on the main livestream it's ratio'd on the vertical"):
+    // big backgrounds stretch over the whole canvas, pictures and words keep their shape and grow (opt.zoom x the width), small pieces
+    // (a lower third) are enlarged and centered. Transparent canvas, drawn over the vertical frame.
+    if (opt.animOnly) { const CW = cv.width, CH = cv.height; ctx.clearRect(0, 0, CW, CH); paint.has = false; const R = box.getBoundingClientRect(), an = box.querySelector('.lr-anim.on'); if (!an || !R.width || !R.height) return cv;
+      const fontOf = (cs, m) => `${cs.fontStyle === 'italic' ? 'italic ' : ''}${cs.fontWeight} ${parseFloat(cs.fontSize) * m}px ${cs.fontFamily}`, txOf = (n, cs) => (cs.textTransform === 'uppercase' ? n.textContent.toUpperCase() : n.textContent).replace(/\s+/g, ' ').trim();
+      const texts = e => [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
+      for (const c of an.children) { const cr = c.getBoundingClientRect(); if (!cr.width || !cr.height) continue; const full = cr.width >= R.width * 0.8 && cr.height >= R.height * 0.8, els = [c, ...c.querySelectorAll('*')];
+        let k = Math.min(0.9 * CW / cr.width, 2.6 * CW / R.width);
+        if (full) { let mw = R.width * 0.3; for (const e of els) { const cs = getComputedStyle(e); if (e.tagName === 'IMG') mw = Math.max(mw, Math.min(e.offsetWidth || 0, R.width)); else for (const n of texts(e)) { ctx.font = fontOf(cs, 1); const t = txOf(n, cs); mw = Math.max(mw, Math.min(R.width, ctx.measureText(t).width + (parseFloat(cs.letterSpacing) || 0) * t.length)); } }
+          k = Math.min((opt.zoom || 1.9) * CW / R.width, 0.78 * CW / mw); }
+        const pox = CW / 2 - (cr.left - R.left + cr.width / 2) * k, poy = CH * (0.18 + 0.64 * ((cr.top - R.top + cr.height / 2) / R.height)) - (cr.top - R.top + cr.height / 2) * k;
+        const map = (r, stretch) => { if (!full) return { x: pox + (r.left - R.left) * k, y: poy + (r.top - R.top) * k, w: r.width * k, h: r.height * k };
+          if (stretch) return { x: (r.left - R.left) / R.width * CW, y: (r.top - R.top) / R.height * CH, w: r.width / R.width * CW, h: r.height / R.height * CH };
+          return { x: CW / 2 + (r.left - R.left - R.width / 2) * k, y: CH / 2 + (r.top - R.top - R.height / 2) * k, w: r.width * k, h: r.height * k }; };
+        for (const e of els) { let op = 1; for (let p = e; p && p !== box; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (op < 0.03) continue; const cs = getComputedStyle(e), r = e.getBoundingClientRect(), tn = texts(e); if (!r.width || !r.height || cs.display === 'none' || cs.visibility === 'hidden') continue;
+          const b = map(r, e.tagName !== 'IMG' && !tn.length && (r.width >= R.width * 0.5 || r.height >= R.height * 0.5));
+          ctx.save(); ctx.globalAlpha = Math.min(1, op);
+          if (e.tagName === 'IMG') { if (e.complete && e.naturalWidth) ctx.drawImage(e, b.x, b.y, b.w, b.h); }
+          else { if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) { ctx.save(); ctx.beginPath(); const r0 = rad(e) * k; if (r0 && ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, Math.min(r0, b.w / 2, b.h / 2)); else ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); ctx.fillStyle = cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.restore(); }
+            const sc = e.offsetWidth ? r.width / e.offsetWidth : 1;
+            for (const n of tn) { const rg = document.createRange(); rg.selectNodeContents(n); const tr = rg.getBoundingClientRect(); if (!tr.width) continue; const tb = map(tr, false);
+              ctx.fillStyle = cs.color; ctx.font = fontOf(cs, k * sc); if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : `${parseFloat(cs.letterSpacing) * k * sc}px`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(txOf(n, cs), tb.x + tb.w / 2, tb.y + tb.h / 2); } }
+          ctx.restore(); }
+        paint.has = true; }
+      return cv; }
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     const R = box.getBoundingClientRect(); if (!R.width || !R.height) return cv; const noCams = !!(opt.noCams && opt.noCams()), noBan = !!(opt.noBan && opt.noBan());
     const k = Math.min(W / R.width, H / R.height), ox = (W - R.width * k) / 2, oy = (H - R.height * k) / 2;
@@ -114,7 +139,7 @@ export function painter(box, opt = {}) {
       clip(b, rad(card), () => { ctx.fillStyle = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ? '#030504' : cs.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h);
         const g = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, 0, b.x + b.w / 2, b.y + b.h / 2, b.w / 2); g.addColorStop(0, '#39ff1418'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h); });
       all(card); }
-    const an = box.querySelector('.lr-anim.on'); if (an) clip(at(an), rad(an), () => all(an));
+    const an = !(opt.noAnim && opt.noAnim()) && box.querySelector('.lr-anim.on'); if (an) clip(at(an), rad(an), () => all(an));
     box.querySelectorAll('.lr-ovs > .on').forEach(o => { if (!shown(o) || o.classList.contains('lr-anim') || (noBan && o.matches('.lr-ban, .lr-tick'))) return; const b = at(o), cs = getComputedStyle(o);
       if (o.tagName === 'IMG') { if (o.complete && o.naturalWidth) ctx.drawImage(o, b.x, b.y, b.w, b.h); return; }
       clip(b, rad(o), () => {

@@ -2,7 +2,7 @@
 // TikTok LIVE is vertical (1080x1920) and only takes RTMP. This tab paints the Studio preview (same painter as
 // Send to YouTube) into a vertical frame, encodes H.264 + AAC with WebCodecs, packs them as RTMP messages and
 // sends them over a WebSocket to /api/ttrelay, which holds the TCP connection to TikTok and the stream key.
-import { painter } from './ytsend.js?v=14';
+import { painter } from './ytsend.js?v=15';
 
 const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
 
@@ -50,7 +50,7 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, banOn: true, boxes: null };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, banOn: true, animOn: true, boxes: null };
 const OPTS = {};
 export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } if (o.sub === 'Full stream + chat on the website') o.sub = DEF.sub; OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
@@ -66,7 +66,8 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
   /* camTrack may give one camera or a list: everyone on the stream shares the camera box (J 4:19pm ET 20 Dec "i can only see me and he can only see him on vertical") */
   const camList = () => [].concat(camTrack() || []).filter(t => t && t.readyState === 'live').slice(0, 4), camVs = new Map();
   const ownCam = () => { const o = getOpts() || DEF; return camList().length > 0 && (o.layout === 'cam' || (o.layout === 'custom' && o.showCam !== false && !!(o.boxes && o.boxes.cam))); };
-  const paint = painter(box, { noCams: ownCam, noBan: () => true }), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const animOn = () => (getOpts() || DEF).animOn !== false, paintAn = painter(box, { animOnly: true, size: { w: W, h: H } }), animV = () => { if (!animOn()) return; const c = paintAn(); if (paintAn.has) ctx.drawImage(c, 0, 0); };
+  const paint = painter(box, { noCams: ownCam, noBan: () => true, noAnim: animOn }), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d', { alpha: false });
   const small = document.createElement('canvas'); small.width = 54; small.height = 96; const sx = small.getContext('2d');
   const camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; let camId = '';
@@ -236,7 +237,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     R.ban = { x, y, w, h, cx: p.x, cy: p.y, s }; ctx.restore(); };
   function frame(preview) {
     const o = getOpts() || DEF; R = {};
-    if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); banV(o, preview); frame.rects = R; return cv; } if (endCardV(o)) { banV(o, preview); frame.rects = R; return cv; } } /* banners show over the break screens too, like on the main stream (J 2:45pm ET 20 Dec) */
+    if (o.cards !== false) { const b = breakScene(); if (b) { breakCard(o, b); banV(o, preview); animV(); frame.rects = R; return cv; } if (endCardV(o)) { banV(o, preview); animV(); frame.rects = R; return cv; } } /* banners show over the break screens too, like on the main stream (J 2:45pm ET 20 Dec) */
     const src = paint();
     // background
     if (o.bg === 'black') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
@@ -256,7 +257,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
       if (o.live) pill(lv.x, lv.y, lv.s);
       txt('foot', o.foot, f.x, f.y, 52, 800, '#39ff14', f.s);
       txt('sub', o.sub, sb.x, sb.y, 32, 600, '#d7e3da', sb.s);
-      banV(o, preview); frame.rects = R; return cv;
+      banV(o, preview); animV(); frame.rects = R; return cv;
     }
     let bottom;
     if (o.layout === 'fill') { put(src, 0, 0, W, H, zoom, cx); bottom = H - 330; R.stream = { x: 0, y: 0, w: W, h: H }; }
@@ -277,7 +278,7 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null)
     // "Full stream, chat, and much more at" sits ABOVE 1INDICATORS.COM (J 2:03pm ET 20 Dec)
     txt('sub', o.sub, W / 2, fy - 5, 32, 600, '#d7e3da');
     txt('foot', o.foot, W / 2, fy + 55, 52, 800, '#39ff14');
-    banV(o, preview); frame.rects = R; return cv;
+    banV(o, preview); animV(); frame.rects = R; return cv;
   }
   frame.rects = R; return frame;
 }
