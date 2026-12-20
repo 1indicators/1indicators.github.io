@@ -6619,3 +6619,35 @@ html body:not(#_) .hx-chat .cx-msgs::-webkit-scrollbar-track,html body:not(#_) .
 #studio .ws-vside .st-vopts input[type=range]{padding:0}
 #studio .ws-vside .st-vbtns .btn{font-size:11px;padding:4px 8px}
 #studio .ws-vside .hmseg button{font-size:11px;padding:4px 8px}
+/* STUDIO COMPACT (J 1:50pm ET 20 Dec "everything around the livestream smaller and more compact"): more room for the stream */
+body.workspace #studio .studio-header{height:48px;padding:0 10px;gap:6px}
+body.workspace #studio .ws-logo{font-size:15px;gap:6px}
+body.workspace #studio .ws-logo img{width:26px;height:auto}
+body.workspace #studio .studio-header #stTitle{font-size:12.5px;padding:3px 9px}
+body.workspace #studio .ws-key,body.workspace #studio .studio-header :is(#stRec,#stChatT,#stJoin),body.workspace #studio .ws-info #stFs{padding:5px 8px;font-size:11px;border-radius:7px;gap:4px}
+body.workspace #studio .studio-header #stGo{padding:7px 13px;font-size:12px;border-radius:8px}
+body.workspace #studio .st-pushb{padding:5px 8px;font-size:11px}
+body.workspace #studio #stGrid.studio-columns{grid-template-columns:clamp(178px,13vw,228px) minmax(0,1fr) clamp(228px,17vw,300px)!important;gap:7px;padding:7px 7px 0}
+body.workspace #studio #stGrid.nochat{grid-template-columns:clamp(178px,13vw,228px) minmax(0,1fr)!important}
+body.workspace #studio #stGrid.ws-focus{grid-template-columns:minmax(0,1fr)!important}
+body.workspace #studio :is(.studio-left,.studio-right,.ws-frame,.ws-dock){border-radius:10px}
+body.workspace #studio .studio-left{padding:8px 7px;font-size:11.5px}
+body.workspace #studio .studio-left .st-grp{padding:7px 0;margin:6px 0 0}
+body.workspace #studio .studio-left .st-gh{margin-bottom:5px;gap:4px}
+body.workspace #studio .studio-left .st-scenes button{padding:4px;margin:3px 0;gap:6px;font-size:11px}
+body.workspace #studio .studio-left .st-r{padding:4px;margin:3px 0;gap:4px}
+body.workspace #studio .studio-left .st-th{width:32px;height:26px}
+body.workspace #studio .studio-left select{font-size:11px;padding:3px 5px}
+body.workspace #studio .studio-center{gap:6px}
+body.workspace #studio .ws-frame{padding:6px;gap:5px}
+body.workspace #studio .ws-info,body.workspace #studio .ws-tools{gap:4px;font-size:11px;min-height:0}
+body.workspace #studio .ws-info .ws-key,body.workspace #studio .ws-info #stFs,body.workspace #studio .ws-tools .ws-key{padding:3px 6px;font-size:11px}
+body.workspace #studio .ws-dock{padding:4px;gap:3px}
+body.workspace #studio .ws-dock .ws-key{padding:4px 2px;font-size:10px;gap:2px}
+body.workspace #studio .ws-foot{font-size:10.5px;padding:0 5px}
+body.workspace #studio .studio-right{padding:7px 6px 6px;gap:5px}
+body.workspace #studio .studio-right .st-ctabs{padding:3px;gap:3px;border-radius:8px}
+body.workspace #studio .studio-right .st-ctabs button{padding:4px;font-size:11px}
+body.workspace #studio .studio-right .st-chatt{padding:4px 8px;font-size:11px}
+body.workspace #studio .studio-right .lc-list{font-size:12px}
+body.workspace #studio .studio-right .st-vcard{padding:5px;font-size:11.5px}
