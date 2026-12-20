@@ -6659,3 +6659,11 @@ body.workspace #studio .studio-right .st-vcard{padding:5px;font-size:11.5px}
 #studio .ws-vcrop i[data-h=sw]{left:-5px;bottom:-5px;top:auto;cursor:nesw-resize}#studio .ws-vcrop i[data-h=se]{right:-5px;left:auto;bottom:-5px;top:auto;cursor:nwse-resize}
 #studio .ws-vcrop i[data-h=n],#studio .ws-vcrop i[data-h=s]{width:22px;height:6px;left:calc(50% - 11px)}#studio .ws-vcrop i[data-h=n]{top:-3px}#studio .ws-vcrop i[data-h=s]{bottom:-3px}
 #studio .ws-vcrop i[data-h=e],#studio .ws-vcrop i[data-h=w]{width:6px;height:22px;top:calc(50% - 11px)}#studio .ws-vcrop i[data-h=e]{right:-3px}#studio .ws-vcrop i[data-h=w]{left:-3px}
+/* vertical box on the main stream: no text, barely visible (J 1:53pm ET 20 Dec) */
+#studio .ws-vcrop{border:1px dashed #39ff1440;background:transparent;box-shadow:none;border-radius:4px}
+#studio .ws-vcrop span{display:none}
+#studio .ws-vcrop i{opacity:.28;background:#39ff14}
+#studio .ws-vcrop:hover,#studio .ws-vcrop.drag{border:1px solid #39ff1499}
+#studio .ws-vcrop:hover i,#studio .ws-vcrop.drag i{opacity:.8}
+#studio .ws-vhead .ws-vbl{font-size:10.5px;color:#8a948d}
+#studio .ws-vhead .ws-vbsw{transform:scale(.8);margin:0 -2px}

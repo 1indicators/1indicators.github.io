@@ -156,7 +156,10 @@ function setupWorkspace(admin) {
     const mb=make('div','ws-mbtns'),vb=button('📱 Vertical',()=>vertSide(!monitor.classList.contains('vert-on')),'ws-mbtn'),pb=button('📡 Push out live',()=>show('Push out live'),'ws-mbtn');
     vb.title='Show the TikTok / Instagram vertical look beside the stream';pb.title='Push out live settings (YouTube, TikTok, Instagram)';mb.append(vb,pb);mview.append(mb);
     const vhead=make('div','ws-vhead'),vset=button('⚙ Settings',()=>{const on=vside.classList.toggle('vset');vset.classList.toggle('on',on);try{localStorage.setItem('oneind_studio_vset',on?'1':'0')}catch{}},'ws-mbtn');
-    vhead.append(make('b','','📱 Vertical'),vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
+    // on/off for the box on the main stream that picks what the vertical shows (J 1:53pm ET 20 Dec)
+    const vbox=make('label','st-sw ws-vbsw');vbox.title='Show the vertical box on the main stream';vbox.innerHTML='<input type="checkbox"><i></i>';const vbi=vbox.querySelector('input');
+    try{vbi.checked=localStorage.getItem('oneind_studio_vbox')!=='0'}catch{vbi.checked=true}vbi.onchange=()=>{try{localStorage.setItem('oneind_studio_vbox',vbi.checked?'1':'0')}catch{}const c=$('#stVCrop');if(c&&!vbi.checked)c.hidden=true};
+    vhead.append(make('b','','📱 Vertical'),make('small','ws-vbl','Box'),vbox,vset,button('✕',()=>vertSide(false),'ws-mbtn x'));vside.append(vhead);
     try{if(localStorage.getItem('oneind_studio_vset')==='1'){vside.classList.add('vset');vset.classList.add('on')}}catch{}
     function vertSide(on){const v=$('#stVert');monitor.classList.toggle('vert-on',on);vside.hidden=!on;vb.classList.toggle('on',on);
       if(v){if(on)vside.append(v);else{const d=$('#stVertD');if(d)d.append(v)}}try{localStorage.setItem('oneind_studio_vert',on?'1':'0')}catch{}dispatchEvent(new Event('resize'))}
@@ -650,12 +653,12 @@ function vertPaint() {
   let crop = null, cdrag = null;
   // made when first needed: the Studio workspace may be built after this editor (the box never showed before, J 1:46pm ET 20 Dec)
   const getCrop = () => { if (crop && crop.isConnected) return crop; crop = $('#stVCrop'); const mv = document.querySelector('.ws-mview');
-    if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = '<span></span>' + ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(h => `<i data-h="${h}"></i>`).join(''); mv.append(crop); }
+    if (!crop && mv) { crop = document.createElement('div'); crop.id = 'stVCrop'; crop.className = 'ws-vcrop'; crop.hidden = true; crop.innerHTML = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(h => `<i data-h="${h}"></i>`).join(''); mv.append(crop); }
     if (crop) bindCrop(); return crop; };
-  const placeCrop = () => { if (!getCrop()) return; const on = !!pv.closest('.ws-vside') && !!pv.offsetParent, st = $('#stStage'), r = paint.rects && paint.rects.stream, f = on && r && cropFrac(o, r);
+  const placeCrop = () => { if (!getCrop()) return; const on = !!pv.closest('.ws-vside') && !!pv.offsetParent && localStorage.getItem('oneind_studio_vbox') !== '0', st = $('#stStage'), r = paint.rects && paint.rects.stream, f = on && r && cropFrac(o, r);
     crop.hidden = !f; if (!f || !st) return; const sb = st.getBoundingClientRect(), mb = crop.parentElement.getBoundingClientRect();
     Object.assign(crop.style, { left: (sb.left - mb.left + f.x * sb.width) + 'px', top: (sb.top - mb.top + f.y * sb.height) + 'px', width: f.w * sb.width + 'px', height: f.h * sb.height + 'px' });
-    crop.firstChild.textContent = (vertP === 'tt' ? 'TikTok' : 'Instagram') + ' view'; crop._f = f; crop._sb = sb; };
+    crop._f = f; crop._sb = sb; };
   function bindCrop() {
     crop.onpointerdown = e => { if (!crop._f) return; e.preventDefault(); crop.setPointerCapture(e.pointerId); cdrag = { x: e.clientX, y: e.clientY, f: { ...crop._f }, sb: crop._sb, size: (e.target.dataset && e.target.dataset.h) || '', z: Math.max(1, +o.zoom || 1) }; crop.classList.add('drag'); };
     crop.onpointermove = e => { if (!cdrag) return; const d = cdrag, dx = (e.clientX - d.x) / d.sb.width, dy = (e.clientY - d.y) / d.sb.height;
