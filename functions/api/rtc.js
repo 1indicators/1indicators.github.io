@@ -66,6 +66,10 @@ const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 // ONE SHARED STUDIO (J 4:02pm ET 20 Dec "its one studio basically not separate"): the desk every host works on together, live or not
 // (settings rtc_desk = { scene, title, lay, spos, vert, v, cid, name }), plus who has the Studio open (settings rtc_studio = { uid: { n, at } }).
 const deskGet = async d => { try { return JSON.parse((await S(d, 'rtc_desk')) || 'null') || {}; } catch { return {}; } };
+// BACKSTAGE (J 4:08pm ET 20 Dec "he doesnt see my stream he sees his own only"): before anyone is live, every host's camera and screens
+// are sent to the others in the Studio (settings rtc_room = { uid: { n, s, t, at } }). No mic, so no echo. Members never get this.
+const roomList = async d => { let o = {}; try { o = JSON.parse((await S(d, 'rtc_room')) || '{}') || {}; } catch { o = {}; } return o; };
+const roomOut = o => Object.entries(o).filter(([, v]) => v.at > now() - 25).map(([uid, v]) => ({ uid, name: v.n, session: v.s, tracks: v.t }));
 const studioWho = async (d, user, mark) => { let o = {}; try { o = JSON.parse((await S(d, 'rtc_studio')) || '{}') || {}; } catch { o = {}; } const t = now();
   if (mark && (!o[user.id] || o[user.id].at < t - 8)) { o[user.id] = { n: nameOf(user), at: t }; for (const k of Object.keys(o)) if (o[k].at < t - 120) delete o[k]; await setS(d, 'rtc_studio', JSON.stringify(o)); }
   return Object.entries(o).filter(([, v]) => v.at > t - 25).map(([uid, v]) => ({ uid, name: v.n })); };
@@ -243,7 +247,7 @@ export async function onRequestGet(context) {
   const watching = w.host && live && raw.started ? (await d.prepare('SELECT COUNT(*) n FROM rtc_view WHERE sid = ? AND last > ?').bind(raw.started, now() - 45).first().catch(() => null))?.n ?? null : undefined;
   const head = isAdmin(env, w.user), myAsks = Object.fromEntries((((await d.prepare('SELECT kind, status FROM rtc_ask WHERE uid = ? AND at > ?').bind(w.user.id, now() - 8 * 3600).all()).results) || []).map(r => [r.kind, r.status]));
   const asks = live && (live.hostUid === w.user.id || head) ? ((((await d.prepare("SELECT uid, kind, name, at FROM rtc_ask WHERE status = 'wait' AND at > ? ORDER BY at").bind(now() - 15 * 60).all()).results) || [])) : [];
-  return json({ desk: w.host ? await deskGet(d) : undefined, studio: w.host ? await studioWho(d, w.user, q.has('studio')) : undefined, asks, myAsks, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined, tt: w.host ? !!(await S(d, 'rtc_tt')) : undefined, ig: w.host ? !!(await S(d, 'rtc_ig')) : undefined, yv: w.host ? !!(await S(d, 'rtc_yv')) : undefined, sched: w.host ? (await S(d, 'rtc_sched:' + w.user.id).then(v => { try { return JSON.parse(v || 'null'); } catch { return null; } })) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
+  return json({ room: w.host && !fresh(raw) ? roomOut(await roomList(d)) : undefined, desk: w.host ? await deskGet(d) : undefined, studio: w.host ? await studioWho(d, w.user, q.has('studio')) : undefined, asks, myAsks, voiceLink:bridgeReady(env)?env.VOICE_BRIDGE_URL:null, setup: !!(env.RTC_APP_ID && env.RTC_APP_SECRET), live, watching, ov: w.host ? await ovGet(d) : undefined, voice: await voiceList(d, w.user.id), vs: await vsGet(d), me: { uid: w.user.id, host: w.host, head: isAdmin(env, w.user), name: nameOf(w.user), lead: !!(live && live.hostUid === w.user.id), guest: !!(live && live.people.some(p => p.uid === w.user.id && !p.lead)), invited: !w.host && await invitedOf(d, w.user.id), yt: w.host ? !!(await S(d, 'rtc_yt_cid')) : undefined, tt: w.host ? !!(await S(d, 'rtc_tt')) : undefined, ig: w.host ? !!(await S(d, 'rtc_ig')) : undefined, yv: w.host ? !!(await S(d, 'rtc_yv')) : undefined, sched: w.host ? (await S(d, 'rtc_sched:' + w.user.id).then(v => { try { return JSON.parse(v || 'null'); } catch { return null; } })) : undefined }, ytm: w.host ? (() => { try { return JSON.parse(ytmRaw || 'null'); } catch { return null; } })() : undefined, invites: w.host ? (((await d.prepare('SELECT uid FROM rtc_invite WHERE at > ?').bind(now() - 3 * 3600).all()).results) || []).map(r => r.uid) : [] });
 }
 
 export async function onRequestPost(context) {
@@ -394,6 +398,13 @@ export async function onRequestPost(context) {
         live.beat = now(); await setS(d, 'rtc_live', JSON.stringify(live));
         if (live.started) await d.prepare('UPDATE rtc_stats SET last = ?, title = ? WHERE sid = ?').bind(now(), live.title || '', live.started).run().catch(() => {}); /* the studio sends this every 15s: a closed studio tab ends the stream within a minute */
         return json({ ok: true, live: await liveOut(d, live) });
+      }
+      case 'room': case 'room_leave': {
+        if (!w.host) return json({ error: 'host' }, 403);
+        const o = await roomList(d); for (const k of Object.keys(o)) if (o[k].at < now() - 60) delete o[k];
+        if (b.a === 'room_leave') delete o[uid];
+        else { if (!(await mine(b.session))) return json({ error: 'bad' }, 400); const t = pickTracks(b.tracks); t.mic = t.sys = t.music = null; o[uid] = { n: nameOf(w.user), s: b.session, t, at: now() }; }
+        await setS(d, 'rtc_room', JSON.stringify(o)); return json({ ok: true, room: roomOut(o) });
       }
       case 'desk': { // any host changes the shared Studio desk; while a stream is on, the scene and title go to the stream too
         if (!w.host) return json({ error: 'host' }, 403);

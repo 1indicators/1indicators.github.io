@@ -20,9 +20,31 @@ let isStaff = true, peer = null, role = null /* null | 'lead' | 'guest' */, scen
 const voice = new Map(); // uid -> { mid, audio, row }
 const live = () => !!role;
 // ONE SHARED STUDIO (J 4:02pm ET 20 Dec): every host in the Studio works on the same desk. watching() = a stream is on and I am not on it yet: I see the real stream.
-let wpeer = null, deskV = 0, studioNow = []; const CID = uid8(), vertSeen = {};
+let wpeer = null, wBack = false, roomNow = [], bSig = '', bNames = {}, bBeat = 0, bBusy = false, deskV = 0, studioNow = []; const CID = uid8(), vertSeen = {};
 const watching = () => !role && isStaff && !!lastLive; const onAir = () => live() || watching();
-const dropWatch = () => { if (wpeer) { try { prog.stop(); wpeer.end(); } catch { /* */ } wpeer = null; } };
+const dropWatch = () => { if (wpeer) { try { prog.stop(); wpeer.end(); } catch { /* */ } wpeer = null; } wBack = false; bSig = ''; };
+// BACKSTAGE: nobody is live, so every host's camera + screens go to the other hosts in the Studio (no mic). roomL() = that room shaped like a stream.
+const roomOthers = () => roomNow.some(p => p.uid !== me);
+const roomL = () => { const mineT = Object.fromEntries([...SCR_KEYS, 'cam'].map(k => [k, S[k] ? 'local' : null])), has = Object.values(mineT).some(Boolean);
+  let ppl = roomNow.map(p => (p.uid === me ? { ...p, tracks: mineT } : p)); if (has && !ppl.some(p => p.uid === me)) ppl = ppl.concat({ uid: me, name: 'You', tracks: mineT }); if (!has) ppl = ppl.filter(p => p.uid !== me);
+  const CN = ['br', 'bl', 'tr', 'tl'], used = new Set([camPref.corner]);
+  const cams = ppl.filter(p => p.tracks && p.tracks.cam).map(p => { if (p.uid === me) return { uid: me, corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }; const c = CN.find(x => !used.has(x)) || 'bl'; used.add(c); return { uid: p.uid, corner: c, show: true, shape: 'round', size: 'm' }; });
+  return { room: true, people: ppl, cams, lay: layPref, layout: { lay: layPref, spos: spPref }, main: null, hostUid: null, mutes: [] }; };
+async function backSync(r) {
+  const rs = JSON.stringify(roomNow), nx = r.room || []; roomNow = nx;
+  if (lastLive || role) return; if (bBusy) return;
+  const ks = [...SCR_KEYS, 'cam'].filter(k => S[k]), sig = ks.map(k => k + ':' + S[k].id).join('|'), others = roomOthers();
+  if (sig !== bSig || (!wpeer && (sig || others))) { bBusy = true; const had = !!bSig;
+    try { dropWatch(); bNames = {};
+      if (sig || others) { wpeer = new Peer(); wBack = true; wpeer.onstate = st => { if (st === 'failed') dropWatch(); };
+        if (sig) { const list = ks.map(k => ({ k, track: S[k], name: k + '-' + uid8() })); for (let i = 0; i < list.length; i += 4) await wpeer.push(list.slice(i, i + 4).map(x => ({ track: x.track, name: x.name }))); list.forEach(x => { bNames[x.k] = x.name; });
+          await api('room', { session: wpeer.session, tracks: bNames }); bBeat = Date.now(); } }
+      if (!sig && had) await api('room_leave').catch(() => {});
+      bSig = sig;
+    } catch { dropWatch(); } finally { bBusy = false; } preview(); }
+  else { if (sig && wpeer && Date.now() - bBeat > 9000) { bBeat = Date.now(); api('room', { session: wpeer.session, tracks: bNames }).catch(() => {}); } if (rs !== JSON.stringify(nx)) preview(); }
+}
+addEventListener('pagehide', () => { if (bSig && !role) try { navigator.sendBeacon('/api/rtc', new Blob([JSON.stringify({ a: 'room_leave' })], { type: 'application/json' })); } catch { /* */ } });
 const deskPost = body => isStaff ? api('desk', { ...body, cid: CID }).then(r => { if (r.desk) deskV = Math.max(deskV, r.desk.v || 0); if (r.live && lastLive) { lastLive = r.live; } return r; }).catch(() => null) : Promise.resolve(null);
 
 // STUDIO v3 (J 8:53pm ET 17 Dec "put all the important source stuff on the left. now make it modern and advanced"):
@@ -310,7 +332,7 @@ function layoutBox() { // J 9:01pm ET 17 Dec "have it so how many screen we are 
     if (!onAir() || !lastLive) { preview(); if (!lastLive) deskPost({ lay: layPref }); return; }
     try { const r = await api('layout', { lay: b.dataset.lay }); lastLive = r.live; spLocal = {}; preview(); people(); } catch (e) { say(e.message, true); } });
 }
-const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: { ...trackNames() } } : p));
+const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? { ...p, tracks: L.room ? p.tracks : { ...trackNames() } } : p));
   let main = L.main; const mine = people.find(p => p.uid === me);
   if (mine && !mine.tracks.screen && main === me) main = (people.find(p => p.tracks.screen) || {}).uid || null;
   if (mine && mine.tracks.screen && !main) main = me;
@@ -319,7 +341,7 @@ const withMe0 = L => { const people = (L.people || []).map(p => (p.uid === me ? 
   return { ...L, people, main, cams }; };
 const curScene = () => ((role === 'guest' || watching()) && lastLive ? lastLive.scene : scene);
 // the preview: what members see. Before going live, just your own sources; on stream, everyone, laid out the way members get it.
-const preview = () => { if ((live() || (watching() && wpeer)) && lastLive) prog.update(withMe(lastLive)); else { localOnly(); stg.overlay(ovNow || {}); } stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); camsBox(); $('#stStage').classList.toggle('edit', live() ? (role === 'lead' || isHead) : true); };
+const preview = () => { if ((live() || (watching() && wpeer)) && lastLive) prog.update(withMe(lastLive)); else if (!lastLive && !role && isStaff && wpeer && wBack && roomOthers()) prog.update(withMe(roomL())); else { localOnly(); stg.overlay(ovNow || {}); } stg.scene(curScene(), $('#stTitle').value); thumbs(); layoutBox(); camsBox(); $('#stStage').classList.toggle('edit', live() ? (role === 'lead' || isHead) : true); };
 
 // send a source: first time = push a new track; later = swap what the same track carries
 async function send(kind, track) {
@@ -590,7 +612,7 @@ async function poll() {
   const r = await state('?studio=1').catch(()=>null); if (!r || r.error) {if(studioAdmin)$('#stKpi').textContent='Site  —';return;}
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null; askSync(r);
-  if (isStaff) { deskSync(r); if (watching() && !wpeer) { wpeer = new Peer(); wpeer.onstate = st => { if (st === 'failed') dropWatch(); }; preview(); } else if (!lastLive && wpeer) { dropWatch(); preview(); } else if (watching() && was !== sig(lastLive)) { preview(); people(); } }
+  if (isStaff) { deskSync(r); if (watching() && wpeer && wBack) dropWatch(); backSync(r); if (watching() && !wpeer) { wpeer = new Peer(); wpeer.onstate = st => { if (st === 'failed') dropWatch(); }; preview(); } else if (!lastLive && wpeer && !wBack) { dropWatch(); preview(); } else if (watching() && was !== sig(lastLive)) { preview(); people(); } }
   if (r.ov && JSON.stringify(r.ov) !== JSON.stringify(ovNow)) { const au = JSON.stringify((ovNow || {}).auto || []) !== JSON.stringify(r.ov.auto || []); ovNow = r.ov; if (isStaff) { ovBox(); if (au) autoBox(); } preview(); }
   if(studioAdmin){const k=$('#stKpi');k.hidden=false;k.textContent='Site  '+(r.live?(r.watching??'—'):0);k.disabled=!r.live;}
   if (role === 'lead' && lastLive && lastLive.hostUid !== me) { stopAll('Someone else took over the stream.'); return; }
@@ -714,7 +736,7 @@ function vertPaint() {
   const el = $('#stVert'); if (!el || el.dataset.p === vertP) return; el.dataset.p = vertP;
   const o = loadOpts(vertP), nm = q => q === 'yv' ? 'YouTube' : q === 'tt' ? 'TikTok' : 'Instagram';
   el.innerHTML = `<div class="st-vert"><h4>Vertical look</h4><div class="hmseg sm st-vtab" role="tablist"><button type="button" data-v="yv" class="${vertP === 'yv' ? 'on' : ''}">YouTube</button><button type="button" data-v="tt" class="${vertP === 'tt' ? 'on' : ''}">TikTok</button><button type="button" data-v="ig" class="${vertP === 'ig' ? 'on' : ''}">Instagram</button></div>
-    <div class="st-vgrid"><div class="st-vpw"><div class="st-vclip"><div class="st-vzoom"><canvas class="st-vprev" width="720" height="1280" aria-label="${nm(vertP)} preview" title="Drag a piece to move it. Scroll to zoom in and out."></canvas><button type="button" class="st-vedit" hidden>✎ Edit</button></div><button type="button" class="st-vz1" hidden title="Back to the full view">100%</button></div><div class="st-vted" hidden></div><small class="st-vhint">Drag to move · scroll to zoom · ✎ Edit for words and size</small></div><div class="st-vopts">
+    <div class="st-vgrid"><div class="st-vpw"><div class="st-vclip"><div class="st-vzoom"><canvas class="st-vprev" width="720" height="1280" aria-label="${nm(vertP)} preview" title="Drag a piece to move it. Scroll to zoom your screen in and out."></canvas><button type="button" class="st-vedit" hidden>✎ Edit</button></div><button type="button" class="st-vz1" hidden title="Back to the full view">100%</button></div><div class="st-vted" hidden></div><small class="st-vhint">Drag to move · scroll to zoom your screen · ✎ Edit for words and size</small></div><div class="st-vopts">
       <label>Layout <select data-o="layout"><option value="middle">Stream in the middle</option><option value="tall">Stream taller (cropped sides)</option><option value="cam">Stream + camera under it</option><option value="fill">Stream fills the screen</option><option value="custom">Custom (drag on the preview)</option></select></label>
       <label class="st-vck" data-cus><input type="checkbox" data-o="showCam"> Show camera</label>
       <label data-ht>Picture height <input type="range" data-o="y" min="0" max="1300" step="10"></label>
@@ -810,8 +832,8 @@ function vertPaint() {
   // (1x to 6x), dragging empty space pans, the 100% chip resets. Only the Studio view changes, never what is sent.
   const clip = el.querySelector('.st-vclip'), zw = el.querySelector('.st-vzoom'), z1 = el.querySelector('.st-vz1'); let vz = 1, vtx = 0, vty = 0, pan = null;
   const zApply = () => { const W = clip.clientWidth, H = clip.clientHeight; vtx = Math.min(0, Math.max(W - W * vz, vtx)); vty = Math.min(0, Math.max(H - H * vz, vty)); zw.style.transform = vz > 1.001 ? `translate(${vtx}px,${vty}px) scale(${vz})` : ''; z1.hidden = vz <= 1.001; z1.textContent = Math.round(vz * 100) + '% ✕'; };
-  clip.addEventListener('wheel', e => { e.preventDefault(); const b = clip.getBoundingClientRect(), cx = e.clientX - b.left, cy = e.clientY - b.top, nz = Math.max(1, Math.min(6, vz * Math.exp(-e.deltaY * 0.0016)));
-    const px = (cx - vtx) / vz, py = (cy - vty) / vz; vz = nz; vtx = cx - px * vz; vty = cy - py * vz; if (vz <= 1.001) { vz = 1; vtx = vty = 0; } zApply(); }, { passive: false });
+  /* J 4:10pm ET 20 Dec "the scroll should only be for the screen share not the whole vertical": the wheel zooms the STREAM picture inside the vertical (the Zoom setting, 1x to 3x), not the preview */
+  clip.addEventListener('wheel', e => { e.preventDefault(); const z = Math.max(1, Math.min(3, (+o.zoom || 1) * Math.exp(-e.deltaY * 0.0012))); o.zoom = Math.round(z * 100) / 100; saveOpts(vertP, o); Object.assign(o, loadOpts(vertP)); set(); draw(); }, { passive: false });
   z1.onclick = () => { vz = 1; vtx = vty = 0; zApply(); };
   pv.onpointerdown = e => { const q = at(e), h = hit(q); sel = h && h.key; if (!h) { draw(); if (vz > 1) { pan = { x: e.clientX, y: e.clientY, tx: vtx, ty: vty }; pv.setPointerCapture(e.pointerId); } return; }
     if (h.key === 'ban') o.ban = { x: VW / 2, y: 1560, s: 1, ...(o.ban || {}) }; else toCustom(); const b = h.key === 'ban' ? o.ban : o.boxes[h.key]; if (!b) return; pv.setPointerCapture(e.pointerId); if (ed.dataset.k !== h.key) ed.hidden = true;
