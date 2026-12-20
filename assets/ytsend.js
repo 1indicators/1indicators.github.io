@@ -66,14 +66,15 @@ export function painter(box, opt = {}) {
       if (!v.srcObject || !v.videoWidth || !shown(v)) return;
       if (noCams && (v.closest('.lr-cams') || v.classList.contains('cam'))) return; /* camera tiles of the 2x2 layout too (J 5:03pm ET 20 Dec "i dont want the redundant camera") */ // the vertical shows its own camera (J 1:28pm ET 20 Dec)
       const b = at(v); if (b.w < 2 || b.h < 2) return;
-      const holder = v.closest('.lr-cb'), fit = getComputedStyle(v).objectFit, vr = v.videoWidth / v.videoHeight, br = b.w / b.h;
+      const cr = v.dataset.crop ? v.dataset.crop.split(',').map(Number) : null, sX = cr ? cr[0] * v.videoWidth : 0, sY = cr ? cr[1] * v.videoHeight : 0, sW = cr ? cr[2] * v.videoWidth : v.videoWidth, sH = cr ? cr[3] * v.videoHeight : v.videoHeight; /* cropped screens: draw only that part */
+      const holder = v.closest('.lr-cb'), fit = getComputedStyle(v).objectFit, vr = sW / sH, br = b.w / b.h;
       let dw = b.w, dh = b.h;
       if (fit === 'cover' ? vr > br : vr < br) dw = b.h * vr; else dh = b.w / vr;
       if (fit !== 'cover' && fit !== 'contain') { dw = b.w; dh = b.h; }
       clip(b, holder ? rad(holder) : rad(v), () => {
         const mirror = getComputedStyle(v).transform.startsWith('matrix(-1');
-        if (mirror) { ctx.translate(b.x + b.w, 0); ctx.scale(-1, 1); ctx.drawImage(v, (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); }
-        else ctx.drawImage(v, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh);
+        if (mirror) { ctx.translate(b.x + b.w, 0); ctx.scale(-1, 1); ctx.drawImage(v, sX, sY, sW, sH, (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh); }
+        else ctx.drawImage(v, sX, sY, sW, sH, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh);
       });
       if (holder) { const cs = getComputedStyle(holder); const bw = parseFloat(cs.borderTopWidth) || 0;
         if (bw) { ctx.save(); ctx.strokeStyle = cs.borderTopColor; ctx.lineWidth = bw * k; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, rad(holder) * k); else ctx.rect(b.x, b.y, b.w, b.h); ctx.stroke(); ctx.restore(); } }

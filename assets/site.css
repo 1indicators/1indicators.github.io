@@ -6794,3 +6794,18 @@ body.workspace #stLayW .st-lays button{flex-direction:column;align-items:center;
 #stLayW .st-ordr button{flex:none;width:22px;height:20px;border-radius:6px;border:1px solid #ffffff22;background:none;color:#39ff14;font-size:10px;cursor:pointer;padding:0}
 #stLayW .st-ordr button:disabled{opacity:.25;cursor:default}
 #stLayW .st-ordr button:not(:disabled):hover{border-color:#39ff14}
+/* J 5:25pm ET 20 Dec: crop pop-up */
+.st-cropd{width:min(620px,calc(100vw - 32px));top:80px}
+.st-cropd .st-cropr{display:flex;align-items:center;gap:8px;margin:8px 0}
+.st-cropd select{background:#070b08;border:1px solid #ffffff22;color:#e8efe9;border-radius:8px;padding:6px 8px;font:600 12px Inter,system-ui,sans-serif}
+.st-cropd .st-cropt{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid #233025;border-radius:11px;background:#070b08}
+.st-cropd .st-cropt button{padding:5px 10px;border:0;border-radius:8px;background:none;color:#aab5ae;font:700 11px/1.15 Inter,system-ui,sans-serif;cursor:pointer}
+.st-cropd .st-cropt button.on{background:linear-gradient(90deg,#39ff14,#19e3b1);color:#041006}
+.st-cropv{position:relative;background:#000;border-radius:8px;overflow:hidden;line-height:0;user-select:none}
+.st-cropv video{width:100%;display:block;aspect-ratio:16/9;object-fit:fill;opacity:.55}
+.st-cropb{position:absolute;border:2px solid #39ff14;box-shadow:0 0 0 9999px #0009;cursor:move;touch-action:none;box-sizing:border-box}
+.st-cropb i{position:absolute;width:12px;height:12px;background:#39ff14;border-radius:2px}
+.st-cropb i[data-h=n]{top:-7px;left:50%;margin-left:-6px;cursor:ns-resize}.st-cropb i[data-h=s]{bottom:-7px;left:50%;margin-left:-6px;cursor:ns-resize}
+.st-cropb i[data-h=e]{right:-7px;top:50%;margin-top:-6px;cursor:ew-resize}.st-cropb i[data-h=w]{left:-7px;top:50%;margin-top:-6px;cursor:ew-resize}
+.st-cropb i[data-h=ne]{top:-7px;right:-7px;cursor:nesw-resize}.st-cropb i[data-h=sw]{bottom:-7px;left:-7px;cursor:nesw-resize}
+.st-cropb i[data-h=nw]{top:-7px;left:-7px;cursor:nwse-resize}.st-cropb i[data-h=se]{bottom:-7px;right:-7px;cursor:nwse-resize}

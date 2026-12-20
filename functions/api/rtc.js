@@ -65,6 +65,10 @@ const num01 = (v, lo, hi) => (typeof v === 'number' && isFinite(v) ? Math.max(lo
 const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
 // ONE SHARED STUDIO (J 4:02pm ET 20 Dec "its one studio basically not separate"): the desk every host works on together, live or not
 // (settings rtc_desk = { scene, title, lay, spos, vert, v, cid, name }), plus who has the Studio open (settings rtc_studio = { uid: { n, at } }).
+// CROP per screen (J 5:25pm ET 20 Dec): { 'uid:screen': { x, y, w, h } } as fractions of that screen (what part shows on the stream)
+const cropIn = (cur, v) => { const o = { ...(cur || {}) }; if (!v || typeof v !== 'object') return o; for (const [k, c] of Object.entries(v).slice(0, 16)) { const id = String(k).slice(0, 90); if (!/^[^:]+:screen[234]?$/.test(id)) continue;
+    if (!c) { delete o[id]; continue; } const n = (t, lo, hi) => (typeof t === 'number' && isFinite(t) ? Math.max(lo, Math.min(hi, Math.round(t * 1000) / 1000)) : null), x = n(c.x, 0, 0.95), y = n(c.y, 0, 0.95), w = n(c.w, 0.05, 1), h = n(c.h, 0.05, 1);
+    if (x === null || y === null || w === null || h === null) continue; if (w > 0.995 && h > 0.995) { delete o[id]; continue; } o[id] = { x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) }; } return Object.fromEntries(Object.entries(o).slice(-16)); };
 const ordIn = v => (Array.isArray(v) ? v.slice(0, 16).map(x => String(x).slice(0, 90)).filter(x => /^[^:]+:(screen[234]?|cam)$/.test(x)) : null);
 const fracIn = v => { if (!v || typeof v !== 'object') return null; const o = {}; for (const k of ['c', 'c2', 'r']) { if (typeof v[k] === 'number' && isFinite(v[k])) o[k] = Math.max(0.15, Math.min(0.85, Math.round(v[k] * 1000) / 1000)); } return o; }; /* c = top row (or the only) left-right line, c2 = bottom row of the 2x2, r = up-down line */
 const deskGet = async d => { try { return JSON.parse((await S(d, 'rtc_desk')) || 'null') || {}; } catch { return {}; } };
@@ -175,6 +179,7 @@ async function liveOut(d, live) {
   return { ...live, headOn: await headOn(d, live), ov, people, main, pin: pin ? pin.uid : null, cams, lay, split: lay === 'split', grid: lay === 'grid', tiles: lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null, screens: lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4),
     mutes: (L.mutes || []).filter(u => people.some(p => p.uid === u)),
     frac: L.frac || null,
+    crop: L.crop || null,
     spos: lay === 'free' || lay === 'pip' ? Object.fromEntries(Object.entries(L.spos || {}).filter(([k]) => shares.includes(k))) : null };
 }
 const L0 = live => (live.layout = live.layout || {});
@@ -381,6 +386,7 @@ export async function onRequestPost(context) {
         // J 9:08pm "grab and resize the screen in the window": Free layout, each screen dragged (x, y, width in %)
         if (b.spos && typeof b.spos === 'object') { const id = String(b.spos.id || '').slice(0, 70), x = num01(b.spos.x, -20, 100), y = num01(b.spos.y, -20, 100), wd = num01(b.spos.w, 8, 100);
           if (id && x !== null && y !== null && wd !== null) { const l = L0(live); const o = { ...(l.spos || {}) }; delete o[id]; o[id] = { x, y, w: wd }; { const hh = num01(b.spos.h, 5, 120); if (hh !== null && b.spos.h != null) o[id].h = hh; /* own height: the screen is cropped to that box (J 5:03pm ET 20 Dec) */ } l.spos = o; /* last moved goes on top */ l.spos = Object.fromEntries(Object.entries(l.spos).slice(-16)); if (l.lay !== 'pip') l.lay = 'free'; l.split = l.grid = false; } } /* PiP keeps its layout when its small picture is moved (J 12:14am ET 18 Dec) */
+        if (b.crop && typeof b.crop === 'object') L0(live).crop = cropIn(L0(live).crop, b.crop);
         if (b.ord !== undefined) { const o = ordIn(b.ord); if (o) L0(live).ord = o; }
         if (b.frac !== undefined) { const f = fracIn(b.frac); if (f) L0(live).frac = { ...(L0(live).frac || {}), ...f }; }
         if (LAYS.includes(b.lay)) { const l = L0(live); l.lay = b.lay; l.split = b.lay === 'split'; l.grid = b.lay === 'grid'; }
@@ -424,6 +430,7 @@ export async function onRequestPost(context) {
         if (typeof b.title === 'string') { desk.title = b.title.slice(0, 80); if (fresh(live)) { live.title = desk.title; lv = true; } }
         if (LAYS.includes(b.lay)) desk.lay = b.lay;
         if ('pin' in b) desk.pin = b.pin ? String(b.pin).slice(0, 70) : null;
+        if (b.crop && typeof b.crop === 'object') desk.crop = cropIn(desk.crop, b.crop);
         if (b.ord !== undefined) { const o = ordIn(b.ord); if (o) desk.ord = o; }
         if (b.frac !== undefined) { const f = fracIn(b.frac); if (f) desk.frac = { ...(desk.frac || {}), ...f }; }
         if (b.spos && typeof b.spos === 'object') { const o = {}; for (const [k, v] of Object.entries(b.spos).slice(-16)) { const x = num01(v && v.x, -20, 100), y = num01(v && v.y, -20, 100), wd = num01(v && v.w, 8, 100); if (x !== null && y !== null && wd !== null) { o[String(k).slice(0, 70)] = { x, y, w: wd }; const hh = v && v.h != null ? num01(v.h, 5, 120) : null; if (hh !== null) o[String(k).slice(0, 70)].h = hh; } } desk.spos = o; }

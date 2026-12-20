@@ -2,7 +2,7 @@
 // TikTok LIVE is vertical (1080x1920) and only takes RTMP. This tab paints the Studio preview (same painter as
 // Send to YouTube) into a vertical frame, encodes H.264 + AAC with WebCodecs, packs them as RTMP messages and
 // sends them over a WebSocket to /api/ttrelay, which holds the TCP connection to TikTok and the stream key.
-import { painter } from './ytsend.js?v=17';
+import { painter } from './ytsend.js?v=18';
 
 const W = 1080, H = 1920, FPS = 30, GOP = FPS * 2, VBR = 3500000, ABR = 128000, RATE = 44100, CHUNK = 4096;
 
@@ -50,7 +50,7 @@ const aTag = (seq, data) => cat(Uint8Array.of(0xaf, seq ? 0 : 1), data);
 // ---------- vertical frame ----------
 // LOOK PER APP (J 12:45pm ET 20 Dec "show the tik and insta format so we can customize it separately"): each app has its own
 // settings, saved in this browser (localStorage oneind_vert_tt / _ig) and read every frame, so changes show live while sending.
-export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, banOn: true, animOn: true, scrs: null, boxes: null };
+export const DEF = { layout: 'middle', y: 330, zoom: 1, cx: 0.5, head: '#1 INDICATORS', live: true, foot: '1INDICATORS.COM', sub: 'Full stream, chat, and much more at', bg: 'blur', camY: 0.5, cy: 0.5, showCam: true, cards: true, banOn: true, animOn: true, scrs: null, crops: null, boxes: null };
 const OPTS = {};
 export function loadOpts(p) { if (!OPTS[p]) { let o = {}; try { o = JSON.parse(localStorage.getItem('oneind_vert_' + p) || '{}') || {}; } catch { /* */ } if (o.sub === 'Full stream + chat on the website') o.sub = DEF.sub; OPTS[p] = { ...DEF, ...o }; } return OPTS[p]; }
 export function saveOpts(p, o) { OPTS[p] = { ...DEF, ...o }; try { localStorage.setItem('oneind_vert_' + p, JSON.stringify(OPTS[p])); } catch { /* private */ } }
@@ -78,13 +78,13 @@ export function verticalPainter(box, getOpts = () => DEF, camTrack = () => null,
   // draw part of the 16:9 picture into a box: zoom crops it, cx moves the crop left/right
   let cyNow = 0.5, SRC = null, scrNow = [];
   // one shared screen, whole, inside a box (zoom still crops it)
-  const putV = (v, x, y, w, h, zoom, cx) => { const vw = v.videoWidth, vh = v.videoHeight, cw = vw / zoom, chh = vh / zoom, sx0 = Math.max(0, Math.min(vw - cw, cx * vw - cw / 2)), sy0 = Math.max(0, Math.min(vh - chh, cyNow * vh - chh / 2));
+  const cropOf = v => { const cs = (getOpts() || DEF).crops, id = String(v._sid || ''), nk = id.includes(':') ? id : (() => { const [u, n] = id.split('#'); return u + ':screen' + (n || ''); })(), c = cs && (cs[nk] || cs[id]); return c && c.w > 0 && c.h > 0 ? c : null; }; /* the vertical's own crop of each screen (J 5:25pm ET 20 Dec), separate from the livestream's */
+  const putV = (v, x, y, w, h, zoom, cx) => { const c = cropOf(v), ox = c ? c.x * v.videoWidth : 0, oy = c ? c.y * v.videoHeight : 0, vw = c ? c.w * v.videoWidth : v.videoWidth, vh = c ? c.h * v.videoHeight : v.videoHeight, cw = vw / zoom, chh = vh / zoom, sx0 = ox + Math.max(0, Math.min(vw - cw, cx * vw - cw / 2)), sy0 = oy + Math.max(0, Math.min(vh - chh, cyNow * vh - chh / 2));
     const k = Math.min(w / cw, h / chh), dw = cw * k, dh = chh * k; ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); ctx.drawImage(v, sx0, sy0, cw, chh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
   let tiles = [];
   const put = (src, x, y, w, h, zoom, cx) => { const own = src === SRC ? scrNow : null; tiles = [];
     if (own && own.length) { const n = own.length, gap = n > 1 ? 8 : 0, th = (h - gap * (n - 1)) / n; ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h);
-      own.forEach((v, i) => { tiles.push({ id: v._sid, x, y: Math.round(y + i * (th + gap)), w, h: Math.round(th) }); const ty = y + i * (th + gap), vw = v.videoWidth, vh = v.videoHeight, cw = vw / zoom, chh = vh / zoom, sx0 = Math.max(0, Math.min(vw - cw, cx * vw - cw / 2)), sy0 = Math.max(0, Math.min(vh - chh, cyNow * vh - chh / 2));
-        const k = Math.min(w / cw, th / chh), dw = cw * k, dh = chh * k; ctx.drawImage(v, sx0, sy0, cw, chh, x + (w - dw) / 2, ty + (th - dh) / 2, dw, dh); if (i) { ctx.fillStyle = '#39ff14'; ctx.fillRect(x, ty - gap / 2 - 2, w, 4); ctx.fillStyle = '#000'; } });
+      own.forEach((v, i) => { const ty = Math.round(y + i * (th + gap)); tiles.push({ id: v._sid, x, y: ty, w, h: Math.round(th) }); putV(v, x, ty, w, Math.round(th), zoom, cx); if (i) { ctx.fillStyle = '#39ff14'; ctx.fillRect(x, ty - gap / 2 - 2, w, 4); } });
       return; }
     const sr = src.width / src.height, br = w / h; let sw = src.width, sh = src.height;
     if (sr > br) sw = sh * br; else sh = sw / br;

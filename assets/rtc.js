@@ -163,7 +163,9 @@ export function stage(box) {
       let cells = null; if (lay === 'grid' && n === 4 && (f.c || f.c2)) { const c1 = f.c || 0.5, c2 = f.c2 == null ? c1 : f.c2; if (Math.abs(c1 - c2) > 0.002) { const a = Math.min(c1, c2), b = Math.abs(c1 - c2), d = 1 - Math.max(c1, c2); gc = `minmax(0,${a}fr) minmax(0,${b}fr) minmax(0,${d}fr)`; cells = [c1 > c2 ? '1 / 3' : '1 / 2', c1 > c2 ? '3 / 4' : '2 / 4', c2 > c1 ? '1 / 3' : '1 / 2', c2 > c1 ? '3 / 4' : '2 / 4']; } }
       scrsEl.style.gridTemplateColumns = gc; scrsEl.style.gridTemplateRows = gr; scrsEl._cells = cells; }
     const free = !cur.tiles && cur.lay === 'free', nFree = list.length, cols = Math.ceil(Math.sqrt(nFree || 1)), rows = Math.ceil((nFree || 1) / cols);
-    vs.forEach((v, i) => { { const cc = scrsEl._cells; v.style.gridColumn = cc && cc[i] ? cc[i] : ''; v.style.gridRow = cc && cc[i] ? (i < 2 ? '1' : '2') : ''; } if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; v.dataset.sid = list[i].id || '';
+    vs.forEach((v, i) => { { const id = list[i] ? String(list[i].id || '') : '', nk = id.includes(':') ? id : (() => { const [u, n] = id.split('#'); return u + ':screen' + (n || ''); })(), c = list[i] && !list[i].cam && cur.crop ? (cur.crop[id] || cur.crop[nk]) : null; /* crop: only that part of the screen shows (J 5:25pm ET 20 Dec) */
+        if (c) { v.dataset.crop = [c.x, c.y, c.w, c.h].join(','); v.style.objectViewBox = `inset(${c.y * 100}% ${(1 - c.x - c.w) * 100}% ${(1 - c.y - c.h) * 100}% ${c.x * 100}%)`; } else { delete v.dataset.crop; v.style.objectViewBox = ''; } }
+      { const cc = scrsEl._cells; v.style.gridColumn = cc && cc[i] ? cc[i] : ''; v.style.gridRow = cc && cc[i] ? (i < 2 ? '1' : '2') : ''; } if (list[i]) { v.classList.toggle('cam', !!list[i].cam); v.dataset.name = list[i].name || ''; v.dataset.sid = list[i].id || '';
         // Free layout (J 9:08pm ET 17 Dec "grab and resize the screen"): saved spot, else a neat grid to start from
         const pp = !cur.tiles && cur.lay === 'pip' && i > 0 && list[i] && (cur.spos || {})[list[i].id]; /* J 12:14am ET 18 Dec: drag + resize the small picture in picture */
         if (pp) { v.style.left = pp.x + '%'; v.style.top = pp.y + '%'; v.style.width = pp.w + '%'; v.style.right = v.style.bottom = 'auto'; v.style.zIndex = '3'; }
@@ -259,7 +261,7 @@ export function stage(box) {
   };
   return {
     overlay,
-    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', spos: o.spos || null, frac: o.frac || null, tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
+    set(o) { const screens = o.screens || (o.screen ? [{ id: 'scr', stream: o.screen }] : []); cur = { lay: o.lay || 'auto', spos: o.spos || null, frac: o.frac || null, crop: o.crop || null, tiles: !!o.tiles, screen: (screens.find(x => x.stream) || {}).stream || null, screens, cams: o.cams || (o.cam ? [{ id: 'cam', stream: o.cam, corner: 'br' }] : []) }; drawScreens(); draw(); },
     scene(s,title) {box.dataset.scene=s;updateScene(s,title,ovCur);draw();},
   };
 }
@@ -312,8 +314,8 @@ export class Program {
     const pick = (uid, k) => (uid === this.me ? ms(loc[k]) : this.shown.has(uid + ':' + k) ? ms(this.shown.get(uid + ':' + k).track) : null);
     const names = Object.fromEntries(people.map(p => [p.uid, p.name]));
     if (this.stg.overlay) this.stg.overlay(L.ov);
-    if (L.tiles) { this.stg.set({ tiles: true, frac: L.frac || null, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
-    this.stg.set({ lay: L.lay || (L.split ? 'split' : 'auto'), spos: L.spos || null, frac: L.frac || null, screens: (L.screens || (L.main ? [L.main] : [])).map(u => ({ id: u, stream: pick(u.split('#')[0], scrKey(u)) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
+    if (L.tiles) { this.stg.set({ tiles: true, frac: L.frac || null, crop: L.crop || null, screens: L.tiles.map(x => ({ id: x.uid + ':' + x.k, cam: x.k === 'cam', name: names[x.uid] || '', stream: pick(x.uid, x.k) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: names[c.uid], stream: pick(c.uid, 'cam') })) }); return; }
+    this.stg.set({ lay: L.lay || (L.split ? 'split' : 'auto'), spos: L.spos || null, frac: L.frac || null, crop: L.crop || null, screens: (L.screens || (L.main ? [L.main] : [])).map(u => ({ id: u, stream: pick(u.split('#')[0], scrKey(u)) })), cams: (L.cams || []).map(c => ({ id: c.uid, corner: c.corner, show: c.show, free: c.free, shape: c.shape, mirror: c.mirror, size: c.size, name: people.length > 1 ? names[c.uid] : '', stream: pick(c.uid, 'cam') })) });
   }
   has(kind) { return [...this.shown.keys()].some(k => k.endsWith(':' + kind)) || (kind === 'video' && !!(this.L && this.me && (this.local().screen || this.local().cam))); }
   stop() { this.audio.forEach(a => a.remove()); this.audio.clear(); this.shown.clear(); }

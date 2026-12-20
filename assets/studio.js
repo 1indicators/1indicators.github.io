@@ -3,11 +3,11 @@
 // MULTISTREAM (J 7:59pm ET 17 Dec): whoever presses Go live is the lead. Other employees who open the Studio while the stream is on
 // get "Join the stream": their camera shows in a corner the lead picks, and when they share their screen it becomes the big picture.
 // SOUND (J 8:01-8:19pm): sound modes (rtc.js SOUND_MODES), default = natural voice + noise gate; sent at high quality.
-import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=31';
+import { SCR_KEYS, scrKey, api, state, esc, uid8, Peer, meter, stage, Program, cleanMic, micOpts, SOUND_MODES, SCENE_NAMES, CORNER_NAMES } from './rtc.js?v=32';
 import { join as vJoin, leave as vLeave, inVoice as vIn, toggleMute as vMute, mountLink, mountVoice } from './voice.js?v=18';
 import { mount as mountChat } from './livechat.js?v=10';
-import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=17';
-import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=21';
+import { start as ytStart, support as ytSupport, record as recStart } from './ytsend.js?v=18';
+import { start as socStart, support as socSupport, verticalPainter, loadOpts, saveOpts, cropFrac, DEF as VDEF } from './ttsend.js?v=22';
 // LAYOUT (J 8:22pm ET 17 Dec "have the sources and stuff on the left and a live chat on the right"): sources | stream | live chat.
 // VOICE (J 8:24pm "when you are in the voice room and live you can choose if youre in both or not"): Go live and Talk in the voice room are separate switches.
 
@@ -29,7 +29,7 @@ const roomL = () => { const mineT = Object.fromEntries([...SCR_KEYS, 'cam'].map(
   let ppl = roomNow.map(p => (p.uid === me ? { ...p, tracks: mineT } : p)); if (has && !ppl.some(p => p.uid === me)) ppl = ppl.concat({ uid: me, name: 'You', tracks: mineT }); if (!has) ppl = ppl.filter(p => p.uid !== me);
   const CN = ['br', 'bl', 'tr', 'tl'], used = new Set([camPref.corner]);
   const cams = ppl.filter(p => p.tracks && p.tracks.cam).map(p => { if (p.uid === me) return { uid: me, corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }; const dc = deskCams[p.uid] || {}; let c = dc.corner; if (!c) { c = CN.find(x => !used.has(x)) || 'bl'; } used.add(c); return { uid: p.uid, corner: c, show: dc.show !== false, shape: dc.shape || 'round', size: dc.size || 'm', mirror: !!dc.mirror, free: dc.free || null }; });
-  return { room: true, people: ppl, cams, lay: layPref, layout: { lay: layPref, spos: spPref, ord: ordPref, frac: fracPref }, pin: pinPref, main: null, hostUid: null, mutes: [] }; };
+  return { room: true, people: ppl, cams, lay: layPref, layout: { lay: layPref, spos: spPref, ord: ordPref, frac: fracPref, crop: cropPref }, pin: pinPref, main: null, hostUid: null, mutes: [] }; };
 async function backSync(r) {
   const rs = JSON.stringify(roomNow), nx = r.room || []; roomNow = nx;
   if (lastLive || role) return; if (bBusy) return;
@@ -196,7 +196,8 @@ function setupWorkspace(admin) {
     // ⛶ Full screen: just the stream fills the whole monitor (J 4:55pm ET 20 Dec). Esc or the button leaves.
     const fb=button('⛶ Full screen stream',async()=>{try{if(document.fullscreenElement===mview)await document.exitFullscreen();else{if(document.fullscreenElement)await document.exitFullscreen();await (mview.requestFullscreen||mview.webkitRequestFullscreen).call(mview)}}catch{}},'ws-mbtn');fb.title='Show only the stream on the whole screen (Esc to leave)';
     document.addEventListener('fullscreenchange',()=>{const on=document.fullscreenElement===mview;fb.classList.toggle('on',on);fb.textContent=on?'⛶ Exit full screen':'⛶ Full screen stream';window.dispatchEvent(new Event('resize'));setTimeout(()=>window.dispatchEvent(new Event('resize')),300)});
-    mb.append(ed,bx,vb,pb,tb,fb);mview.append(mb);
+    const cpb=button('✂ Crop',e=>{e&&e.stopPropagation&&e.stopPropagation();cropOpen()},'ws-mbtn');cpb.title='Crop any shared screen: pick the part to show, separately for the livestream and the vertical';
+    mb.append(ed,bx,vb,pb,cpb,tb,fb);mview.append(mb);
     const vhead=make('div','ws-vhead'),vset=button('⚙ Settings',()=>{const on=vside.classList.toggle('vset');vset.classList.toggle('on',on);try{localStorage.setItem('oneind_studio_vset',on?'1':'0')}catch{}},'ws-mbtn');
     // ⛶ on the vertical: only the 9:16 screen on the whole monitor, still draggable (J 4:56pm ET 20 Dec "especially for vertical")
     const vfs=button('⛶',async()=>{const w=vside.querySelector('.st-vpw');if(!w)return;try{if(document.fullscreenElement)await document.exitFullscreen();if(!w.querySelector('.st-vfx')){const x=button('✕ Exit full screen',()=>document.exitFullscreen().catch(()=>{}),'ws-mbtn st-vfx');w.append(x)}await (w.requestFullscreen||w.webkitRequestFullscreen).call(w)}catch{}},'ws-mbtn x');vfs.title='Vertical on the full screen (Esc to leave)';
@@ -307,11 +308,13 @@ const deskCam = (u, p) => { deskCams = { ...deskCams, [u]: { ...(deskCams[u] || 
 let spPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_spos') || '{}'); } catch { return {}; } })();
 let layPref = (() => { try { return localStorage.getItem('oneind_studio_lay') || 'auto'; } catch { return 'auto'; } })();
 const localOnly = () => { const scr = ordSort([S.screen, S.screen2, S.screen3, S.screen4].map((t, i) => t && { id: 'me' + i, stream: msOf(t) }).filter(Boolean), ordPref, x => ordKey(x.id)); { const pi = pinPref ? scr.findIndex(x => ordKey(x.id) === ordKey(pinPref)) : -1; if (pi > 0) scr.unshift(scr.splice(pi, 1)[0]); }
-  if (layPref === 'grid' && scr.length + (S.cam ? 1 : 0) >= 2) return stg.set({ tiles: true, frac: fracPref, screens: ordSort([...scr, ...(S.cam ? [{ id: 'mecam', cam: true, stream: msOf(S.cam) }] : [])], ordPref, x => ordKey(x.id)).slice(0, 4), cams: [] });
+  if (layPref === 'grid' && scr.length + (S.cam ? 1 : 0) >= 2) return stg.set({ tiles: true, frac: fracPref, crop: cropLoc(), screens: ordSort([...scr, ...(S.cam ? [{ id: 'mecam', cam: true, stream: msOf(S.cam) }] : [])], ordPref, x => ordKey(x.id)).slice(0, 4), cams: [] });
   return localOnly0(layPref === 'auto' ? scr.slice(0, 1) : scr); }; /* Full screen = one big screen, like on the live stream */
-const localOnly0 = scr => stg.set({ lay: layPref === 'grid' ? 'auto' : layPref, spos: spPref, frac: fracPref, screens: scr, cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }] : [] });
+const localOnly0 = scr => stg.set({ lay: layPref === 'grid' ? 'auto' : layPref, spos: spPref, frac: fracPref, crop: cropLoc(), screens: scr, cams: S.cam ? [{ id: me || 'me', stream: msOf(S.cam), corner: camPref.corner, shape: camPref.shape, size: camPref.size, mirror: camPref.mirror, show: camPref.show, free: camPref.free || null }] : [] });
 // our own latest tracks win over what the server last said (it lags a poll behind)
 const LAYS = ['auto', 'split', 'focus', 'pip', 'stack', 'grid', 'free'];
+let cropPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_crop') || '{}') || {}; } catch { return {}; } })(), cropLocal = {};
+const cropLoc = () => { const o = {}; for (let i = 0; i < 4; i++) { const c = cropPref[(me || 'me') + ':screen' + (i ? i + 1 : '')]; if (c) o['me' + i] = c; } return o; };
 let pinPref = (() => { try { return localStorage.getItem('oneind_studio_pin') || null; } catch { return null; } })();
 let ordPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_ord') || 'null'); } catch { return null; } })(), fracPref = (() => { try { return JSON.parse(localStorage.getItem('oneind_studio_frac') || 'null'); } catch { return null; } })(), ordLocal = null, fracLocal = null;
 const ordKey = id => { id = String(id || ''); if (/:(screen\d?|cam)$/.test(id)) return id; if (id === 'mecam') return (me || 'me') + ':cam'; const m = /^me(\d)$/.exec(id); if (m) return (me || 'me') + ':screen' + (+m[1] ? +m[1] + 1 : ''); const [u, n] = id.split('#'); return u + ':screen' + (n || ''); };
@@ -325,6 +328,7 @@ const withMe = L => { const r = withMe0(L), shares = [];
   const tiles = []; if (lay === 'grid') (r.people || []).forEach(p => [...SCR_KEYS, 'cam'].forEach(k => { if (p.tracks && p.tracks[k]) tiles.push({ uid: p.uid, k }); }));
   let ordered = main ? [main, ...shares.filter(x => x !== main)] : shares;
   { const ord = ordLocal || raw.ord || (r.room ? ordPref : null); if (ord && ord.length) { const t2 = ordSort(tiles, ord, x => x.uid + ':' + x.k); tiles.length = 0; tiles.push(...t2); const s2 = ordSort(shares, ord, ordKey); shares.length = 0; shares.push(...s2); ordered = ordSort(ordered, ord, ordKey); } r.frac = fracLocal || raw.frac || r.frac || (r.room ? fracPref : null) || null; }
+  r.crop = { ...(raw.crop || r.crop || (r.room ? cropPref : null) || {}), ...cropLocal };
   r.main = main; r.lay = lay; r.split = lay === 'split'; r.grid = lay === 'grid'; r.tiles = lay === 'grid' && tiles.length > 1 ? tiles.slice(0, 4) : null;
   r.screens = lay === 'auto' || lay === 'grid' ? (main ? [main] : []) : lay === 'free' ? shares.slice(0, 8) : lay === 'split' || lay === 'stack' ? shares.slice(0, 4) : ordered.slice(0, 4);
   r.spos = lay === 'free' || lay === 'pip' ? { ...((r.layout || {}).spos || r.spos || {}), ...spLocal } : null; r.nShares = shares.length; if (ovNow) r.ov = ovNow; return r; };
@@ -507,6 +511,7 @@ async function goLive() {
     (async () => { try { if (layPref !== 'auto') lastLive = (await api('layout', { lay: layPref })).live; /* one at a time so neither overwrites the other */
       if (S.cam && me) { const { corner, shape, size, mirror, show, free } = camPref; lastLive = (await api('layout', { cam: { uid: me, corner, shape, size, mirror, show } })).live;
         if (free) lastLive = (await api('layout', { cam: { uid: me, free: true, x: free.x, y: free.y, w: free.w, ...(free.h ? { h: free.h } : {}) } })).live; }
+      if (Object.keys(cropPref).length) lastLive = (await api('layout', { crop: cropPref })).live;
       if (ordPref || fracPref) lastLive = (await api('layout', { ...(ordPref ? { ord: ordPref } : {}), ...(fracPref ? { frac: fracPref } : {}) })).live;
       if (layPref === 'free' || layPref === 'pip') for (const [k, v] of Object.entries(spPref)) { const n = +String(k).replace('me', ''); if (!(n >= 0 && n < 4) || !me) continue; lastLive = (await api('layout', { spos: { id: n ? `${me}#${n + 1}` : me, ...v } })).live; }
       preview(); } catch { /* keep defaults */ } })();
@@ -627,6 +632,7 @@ function deskSync(r) {
       if (dk.scene && dk.scene !== scene && role !== 'guest') { scene = dk.scene; box.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === scene)); applyMute(); if (!first && dk.name) say(`${dk.name} changed the scene.`); }
       const t = $('#stTitle'); if (typeof dk.title === 'string' && dk.title && t && document.activeElement !== t && t.value !== dk.title) t.value = dk.title;
       if (!lastLive) { if (dk.lay && dk.lay !== layPref) { layPref = dk.lay; try { localStorage.setItem('oneind_studio_lay', layPref); } catch { /* */ } }
+        if (!ptrDown && dk.crop && JSON.stringify(dk.crop) !== JSON.stringify(cropPref) && !$('#stCropD')) { cropPref = dk.crop; try { localStorage.setItem('oneind_studio_crop', JSON.stringify(cropPref)); } catch { /* */ } }
         if ('pin' in dk && (dk.pin || null) !== pinPref) { pinPref = dk.pin || null; try { localStorage.setItem('oneind_studio_pin', pinPref || ''); } catch { /* */ } }
         if (!ptrDown && dk.ord && JSON.stringify(dk.ord) !== JSON.stringify(ordPref)) { ordPref = dk.ord; try { localStorage.setItem('oneind_studio_ord', JSON.stringify(ordPref)); } catch { /* */ } }
         if (!ptrDown && dk.frac && JSON.stringify(dk.frac) !== JSON.stringify(fracPref)) { fracPref = dk.frac; try { localStorage.setItem('oneind_studio_frac', JSON.stringify(fracPref)); } catch { /* */ } }
@@ -1118,6 +1124,34 @@ async function tplLoad(name) { if (role) return say('Load a template before you 
     try { const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (TPL_RX.test(k)) old.push(k); } old.forEach(k => localStorage.removeItem(k)); Object.entries(t.ls || {}).forEach(([k, v]) => { if (TPL_RX.test(k)) localStorage.setItem(k, String(v)); }); localStorage.setItem('oneind_studio_tpl', name); } catch { /* private */ }
     if (t.ov && !lastLive) await api('overlay', { ov: { ...t.ov, anim: null } }).catch(() => {});
     location.reload(); } catch (e) { say('Could not load it: ' + e.message, true); } }
+// ✂ CROP (J 5:25pm ET 20 Dec "a crop button for all screens where you can crop how much you want to show, independent from vertical and livestream, and a reset button"):
+// pick a shared screen, pick Livestream or Vertical, drag the box over the part to show. Each side keeps its own crop.
+function cropOpen() { let el = $('#stCropD'); if (el) { el.remove(); return; } const shs = vertShares(); if (!shs.length) { say('Share a screen first, then crop it.', true); return; }
+  el = document.createElement('div'); el.id = 'stCropD'; el.className = 'st-tpl st-cropd';
+  el.innerHTML = `<h4>✂ Crop a screen</h4><div class="st-cropr"><select data-c="scr" aria-label="Screen">${shs.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><span class="st-big st-cropt"><button type="button" data-t="main" class="on">Livestream</button><button type="button" data-t="vert">Vertical</button></span></div>
+    <div class="st-cropv"><video muted playsinline autoplay></video><div class="st-cropb">${['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(h => `<i data-h="${h}"></i>`).join('')}</div></div>
+    <p class="note">Drag the green box over the part you want to show. Pull its sides or corners to size it. Livestream and Vertical each keep their own crop.</p>
+    <div class="st-cropr"><button type="button" class="btn ghost sm" data-c="reset">↺ Reset this crop</button><span style="flex:1"></span><button type="button" class="btn sm" data-c="done">Done</button></div>`;
+  document.body.append(el);
+  const q = x => el.querySelector(x), vid = q('video'), bx = q('.st-cropb'), sel = q('[data-c=scr]'); let target = 'main', c = { x: 0, y: 0, w: 1, h: 1 }, d = null;
+  const nk = () => ordKey(sel.value), trackOf = id => { const u = String(id).split('#')[0], k = scrKey(id); if (u === me) return S[k]; const sh = prog && prog.shown.get(u + ':' + k); return sh && sh.track; };
+  const mainNow = () => ({ ...((lastLive && onAir() ? (lastLive.crop || (lastLive.layout || {}).crop) : cropPref) || {}), ...cropLocal });
+  const read = () => { const m = target === 'main' ? mainNow()[nk()] : (loadOpts(vertP).crops || {})[nk()]; c = m ? { x: m.x, y: m.y, w: m.w, h: m.h } : { x: 0, y: 0, w: 1, h: 1 }; place(); };
+  const place = () => Object.assign(bx.style, { left: c.x * 100 + '%', top: c.y * 100 + '%', width: c.w * 100 + '%', height: c.h * 100 + '%' });
+  const load = () => { const t = trackOf(sel.value); vid.srcObject = t ? new MediaStream([t]) : null; if (t) vid.play().catch(() => {}); read(); };
+  const save = async () => { const full = c.w > 0.995 && c.h > 0.995, k = nk(), r3 = n => Math.round(n * 1000) / 1000, v = full ? null : { x: r3(c.x), y: r3(c.y), w: r3(c.w), h: r3(c.h) };
+    if (target === 'vert') { SOCP.forEach(p => { const o = loadOpts(p); o.crops = { ...(o.crops || {}) }; if (v) o.crops[k] = v; else delete o.crops[k]; saveOpts(p, o); }); return; }
+    if (!onAir() || !lastLive) { cropPref = { ...cropPref }; if (v) cropPref[k] = v; else delete cropPref[k]; try { localStorage.setItem('oneind_studio_crop', JSON.stringify(cropPref)); } catch { /* */ } preview(); if (!lastLive) deskPost({ crop: { [k]: v } }); return; }
+    cropLocal[k] = v || { x: 0, y: 0, w: 1, h: 1 }; preview(); try { lastLive = (await api('layout', { crop: { [k]: v } })).live; } catch (e) { say(e.message, true); } delete cropLocal[k]; preview(); };
+  bx.onpointerdown = e => { e.preventDefault(); bx.setPointerCapture(e.pointerId); const R = bx.parentElement.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, c: { ...c }, R, h: (e.target.dataset && e.target.dataset.h) || '' }; };
+  bx.onpointermove = e => { if (!d) return; const dx = (e.clientX - d.x) / d.R.width, dy = (e.clientY - d.y) / d.R.height, o = d.c, h = d.h; let x = o.x, y = o.y, w = o.w, hh = o.h;
+    if (!h) { x = Math.max(0, Math.min(1 - w, o.x + dx)); y = Math.max(0, Math.min(1 - hh, o.y + dy)); }
+    else { if (h.includes('e')) w = Math.max(0.05, Math.min(1 - o.x, o.w + dx)); if (h.includes('s')) hh = Math.max(0.05, Math.min(1 - o.y, o.h + dy));
+      if (h.includes('w')) { const nx = Math.max(0, Math.min(o.x + o.w - 0.05, o.x + dx)); w = o.x + o.w - nx; x = nx; } if (h.includes('n')) { const ny = Math.max(0, Math.min(o.y + o.h - 0.05, o.y + dy)); hh = o.y + o.h - ny; y = ny; } }
+    c = { x, y, w, h: hh }; place(); };
+  bx.onpointerup = bx.onpointercancel = () => { if (!d) return; d = null; save(); };
+  sel.onchange = load; el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { target = b.dataset.t; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); read(); });
+  q('[data-c=reset]').onclick = () => { c = { x: 0, y: 0, w: 1, h: 1 }; place(); save(); }; q('[data-c=done]').onclick = () => el.remove(); load(); }
 async function tplOpen() { let el = $('#stTpl'); if (el) { el.remove(); return; }
   el = document.createElement('div'); el.id = 'stTpl'; el.className = 'st-tpl'; document.body.append(el);
   const close = e => { if (!el.isConnected) return document.removeEventListener('click', close); if (!e.target.closest('#stTpl')) { el.remove(); document.removeEventListener('click', close); } }; setTimeout(() => document.addEventListener('click', close), 0);
