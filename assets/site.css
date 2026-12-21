@@ -6809,3 +6809,6 @@ body.workspace #stLayW .st-lays button{flex-direction:column;align-items:center;
 .st-cropb i[data-h=e]{right:-7px;top:50%;margin-top:-6px;cursor:ew-resize}.st-cropb i[data-h=w]{left:-7px;top:50%;margin-top:-6px;cursor:ew-resize}
 .st-cropb i[data-h=ne]{top:-7px;right:-7px;cursor:nesw-resize}.st-cropb i[data-h=sw]{bottom:-7px;left:-7px;cursor:nesw-resize}
 .st-cropb i[data-h=nw]{top:-7px;left:-7px;cursor:nwse-resize}.st-cropb i[data-h=se]{bottom:-7px;right:-7px;cursor:nwse-resize}
+
+/* voice room mic sensitivity slider (J 10:09am ET 21 Dec) */
+.vcp-sens{flex:1 1 100%}.vcp-sens small{flex:none;font-size:10.5px;color:#7d8a82;min-width:62px;text-align:right;white-space:nowrap}.vcp-sens span{filter:grayscale(1);opacity:.7}.vcp-sens.open span{filter:none;opacity:1;text-shadow:0 0 8px #39ff14}

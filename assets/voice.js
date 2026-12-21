@@ -16,7 +16,19 @@ const ensurePeer = () => { if (!VC.peer) { const peer=VC.peer = new Peer(); peer
     } } }; } return VC.peer; };
 const dropAll = () => { VC.voice.forEach(v => v.audio && v.audio.remove()); VC.voice.clear(); };
 const hearing = () => VC.inVoice || VC.hearOn > 0;
-const applyMic = () => { if (VC.mic) VC.mic.enabled = VC.inVoice && !VC.hostMuted && (VC.ptt ? VC.pttDown : !VC.myMuted); };
+const applyMic = () => { if (VC.mic) VC.mic.enabled = VC.inVoice && !VC.hostMuted && (VC.ptt ? VC.pttDown : !VC.myMuted) && !VC.gateShut; };
+// MIC SENSITIVITY (J 10:09am ET 21 Dec "a volume mic adjuster for sensitivity in the voice room"): 0 = off (everything passes, as before).
+// Above 0 the mic only opens while the sound is louder than the slider's level (a copy of the mic is measured, so a closed mic still gets measured),
+// and stays open 450ms after. If the level can't be read (audio not started, tab in the background) the mic stays open, never stuck shut.
+if (VC.sens == null) { try { VC.sens = Math.max(0, Math.min(100, Math.round(+localStorage.getItem('oneind_vc_sens') || 0))); } catch { VC.sens = 0; } }
+const gateStop = () => { clearInterval(VC.gT); VC.gT = 0; try { VC.gClone && VC.gClone.stop(); } catch { /* gone */ } VC.gClone = null; VC.gLvl = null; VC.gateShut = false; };
+const gateStart = () => { gateStop(); if (!VC.mic) return; try { const c = VC.mic.clone(); c.enabled = true; VC.gClone = c; VC.gLvl = meter(new MediaStream([c])); } catch { return; } let last = 0;
+  VC.gT = setInterval(() => { const C = window.__rtcAC, ok = VC.sens > 0 && !document.hidden && C && C.state === 'running' && VC.gLvl && VC.gClone && VC.gClone.readyState === 'live'; let shut = false, lv = 0;
+    if (ok) { const thr = (VC.sens / 100) ** 2 * 0.5, now = performance.now(); lv = VC.gLvl(); if (lv >= thr) last = now; shut = now - last > 450; }
+    if (shut !== !!VC.gateShut) { VC.gateShut = shut; applyMic(); }
+    document.querySelectorAll('.vcp-sens').forEach(l => { l.classList.toggle('open', VC.inVoice && VC.sens > 0 && !shut); }); }, 40); };
+VC.gateStart = gateStart;
+export const setSens = v => { VC.sens = Math.max(0, Math.min(100, Math.round(+v || 0))); try { localStorage.setItem('oneind_vc_sens', VC.sens); } catch { /* private */ } if (!VC.sens) { VC.gateShut = false; applyMic(); } };
 
 // A separate audio connection keeps Discord out of the program/recording buses.
 let link=null,linkURL='',linkNotice='',wanted=false,retryTimer=0,attempts=0;
@@ -94,7 +106,7 @@ function suspendRoom() {
   if (VC.inVoice && session) fetch('/api/rtc', { method:'POST', keepalive:true, credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'voice_leave',session}) }).catch(()=>{});
   endBridge();
   VC.inVoice = false; VC.pttDown = false; VC.hearOn = 0;
-  VC.micStop?.(); VC.micStop = VC.mic = VC.micMid = VC.myLvl = null;
+  gateStop(); VC.micStop?.(); VC.micStop = VC.mic = VC.micMid = VC.myLvl = null;
   clearInterval(VC.t); dropAll(); VC.peer?.end(); VC.peer = null; notify();
 }
 addEventListener('pageshow', e => { if(e.persisted && VC.uis.size) run(); });
@@ -212,16 +224,17 @@ export async function join(track,recover=false) {
     if (track) { VC.mic = track.clone(); stopIt = () => VC.mic && VC.mic.stop(); }
     else { const cm = await cleanMic(await navigator.mediaDevices.getUserMedia({ audio: {...micOpts('', 'light'),autoGainControl:true} }), 'light'); VC.mic = cm.track; stopIt = cm.stop; VC.myLvl = meter(cm.stream); }
     VC.micStop = stopIt;
+    gateStart();
     if (VC.myMuted || VC.hostMuted || VC.ptt) VC.mic.enabled = false;
     const name = 'v-' + uid8(); [VC.micMid] = await ensurePeer().push([{ track: VC.mic, name }]);
     const r = await api('voice_join', { session: VC.peer.session, track: name, mid: VC.micMid, muted: VC.myMuted });
     document.querySelector('[data-voice-resume]')?.remove(); if(!recover)wanted=true;setLinkURL(r.voiceLink);VC.inVoice = true; VC.loud = true; applyMic(); dock(); run(); await sync(r.voice || []);
     VC.voice.forEach(v => v.audio && v.audio.play().catch(() => {}));
-  } catch (e) { msg(e.code === 'kicked' ? 'The host removed you from the voice room for now.' : e.code === 'full' ? 'The voice room is full right now.' : e.name === 'NotAllowedError' ? 'Allow the microphone in your browser to join.' : 'Could not join voice: ' + e.message); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; }
+  } catch (e) { msg(e.code === 'kicked' ? 'The host removed you from the voice room for now.' : e.code === 'full' ? 'The voice room is full right now.' : e.name === 'NotAllowedError' ? 'Allow the microphone in your browser to join.' : 'Could not join voice: ' + e.message); gateStop(); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; }
   notify();
 }
 export async function leave(quiet,recover=false) {
-  if (!recover) VC.resumePtt = false; VC.inVoice = false; if(recover)unlink();else endBridge(); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; if (VC.micMid && VC.peer) VC.peer.close([VC.micMid]); VC.micMid = null; VC.myLvl = null;
+  if (!recover) VC.resumePtt = false; VC.inVoice = false; if(recover)unlink();else endBridge(); gateStop(); if (VC.micStop) VC.micStop(); VC.mic = null; VC.micStop = null; if (VC.micMid && VC.peer) VC.peer.close([VC.micMid]); VC.micMid = null; VC.myLvl = null;
   if (!quiet) await api('voice_leave', {session:VC.peer?.session}).catch(() => {});
   if (!hearing()) { dropAll(); try { VC.peer && VC.peer.end(); } catch { /* */ } VC.peer = null; }
   notify();
@@ -308,9 +321,11 @@ function mountPanel(el) {
   const q = s => el.querySelector(s);
   el.innerHTML = `<div class="vcp"><div class="vcp-ctl"><button type="button" class="btn sm vc-join" title="Unmuted audio is shared with TRADING LIVESTREAMS">Join site + Discord</button><span class="vc-tip" tabindex="0" role="note" aria-label="On a phone, your mic pauses when you leave this page. You still hear the room. To talk while using other apps, join from the Discord app. It is the same room." data-tip="On a phone, your mic pauses when you leave this page. You still hear the room. To talk while using other apps, join from the Discord app. It is the same room.">ⓘ</span><button type="button" class="btn ghost sm vc-leave" hidden>Leave</button>
     <label class="vcp-vol" title="Volume of the voice room"><span aria-hidden="true">🔊</span><input type="range" min="0" max="100" step="1" aria-label="Voice room volume"></label>
+    <label class="vcp-vol vcp-sens" title="Mic sensitivity. All the way left = off, your mic is always open. Slide right and your mic only opens when you are louder than that level, so background sound is cut. The icon turns green while your mic is open."><span aria-hidden="true">🎚️</span><input type="range" min="0" max="100" step="1" aria-label="Mic sensitivity"><small></small></label>
     <button type="button" class="btn ghost sm vc-mute" disabled title="Join first, then mute or unmute your mic">🎙️ Mute</button></div>
     <div class="vcp-avs"></div><p class="note vcp-msg" hidden></p><p class="note vc-inv" hidden>🎥 The host invited you on stream. <a href="/studio/">Open the Studio</a> to join with your camera, mic or screen.</p></div>`;
   const vol = q('.vcp-vol input'); vol.value = Math.round(VC.vol * 100); vol.oninput = () => setVol(vol.value / 100);
+  { const sn = q('.vcp-sens input'), sv = q('.vcp-sens small'), lab = () => { sv.textContent = VC.sens ? 'Mic ' + VC.sens : 'Mic gate off'; }; sn.value = VC.sens || 0; lab(); sn.oninput = () => { setSens(sn.value); lab(); }; }
   const head = el.closest('[data-b]') && el.closest('[data-b]').querySelector('.vcp-n');
   const draw = () => {
     if (!el.isConnected) return;
