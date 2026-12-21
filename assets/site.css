@@ -6818,3 +6818,6 @@ body.workspace #stLayW .st-lays button{flex-direction:column;align-items:center;
 .st-vwc{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border:1px solid #39ff1455;border-radius:999px;background:#0b120dee;color:#dfe8e2;font:600 12px/1.2 Inter,system-ui,sans-serif;box-shadow:0 6px 22px #000a;animation:stvwin .3s ease;transition:opacity .4s,transform .4s}
 .st-vwc img,.st-vwc i{width:22px;height:22px;border-radius:50%;object-fit:cover;font-style:normal;display:grid;place-items:center;background:#16221a;font-size:12px}.st-vwc b{color:#39ff14}
 .st-vwc.out{opacity:0;transform:translateX(-12px)}@keyframes stvwin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* J 4:22pm ET 21 Dec: a trade card can say how many trades its chart shows */
+.wn figcaption .wn-n,.tlb figcaption .wn-n{font:700 11px/1 InterV,Inter,system-ui,sans-serif;color:#cfd6d2;border:1px solid #39ff1455;border-radius:999px;padding:3px 7px;white-space:nowrap;letter-spacing:.02em}
