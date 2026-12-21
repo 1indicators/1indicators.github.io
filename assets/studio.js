@@ -645,7 +645,17 @@ function deskSync(r) {
   if (Object.keys(up).length) deskPost({ vert: up });
 }
 // every 3s: the stream's state (who's on, layout), plus the voice room: hear the members, mute or kick them
-async function poll() {
+// NEW VIEWER NOTE (J 10:48am ET 21 Dec "a little notification for the stream host when someone starts viewing the stream"): while you are on the
+// stream, a small card pops up bottom-left for each person who starts watching. The people already watching when you open it are not announced.
+let vwSeen = null, vwSid = 0, vwT = 0;
+const vwNote = v => { let w = $('#stVwN'); if (!w) { w = document.createElement('div'); w.id = 'stVwN'; w.className = 'st-vwn'; document.body.append(w); }
+  const c = document.createElement('div'); c.className = 'st-vwc'; c.innerHTML = `${v.avatar ? `<img src="${esc(v.avatar)}" alt="">` : '<i>👤</i>'}<span><b>${esc(v.name || 'Member')}</b> started watching</span>`; w.append(c);
+  while (w.children.length > 4) w.firstChild.remove(); setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 400); }, 6000); };
+async function vwPoll() { if (!live() || !lastLive) { vwSeen = null; return; } const now = Date.now(); if (now - vwT < 8000) return; vwT = now;
+  try { const r = await (await fetch('/api/rtc?viewers=1', { credentials: 'same-origin' })).json(), v = (r.viewers || []).filter(x => x.uid !== me), sid = lastLive.started || 0;
+    if (!vwSeen || sid !== vwSid) { vwSeen = new Set(v.map(x => x.uid)); vwSid = sid; return; }
+    v.forEach(x => { if (!vwSeen.has(x.uid)) { vwSeen.add(x.uid); vwNote(x); } }); } catch { /* next time */ } }
+async function poll() { vwPoll();
   const r = await state('?studio=1').catch(()=>null); if (!r || r.error) {if(studioAdmin)$('#stKpi').textContent='Site  —';return;}
   const sig = L => JSON.stringify(L && [L.people, L.cams, L.main, L.pin, L.scene, L.split, L.screens]), was = sig(lastLive);
   lastLive = r.live || null; askSync(r);
