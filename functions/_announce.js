@@ -3,7 +3,7 @@
 // Admin Portal > Livestream (settings live_dc_ch, live_dc_ping = '' | 'here' | 'everyone').
 // Public stream: the YouTube link. Unlisted members stream: only the website link (the Unlisted link stays private).
 import { db } from './_lib.js';
-import { webhookFor } from './_chat.js';
+import { webhookFor, guildChannels } from './_chat.js';
 
 const SITE = env => (env.SITE_URL || 'https://1indicators.com').replace(/\/$/, '');
 const sget = (d, k) => d.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first().then(r => r?.v || null);
@@ -34,7 +34,11 @@ export async function postToChannel(env, ch, body) {
 // once per stream: the D1 update only "wins" for the first request that sees this video
 export async function announceLive(env, own) {
   if (!own || !own.live || !own.video) return false;
-  const d = await db(env), ch = await sget(d, 'live_dc_ch');
+  const d = await db(env); let ch = await sget(d, 'live_dc_ch');
+  // J 10:47am ET 21 Dec "have it just be automatic": nothing picked yet (and not switched Off by hand) = the #stream-schedule channel with @everyone
+  if (!ch && !(await sget(d, 'live_dc_off'))) { try { const all = await guildChannels(env), c = (all || []).find(x => (x.type === 0 || x.type === 5) && String(x.name || '').toLowerCase().replace(/[^a-z]/g, '') === 'streamschedule');
+      if (c) { ch = c.id; await sset(d, 'live_dc_ch', ch); const pr = await d.prepare("SELECT v FROM settings WHERE k = 'live_dc_ping'").first(); if (!pr) await sset(d, 'live_dc_ping', 'everyone'); }
+      else await sset(d, 'live_dc_err', 'no #stream-schedule channel found'); } catch (e) { await sset(d, 'live_dc_err', 'channel list: ' + String(e.message || e)).catch(() => {}); } }
   if (!ch) return false;
   await d.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('live_dc_last', '')").run();
   const won = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_last' AND v <> ?").bind(own.video, own.video).run();

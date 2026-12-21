@@ -175,7 +175,8 @@ export async function onRequestPost(context) {
       // a stream already running when the channel is picked is not announced late; the next one is
       const now = await channelLive(env).catch(() => null);
       if (now && now.live && now.video) await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_dc_last', now.video).run(); }
-    else await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_dc_ch').run();
+    else { await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_dc_ch').run(); await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_dc_off', '1').run(); /* Off picked by hand: the automatic #stream-schedule default stays off */ }
+    if (ch) await d.prepare('DELETE FROM settings WHERE k = ?').bind('live_dc_off').run();
     await d.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('live_dc_ping', ping).run();
     if (body.dc.test && ch) { try { await postToChannel(env, ch, liveMessage(env, {}, '', true)); } catch (e) { return json({ error: 'dcpost', detail: String(e.message || e) }, 502); } }
     return json({ ok: true });
