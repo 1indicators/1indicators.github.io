@@ -407,7 +407,7 @@ html body #mout .signal-row .signal-extra{font:12px/1.6 Inter,system-ui;color:#c
     const web = document.getElementById('dweb'), pdfLink = D ? '<p class="note"><a href="/api/daily?file=pdf" target="_blank" rel="noopener">📄 Open the full PDF</a></p>' : '';
     if (r.web) {
       try {
-        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=31'), import('/assets/dash-layout.js?v=31')]);
+        const [m, L] = await Promise.all([import('/assets/digest-view.js?v=32'), import('/assets/dash-layout.js?v=31')]);
         const ws = m.digestWidgets(r.web);
         // no Live alerts card on Market Digest (J 6:10pm ET 15 Dec); the Dashboard has them
         // Desktop: Market Maker is its own card (J 3:45am ET 13 Dec). Phones keep the pill at the top.
@@ -1084,7 +1084,7 @@ body.stream-wide .hx.wide-show .hx-chat #hxTheaterVoice{display:block!important;
       if (!w || !w.h1) { box.innerHTML = `<p class="note">${r.digest ? 'The plan is posted. Open the Market Digest to read it.' : 'The next plan posts after the close.'}</p>`; return; }
       $('hxgpt').textContent = ((w.planDay || '').split(' ')[0] || 'The') + (w.planDay ? "'s game plan" : ' game plan');
       const lean = (w.plan || []).find(x => x.k === 'Lean') || (w.plan || [])[0];
-      try { const m = await import('/assets/digest-view.js?v=31'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
+      try { const m = await import('/assets/digest-view.js?v=32'), g = m.digestWidgets(w).find(x => x.id === 'gameplan');
         box.innerHTML = g ? g.html : (lean ? `<p class="hmlean">${bold(lean.text)}</p>` : ''); /* J 6:36am ET 19 Dec: no lean text or legend, the chart gets the whole box */ m.wire(box); setTimeout(gpFit, 50); setTimeout(gpFit, 400); }
       catch (e) { console.error(e); box.innerHTML = lean ? `<p class="hmlean">${bold(lean.text)}</p>` : '<p class="note">Open the Market Digest for the plan.</p>'; } });
     // Stream box: the zone's one live player docks in here (J 2:19-2:21pm ET 14 Dec); checks for a stream every minute and starts it by itself

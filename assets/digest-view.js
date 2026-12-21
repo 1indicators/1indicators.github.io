@@ -379,12 +379,17 @@ function planPaths(w) {
   if (Array.isArray(w.paths) && w.paths.length) return w.paths.filter(p => p && Array.isArray(p.pts) && p.pts.length > 1);
   const close = Number(w.longLine), L = (w.levels || []).map(l => ({ ...l, price: Number(l.price) })), a = w.aplus;
   if (!close || !L.length) return [];
-  const up = [...new Set([...(w.targets || []).map(Number), ...L.filter(l => l.role === 'RECLAIM').map(l => l.price)])].filter(p => p > close).sort((x, y) => x - y);
+  // Steps up = every target, reclaim and short/target level above the close. The dip anchor = the nearest long level under the close
+  // (the A+ when it is that level). A stale A+ or targets far under the close must never leave the chart with no paths.
+  const up = [...new Set([...(w.targets || []).map(Number), ...L.filter(l => l.role === 'RECLAIM' || l.role === 'SHORT').map(l => l.price)])].filter(p => p > close).sort((x, y) => x - y);
+  const sup = L.filter(l => (l.role === 'LONG' || l.role === 'APLUS') && l.price < close).map(l => l.price).concat(a && a.level < close ? [Number(a.level)] : []).sort((x, y) => y - x);
+  const an = sup.length ? sup[0] : null, isA = a && an === Number(a.level), fl = an == null ? null : (isA && a.flush != null ? Number(a.flush) : an - 4);
   const out = [], stairs = (from, steps) => { const pts = [from]; let cur = from; steps.forEach((t, i) => { pts.push(t); if (i < steps.length - 1) pts.push(t - (t - cur) * .35); cur = t; }); return pts; };
-  if (a && a.level < close && up.length) out.push({ name: 'Flush & recover', color: '#39ff14', pts: [close, a.flush ?? a.level - 4, a.level + (close - a.level) * .25, ...stairs(a.level + (close - a.level) * .25, up.slice(0, 3)).slice(1)] });
+  if (an != null && up.length) out.push({ name: 'Flush & recover', color: '#39ff14', pts: [close, fl, an + (close - an) * .25, ...stairs(an + (close - an) * .25, up.slice(0, 3)).slice(1)] });
   if (up.length) out.push({ name: 'On strength', color: '#e8eaf0', pts: [close, close - (up[0] - close) * .5, ...stairs(close, up).slice(1)] });
-  if (a) { const dn = L.filter(l => l.price < a.level).map(l => l.price).sort((x, y) => y - x).slice(0, 2);
-    if (dn.length) out.push({ name: 'Breakdown', color: '#ff4d4d', pts: [close, a.level, a.level + (close - a.level) * .3, a.flush ?? a.level - 4, ...dn.flatMap((p, i) => i < dn.length - 1 ? [p, p + (a.level - p) * .4] : [p])] }); }
+  if (an != null) { const dn = [...new Set(L.filter(l => l.price < an).map(l => l.price))].sort((x, y) => y - x).slice(0, 2);
+    const tail = dn.length ? dn.flatMap((p, i) => i < dn.length - 1 ? [p, p + (an - p) * .4] : [p]) : [fl - (close - an) * .35];
+    out.push({ name: 'Breakdown', color: '#ff4d4d', pts: [close, an, an + (close - an) * .3, fl, ...tail] }); }
   return out;
 }
 function linked(text, links) {
