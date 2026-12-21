@@ -45,5 +45,5 @@ export async function announceLive(env, own) {
     const ok = await d.prepare("UPDATE settings SET v = ? WHERE k = 'live_dc_at' AND v <> ?").bind(slot, slot).run();
     if (!ok.meta || !ok.meta.changes) return false; }
   try { await postToChannel(env, ch, liveMessage(env, own, await sget(d, 'live_dc_ping'))); await sset(d, 'live_dc_err', ''); return true; }
-  catch (e) { await sset(d, 'live_dc_err', String(e.message || e)); return false; }
+  catch (e) { await sset(d, 'live_dc_err', String(e.message || e)); await sset(d, 'live_dc_at', '').catch(() => {}); /* a failed post does not use up the window: the next Go live tries again */ return false; }
 }
