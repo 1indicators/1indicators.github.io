@@ -11,7 +11,7 @@ export function mount(el, first, onEnd, opt = {}) {
   el.innerHTML = `<div class="lr${MINI ? ' mini' : ''}">
     <div class="lr-head"><span class="lvdot"><i></i>LIVE</span><b class="lr-title"></b><span class="lr-time"></span><span class="hmsp"></span><button type="button" class="btn ghost sm lr-vt" hidden title="Watch the tall phone version or the wide one">📱 Vertical</button><button type="button" class="btn ghost sm lr-fs" title="Full screen">⤢ Full screen</button></div>
     <div class="lr-grid"><div class="lr-wrap"><div class="lr-st"></div><button type="button" class="lvsnd lr-snd" hidden>🔊 Tap for sound</button><p class="lr-wait">Connecting…</p>
-      <label class="lr-vol" title="Stream volume"><button type="button" class="lr-vmute" aria-label="Mute the stream">🔊</button><input type="range" min="0" max="100" step="1" aria-label="Stream volume"></label></div>
+      <button type="button" class="lr-fsb" title="Full screen" aria-label="Full screen">⤢</button><label class="lr-vol" title="Stream volume"><button type="button" class="lr-vmute" aria-label="Mute the stream">🔊</button><input type="range" min="0" max="100" step="1" aria-label="Stream volume"></label></div>
       ${MINI ? '' : `<aside class="lr-vc"><div class="lr-tabs" role="tablist"><button type="button" role="tab" data-s="chat">💬 Stream chat</button><button type="button" role="tab" data-s="voice">🎙️ Voice room <small class="lr-tn"></small></button></div>
         <div class="lr-pane" data-s="chat"></div><div class="lr-pane" data-s="voice"></div><div class="lr-vbar"></div></aside>`}</div></div>`;
   const q = s => el.querySelector(s), st = stage(q('.lr-st'));
@@ -35,7 +35,17 @@ export function mount(el, first, onEnd, opt = {}) {
   vb.onclick = () => { vmuted = !vmuted; if (!loud) sound(); applyVol(true); }; applyVol(false);
   const sound = () => { loud = true; q('.lr-snd').hidden = true; prog.unmute(); unlock(); };
   q('.lr-snd').onclick = sound;
-  q('.lr-fs').onclick = () => { const w = q('.lr-wrap'); document.fullscreenElement ? document.exitFullscreen() : w.requestFullscreen && w.requestFullscreen(); };
+  // Full screen (J 8:12am ET 22 Dec "a way to go full screen with the stream on the dashboard on mobile"): a ⤢ button on the picture itself
+  // (the Dashboard box has no header). iPhones have no real full screen for a page element, so there the picture fills the window
+  // instead and turns sideways while the phone is held upright.
+  const fsx = on => { const w = q('.lr-wrap'); w.classList.toggle('fsx', on); document.documentElement.classList.toggle('lr-fsx-on', on); q('.lr-fsb').textContent = on ? '✕' : '⤢'; q('.lr-fsb').title = on ? 'Close full screen' : 'Full screen'; };
+  const fsGo = () => { const w = q('.lr-wrap');
+    if (w.classList.contains('fsx')) return fsx(false);
+    if (document.fullscreenElement) return document.exitFullscreen();
+    if (w.requestFullscreen) { const pr = w.requestFullscreen(); if (pr && pr.catch) pr.catch(() => fsx(true)); } else fsx(true); };
+  q('.lr-fs').onclick = fsGo; q('.lr-fsb').onclick = e => { e.stopPropagation(); fsGo(); };
+  const fsKey = e => { if (e.key === 'Escape' && q('.lr-wrap') && q('.lr-wrap').classList.contains('fsx')) fsx(false); }; addEventListener('keydown', fsKey);
+  const fsCh = () => { const b = q('.lr-fsb'); if (b && !q('.lr-wrap').classList.contains('fsx')) b.textContent = document.fullscreenElement ? '✕' : '⤢'; }; document.addEventListener('fullscreenchange', fsCh);
   // PHONES ONLY: Wide or Vertical (J 5:06pm ET 20 Dec "have an option on mobile only if you want to watch the horizontal or vertical stream").
   // Vertical = the same 9:16 picture the hosts set up in the Studio (their vertical look), drawn here from the stream.
   const VTK = 'oneind_room_vert', phone = () => matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1100px)').matches; let vOn = false, vCv = null, vLook = null, vRaf = 0, vT = 0, vAt = 0;
@@ -78,6 +88,6 @@ export function mount(el, first, onEnd, opt = {}) {
   };
   const poll = setInterval(async () => { if (!watching() || !el.isConnected) { stop(); return; } tick(await state('?watch=1')); }, 2000); /* leaving the page stops watching (voice stays on) */
   tick(first);
-  function stop() { if (dead) return; dead = true; cancelAnimationFrame(vRaf); clearInterval(poll); clearInterval(clock); (el._side || []).forEach(f => f && f()); prog.stop(); try { peer && peer.end(); } catch { /* */ } }
+  function stop() { if (dead) return; dead = true; document.documentElement.classList.remove('lr-fsx-on'); removeEventListener('keydown', fsKey); document.removeEventListener('fullscreenchange', fsCh); cancelAnimationFrame(vRaf); clearInterval(poll); clearInterval(clock); (el._side || []).forEach(f => f && f()); prog.stop(); try { peer && peer.end(); } catch { /* */ } }
   return stop;
 }
