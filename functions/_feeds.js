@@ -22,10 +22,20 @@ export async function readChannel(env, channelId, limit = 50) {
 
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 async function openInputs(key) {
-  const j = await (await fetch(INPUTS_URL + '?t=' + Date.now(), { cf: { cacheTtl: 60 } })).json();
+  const r = await fetch(INPUTS_URL + '?t=' + Date.now(), { cf: { cacheTtl: 60 } });
+  if (!r.ok) throw new Error('Inputs unavailable');
+  const j = await r.json();
   const k = await crypto.subtle.importKey('raw', b64u(key), { name: 'AES-GCM' }, false, ['decrypt']);
   const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(j.iv) }, k, b64u(j.ct))));
   return { date: d.date, block: d.block };
+}
+// Messages are newest first. Never retry an older link if the latest fails.
+export async function digestInputs(messages) {
+  for (const message of messages) {
+    const match = /copy-inputs\/#k=([A-Za-z0-9_-]+)/.exec(message.content || '');
+    if (match) return openInputs(match[1]);
+  }
+  return null;
 }
 const dateFromDigest = name => {
   const m = /DIGEST_([A-Za-z]+)-(\d{1,2})-(\d{4})/.exec(name) || [];
@@ -80,8 +90,7 @@ export async function daily(env, withInputs) {
     }
   }
   if (withInputs) {
-    const linkMsg = dm.find(m => /copy-inputs\/#k=([A-Za-z0-9_-]+)/.test(m.content || ''));
-    if (linkMsg) { try { out.inputs = await openInputs(/#k=([A-Za-z0-9_-]+)/.exec(linkMsg.content)[1]); } catch { out.inputs = null; } }
+    try { out.inputs = await digestInputs(dm); } catch { out.inputs = null; }
   }
   const am = await readChannel(env, ch.audio);
   const audMsg = am.find(m => (m.attachments || []).some(a => /^market-overview.*\.mp3$/i.test(a.filename)));
