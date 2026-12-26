@@ -6868,3 +6868,9 @@ section.wins{overflow-x:clip}
   html header.top .menu>a:not(.btn):not(.me),html header.top .menu .mewrap>a:not(.btn):not(.me){padding-top:10px;padding-bottom:10px;margin-top:-10px;margin-bottom:-10px}
   html header.top .menu :is(a.nav-main,.cio>a)::after{bottom:2px}
 }
+/* iPad: the top price ticker is drawn at its real size like on phones (Safari on iPad/iPhone mis-draws a zoomed TradingView frame); mouse desktops keep the slimmer zoomed tape */
+@media (pointer:coarse) and (min-width:701px){
+  .tkr:not(.tkr-e){min-height:46px;overflow:hidden}
+  .tkr:not(.tkr-e) .tradingview-widget-container{zoom:1!important;min-height:46px}
+  .tkr:not(.tkr-e) iframe{display:block}
+}
