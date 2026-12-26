@@ -4,25 +4,34 @@ import { privateChart } from '../_chartGuard.js';
 // are forwarded. Never redirect the browser to a private upstream resource.
 async function loadChart(env) {
   const ref = env.CHART_BUILD_REF ?? 'dd7fa0e067baf1b7a4fa467b14eae824e0707d72';
-  if (typeof ref !== 'string' || !/^[0-9a-f]{40}$/.test(ref)) return null;
   const repo = env.DIGEST_REPO || 'jpeezy4197/voice-bot';
-  if (typeof repo !== 'string' || !/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(repo) ||
-      /\/\.{1,2}$/.test(repo) || typeof env.GITHUB_TOKEN !== 'string' || !env.GITHUB_TOKEN.trim()) {
-    return null;
+  const token = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN.trim() : '';
+  if (typeof ref !== 'string' || !/^[0-9a-f]{40}$/.test(ref) ||
+      typeof repo !== 'string' || !/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(repo) ||
+      /\/\.{1,2}$/.test(repo) || !token) {
+    return {failure: 'setup'};
   }
   const url = `https://api.github.com/repos/${repo}/contents/charting/index.html?ref=${ref}`;
-  const result = await fetch(url, {
-    redirect: 'error',
-    cf: { cacheTtl: 0 },
-    headers: {
-      'Cache-Control': 'no-store',
-      Authorization: 'Bearer ' + env.GITHUB_TOKEN,
-      Accept: 'application/vnd.github.raw+json',
-      'User-Agent': '1indicators-site'
-    }
-  });
-  if (result.status !== 200 || result.redirected) return null;
-  return result.text();
+  try {
+    const result = await fetch(url, {
+      // Older Pages runtimes reject "error" before making the request.
+      // Never follow a redirect with the private authorization header.
+      redirect: 'manual',
+      cf: { cacheTtl: 0 },
+      headers: {
+        'Cache-Control': 'no-store',
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/vnd.github.raw+json',
+        'User-Agent': '1indicators-site'
+      }
+    });
+    if (result.redirected || (result.status >= 300 && result.status < 400)) return {failure: 'redirect'};
+    if ([401,403,404].includes(result.status)) return {failure: 'source'};
+    if (result.status !== 200) return {failure: 'response'};
+    return (await result.text()).trimStart();
+  } catch {
+    return {failure: 'connection'};
+  }
 }
 
 export function onRequestGet(context) {
