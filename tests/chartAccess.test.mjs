@@ -110,7 +110,7 @@ test('owner and active staff get only the pinned raw HTML with minimal browser p
     assert.equal(parsed.origin,'https://api.github.com');
     assert.equal(parsed.pathname,'/repos/'+(repo || 'jpeezy4197/voice-bot')+'/contents/charting/index.html');
     assert.equal(parsed.search,'?ref='+env.CHART_BUILD_REF);
-    assert.equal(opts.redirect,'error');
+    assert.equal(opts.redirect,'manual');
     assert.equal(opts.cf.cacheTtl,0);
     assert.equal(opts.headers['Cache-Control'],'no-store');
     assert.equal(opts.headers.Accept,'application/vnd.github.raw+json');
@@ -119,6 +119,47 @@ test('owner and active staff get only the pinned raw HTML with minimal browser p
     assert.equal(JSON.stringify(opts).includes('client-only'),false);
   }
   assert.equal(requests.length,2);
+});
+
+test('a Pages runtime without redirect error mode can load the chart and never follows a redirect', async t => {
+  const auth = await cookie('owner');
+  const network = t.mock.method(globalThis,'fetch',async (url,opts) => {
+    if (!['follow','manual'].includes(opts.redirect)) throw new TypeError('Unsupported redirect mode');
+    assert.equal(opts.redirect,'manual');
+    assert.equal(opts.headers.Authorization,'Bearer '+env.GITHUB_TOKEN);
+    return new Response('\n' + chart);
+  });
+  const response = await call(endpoints[0],auth,{...env,GITHUB_TOKEN:' ' + env.GITHUB_TOKEN + '\n'});
+  assert.equal(response.status,200);
+  assert.equal(await response.text(),chart);
+  for (const status of [301,302,303,307,308]) {
+    network.mock.mockImplementation(async () => Response.redirect('https://example.test/other',status));
+    const r = await call(endpoints[0],auth);
+    await denied(r.clone(),503);
+    assert.match(await r.text(),/CHART-REDIRECT/);
+  }
+  assert.equal(network.mock.callCount(),6);
+});
+
+test('only authorized users receive a fixed failure code and no private error details', async t => {
+  const network = t.mock.method(globalThis,'fetch',async () => { throw new Error(env.GITHUB_TOKEN); });
+  const auth = await cookie('staff');
+  const verify = async (code,custom=env) => {
+    const r = await call(endpoints[0],auth,custom);
+    await denied(r.clone(),503);
+    assert.ok((await r.text()).includes('CHART-'+code));
+  };
+  await verify('SETUP',{...env,GITHUB_TOKEN:''});
+  await verify('CONNECTION');
+  for (const [status,code] of [[401,'SOURCE'],[403,'SOURCE'],[404,'SOURCE'],[503,'RESPONSE'],[200,'DOCUMENT']]) {
+    network.mock.mockImplementation(async () => new Response(env.GITHUB_TOKEN,{status}));
+    await verify(code);
+  }
+  for (const token of ['',await cookie('paid')]) {
+    const r = await call(endpoints[0],token);
+    assert.doesNotMatch(await r.text(),/CHART-/);
+  }
+  assert.equal(network.mock.callCount(),6);
 });
 
 test('the deployed default is a fixed private revision when no override is configured', async t => {

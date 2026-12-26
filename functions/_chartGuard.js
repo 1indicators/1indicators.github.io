@@ -21,6 +21,13 @@ const locked = {
 const pagePolicy = locked['Content-Security-Policy'] +
   "; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'";
 
+// Only verified staff can see a support code. Never include provider text,
+// exception messages, private content or account information in the response.
+const chartCodes = new Map([
+  ['setup', 'CHART-SETUP'], ['source', 'CHART-SOURCE'], ['redirect', 'CHART-REDIRECT'],
+  ['response', 'CHART-RESPONSE'], ['connection', 'CHART-CONNECTION']
+]);
+
 async function verifiedSession(context) {
   const { request, env } = context;
   if (typeof env.SESSION_SECRET !== 'string' || !env.SESSION_SECRET.trim()) return null;
@@ -41,12 +48,13 @@ async function verifiedSession(context) {
 }
 
 export async function privateChart(context, load, html = false) {
-  const reject = (status, error) => {
+  const reject = (status, error, code) => {
     const headers = {...locked};
     if (status === 405) headers.Allow = 'GET';
     if (!html) return Response.json({error}, {status, headers});
     const text = status === 401 ? 'Sign in to continue.' : status === 403 ? 'Access denied.' :
-      status === 405 ? 'Method not allowed.' : 'Chart unavailable.';
+      status === 405 ? 'Method not allowed.' : code ?
+        'Chart unavailable. Please retry. If it persists, report code ' + code + '.' : 'Chart unavailable.';
     return new Response(text, {status, headers: {...headers, 'Content-Type': 'text/plain; charset=utf-8'}});
   };
   if (context.request.method !== 'GET') return reject(405, 'method');
@@ -59,7 +67,9 @@ export async function privateChart(context, load, html = false) {
     }
     const data = await load(context.env);
     if (!html) return Response.json(data, {headers: locked});
-    if (typeof data !== 'string' || !/^<!doctype html>/i.test(data)) return reject(503, 'unavailable');
+    if (typeof data !== 'string' || !/^<!doctype html>/i.test(data)) {
+      return reject(503, 'unavailable', chartCodes.get(data?.failure) || 'CHART-DOCUMENT');
+    }
     return new Response(data, {headers: {...locked,
       'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': pagePolicy}});
   } catch {
