@@ -6834,3 +6834,37 @@ html.lr-fsx-on .lvfloat{z-index:2147483000!important}
 .lr-wrap.fsx.vert .lr-st{inline-size:100%}
 @media (orientation:portrait){.lr-wrap.fsx:not(.vert){width:100dvh;height:100vw!important;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}
   .lr-wrap.fsx:not(.vert) .lr-st{inline-size:min(100%,calc(100vw * 16 / 9))}}
+
+/* ===== iPad pass, 26 Dec 2026 (J: "optimize the website to iPad") ===== */
+/* home: the A+ deck's side card stuck out past the screen on 11-inch and 12.9-inch iPads, so the whole page slid sideways */
+section.wins{overflow-x:clip}
+/* tablet widths: things that were cut off or on top of each other */
+@media (min-width:701px) and (max-width:1199px){
+  .cal-e{align-items:flex-start}
+  .cal-e u{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere}
+}
+@media (min-width:701px) and (max-width:980px){
+  .road-st{width:76px}.road-st small{font-size:8.5px;letter-spacing:.3px;line-height:1.25}
+  html body:not(#_):not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fh{flex-wrap:wrap;row-gap:3px;padding-left:10px!important;padding-right:10px!important;margin-left:-14px!important;margin-right:-14px!important}
+  html body:not(#_):not(#_) .pt .pt-blk[data-k=ins] .pt-firm>.pt-fh b{flex:0 1 auto;font-size:12.5px!important;overflow:visible;text-overflow:clip}
+}
+/* fingers, not a mouse (iPad upright and sideways): controls tall enough to tap, hover-only buttons always shown */
+@media (pointer:coarse) and (min-width:701px){
+  html body:not(#_):not(#_) :is(.hmseg,.hxseg,.ztf,.jr-eqp,.pt-seg3,.pt-pmode,.pt-seg2,.pt-sz,.sd-seg,.jr-views,.cal-keys,.tl-seg)>button{min-height:32px!important;padding-left:13px!important;padding-right:13px!important}
+  html body:not(#_):not(#_) .tl-plan .tl-seg.hmseg>button{padding-left:6px!important;padding-right:6px!important}
+  html body:not(#_):not(#_) :is(.jr-x,.jr-fb,.btn.sm,.cx-fs,.lvcc,.gc-expand,.wgbtn,.hmlk,.signal-all,.signal-sound,.hxfb,.hxhmsel,.tl-plcopy,.pt-bff select,.jr-rng select,.jr-mon button,.tl-rail button){min-height:32px!important}
+  html body:not(#_):not(#_) :is(.btn.sm,.jr-x,.wgbtn){display:inline-flex;align-items:center;justify-content:center}
+  .zbtns{opacity:1}.zbtns button{min-width:32px;min-height:32px}
+  html body:not(#_):not(#_) .cal-nav .btn{min-width:36px;min-height:34px!important}
+  html body:not(#_):not(#_) .pt-abtn :is(button,.btn){min-height:30px!important}
+  html body:not(#_):not(#_) :is(.show-tools,.vcp-ctl)>button{min-height:34px!important}
+  :is(.lvmini-opt,.pt-hb,.vcp-vol){padding-top:7px;padding-bottom:7px}
+  :is(.jr-cxd,.nsrc,.pt-hist,.pt-sg)>summary{padding-top:7px;padding-bottom:7px}
+  html body:not(#_) .jr-list .jr-ra button{min-width:30px;min-height:30px;font-size:11px!important;opacity:1}
+  .pt-colb{opacity:1;padding:7px 10px}
+  .cx-side-time{opacity:1}
+  .apc-dots{gap:4px}.apc-dots button{box-sizing:content-box;background-clip:content-box;padding:14px 4px}
+  .lvhead .note,.lvch>a,.fqquick>button,a.level-title{padding-top:8px;padding-bottom:8px}
+  html header.top .menu>a:not(.btn):not(.me),html header.top .menu .mewrap>a:not(.btn):not(.me){padding-top:10px;padding-bottom:10px;margin-top:-10px;margin-bottom:-10px}
+  html header.top .menu :is(a.nav-main,.cio>a)::after{bottom:2px}
+}
