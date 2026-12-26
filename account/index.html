@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en" class="lk-a lk-g">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
+<title>Your account | #1 Indicators</title>
+<meta name="description" content="Create your #1 Indicators account, manage your plan and link Discord.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Your account | #1 Indicators">
+<meta property="og:description" content="Create your #1 Indicators account, manage your plan and link Discord.">
+<meta property="og:image" content="https://1indicators.com/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../favicon.png?v=4">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=765">
+<style>
+.pagehead:has(#hello):has(+.acct #out .atabs){padding:0;margin:0 auto}.pagehead:has(#hello):has(+.acct #out .atabs) :is(.kicker,#hello){display:none}
+.acct:has(.atabs){position:relative;isolation:isolate;max-width:100%;width:100%;overflow:hidden;padding:32px 16px 70px;background:radial-gradient(ellipse at 50% 25%,#19371d88,transparent 68%)}
+.acct:not(:has(.atabs)) .auth-chart{display:none}.auth-chart{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.38}
+#out:has(.atabs){margin:auto;width:100%;max-width:490px;box-sizing:border-box;padding:24px 32px;border:1px solid #35523e;border-radius:24px;background:linear-gradient(155deg,#101c15,#0a0f0e 44%);box-shadow:0 24px 64px #0008;text-align:left}
+#out .abull{display:block;margin:0 auto 10px;filter:drop-shadow(0 0 12px #58ff3840)}#out .atitle{text-align:center;font-size:clamp(26px,4vw,33px);line-height:1.15;letter-spacing:-.045em;font-weight:800;margin:0 0 18px}
+#out .atabs{display:flex;gap:4px;background:#070c09;border:1px solid #2b3d32;border-radius:28px;padding:4px;margin:0 0 18px}
+#out .atabs button{flex:1;border:none;border-radius:24px;padding:11px 3px;color:#c8d3cd;background:transparent;cursor:pointer;font:700 14px Inter,sans-serif}
+#out .atabs button[aria-pressed=true]{background:linear-gradient(110deg,#65ff2e,#2fe6c8);color:#061509;box-shadow:0 0 17px #55ff3024}
+#out .atabs~.alts{display:grid;grid-template-columns:1fr;gap:9px;margin:12px 0 2px}#out .atabs~.alts .btn{width:100%;margin:0;min-height:42px;padding:10px;font-size:14px}#out .atabs~.alts .discordbtn{background:#5865f2;color:white;border-color:#7882ff;min-height:48px;font-size:15px}
+#out .atabs~.aform{margin:0}#out .atabs~.note{text-align:center}#out .atabs~.or{margin:16px 0 10px}#out .arule{color:#afbeb6;font-size:13px;margin:6px 0;display:block}#out .arule.ok{color:#86ff5e}
+@media(max-width:580px){.acct:has(.atabs){padding:16px 12px 90px}#out:has(.atabs){padding:20px 16px}#out .atabs button{font-size:13px}#out .abull{width:46px;height:46px}#out .atabs~.aform input:not([type=checkbox]){font-size:16px;min-width:0}}
+@media(prefers-reduced-motion:no-preference){#out .abull{animation:bullHalo 3s ease-in-out infinite alternate}.auth-chart .trace{stroke-dasharray:90 1710;animation:chartTrace 11s linear infinite}@keyframes chartTrace{to{stroke-dashoffset:-1800}}@keyframes bullHalo{to{filter:drop-shadow(0 0 19px #66ff5b88);transform:translateY(-2px)}}}
+</style>
+</head>
+<body>
+<div class="tkr" data-ph></div>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
+  <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Explore</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
+</header>
+
+<section class="wrap sec pagehead">
+  <p class="kicker">YOUR ACCOUNT</p>
+  <h1 id="hello">Your <em>account</em></h1>
+  <div id="msg" class="lock" hidden></div>
+</section>
+<section class="wrap sec acct">
+  <div id="out" class="acard"><p class="note">Loading…</p></div>
+</section>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), out = document.getElementById('out'), msg = document.getElementById('msg');
+  const say = t => { msg.textContent = t; msg.hidden = false; };
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const errors = {
+    email: 'Please enter a valid email address.',
+    weak: 'Use a password with at least 8 characters.',
+    exists: 'There is already an account with that email. Log in instead.',
+    badlogin: 'Wrong email or password.',
+    discord: 'Discord linking didn\'t go through. Please try again.',
+    discordtaken: 'That Discord account is already linked to another #1 Indicators account.',
+    badtoken: 'That reset link has expired or was already used. Send yourself a new one.',
+    nomail: 'Password reset by email isn\'t switched on yet. Open a ticket in Discord and we\'ll reset it.',
+    mailfail: 'We couldn\'t send the email just now. Try again in a minute.',
+    badlink: 'That login link has expired or was already used. Send yourself a new one.',
+    google: 'Google sign-in didn\'t go through. Please try again.',
+    name: 'Please enter your first and last name.',
+    username: 'Pick a username: 3 to 20 letters, numbers, _ or .',
+    usertaken: 'That username is taken. Try another.',
+    nogoogle: 'Google sign-in isn\'t switched on yet. Use your email instead.',
+    discord: 'Discord sign-in didn\'t finish. Try again.',
+    discordemail: 'Your Discord has no verified email. Verify it in Discord, or log in with your email here and link Discord after.',
+    discordother: 'That email already has an account linked to a different Discord. Log in with your email instead.',
+    badconfirm: 'That verify link has expired or was already used. Send yourself a new one below.',
+  };
+  if (q.get('welcome')) say('🎉 Payment received. Last step: link your Discord below to get your role.');
+  if (q.get('confirmed')) say('✅ Email verified. Thanks!');
+  if (q.get('linked')) say('✅ Discord linked. Your role is on its way.');
+  if (q.get('reset')) say('✅ Password changed. You\'re logged in.');
+  if (q.get('linksent')) say('📧 Check your email (and spam) for your login link. It works once, for 15 minutes.');
+  if (q.get('sent')) say('📧 If that email has an account, a reset link is on its way. Check your inbox (and spam). The link works for 1 hour.');
+  if (q.get('named')) say('✅ Name saved.');
+  if (q.get('already')) say('You already have a plan. Use Manage plan below to upgrade or change it.');
+  let me;
+  try { me = await (await fetch('/api/me', { credentials: 'same-origin' })).json(); } catch { me = { signedIn: false }; }
+
+  if (q.get('mode') === 'magic' && q.get('token')) {
+    out.innerHTML = `<h3>Logging you in…</h3><form class="aform" method="post" action="/auth/magic-verify" id="mf"><input type="hidden" name="token" value="${esc(q.get('token'))}"><button class="btn" type="submit">Log in</button></form>`;
+    history.replaceState(null, '', location.pathname);
+    document.getElementById('mf').submit();
+    return;
+  }
+  if (!me.signedIn || q.get('mode') === 'reset' || q.get('finish')) document.body.classList.add('authpage'); // sign-in box centered (J 7:52am ET 14 Dec)
+  if (!me.signedIn || q.get('mode') === 'reset') {
+    if (q.get('token')) history.replaceState(null, '', location.pathname + '?mode=reset' + (q.get('error') ? '&error=' + encodeURIComponent(q.get('error')) : ''));
+    const tier = q.get('tier'), next = q.get('next') || (tier ? '/account/' : '/go'); // log in → Member Zone (J 3:15am ET 13 Dec)
+    let mode = ['signin', 'forgot', 'reset', 'link'].includes(q.get('mode')) ? q.get('mode') : 'signup';
+    const alt = `<a class="btn discordbtn" href="/auth/discord?next=${encodeURIComponent(next)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#5865f2" d="M20.3 4.4A19.800 19.800 0 0 0 15.400 2.900l-.2.4c1.800.4 2.600 1.100 3.500 1.800a15.300 15.300 0 0 0-13.400 0c.9-.7 1.900-1.400 3.500-1.800l-.2-.4a19.800 19.800 0 0 0-4.900 1.500C.600 9 0 13.500.300 17.900a19.900 19.900 0 0 0 6 3l.8-1.300c-.9-.3-1.700-.7-2.500-1.200l.6-.5a14.200 14.200 0 0 0 13.600 0l.6.500c-.8.500-1.600.9-2.500 1.200l.8 1.300a19.900 19.900 0 0 0 6-3c.4-5.100-.7-9.600-3.400-13.500zM8.300 15.200c-1.100 0-2-1-2-2.300s.9-2.300 2-2.300 2 1 2 2.300-.9 2.300-2 2.300zm7.400 0c-1.100 0-2-1-2-2.300s.9-2.300 2-2.300 2 1 2 2.300-.9 2.300-2 2.300z"/></svg> Continue with Discord</a>${me.google ? `<a class="btn google" href="/auth/google?next=${encodeURIComponent(next)}"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</a>` : ''}
+      <button type="button" class="btn ghost maillink" id="golink">✉️ Email me a login link</button>`;
+    const errFor = m => q.get('error') && errors[q.get('error')] && (q.get('mode') || 'signup') === m ? `<p class="err">${errors[q.get('error')]}</p>` : '';
+    const draw = () => {
+      if (mode === 'link') {
+        out.innerHTML = `
+          <h3>Log in with a link</h3>
+          <p class="note" style="margin-top:6px">Enter your email and we'll send you a link that logs you in. No password needed. New here? The link makes your account.</p>
+          <form class="aform" method="post" action="/auth/magic">
+            <input type="hidden" name="next" value="${esc(next)}">
+            <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">
+            ${errFor('link')}
+            <button class="btn" type="submit">Send my login link</button>
+          </form>
+          <p class="note"><a href="#" id="back">Use a password instead</a></p>`;
+        out.querySelector('#back').onclick = e => { e.preventDefault(); mode = 'signin'; draw(); };
+        return;
+      }
+      if (mode === 'forgot' || mode === 'reset') {
+        const reset = mode === 'reset';
+        out.innerHTML = `
+          <h3>${reset ? 'Pick a new password' : 'Forgot your password?'}</h3>
+          <p class="note" style="margin-top:6px">${reset ? 'Choose a new password for your account.' : 'Enter your account email and we\'ll send you a link to reset it.'}</p>
+          <form class="aform" method="post" action="/auth/${mode}">
+            ${reset
+              ? `<input type="hidden" name="token" value="${esc(q.get('token'))}">
+                 <label for="pw">New password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters">`
+              : `<label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">`}
+            ${errFor(mode)}
+            <button class="btn" type="submit">${reset ? 'Save new password' : 'Send reset link'}</button>
+          </form>
+          <p class="note"><a href="#" id="back">Back to log in</a></p>`;
+        out.querySelector('#back').onclick = e => { e.preventDefault(); mode = 'signin'; draw(); };
+        return;
+      }
+      const up = mode === 'signup';
+      out.innerHTML = `
+        <img class="abull" width="56" height="56" src="/assets/emblem-green.png" alt="">
+        <h1 class="atitle">${up ? (tier ? 'Create your account to join ' + (tier === '1' ? 'TIER 1 · INDICATORS' : 'TIER 2 · ALL-ACCESS') : 'Create your account') : 'Welcome back'}</h1>
+        <div class="atabs" role="group" aria-label="Account access"><button type="button" data-m="signin" aria-pressed="${!up}">Log in</button><button type="button" data-m="signup" aria-pressed="${up}">Create account</button></div>
+        ${up && tier ? `<p class="su-sum"><span style="display:block;color:#94ff72;font-weight:700;margin-bottom:6px">Step 2 · Your account</span><b>${tier === '1' ? 'INDICATORS · $49.99/mo' : 'ALL-ACCESS · $89.99/mo'}</b>${Date.now() < Date.parse('2027-01-01T00:00:00-05:00') ? ' · price locked' : ''} · cancel anytime</p>` : ''}
+        <form class="aform" method="post" action="/auth/${mode}">
+          <input type="hidden" name="next" value="${esc(up && !q.get('next') ? '/account/' : next)}">
+          ${up ? `<div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(q.get('first'))}"></div>
+            <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(q.get('last'))}"></div></div>
+            <label for="un">Username</label><input id="un" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" placeholder="3-20 letters, numbers, _ or ." value="${esc(q.get('username'))}">` : ''}
+          ${up ? `<label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(q.get('email'))}">`
+            : `<label for="em">Email or username</label><input id="em" name="email" type="text" autocomplete="username" required value="${esc(q.get('email'))}">`}
+          <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" required autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : ''}">
+          ${up ? '' : `<label class="remember"><input type="checkbox" name="remember" value="1"${q.get('nr') ? '' : ' checked'}> Remember me</label>`}
+          ${errFor(mode)}
+          <button class="btn" type="submit">${up ? (tier ? 'Create account & continue' : 'Create account') : 'Log in'}</button>
+        </form>
+        ${up ? '' : '<p class="note"><a href="#" id="forgot">Forgot your password?</a></p>'}<!-- Log in is just the log in page (J 5:49pm ET 17 Dec); new people find Create account at the bottom -->
+        <div class="alts">${alt}</div>
+        ${up && tier ? `<div class="cko-ans"><div><b>Cancel anytime</b>From Manage plan on your account. Access runs to the end of the paid month.</div><div><b>What you get</b>${tier === '1' ? '#1STRAT, Companion and the indicator library, RADAR alerts, the AI trade journal and three courses.' : 'Everything in INDICATORS, plus the nightly ES levels and plan, livestreams, prop firm tracker and the community.'}</div><div><b>Refunds</b>All payments are final. Charged by mistake? Tell us within 14 days and we will fix it.</div></div>` : ''}`;
+      if(!out.parentElement.querySelector('.auth-chart')) out.insertAdjacentHTML('beforebegin','<svg class="auth-chart" aria-hidden="true" viewBox="0 0 1200 650" preserveAspectRatio="none" fill="none"><defs><pattern id="acctgrid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0V56" stroke="#83ff9726"/></pattern><linearGradient id="acctfade" x2="0" y2="1"><stop stop-color="#3cff3440"/><stop offset="1" stop-color="#3aff3000"/></linearGradient></defs><rect width="1200" height="650" fill="url(#acctgrid)"/><path d="M-5 450L42 418 72 442 121 337 147 367 189 312 220 322 250 248 297 295 340 210 400 241 510 130 760 370 873 404 920 340 951 383 995 279 1020 289 1065 185 1103 223 1140 160 1175 191 1210 93V650H0Z" fill="url(#acctfade)"/><path d="M-5 450L42 418 72 442 121 337 147 367 189 312 220 322 250 248 297 295 340 210 400 241 510 130 760 370 873 404 920 340 951 383 995 279 1020 289 1065 185 1103 223 1140 160 1175 191 1210 93" stroke="#48e994" stroke-width="2"/><path d="M-5 450L42 418 72 442 121 337 147 367 189 312 220 322 250 248 297 295 340 210 400 241 510 130 760 370 873 404 920 340 951 383 995 279 1020 289 1065 185 1103 223 1140 160 1175 191 1210 93" class="trace" stroke="#9eff57" stroke-width="4" pathLength="1800"/></svg>');
+      const form=out.querySelector('.aform'), social=out.querySelector('.alts');
+      const discord = social.querySelector('.discordbtn');
+      if(discord){const primary=document.createElement('div');primary.className='alts';primary.append(discord);form.before(primary);primary.insertAdjacentHTML('afterend','<p class="or"><span>or use email</span></p>')}
+      if(up){const field=out.querySelector('#pw');field.setAttribute('aria-describedby','pw-rule');field.insertAdjacentHTML('afterend','<span id="pw-rule" class="arule" aria-live="polite">○ At least 8 characters</span>');const hint=out.querySelector('#pw-rule');const update=()=>{const ok=field.value.length>=field.minLength;hint.classList.toggle('ok',ok);const text=(ok?'✓':'○')+' At least 8 characters';if(hint.textContent!==text)hint.textContent=text};field.addEventListener('input',update);update()}
+      out.querySelectorAll('.atabs button').forEach(b => b.onclick = () => { if(mode===b.dataset.m)return; mode = b.dataset.m; draw();out.querySelector('.atabs [aria-pressed=true]').focus({preventScroll:true}); });
+      out.querySelector('#golink').onclick = () => { mode = 'link'; draw(); };
+      const fl = out.querySelector('#forgot');
+      if (fl) fl.onclick = e => { e.preventDefault(); mode = 'forgot'; draw(); };
+      const su = out.querySelector('#gosu');
+      if (su) su.onclick = e => { e.preventDefault(); mode = 'signup'; draw(); };
+    };
+    // Show / hide button on every password box
+    const eyes = () => document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i => {
+      i.dataset.eye = 1; const w = document.createElement('div'); w.className = 'pwwrap'; i.parentNode.insertBefore(w, i); w.appendChild(i);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pweye'; b.setAttribute('aria-label', 'Show password'); b.textContent = 'Show';
+      b.onclick = () => { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); i.focus(); };
+      w.appendChild(b);
+    });
+    new MutationObserver(eyes).observe(document.body, { childList: true, subtree: true });
+    draw(); eyes();
+    return;
+  }
+
+  const u = me.user, d = u.discord;
+  if (q.get('error') && errors[q.get('error')]) say(errors[q.get('error')]);
+  document.getElementById('hello').innerHTML = 'Hey, <em></em>';
+  document.querySelector('#hello em').textContent = u.firstName || (d ? d.name : 'there');
+  const p = me.plan, names = { 1: 'TIER 1 · INDICATORS', 2: 'TIER 2 · ALL-ACCESS' };
+  const full = [u.firstName, u.lastName].filter(Boolean).join(' ');
+  const who = `<div class="who"><div><b>${esc(full || 'Your account')}</b><small>${u.username ? '@' + esc(u.username) + ' · ' : ''}${esc(u.email)}</small></div>${u.admin ? '<a class="btn sm" href="/admin/">Admin Portal</a>' : u.staff ? '<a class="btn sm" href="/admin/">Employee Portal</a>' : ''}<a class="out" href="/auth/logout">Log out</a></div>`;
+  let body; const mg = me.access && me.access.manage;
+  if (p && p.tier) {
+    const dt = new Date(p.renews * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+    body = `<span class="tname t${p.tier}c">${names[p.tier]}</span>
+      <p class="status">${p.status === 'past_due' ? '⚠️ Payment failed. Update your card to keep access.' : p.cancelAtPeriodEnd ? 'Cancelled. Access ends ' + dt + '.' : p.next ? 'Tier ' + p.tier + ' until ' + new Date(p.next.at * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + ', then Tier ' + p.next.tier + '.' : 'Active. Renews ' + dt + '.'}</p>
+      <div class="ctas"><a class="btn" href="/api/portal">Manage plan</a></div>
+      <p class="note">Manage plan lets you upgrade, update your card or cancel.</p>`;
+  } else if (me.access && me.access.tier && me.access.source === 'discord') {
+    body = `<span class="tname t${me.access.tier}c">${names[me.access.tier]}</span>
+      <p class="status">Active · External processor</p>
+      <p class="note">You pay for this membership ${mg ? (mg.via === 'whop' ? 'through Whop' : 'through Discord') : 'outside the website (Discord or Whop)'}, so there is nothing to pay here. Your tier and level come from your linked Discord and stay as long as that membership is active.</p>
+      <div class="ctas">${mg ? `<a class="btn" href="${esc(mg.url)}" target="_blank" rel="noopener">${esc(mg.label)}</a>` : ''}<a class="btn ghost" href="/members/welcome/">Go to the Member Zone</a></div>
+      ${mg ? `<p class="note">To change or cancel: ${esc(mg.how)}</p>` : ''}`;
+  } else {
+    body = `<p class="status">No website plan yet. Already a member through Discord or Whop? Link your Discord below and your tier and level come with you. Nothing more to pay.</p>
+      <div class="ctas"><a class="btn" href="../pricing/">Purchase membership here</a></div>`;
+  }
+  let disc;
+  if (d) {
+    const av = d.avatar ? `https://cdn.discordapp.com/avatars/${esc(d.id)}/${esc(d.avatar)}.png?size=64` : '../assets/emblem-green.png';
+    disc = `<div class="dlink done"><img src="${av}" alt="" width="40" height="40"><div><b>${esc(d.name)}</b><br><small class="note" style="margin:0">Discord @${esc(d.username)} is linked</small></div>
+      <a class="btn ghost sm" style="margin-left:auto" href="https://discord.com/channels/1503855753465696336" target="_blank" rel="noopener">Open Discord</a></div>`;
+  } else {
+    disc = `<div class="dlink"><h3>${p && p.tier ? 'Last step: link your Discord' : 'Link your Discord'}</h3>
+      <p class="note" style="margin:0 0 14px">${p && p.tier ? 'Your role and channels unlock as soon as your Discord is linked.' : 'Link it now so your role arrives the moment you join.'}</p>
+      <a class="btn discord" href="/auth/discord">Link Discord</a></div>`;
+  }
+  const earn = me.access && me.access.tier ? `<div class="dlink done" style="margin-top:24px"><div><b>🏠 Member Zone</b><br><small class="note" style="margin:0">Your dashboard, the courses and your account.</small></div>
+    <a class="btn sm" style="margin-left:auto" href="/members/welcome/">Open</a></div>` : '';
+  const nameForm = u.firstName && u.lastName && u.username && !q.get('edit') ? '' : `<form class="aform nameask" method="post" action="/api/profile"><h3>${q.get('edit') && u.username ? 'Change your name or username' : u.firstName && u.lastName ? 'Pick a username' : 'Finish your account'}</h3>
+    <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
+    <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(u.lastName)}"></div></div>
+    <label for="un">Username</label><input id="un" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" placeholder="3-20 letters, numbers, _ or ." value="${esc(u.username)}">
+    <button class="btn" type="submit">Save</button></form>`;
+  const fin = q.get('finish'), fnext = q.get('next') && q.get('next').startsWith('/') && !q.get('next').startsWith('//') ? q.get('next') : '/go';
+  if (fin && u.firstName && u.lastName && u.username) { location.replace(fnext); return; }
+  if (fin) {
+    if (!q.get('error')) msg.hidden = true;
+    out.innerHTML = `<form class="aform nameask finish" method="post" action="/api/profile"><h3>Finish your account</h3>
+    <p class="note" style="margin:0 0 14px">One quick step: your name and a username.</p>
+    <div class="names"><div><label for="fn">First name</label><input id="fn" name="first_name" required maxlength="40" autocomplete="given-name" value="${esc(u.firstName)}"></div>
+    <div><label for="ln">Last name</label><input id="ln" name="last_name" required maxlength="40" autocomplete="family-name" value="${esc(u.lastName)}"></div></div>
+    <label for="un">Username</label><input id="un" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="username" placeholder="3-20 letters, numbers, _ or ." value="${esc(u.username)}">
+    <p class="note" style="margin:6px 0 12px">You can log in with it too.${u.discord ? ' In the chats, your Discord name shows instead.' : ''}</p>
+    <input type="hidden" name="next" value="${esc(fnext)}">
+    <button class="btn" type="submit">Continue</button>
+    <p class="note" style="margin:12px 0 0">Signed in as ${esc(u.email)}</p></form>`;
+    const f1 = document.getElementById(!u.firstName ? 'fn' : !u.lastName ? 'ln' : 'un'); if (f1) f1.focus();
+    return;
+  }
+  // members never see this summary (J 2:33am ET 15 Dec "this page should be nonexistent"): their account page is the Member Zone one.
+  // Right after buying: no Discord yet → that account page (it has Link Discord), else the Member Zone welcome (the tutorial asks there).
+  if (me.access && me.access.tier && !nameForm) { location.replace(q.get('welcome') && d ? '/members/welcome/' : '/members/account/'); return; }
+  // Confirm-your-email reminder (J 4:26pm ET 17 Dec): soft, never blocks anything
+  const conf = u.emailOk === false && u.mailOn ? `<div class="cfm"><b>📧 Verify your email</b><span>Tap the Verify email button in the welcome email we sent to <b>${esc(u.email)}</b>. It's where your receipts, waitlist news and password resets go.</span><button type="button" class="btn sm" id="cfmsend">Send the link again</button><small id="cfmmsg"></small></div>` : '';
+  out.innerHTML = who + conf + nameForm + body + earn + disc;
+  const cb = document.getElementById('cfmsend');
+  if (cb) cb.onclick = async () => { const m = document.getElementById('cfmmsg'); cb.disabled = true; m.textContent = 'Sending…';
+    try { const r = await (await fetch('/api/confirm-email', { method: 'POST', credentials: 'same-origin' })).json(); m.textContent = r.ok ? (r.already ? 'Already verified ✓' : '📧 Sent. Check your inbox (and spam).') : (r.error || 'Try again.'); }
+    catch { m.textContent = 'Network error. Try again.'; } setTimeout(() => { cb.disabled = false; }, 60000); };
+})();
+</script>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div><h4>Site</h4><a href="../">Home</a><a href="../what-you-get/">Explore</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="../links/">All links</a></div>
+      <div><h4>Follow</h4><a href="https://www.youtube.com/@1indicators" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@1indicators" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/1indicators/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/JPEEZY_TRADES" target="_blank" rel="noopener">X @JPEEZY_TRADES</a><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a></div>
+      <div><h4>Legal</h4><a href="/terms/">Terms &amp; conditions</a><a href="/refund-policy/">Refunds &amp; cancelling</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Risk disclosure</a></div>
+    </div>
+    <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
+  </div>
+</footer>
+<script src="/assets/nav.js?v=144" defer></script>
+</body>
+</html>

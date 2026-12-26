@@ -1,0 +1,19 @@
+{
+  "name": "oneind-voice-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --check server.mjs && node test.mjs"
+  },
+  "dependencies": {
+    "discord.js": "^14.22.1",
+    "@discordjs/voice": "^0.19.2",
+    "opusscript": "^0.0.8",
+    "ws": "^8.18.3"
+  }
+}

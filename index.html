@@ -1,89 +1,345 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="lk-a lk-g">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>#1 Indicators: TradingView indicators, daily levels and a trading community</title>
-<meta name="description" content="TradingView indicators that map the levels before price gets there, daily ES levels, alerts, livestreams and a futures trading community.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
+<title>Know the level before price gets there | #1 Indicators</title>
+<meta name="description" content="A TradingView indicator for our setup, daily ES levels, alerts, livestreams and a futures trading community.">
+<link rel="canonical" href="https://1indicators.com/">
 <meta name="theme-color" content="#000000">
-<meta property="og:title" content="#1 Indicators: TradingView indicators, daily levels and a trading community">
-<meta property="og:description" content="TradingView indicators that map the levels before price gets there, daily ES levels, alerts, livestreams and a futures trading community.">
+<meta property="og:title" content="Know the level before price gets there | #1 Indicators">
+<meta property="og:description" content="A TradingView indicator for our setup, daily ES levels, alerts, livestreams and a futures trading community.">
 <meta property="og:image" content="https://1indicators.com/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="icon" type="image/png" href="favicon.png?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/site.css?v=765">
+<style>
+  #bhh { font-size:clamp(36px,5.43vw,81px); font-weight:900; line-height:1.02; letter-spacing:-.055em; text-wrap:balance }
+  #bhh em { display:block; background:linear-gradient(105deg,#8aff36,#1cebc4); background-clip:text; -webkit-background-clip:text; color:transparent }
+  .bh-v2 .bh-tx .lead { max-width:550px; font-size:18px; font-weight:400; line-height:1.6; text-wrap:balance }
+  .bh-v2 .bh-tx .lead strong { color:white; font-weight:800 }
+  .bh-v2 .bh-tx .hero-actions { display:flex; flex-flow:row wrap; justify-content:center; gap:clamp(10px,2vw,26px) }
+  .bh-v2 .hero-actions .btn { width:auto; font-size:15px; padding:14px 26px; border-radius:40px }
+  .bh-v2 .hero-actions .hero-explore-link { background:transparent; border:1px solid #454849; color:white; box-shadow:none }
+  .bh-v2 .hero-actions .hero-explore-link:is(:hover,:focus-visible) { border-color:#83ff47 }
+  @media(max-width:680px) {
+    #bhh { font-size:9vw }
+    .bh-v2 .hero-actions .btn { padding:13px 15px; font-size:14px }
+  }
+  /* Homepage feature cards */
+  .card .home-glass {
+    box-sizing:border-box; width:52px; height:52px; display:grid; place-items:center; margin-bottom:15px;
+    border:2px solid transparent; border-radius:16px;
+    background:linear-gradient(135deg,#344e18,#0a2019 60%,#0e4d3b) padding-box,linear-gradient(120deg,#d6ff58,#20efc6) border-box;
+    box-shadow:inset 0 0 10px #83fc503d,0 0 13px #50ef4a26;
+  }
+  .home-glass svg { width:40px; height:40px; filter:drop-shadow(0 0 3px #76ff323d) }
+  @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+    .card .home-glass { transition:transform .25s,filter .25s }
+    .card:hover .home-glass { transform:translateY(-3px); filter:drop-shadow(0 0 8px #6aff4866) }
+  }
+</style>
 </head>
 <body>
+<style>
+#brandIntro{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse at center,#08120e 0%,#020504 28%,#000 65%);pointer-events:none;animation:introExit .96s both}
+#brandIntro div{position:relative;text-align:center;animation:introRise .42s cubic-bezier(.18,.8,.28,1) both;color:white;font:900 clamp(23px,6vw,34px)/1.15 Inter,Arial,sans-serif;letter-spacing:-.045em}
+#brandIntro img{display:block;width:94px;height:94px;margin:0 auto 15px;filter:drop-shadow(0 0 18px #72ff4230)}
+#brandIntro b{color:#84ff43}
+#brandIntro div:after{content:'';position:absolute;left:-10%;width:120%;bottom:-16px;height:2px;background:linear-gradient(90deg,transparent,#91ff39 22%,#52ff83,#1becc6 78%,transparent);filter:drop-shadow(0 0 5px #60ff8a);animation:introTrace .55s .08s cubic-bezier(.35,0,.2,1) both}
+@keyframes introTrace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes introRise{from{opacity:0;transform:translateY(7px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes introExit{0%,65%{opacity:1}100%{opacity:0;visibility:hidden}}
+#introReplay{position:fixed;bottom:22px;left:18px;z-index:99999;border:1px solid #76ff7899;background:#080e0cf5;color:#abff93;border-radius:25px;padding:12px 18px;font:700 14px Arial;cursor:pointer}
+</style>
+<template id="brandIntroTemplate"><div id="brandIntro" aria-hidden="true"><div><img src="assets/emblem-green.png" alt="" fetchpriority="high">#<b>1</b> INDICATORS</div></div></template>
+<script>
+(()=>{
+ const demo=location.hostname.endsWith('.1indicators.pages.dev') && new URLSearchParams(location.search).has('replay');
+ const play=()=>{
+  document.getElementById('brandIntro')?.remove();
+  const layer=document.getElementById('brandIntroTemplate').content.firstElementChild.cloneNode(true);
+  document.body.append(layer);
+  layer.addEventListener('animationend',e=>{if(e.target===layer)layer.remove()});
+  setTimeout(()=>layer.remove(),1300);
+ };
+ if(demo){
+  const button=document.createElement('button');button.id='introReplay';button.textContent='↻ Replay intro';button.onclick=play;document.body.append(button);
+ }
+ if(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ try{if(sessionStorage.getItem('seenBrandIntro'))return;sessionStorage.setItem('seenBrandIntro','1')}catch{return}
+ play();
+})();
+</script>
+<div class="tkr" data-ph></div>
 <header class="top">
   <a class="brand" href=""><img src="assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="" class=on>Home</a><a href="what-you-get/">What you get</a><a href="pricing/">Pricing</a><a href="free/">Free</a><a href="faq/">FAQ</a><a class="btn sm" href="pricing/">Join</a></nav>
+  <nav class="menu"><a href="" class=on>Home</a><a href="what-you-get/">Explore</a><a href="pricing/">Pricing</a><a href="faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
 </header>
 
-<section class="hero">
-  <div class="wrap hgrid">
-    <div>
-      <p class="kicker">TRADINGVIEW INDICATORS · DAILY LEVELS · COMMUNITY</p>
-      <h1>THE EDGE YOU'VE BEEN <em>SEARCHING FOR</em></h1>
-      <p class="lead">Price moves from level to level. #1 Indicators finds those levels before the market gets there, puts them on your chart, and gives you a community that trades them together.</p>
-      <div class="ctas"><a class="btn" href="pricing/">See the tiers</a><a class="btn ghost" href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Join the Discord free</a></div>
-    </div>
-    <div class="hvis"><svg class="chart" viewBox="0 0 640 360" aria-hidden="true"><line x1="0" x2="640" y1="70" y2="70" stroke="#ff4d4d" stroke-width="2" stroke-dasharray="10 8" opacity=".75"/><rect x="562" y="59" width="70" height="22" rx="11" fill="#0b0d0b" stroke="#ff4d4d"/><text x="597" y="75" fill="#ff4d4d" font-size="11" font-family="monospace" text-anchor="middle">LEVEL</text><line x1="0" x2="640" y1="165" y2="165" stroke="#a970ff" stroke-width="2" stroke-dasharray="10 8" opacity=".75"/><rect x="562" y="154" width="70" height="22" rx="11" fill="#0b0d0b" stroke="#a970ff"/><text x="597" y="170" fill="#a970ff" font-size="11" font-family="monospace" text-anchor="middle">LEVEL</text><line x1="0" x2="640" y1="290" y2="290" stroke="#35a2ff" stroke-width="2" stroke-dasharray="10 8" opacity=".75"/><rect x="562" y="279" width="70" height="22" rx="11" fill="#0b0d0b" stroke="#35a2ff"/><text x="597" y="295" fill="#35a2ff" font-size="11" font-family="monospace" text-anchor="middle">LEVEL</text><line x1="26" x2="26" y1="269" y2="295" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="20" y="279" width="12" height="3" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="47" x2="47" y1="269" y2="299" stroke="#ff4d4d" stroke-width="2" opacity=".85"/><rect x="41" y="279" width="12" height="8" fill="#ff4d4d" opacity=".9" rx="1.5"/><line x1="68" x2="68" y1="277" y2="304" stroke="#ff4d4d" stroke-width="2" opacity=".85"/><rect x="62" y="288" width="12" height="5" fill="#ff4d4d" opacity=".9" rx="1.5"/><line x1="89" x2="89" y1="287" y2="311" stroke="#ff4d4d" stroke-width="2" opacity=".85"/><rect x="83" y="292" width="12" height="11" fill="#ff4d4d" opacity=".9" rx="1.5"/><line x1="110" x2="110" y1="275" y2="316" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="104" y="289" width="12" height="14" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="131" x2="131" y1="271" y2="305" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="125" y="287" width="12" height="3" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="152" x2="152" y1="275" y2="294" stroke="#ff4d4d" stroke-width="2" opacity=".85"/><rect x="146" y="287" width="12" height="3" fill="#ff4d4d" opacity=".9" rx="1.5"/><line x1="173" x2="173" y1="254" y2="293" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="167" y="264" width="12" height="24" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="194" x2="194" y1="239" y2="269" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="188" y="246" width="12" height="18" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="215" x2="215" y1="222" y2="260" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="209" y="232" width="12" height="15" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="236" x2="236" y1="211" y2="242" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="230" y="222" width="12" height="9" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="257" x2="257" y1="197" y2="230" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="251" y="207" width="12" height="15" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="278" x2="278" y1="180" y2="221" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="272" y="196" width="12" height="11" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="299" x2="299" y1="175" y2="203" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="293" y="182" width="12" height="13" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="320" x2="320" y1="165" y2="196" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="314" y="169" width="12" height="13" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="341" x2="341" y1="153" y2="178" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="335" y="167" width="12" height="3" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="362" x2="362" y1="151" y2="171" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="356" y="165" width="12" height="3" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="383" x2="383" y1="132" y2="175" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="377" y="147" width="12" height="19" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="404" x2="404" y1="137" y2="151" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="398" y="146" width="12" height="3" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="425" x2="425" y1="116" y2="153" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="419" y="130" width="12" height="16" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="446" x2="446" y1="99" y2="145" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="440" y="107" width="12" height="23" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="467" x2="467" y1="98" y2="114" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="461" y="103" width="12" height="4" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="488" x2="488" y1="82" y2="117" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="482" y="87" width="12" height="16" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="509" x2="509" y1="71" y2="97" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="503" y="82" width="12" height="5" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="530" x2="530" y1="64" y2="88" stroke="#39ff14" stroke-width="2" opacity=".85"/><rect x="524" y="76" width="12" height="6" fill="#39ff14" opacity=".9" rx="1.5"/><line x1="551" x2="551" y1="71" y2="101" stroke="#ff4d4d" stroke-width="2" opacity=".85"/><rect x="545" y="76" width="12" height="15" fill="#ff4d4d" opacity=".9" rx="1.5"/></svg><img class="hbull" src="assets/emblem-green.png" alt="#1 Indicators bull" width="180" height="180"></div>
+<section class="bh bh-v2" aria-label="#1 Indicators">
+  <div class="bh-bg" aria-hidden="true">
+    <div class="bh-grid"></div>
+    <div class="bh-bull"><img src="hero.jpg" alt="" width="1200" height="900"><svg class="bh-eyes" viewBox="0 0 1200 900" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#d8ffc8"/><stop offset=".3" stop-color="#7dff5a" stop-opacity=".9"/><stop offset="1" stop-color="#39ff14" stop-opacity="0"/></radialGradient><filter id="smk" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13"/></filter></defs><g filter="url(#smk)"><circle class="puff" cx="575" cy="716" r="14" style="--dx:-30px;--dy:100px;animation-delay:0.00s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-52px;--dy:118px;animation-delay:0.29s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-74px;--dy:136px;animation-delay:0.58s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-30px;--dy:154px;animation-delay:0.87s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-52px;--dy:100px;animation-delay:1.16s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-74px;--dy:118px;animation-delay:1.45s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-30px;--dy:136px;animation-delay:1.74s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-52px;--dy:154px;animation-delay:2.03s"/><circle class="puff" cx="575" cy="716" r="14" style="--dx:-74px;--dy:100px;animation-delay:2.32s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:30px;--dy:100px;animation-delay:0.00s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:52px;--dy:118px;animation-delay:0.29s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:74px;--dy:136px;animation-delay:0.58s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:30px;--dy:154px;animation-delay:0.87s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:52px;--dy:100px;animation-delay:1.16s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:74px;--dy:118px;animation-delay:1.45s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:30px;--dy:136px;animation-delay:1.74s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:52px;--dy:154px;animation-delay:2.03s"/><circle class="puff" cx="625" cy="716" r="14" style="--dx:74px;--dy:100px;animation-delay:2.32s"/></g><ellipse class="halo" cx="528" cy="472" rx="175" ry="125" fill="url(#hg)"/><ellipse class="halo" cx="672" cy="472" rx="175" ry="125" fill="url(#hg)"/><polygon class="eye" points="493.6,446.2 573.4,480.4 512.6,491.8"/><polygon class="eye" points="706.4,446.2 626.6,480.4 687.4,491.8"/></svg></div>
+    <div class="bh-shade"></div>
   </div>
+  <span class="bh-dc bh-in" style="--d:.9s"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 -.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.8-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>DISCORD COMMUNITY</span>
+  <div class="bh-cb" aria-hidden="true"><div class="bh-cnd"></div><img class="bh-sol" src="assets/bulls/hero-solid.png?v=1" alt="" width="1200" height="656"><img src="assets/bulls/hero-alpha.webp?v=1" alt="" width="1200" height="656" fetchpriority="high"><div class="bh-fx" aria-hidden="true"><i class="fe" style="left:42.25%"></i><i class="fe" style="left:57.69%"></i><i class="fs" style="left:45.94%;top:72.31%;background-image:url(assets/bulls/puff0.png);--x:-188%;--y:83%;--s:2.57;--dl:0.0s;--du:3.4s"></i><i class="fs" style="left:45.94%;top:72.31%;background-image:url(assets/bulls/puff1.png);--x:-128%;--y:68%;--s:3.1;--dl:0.11s;--du:3.4s"></i><i class="fs" style="left:45.94%;top:72.31%;background-image:url(assets/bulls/puff2.png);--x:-138%;--y:120%;--s:2.8;--dl:0.22s;--du:3.4s"></i><i class="fs" style="left:45.94%;top:72.31%;background-image:url(assets/bulls/puff0.png);--x:-227%;--y:93%;--s:2.11;--dl:0.33s;--du:3.4s"></i><i class="fs" style="left:45.94%;top:72.31%;background-image:url(assets/bulls/puff1.png);--x:-211%;--y:129%;--s:2.15;--dl:0.44s;--du:3.4s"></i><i class="fs" style="left:45.94%;top:72.31%;background-image:url(assets/bulls/puff2.png);--x:-137%;--y:154%;--s:2.6;--dl:0.55s;--du:3.4s"></i><i class="fs" style="left:45.94%;top:72.31%;background-image:url(assets/bulls/puff0.png);--x:-240%;--y:76%;--s:3.27;--dl:0.66s;--du:3.4s"></i><i class="fs w" style="left:45.94%;top:72.77%;background-image:url(assets/bulls/puff1.png);--x:-203%;--y:237%;--s:3.31;--dl:0.6s;--du:4.2s"></i><i class="fs w" style="left:45.94%;top:72.77%;background-image:url(assets/bulls/puff2.png);--x:-79%;--y:227%;--s:3.31;--dl:1.28s;--du:4.2s"></i><i class="fs w" style="left:45.94%;top:72.77%;background-image:url(assets/bulls/puff0.png);--x:-77%;--y:164%;--s:2.45;--dl:1.96s;--du:4.2s"></i><i class="fs w" style="left:45.94%;top:72.77%;background-image:url(assets/bulls/puff1.png);--x:-96%;--y:177%;--s:3.05;--dl:2.64s;--du:4.2s"></i><i class="fs w" style="left:45.94%;top:72.77%;background-image:url(assets/bulls/puff2.png);--x:-184%;--y:146%;--s:3.28;--dl:3.32s;--du:4.2s"></i><i class="fs" style="left:54.06%;top:72.31%;background-image:url(assets/bulls/puff0.png);--x:239%;--y:177%;--s:2.29;--dl:0.0s;--du:3.4s"></i><i class="fs" style="left:54.06%;top:72.31%;background-image:url(assets/bulls/puff1.png);--x:244%;--y:157%;--s:2.87;--dl:0.11s;--du:3.4s"></i><i class="fs" style="left:54.06%;top:72.31%;background-image:url(assets/bulls/puff2.png);--x:198%;--y:72%;--s:2.76;--dl:0.22s;--du:3.4s"></i><i class="fs" style="left:54.06%;top:72.31%;background-image:url(assets/bulls/puff0.png);--x:131%;--y:156%;--s:2.14;--dl:0.33s;--du:3.4s"></i><i class="fs" style="left:54.06%;top:72.31%;background-image:url(assets/bulls/puff1.png);--x:162%;--y:143%;--s:2.93;--dl:0.44s;--du:3.4s"></i><i class="fs" style="left:54.06%;top:72.31%;background-image:url(assets/bulls/puff2.png);--x:210%;--y:194%;--s:2.46;--dl:0.55s;--du:3.4s"></i><i class="fs" style="left:54.06%;top:72.31%;background-image:url(assets/bulls/puff0.png);--x:244%;--y:137%;--s:2.53;--dl:0.66s;--du:3.4s"></i><i class="fs w" style="left:54.06%;top:72.77%;background-image:url(assets/bulls/puff1.png);--x:120%;--y:157%;--s:3.49;--dl:0.6s;--du:4.2s"></i><i class="fs w" style="left:54.06%;top:72.77%;background-image:url(assets/bulls/puff2.png);--x:120%;--y:140%;--s:3.3;--dl:1.28s;--du:4.2s"></i><i class="fs w" style="left:54.06%;top:72.77%;background-image:url(assets/bulls/puff0.png);--x:181%;--y:213%;--s:3.77;--dl:1.96s;--du:4.2s"></i><i class="fs w" style="left:54.06%;top:72.77%;background-image:url(assets/bulls/puff1.png);--x:164%;--y:176%;--s:3.34;--dl:2.64s;--du:4.2s"></i><i class="fs w" style="left:54.06%;top:72.77%;background-image:url(assets/bulls/puff2.png);--x:83%;--y:146%;--s:3.19;--dl:3.32s;--du:4.2s"></i></div></div>
+  <div class="wrap bh-tx">
+    <h1 class="bh-in bh-h2" id="bhh" style="--d:1.45s">KNOW THE LEVEL <em>BEFORE PRICE GETS THERE.</em></h1>
+    <script>/* a different headline on every load, never the same one twice in a row (J 8:09pm ET 15 Dec) */(function(){var H=[["KNOW THE LEVEL","BEFORE PRICE GETS THERE."],["STOP GUESSING.","START TRADING LEVELS."],["THE LEVEL IS","ALREADY ON YOUR CHART."],["PLAN THE TRADE","BEFORE THE OPEN."],["TRADE THE LEVEL.","NOT THE NOISE."],["WAIT FOR THE LEVEL.","THEN TAKE THE TRADE."],["YOUR LEVELS,","READY BEFORE THE BELL."],["EVERY LEVEL.","ONE CHART."]];var k="oneind_hl",l=-1;try{l=+localStorage.getItem(k)}catch(e){}var i=Math.floor(Math.random()*(H.length-1));if(i>=l&&l>=0)i++;try{localStorage.setItem(k,i)}catch(e){}var h=document.getElementById("bhh");h.textContent=H[i][0]+" ";var m=document.createElement("em");m.textContent=H[i][1];h.appendChild(m)})();</script>
+    <p class="lead bh-in" style="--d:1.7s">A TradingView indicator for our setup, daily ES levels, real-time alerts and a community of futures traders. <strong>All in one place.</strong></p>
+    <div class="ctas bh-in hero-actions" style="--d:1.95s">
+      <a class="btn" href="/waitlist/">Join waitlist</a>
+      <a class="btn hero-explore-link" href="what-you-get/">See how it works</a>
+    </div>
+  </div>
+  <a class="bh-down bh-in" style="--d:2.4s" href="#what" aria-label="Scroll down">⌄</a>
 </section>
 
-<section class="wrap sec">
+
+<section class="launch" id="launch" aria-label="Official website launch countdown" data-lockhide>
+  <div class="wrap">
+    <p class="ln-k">OFFICIAL</p>
+    <h2 class="ln-h"><span>#1INDICATORS</span> Website Launch</h2>
+    <p class="ln-d">January 1st, 2027</p>
+    <div class="ln-cd" id="lncd"><div><b data-u="d">--</b><i>days</i></div><div><b data-u="h">--</b><i>hours</i></div><div><b data-u="m">--</b><i>minutes</i></div><div><b data-u="s">--</b><i>seconds</i></div></div>
+    <p class="ln-wn">We're letting people in slowly until launch. You're only charged when you're in.</p>
+  </div>
+  <script>(function(){var E=Date.parse("2027-01-01T00:00:00-05:00"),w=document.getElementById("lncd");if(!w)return;var b={};w.querySelectorAll("[data-u]").forEach(function(x){b[x.dataset.u]=x});function t(){var r=Math.max(0,E-Date.now()),p=function(n){return String(n).padStart(2,"0")};b.d.textContent=Math.floor(r/864e5);b.h.textContent=p(Math.floor(r/36e5)%24);b.m.textContent=p(Math.floor(r/6e4)%60);b.s.textContent=p(Math.floor(r/1e3)%60);if(!r){document.getElementById("launch").hidden=true;clearInterval(k)}}var k=setInterval(t,1000);t()})();</script>
+<style>
+#launch {padding:clamp(28px,4vw,54px) 0;scroll-margin-top:80px}
+#launch .wrap {max-width:990px;width:92%;margin:auto;display:grid;grid-template-columns: 1fr 1.45fr;text-align:left;align-items:center;gap:10px 30px}
+#launch .ln-k,#launch .ln-h,#launch .ln-d {margin:0;text-align:inherit;line-height:1.1}
+#launch .ln-h {font-size:clamp(26px,3.2vw,40px)}
+#launch .ln-d {font-size:14px}
+#launch #lncd {grid-column:2;grid-row:1/4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:clamp(5px,1vw,14px);margin:0;text-align:center}
+#lncd>div {width:auto;min-width:0;padding:18px 0 15px;border-radius:14px;background:linear-gradient(165deg,#16221b,#090c0d);border:1px solid #75ff613b;box-shadow:0 0 24px #65ff4509}
+#lncd>div:last-child {border-color:#29efbd66;background:linear-gradient(165deg,#102824,#090c0d)}
+#lncd>div b {font-size:clamp(26px,6vw,62px);line-height:1.12;font-variant-numeric:tabular-nums;color:#edfff1;-webkit-text-fill-color:currentColor}
+#lncd>div:last-child b {color:#39efc5;text-shadow:0 0 22px #28eec343}
+#lncd>div i {font-size:clamp(8px,1.2vw,11px);letter-spacing:.09em}
+#launch .ln-wn {grid-column:1/-1;text-align:center;margin:14px auto 0}
+@media(max-width:760px){#launch .wrap {display:flex;flex-direction:column;text-align:center}#launch #lncd {margin-top:10px;max-width:490px}#lncd>div b {font-size:9vw;max-height:72px}#launch .ln-wn{margin-top:5px}}
+</style>
+<script>
+(()=>{
+ const timer=document.querySelector('#lncd');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const observer=new MutationObserver(records=>{
+  if(reduced.matches || document.hidden)return;
+  for(const {target,removedNodes} of records){
+   if(target.matches('b[data-u]') && removedNodes[0]?.textContent!==target.textContent){
+    target.animate([{transform:'translateY(-5px)',opacity:.55},{transform:'translateY(0)',opacity:1}],{duration:260,easing:'ease-out'});
+   }
+  }
+ });
+ observer.observe(timer,{childList:true,subtree:true});
+})();
+</script>
+  <script src="assets/launch-fx.js?v=1" defer></script>
+</section>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+    <linearGradient id="home-glass-stroke" x2="80%" y2="100%"><stop stop-color="#edff64"/><stop offset="47%" stop-color="#82ff43"/><stop offset="100%" stop-color="#22f7cd"/></linearGradient>
+  </defs></svg>
+<section class="lt" id="what">
+  <div class="lt-img" aria-hidden="true"></div>
+  <div class="wrap sec">
   <p class="kicker">WHAT WE DO</p>
   <h2>We trade levels.</h2>
-  <p class="sub">Everything we build is around one idea: know the level before price gets there.</p>
   <div class="grid3">
-    <div class="card"><div class="ci">⚙️</div><h3>The indicator</h3><p>#1STRAT runs an engine that builds the levels for you, live on your TradingView chart, on any market you trade: NQ, ES, GC, CL, YM and more.</p></div>
-    <div class="card"><div class="ci">📍</div><h3>Daily ES levels</h3><p>Every session, members get the next day&#39;s ES levels as inputs that drop straight into the indicator. They work as confluence on NQ too.</p></div>
-    <div class="card"><div class="ci">👥</div><h3>The community</h3><p>Alerts, livestreams, trade channels and traders working the same levels together, every session.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13V20M4 20H14V35H4ZM9 35V43M24 4V10M19 10H29V29H19ZM24 29V37M39 12V19M34 19H44V34H34ZM39 34V41"/></svg></div><h3>The indicator</h3><p>#1STRAT draws the levels live on your TradingView chart, on any market.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7H44M4 24H14M34 24H44M4 41H44M24 14A10 10 0 1 0 24 34A10 10 0 1 0 24 14M24 10V17M24 31V38"/></svg></div><h3>Daily ES levels</h3><p>Tomorrow&#39;s ES levels every night, ready to paste into the indicator.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5A7 7 0 1 0 24 19A7 7 0 1 0 24 5M10 41Q10 25 24 25T38 41M9 13A5 5 0 1 0 9 23A5 5 0 1 0 9 13M39 13A5 5 0 1 0 39 23A5 5 0 1 0 39 13M2 37Q2 28 11 28M46 37Q46 28 37 28"/></svg></div><h3>The community</h3><p>Alerts, livestreams and traders working the same levels.</p></div>
   </div>
+</div>
 </section>
 
-<section class="band">
-  <div class="wrap sec">
-    <p class="kicker">INSIDE THE DISCORD</p>
-    <h2>Before the open. During the session. After the close.</h2>
-    <div class="grid3">
-      <div class="card"><div class="ci">📊</div><h3>Market Digest</h3><p>A daily brief with the plan for the next session and the level inputs for the indicator, with one-tap copy.</p><span class="tag aa">ALL-ACCESS</span></div>
-      <div class="card"><div class="ci">🚨</div><h3>RADAR alerts</h3><p>RADAR watches ES, NQ, YM, GC and CL and posts the moment a setup lines up.</p><span class="tag both">Both tiers</span></div>
-      <div class="card"><div class="ci">🎥</div><h3>Livestreams</h3><p>The Morning Breakdown every weekday at 8:30 AM ET, plus a free Q&amp;A stream every Wednesday at 6 PM ET.</p><span class="tag aa">ALL-ACCESS</span></div>
-      <div class="card"><div class="ci">🎓</div><h3>Four courses</h3><p>Futures 101, the #1STRAT Strategy Course, the Trading Toolkit and Monthly Trading Psychology.</p><span class="tag both">Both tiers</span></div>
-      <div class="card"><div class="ci">🛠️</div><h3>1-on-1 help</h3><p>Manuals, layouts and guides, and a real person on the team when you get stuck.</p><span class="tag both">Both tiers</span></div>
-      <div class="card"><div class="ci">👑</div><h3>Member ranks</h3><p>Everyone starts as Paper Hands. Post your trades, earn XP and climb 8 ranks to King of the Break.</p><span class="tag aa">ALL-ACCESS</span></div>
+<section class="wins" id="wins">
+  <div class="wins-head"><div class="wrap"><p class="kicker">REAL TRADES</p><h2>Real trades. <em>Real levels.</em></h2></div></div>
+  <div class="wins-row wins-mq"><div class="wq-t"><figure class="wn"><img src="assets/wins/w20.jpg?v=2" alt="ES short trade chart on TradingView with entry and exit marked, +23.5 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+23.5 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w21.jpg?v=2" alt="NQ long trade chart on TradingView with entry and exit marked, +83.5 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+83.5 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w22.jpg?v=2" alt="ES short trade chart on TradingView with entry and exit marked, +23.25 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+23.25 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w23.jpg?v=2" alt="NQ long trade chart on TradingView with entry and exit marked, +96.5 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+96.5 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w19.jpg" alt="ES long trade chart on TradingView, +149.5 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+149.5 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w9.jpg?v=12" alt="ES long trade chart on TradingView, +114 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+127 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w10.jpg?v=12" alt="NQ short trade chart on TradingView, +2285.8 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+2305.75 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w11.jpg?v=14" alt="Three GC long trades on a TradingView chart with entries and exits marked, +59.8 points on the last one" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+59.8 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w12.jpg?v=12" alt="YM long trade chart on TradingView, +991 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+1010 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w13.jpg?v=12" alt="CL short trade chart on TradingView, +4.3 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+4.78 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w14.jpg?v=12" alt="ES long trade chart on TradingView, +369.3 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+387.25 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w15.jpg?v=12" alt="GC short trade chart on TradingView, +90 points" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+101.9 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w16.jpg?v=12" alt="NQ long trade chart on TradingView, +500.5 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+531.25 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w17.jpg?v=12" alt="YM short trade chart on TradingView, +698 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+715 pts</b></figcaption></figure><figure class="wn"><img src="assets/wins/w18.jpg?v=12" alt="CL long trade chart on TradingView, +3.7 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+3.79 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w20.jpg?v=2" alt="" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+23.5 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w21.jpg?v=2" alt="" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+83.5 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w22.jpg?v=2" alt="" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+23.25 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w23.jpg?v=2" alt="" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+96.5 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w9.jpg?v=12" alt="" data-a="ES long trade chart on TradingView, +114 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+127 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w10.jpg?v=12" alt="" data-a="NQ short trade chart on TradingView, +2285.8 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+2305.75 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w11.jpg?v=14" alt="" data-a="GC long trade chart on TradingView, +58.7 points" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+59.8 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w12.jpg?v=12" alt="" data-a="YM long trade chart on TradingView, +991 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+1010 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w13.jpg?v=12" alt="" data-a="CL short trade chart on TradingView, +4.3 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+4.78 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w14.jpg?v=12" alt="" data-a="ES long trade chart on TradingView, +369.3 points" loading="lazy"><figcaption><span class="wn-s t-ES">ES</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+387.25 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w15.jpg?v=12" alt="" data-a="GC short trade chart on TradingView, +90 points" loading="lazy"><figcaption><span class="wn-s t-GC">GC</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+101.9 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w16.jpg?v=12" alt="" data-a="NQ long trade chart on TradingView, +500.5 points" loading="lazy"><figcaption><span class="wn-s t-NQ">NQ</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+531.25 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w17.jpg?v=12" alt="" data-a="YM short trade chart on TradingView, +698 points" loading="lazy"><figcaption><span class="wn-s t-YM">YM</span><span class="wn-d wd-s">SHORT</span><b class="wn-p">+715 pts</b></figcaption></figure><figure class="wn" aria-hidden="true"><img src="assets/wins/w18.jpg?v=12" alt="" data-a="CL long trade chart on TradingView, +3.7 points" loading="lazy"><figcaption><span class="wn-s t-CL">CL</span><span class="wn-d wd-l">LONG</span><b class="wn-p">+3.79 pts</b></figcaption></figure></div></div>
+  <div class="wrap"><div class="t4t t4t-w"><b>BUILT BY TRADERS, <em>FOR TRADERS.</em></b><p>We're a team of traders, not a software company. Every indicator, level and tool here is something we built because we needed it on our own charts first.</p></div></div>
+  <div class="wrap apc apv" id="aplus">
+    <div class="apc-tx">
+      <p class="kicker">★ THE BEST OF THEM</p>
+      <h3 class="apc-h">The <em>A+</em> trade.</h3>
+      <p>Every night the Market Digest gives you tomorrow&#39;s ES inputs. Paste them in and the A+ level is on your chart before the open.</p>
+      <div class="apc-dots"><button class="on" aria-label="1"></button><button aria-label="2"></button><button aria-label="3"></button><button aria-label="4"></button><button aria-label="5"></button></div>
+      <small class="apc-hint">Swipe the cards. Tap one to enlarge.</small>
     </div>
-    <p class="center"><a class="btn ghost" href="what-you-get/">See everything you get</a></p>
+    <div class="apc-deck">
+      <figure><img src="assets/wins/d5.jpg" alt="ES A+ long from the 7355 zone, all three targets hit" loading="lazy"><figcaption>ES · ★ A+ LONG <b class="ap-p">+45 pts</b></figcaption></figure>
+      <figure><img src="assets/wins/d1.jpg" alt="ES A+ long" loading="lazy"><figcaption>ES · ★ A+ LONG <b class="ap-p">+106 pts</b></figcaption></figure>
+      <figure><img src="assets/wins/d2.jpg" alt="ES A+ long" loading="lazy"><figcaption>ES · ★ A+ LONG <b class="ap-p">+54 pts</b></figcaption></figure>
+      <figure><img src="assets/wins/d3.jpg" alt="ES A+ long" loading="lazy"><figcaption>ES · ★ A+ LONG <b class="ap-p">+41 pts</b></figcaption></figure>
+      <figure><img src="assets/wins/d4.jpg" alt="ES A+ long" loading="lazy"><figcaption>ES · ★ A+ LONG <b class="ap-p">+67 pts</b></figcaption></figure>
+    </div>
+  </div>
+  <p class="wrap wins-note">Past results don't guarantee future results. Trading futures involves substantial risk of loss.</p>
+</section>
+
+<section class="wrap sec" id="zone">
+  <p class="kicker">YOUR MEMBER ZONE</p>
+  <h2>More than the indicators.</h2>
+  <div class="grid3">
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6H43V35H5ZM24 35V42M16 42H32M18 6V35M18 20H43"/></svg></div><h3>Your dashboard</h3><p>Discord, alerts, news and livestreams from the Morning Breakdown Show on one screen.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H37V43H10ZM6 13H14M6 24H14M6 35H14M20 32H30M19 24L24 18L27 21L33 13"/></svg></div><h3>Trade Journal with AI</h3><p>Drop in a screenshot and the AI logs the trade for you.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H41V44H7ZM14 11H34V19H14ZM15 27H16M24 27H25M33 27V36M15 36H16M24 36H25"/></svg></div><h3>Trading Plan</h3><p>Your contracts and stop for every ticker, built from your prop rules.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17L24 5L45 17ZM10 23V35M19 23V35M29 23V35M38 23V35M5 42H43"/></svg></div><h3>Prop firm tracker</h3><p>Every prop account, fee and payout in one place.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H43V42H5ZM15 5V15M33 5V15M5 20H43M15 31L21 36L33 25"/></svg></div><h3>Calendar</h3><p>High and medium impact news and trade recaps, day by day.</p></div>
+    <div class="card"><div class="home-glass" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="url(#home-glass-stroke)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12Q14 4 4 8V37Q14 33 24 41Q34 33 44 37V8Q34 4 24 12V41M10 16L17 18M31 18L38 16"/></svg></div><h3>Resources</h3><p>The courses (all four with ALL-ACCESS), the Discord quickstart and past trade recaps.</p></div>
   </div>
 </section>
 
-<section class="wrap sec">
+
+
+
+
+
+
+
+
+<!-- A+ trade: rotating card deck (J 1:11am ET 16 Dec "do card deck") -->
+
+
+
+<script>(function(){var s=document.getElementById('aplus');if(!s)return;var d=s.querySelectorAll('.apc-deck figure'),b=s.querySelectorAll('.apc-dots button'),i=0,t,hold=false;
+var F=[0,1,-1,2,-2];function go(n){i=n;d.forEach(function(f,k){var p=(k-i+d.length)%d.length;f.style.setProperty('--p',p);f.style.setProperty('--f',F[p])});b.forEach(function(x,k){x.classList.toggle('on',k===i)})}
+function run(){clearInterval(t);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(function(){if(!hold)go((i+1)%d.length)},3500)}
+b.forEach(function(x,k){x.onclick=function(){go(k);run()}});window.aplusAt=function(){return i};window.aplusGo=function(n,rel){go(rel?(i+n+d.length)%d.length:n);run()};
+s.addEventListener('mouseenter',function(){hold=true});s.addEventListener('mouseleave',function(){hold=false});go(0);run()})()</script>
+<script src="assets/home-trades.js?v=1" defer></script>
+
+<section class="wrap sec" id="tiers">
   <p class="kicker">TWO TIERS</p>
   <h2>Pick your tier.</h2>
-  <div class="tiers mini">
-    <a class="tier t1" href="pricing/"><img src="assets/emblem-gold.png" alt="" width="64" height="64"><div><span class="tname">TIER 1 · INDICATORS</span><span class="price">$49.99<small>/month</small></span><span class="tl">The tools on your chart.</span></div></a>
-    <a class="tier t2" href="pricing/"><img src="assets/emblem-green.png" alt="" width="64" height="64"><div><span class="tname">TIER 2 · ALL-ACCESS</span><span class="price">$89.99<small>/month</small></span><span class="tl">The tools and the community behind them.</span></div></a>
+  <div class="htiers">
+    <div class="htier t2"><span class="ps-pop">MOST POPULAR</span><img src="assets/emblem-green.png" alt="" width="56" height="56"><span class="tname">TIER 2 · ALL-ACCESS</span><span class="price">$89.99<small>/month</small></span>
+      <ul><li>Everything in INDICATORS</li><li>Tomorrow&#39;s ES levels and plan, every night</li><li>Livestreams, prop firm tracker and the member community</li></ul>
+      <a class="btn" href="/waitlist/">Join waitlist</a></div>
+    <div class="htier t1"><img src="assets/emblem-gold.png" alt="" width="56" height="56"><span class="tname">TIER 1 · INDICATORS</span><span class="price">$49.99<small>/month</small></span>
+      <ul><li>#1STRAT, Companion and the full indicator library</li><li>RADAR alerts on 5 markets</li><li>Trade Journal with AI and three courses</li></ul>
+      <a class="btn gold" href="/waitlist/">Join waitlist</a></div>
   </div>
+  <p class="center" style="margin-top:16px"><a class="tlink" href="pricing/">Compare everything side by side</a></p>
 </section>
 
-<section class="wrap sec cta">
+<section class="sec cta hfinal">
+  <div class="wrap"><img src="/assets/bulls/stand.jpg?v=1" alt="" class="hf-bull" loading="lazy">
   <h2>The edge is real.<br><em>The rest is up to you.</em></h2>
-  <div class="ctas center"><a class="btn" href="pricing/">Get access</a><a class="btn ghost" href="free/">Start free</a></div>
+  <p class="center notready">Not ready? <a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Join the Discord</a></p></div>
 </section>
 
 <footer class="foot">
   <div class="wrap">
-    <div class="fbrand"><img src="assets/emblem-green.png" alt="" width="44" height="44"><div><b>#1 INDICATORS</b><span>The edge is real. The rest is up to you.</span></div></div>
     <div class="fcols">
-      <div><h4>Site</h4><a href="">Home</a><a href="what-you-get/">What you get</a><a href="pricing/">Pricing</a><a href="free/">Free</a><a href="faq/">FAQ</a><a href="links/">All links</a></div>
+      <div><h4>Site</h4><a href="">Home</a><a href="what-you-get/">Explore</a><a href="pricing/">Pricing</a><a href="free/">Free</a><a href="faq/">FAQ</a><a href="links/">All links</a></div>
       <div><h4>Follow</h4><a href="https://www.youtube.com/@1indicators" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@1indicators" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/1indicators/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/JPEEZY_TRADES" target="_blank" rel="noopener">X @JPEEZY_TRADES</a><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a></div>
-      <div><h4>Legal</h4><a href="disclaimer/">Disclaimer &amp; terms</a></div>
+      <div><h4>Legal</h4><a href="/terms/">Terms &amp; conditions</a><a href="/refund-policy/">Refunds &amp; cancelling</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Risk disclosure</a></div>
     </div>
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
+<script src="/assets/nav.js?v=144" defer></script>
+<script src="/assets/home-alerts.js?v=3" defer></script>
+<style>
+.bh-cb .robo-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;display:none}
+@media(prefers-reduced-motion:no-preference){
+ .bh-cb .robo-lines{display:block;fill:none;stroke:#baff80;stroke-width:1.4;stroke-linecap:round;filter:drop-shadow(0 0 3px #66ff26);transition:filter .25s}
+ .robo-lines path{stroke-dasharray:22 110;animation:rbWave 4.8s ease-in-out infinite both}
+ .robo-lines path:nth-child(2){animation-delay:.32s;stroke:#55ffc5}
+ .robo-lines path:nth-child(3){animation-delay:.63s;stroke-width:1}
+ .bh .bh-cb .bh-fx .fe{translate:var(--rx,0px) var(--ry,0px);transition:translate .18s ease-out,filter .3s}
+ .bh-cb.rb-near .fe{filter:brightness(1.55) drop-shadow(0 0 7px #70ff31)}
+ .bh-cb.rb-near .robo-lines{filter:drop-shadow(0 0 4px #82ff38) brightness(1.5)}
+ .bh-cb>img,.bh-cb>.bh-fx{transform-origin:50% 90%;animation:rbBreath 3.4s ease-in-out infinite}
+ @keyframes rbBreath{50%{scale:1.009 1.015;translate:0 -1px}}
+ @keyframes rbWave{0%{stroke-dashoffset:23;opacity:0}7%{opacity:1}34%,100%{stroke-dashoffset:-101;opacity:0}}
+ @media(pointer:coarse){.bh .bh-cb .bh-fx .fe{animation:cbeye 2.2s ease-in-out infinite,rbLook 6s ease-in-out infinite}}
+ @keyframes rbLook{25%,35%{translate:5% 1%}65%,78%{translate:-5% -2%}}
+}
+</style>
+<script>
+(()=>{
+ const bull=document.querySelector('.bh-cb');
+ if(!bull)return;
+ const eyeLayer=bull.querySelector('.bh-fx');
+ eyeLayer.insertAdjacentHTML('beforeend','<svg class="robo-lines" viewBox="0 0 700 383" aria-hidden="true"><g id="rbSide"><path pathLength="100" d="M269 123 C164 116 126 80 199 3"/><path pathLength="100" d="M272 170 L246 211 218 236 194 261 150 280 124 307"/><path pathLength="100" d="M296 178 L277 155 292 138 329 175 329 196 337 204 337 236"/></g><use href="#rbSide" transform="translate(700 0) scale(-1 1)"/></svg>');
+ const motion=matchMedia('(prefers-reduced-motion:reduce)');
+ function aim(x,y){
+  const r=bull.getBoundingClientRect();if(!r.width)return;
+  const dx=x/r.width-.5,dy=y/r.height-.466;
+  const norm=Math.max(.32,Math.hypot(dx,dy));
+  bull.style.setProperty('--rx',dx/norm*r.width*.009+'px');
+  bull.style.setProperty('--ry',dy/norm*r.height*.009+'px');
+  bull.classList.toggle('rb-near',Math.abs(dx)<.29&&dy>-.4&&dy<.38);
+ }
+ let frame=0;
+ document.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'||motion.matches||frame)return;
+  frame=requestAnimationFrame(()=>{frame=0;const r=bull.getBoundingClientRect();if(r.bottom>0)aim(e.clientX-r.left,e.clientY-r.top)});
+ },{passive:true});
+ document.documentElement.addEventListener('pointerleave',()=>{bull.classList.remove('rb-near');bull.style.removeProperty('--rx');bull.style.removeProperty('--ry')});
+})();
+</script>
+<style>
+body .ab-b{background:radial-gradient(circle at 50% 25%,#214837,#07100e 72%);box-shadow:0 0 0 1px #65ff94,0 0 22px #38ff8544}
+body .ab-b:after{content:'';position:absolute;inset:-6px;border:1px solid #59ffa26b;border-radius:50%;pointer-events:none}
+body .ab-p{border-radius:24px;background:radial-gradient(ellipse at top right,#10352b66,transparent 48%),#090d0f;border:1px solid #396456;box-shadow:0 22px 80px #000c,0 0 30px #20dc8a12;overflow:hidden}
+@media(min-width:601px){body .ab-p{width:min(438px,94vw);height:min(650px,calc(100dvh - 115px))}}
+body .ab-p .ab-h{padding:18px 18px 14px;gap:13px;background:linear-gradient(115deg,#162820,#0a1514);border-bottom:1px solid #254337}
+body .ab-h svg{width:50px;height:50px;background:#091310;border:1px solid #416b51;border-radius:16px}
+body .ab-h b{font-size:18px;letter-spacing:-.5px}
+body .ab-p .ab-m{padding:18px;gap:14px;min-height:0}
+body .ab-p .ab-m .a{background:#121b1c;border:1px solid #263737;border-radius:5px 18px 18px 18px;color:#e6f2ee;line-height:1.55;padding:13px 15px;font-size:14px}
+body .ab-p .ab-m .u{border-radius:18px 5px 18px 18px;background:linear-gradient(110deg,#95ff53,#44eac0);box-shadow:none}
+body .ab-p .ab-c{gap:7px;padding:0 16px 13px}
+body .ab-p .ab-c:not(:empty):not(:has([data-logx])):before{content:'QUICK QUESTIONS';flex:0 0 100%;font:700 10px/2 monospace;letter-spacing:1.6px;color:#95acaa}
+body .ab-p .ab-c button:not([data-logx]):not(.go){flex:1 1 40%;border-radius:12px;background:#101918;border:1px solid #294039;color:#dcf8ec;font:600 12px/1.35 Inter,system-ui;text-align:left;padding:11px;min-height:44px}
+body .ab-p .ab-c button:hover{border-color:#77ff89!important;color:#87ff99!important;background:#15291f!important}
+body .ab-p .ab-f{padding:6px;margin:0 14px;background:#060a0c;border:1px solid #324844;border-radius:18px;align-items:center}
+body .ab-p .ab-f:focus-within{border-color:#63e99d;box-shadow:0 0 14px #43f98714}
+body .ab-p .ab-f textarea{background:transparent!important;border:none!important;box-shadow:none!important;min-width:0;font-size:16px}
+body .ab-p .ab-f button{border-radius:13px;background:linear-gradient(115deg,#8bff43,#2eecc5);height:42px;box-shadow:none}
+body .ab-p .ab-fine{font-size:10px;color:#9aa9a6;padding:10px 12px 13px}
+body .rb-sample{align-self:center;background:transparent;border:1px dashed #38765a;border-radius:24px;padding:9px 16px;color:#85f9ba;font:600 12px system-ui;cursor:pointer;margin:0 0 10px}
+@media(prefers-reduced-motion:no-preference){
+body .ab-b:after{animation:rbRing 3s ease-out infinite}
+body .ab-p:has(.a.t) .ab-h svg rect[fill="#39ff14"],body:has(.ab-p .a.t) .ab-b svg rect[fill="#39ff14"]{animation:rbEyes .65s ease-in-out infinite alternate}
+body .ab-p .ab-m .a:last-child:not(.t){animation:rbReply .28s ease-out}
+@keyframes rbReply{from{opacity:0;translate:0 5px}}
+@keyframes rbEyes{from{filter:drop-shadow(0 0 2px #8eff42)}to{fill:#efffff;filter:drop-shadow(0 0 8px #45ff88)}}
+@keyframes rbRing{0%{scale:.92;opacity:1}70%,100%{scale:1.22;opacity:0}}
+}
+@media(max-height:650px){body .ab-p .ab-h{padding:8px 14px}body .ab-p .ab-c{max-height:24vh}body .ab-p .ab-m{padding:8px}body .ab-p .ab-h svg{width:35px;height:35px}}
+</style>
+<script>
+(()=>{
+ if(!location.hostname.endsWith('.1indicators.pages.dev')||location.search!=='?chat=preview')return;
+ const start=()=>{
+  const launcher=document.querySelector('.ab-b');if(!launcher)return;
+  observer.disconnect();
+  const show=()=>{
+   const panel=document.querySelector('.ab-p');if(!panel||panel.querySelector('.rb-sample'))return;
+   const messages=panel.querySelector('.ab-m'),demo=document.createElement('button');
+   demo.className='rb-sample';demo.type='button';demo.textContent='▷  Play sample reply';
+   panel.querySelector('.ab-c').before(demo);
+   demo.onclick=()=>{
+    if(panel.querySelector('.a.t'))return;
+    messages.querySelectorAll('[data-sample]').forEach(n=>n.remove());
+    const add=(cls,text)=>{const n=document.createElement('div');n.className=cls;n.dataset.sample='';n.textContent=text;messages.append(n);messages.scrollTop=messages.scrollHeight;return n};
+    add('u','I already have a membership. How do I get in?');
+    const reply=add('a t','');reply.innerHTML='<i></i><i></i><i></i>';demo.disabled=true;
+    setTimeout(()=>{demo.disabled=false;if(!reply.isConnected)return;reply.className='a';reply.textContent='Sign in with the Discord account linked to your membership. Once verified, you’ll go straight to the Member Zone and skip the waitlist.';messages.scrollTop=messages.scrollHeight},1800);
+   };
+  };
+  launcher.addEventListener('click',()=>requestAnimationFrame(show));
+  if(!document.querySelector('.ab-p'))launcher.click();show();
+ };
+ const observer=new MutationObserver(start);observer.observe(document.body,{childList:true});start();
+})();
+</script>
 </body>
 </html>

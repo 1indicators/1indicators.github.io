@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" class="lk-a lk-g">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
+<title>Review & agree | #1 Indicators</title>
+<meta name="description" content="Review your plan and agree to the terms before paying.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Review & agree | #1 Indicators">
+<meta property="og:description" content="Review your plan and agree to the terms before paying.">
+<meta property="og:image" content="https://1indicators.com/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../favicon.png?v=4">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=765">
+</head>
+<body>
+<div class="tkr" data-ph></div>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
+  <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Explore</a><a href="../pricing/">Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
+</header>
+
+<section class="wrap sec pagehead">
+  <p class="kicker">ALMOST THERE</p>
+  <h1>Review <em>&amp;</em> agree</h1>
+  <ol class="cko-steps"><li class="done"><b>1</b><span>Plan</span></li><li class="done"><b>2</b><span>Account</span></li><li class="on"><b>3</b><span>Review &amp; card</span></li></ol>
+</section>
+<section class="wrap sec cko">
+  <div class="cko-plan t2" id="ckoPlan">
+    <img src="../assets/emblem-green.png" alt="" width="56" height="56" id="ckoImg">
+    <div><div class="cko-tn" id="ckoTn">TIER 2</div><div class="cko-name" id="ckoName">ALL-ACCESS</div></div>
+    <div class="cko-pr"><b id="ckoPr">$89.99</b><small>per month, renews until you cancel</small></div>
+    <a class="cko-chg" href="/pricing/">Change plan</a>
+  </div>
+  <p class="cko-lock" data-lockhide>🔒 Join before Jan 1, 2027 and <b>your price is locked</b>. <b data-lockcd></b> left.</p>
+  <p class="cko-lock"><b>Waitlist · $0 due today</b> — Stripe saves your card. Monthly billing starts only when we manually approve your membership.</p>
+  <p class="cko-who" id="ckoWho" hidden></p>
+  <form class="cko-form" method="post" action="/api/agree" id="ckoForm">
+    <input type="hidden" name="tier" value="2" id="ckoTier"><input type="hidden" name="code" value="" id="ckoCode">
+    <h3>Before you pay, please read and tick each box</h3>
+    <p class="err" id="ckoErr" hidden>Please tick all three boxes to continue.</p>
+    <label class="cko-box"><input type="checkbox" name="terms" value="yes" required><span>I have read and agree to the <a href="/terms/" target="_blank">Terms &amp; Conditions</a> and the <a href="/privacy/" target="_blank">Privacy Policy</a>. My membership is for me only, and I will not share, resell, copy or repost the indicators, alerts, levels, digests or courses.</span></label>
+    <label class="cko-box"><input type="checkbox" name="risk" value="yes" required><span>I have read the <a href="/disclaimer/" target="_blank">Risk Disclosure &amp; Disclaimer</a>. I understand this is education, not financial advice, that trading futures can lose money, and that I alone am responsible for my trades.</span></label>
+    <label class="cko-box"><input type="checkbox" name="billing" value="yes" required><span>I have read the <a href="/refund-policy/" target="_blank">Refund &amp; Cancellation Policy</a>. I understand this is a monthly subscription that renews automatically until I cancel, and that payments are final and non-refundable.</span></label>
+    <button class="btn" type="submit" id="ckoGo" disabled>Agree &amp; continue to Stripe</button>
+    <p class="note">Enter your card details securely with Stripe. You must be 18 or older.</p>
+  </form>
+  <details class="cko-ac" id="ckoAc"><summary>Have an access code?</summary>
+    <form id="ckoAcF"><input name="code" maxlength="20" placeholder="Access code" autocomplete="off" autocapitalize="characters" required>
+      <input name="tv" maxlength="40" placeholder="TradingView username" autocomplete="off">
+      <button class="btn sm" type="submit">Use code</button></form>
+    <p class="note">A code from us unlocks your tier with no card. Your TradingView username is how we switch your indicators on. You can also add it later on your Account page.</p>
+    <p class="err" id="ckoAcE" hidden></p></details>
+  <div class="cko-ans">
+    <div><b>Cancel anytime</b>From Manage plan on your account. Access runs to the end of the paid month.</div>
+    <div><b>What happens next</b>The Member Zone opens right away. Indicators are switched on, usually within 24 hours.</div>
+    <div><b>Refunds</b>All payments are final. Charged by mistake? Tell us within 14 days and we will fix it.</div>
+  </div>
+</section>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), tier = q.get('tier') === '1' ? 1 : 2;
+  const code = /^[A-Z0-9]{3,15}$/.test((q.get('code') || '').toUpperCase()) ? q.get('code').toUpperCase() : '';
+  const $ = id => document.getElementById(id);
+  $('ckoTier').value = tier; $('ckoCode').value = code;
+  if (tier === 1) { $('ckoPlan').className = 'cko-plan t1'; $('ckoImg').src = '../assets/emblem-gold.png'; $('ckoTn').textContent = 'TIER 1'; $('ckoName').textContent = 'INDICATORS'; $('ckoPr').textContent = '$49.99'; }
+  if (q.get('error') === 'boxes') $('ckoErr').hidden = false;
+  $('ckoAcF').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, er = $('ckoAcE'), bt = f.querySelector('button'); er.hidden = true; bt.disabled = true;
+    let r; try { r = await (await fetch('/api/redeem', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: f.code.value, tv: f.tv.value }) })).json(); } catch { r = { error: 'Network problem. Try again.' }; }
+    if (r && r.ok) { location.href = '/members/welcome/'; return; }
+    bt.disabled = false; er.textContent = r && r.error === 'signin' ? 'Please log in first.' : (r && r.error) || 'Something went wrong.'; er.hidden = false;
+  });
+  const boxes = [...document.querySelectorAll('.cko-box input')], go = $('ckoGo');
+  const sync = () => { go.disabled = !boxes.every(b => b.checked); };
+  boxes.forEach(b => b.addEventListener('change', sync)); sync();
+  const here = '/checkout/?tier=' + tier + (code ? '&code=' + code : '');
+  let st;
+  try { st = await (await fetch('/api/agree', { credentials: 'same-origin' })).json(); } catch { return; }
+  // Account first: nobody reaches this step without one.
+  if (!st.signedIn) { location.replace('/account/?mode=signup&tier=' + tier + '&next=' + encodeURIComponent(here)); return; }
+  const ac = st.access || {}, form = $('ckoForm');
+  if (ac.source === 'discord' && ac.tier && ac.tier >= tier) { location.replace('/members/'); return; }
+  if (ac.source === 'discord' && ac.tier) {
+    const n = document.createElement('div'); n.className = 'cko-ext';
+    const nm = ac.tier === 2 ? 'TIER 2 · ALL-ACCESS' : 'TIER 1 · INDICATORS';
+    n.innerHTML = '<b>You already have ' + nm + ' through an external processor.</b><p>Upgrading here starts a new website plan. Cancel the old one where you bought it so you are not billed twice.</p>';
+    form.parentNode.insertBefore(n, form);
+  } else if (!ac.tier && !st.discordLinked) {
+    const n = document.createElement('p'); n.className = 'cko-ext soft'; n.innerHTML = 'Already a member in the Discord? <a href="/auth/discord?next=' + encodeURIComponent(here) + '">Link your Discord</a> instead. Your tier and level come with you and there is nothing to pay.';
+    form.parentNode.insertBefore(n, form);
+  }
+  const w = $('ckoWho'); w.textContent = 'Signed in as ' + (st.firstName ? st.firstName + ' · ' : '') + st.email; w.hidden = false;
+})();
+</script>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div><h4>Site</h4><a href="../">Home</a><a href="../what-you-get/">Explore</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="../links/">All links</a></div>
+      <div><h4>Follow</h4><a href="https://www.youtube.com/@1indicators" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@1indicators" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/1indicators/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/JPEEZY_TRADES" target="_blank" rel="noopener">X @JPEEZY_TRADES</a><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a></div>
+      <div><h4>Legal</h4><a href="/terms/">Terms &amp; conditions</a><a href="/refund-policy/">Refunds &amp; cancelling</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Risk disclosure</a></div>
+    </div>
+    <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
+  </div>
+</footer>
+<script src="/assets/nav.js?v=144" defer></script>
+</body>
+</html>

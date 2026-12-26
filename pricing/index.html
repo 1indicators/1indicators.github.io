@@ -1,76 +1,117 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="lk-a lk-g">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* phones: lay the page out ~14% wider and scale it down so everything is smaller (J 10:06pm ET 15 Dec) */(function(){var w=Math.min(screen.width,screen.height);if(w&&w<600){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width='+Math.round(w/.87)+', viewport-fit=cover')}})()</script>
 <title>Pricing | #1 Indicators</title>
-<meta name="description" content="Tier 1 INDICATORS $49.99/month or Tier 2 ALL-ACCESS $89.99/month. Buy on Whop or in the Discord Server Shop.">
+<meta name="description" content="INDICATORS $49.99/month or ALL-ACCESS $89.99/month. Join before Jan 1, 2027 and keep your price. Cancel anytime.">
+<link rel="canonical" href="https://1indicators.com/pricing/">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="Pricing | #1 Indicators">
-<meta property="og:description" content="Tier 1 INDICATORS $49.99/month or Tier 2 ALL-ACCESS $89.99/month. Buy on Whop or in the Discord Server Shop.">
+<meta property="og:description" content="INDICATORS $49.99/month or ALL-ACCESS $89.99/month. Join before Jan 1, 2027 and keep your price. Cancel anytime.">
 <meta property="og:image" content="https://1indicators.com/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="../favicon.png">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css">
-</head>
-<body>
+<link rel="icon" type="image/png" href="../favicon.png?v=4">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
+<link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/inter800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=765">
+<style>
+#compare{scroll-margin-top:115px;text-align:center}
+#compare h2 em{font-style:normal;background:linear-gradient(90deg,#39ff14,#2fe6c8);background-clip:text;color:transparent}
+#compare .pf{display:inline-flex;background:#0c120f;padding:4px;border:1px solid #344137;border-radius:30px;margin:8px auto 24px}
+.pf button{background:none;color:#ccd6d1;border:none;border-radius:24px;padding:12px clamp(10px,3vw,24px);font:700 clamp(12px,2vw,15px) Inter,sans-serif;cursor:pointer}
+.pf button[aria-pressed=true]{color:#051108;background:linear-gradient(105deg,#54ff25,#2fe6c8);box-shadow:0 0 18px #39ff1426}
+#compare details{padding:0;background:none;border:0;text-align:left;margin:0;font-size:14px;color:#b2c4ba;line-height:1.55}
+#compare summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:clamp(13px,1.45vw,16px);color:#eff9f2;font-weight:650;padding:5px 0}
+#compare summary::before{content:'+';color:#70ff48;font:18px monospace}
+#compare summary::after{display:none}
+#compare details[open] summary::before{content:'−'}
+#compare details[open] summary,#compare summary:hover{color:#83ff64}
+#compare tr:hover td{background-color:#39ff140c}
+#compare .ps-y{text-shadow:0 0 12px #39ff1466}
+#compare tr[hidden],#compare .extras .shared{display:none!important}
+@media(prefers-reduced-motion:no-preference){#compare tr:not([hidden]) td,.pf button{transition:background-color .2s}#compare .extras tr:not(.ps-g){animation:pfIn .25s ease-out}@keyframes pfIn{from{opacity:0;transform:translateY(5px)}}}
+</style></head>
+<body class="pg-pricing">
+<div class="tkr" data-ph></div>
 <header class="top">
   <a class="brand" href="../"><img src="../assets/emblem-green.png" alt="" width="36" height="36"><span>#<b>1</b> INDICATORS</span></a>
   <input type="checkbox" id="m" hidden><label for="m" class="burger" aria-label="Menu"><i></i><i></i><i></i></label>
-  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/" class=on>Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a class="btn sm" href="../pricing/">Join</a></nav>
+  <nav class="menu"><a href="../">Home</a><a href="../what-you-get/">Explore</a><a href="../pricing/" class=on>Pricing</a><a href="../faq/">FAQ</a><a href="/members/" data-mem>Member Zone</a><a href="/account/?mode=signin" class="login">Log in</a><a class="btn sm" href="/waitlist/">Join</a></nav>
 </header>
 
-<section class="wrap sec pagehead">
-  <p class="kicker">PRICING</p>
-  <h1>Two tiers. <em>Two ways to buy.</em></h1>
-  <p class="lead">Same price, same access, and your Discord role is added automatically either way. Cancel anytime.</p>
-  <p class="lock">🔒 Lock in today&#39;s price before the official launch on Jan 1, 2027. Members who join now keep their price.</p>
-</section>
-<section class="wrap tiers">
-  <div class="tier big t1">
-  <img src="../assets/emblem-gold.png" alt="" width="84" height="84">
-  <span class="tname">TIER 1 · INDICATORS</span>
-  <span class="price">$49.99<small>/month</small></span>
-  <p class="tl">The tools on your chart.</p>
-  <ul class="checks"><li>#1STRAT &amp; Companion</li><li>The full premium and free indicator library</li><li>RADAR alerts for ES, NQ, YM, GC and CL</li><li>Every course: Futures 101, #1STRAT Strategy Course, Trading Toolkit, Monthly Trading Psychology</li><li>Manuals, guides and custom chart layouts</li><li>Support tickets for setup help</li></ul>
-  <a class="btn" href="https://whop.com/1indicators/indicators-only-30/" target="_blank" rel="noopener">Buy on Whop</a>
-  <a class="btn ghost" href="https://discord.com/channels/1503855753465696336/shop/1570899538204434462" target="_blank" rel="noopener">Buy in the Discord Server Shop</a>
+<section class="pd pd-a pg-a"><div class="wrap">
+<div class="a-top"><div><p class="kicker">PRICING</p><h1>Pick your <em>edge.</em></h1><p class="a-sub">Two plans. Card checkout, Discord role added when you link it, cancel anytime from your account.</p><p class="lock" id="refon" hidden></p></div>
+<div class="a-lock"><small>🔒 PRICE LOCK ENDS IN</small><span class="pdcd" id="pcd" hidden><span><b data-u="d">0</b><i>DAYS</i></span><span><b data-u="h">0</b><i>HRS</i></span><span><b data-u="m">0</b><i>MIN</i></span><span><b data-u="s">0</b><i>SEC</i></span></span><p>Join before the official launch on Jan 1, 2027 and keep your price for as long as you stay.</p></div></div>
+<div style="text-align:center;margin:18px 0"><a href="#compare" style="color:#89ff54;font-weight:700">Compare features ↓</a></div>
+<div id="tiers-top" class="a-cards">
+<div class="a-k a1"><div class="a-tn">TIER 1 · INDICATORS</div><div class="a-pr ps-pr">$49.99<small>/month</small></div><p class="a-tl">The tools on your chart.</p><a class="a-b gh" href="/waitlist/?tier=1">Join waitlist</a><ul class=""><li>#1STRAT &amp; Companion</li><li>The full indicator library</li><li>RADAR alerts on 5 markets</li><li>Futures 101, #1STRAT and Toolkit courses</li><li>Trade Journal with AI trade reading</li><li>Setup help</li></ul><p class="a-s">Cancel anytime from your account page. No contract.<span data-lockhide> Your price stays locked.</span><br>Courses and journal open right away. Indicators switched on usually within 24 hours. <a href="/terms/">Terms</a> apply.</p></div>
+<div class="a-k a2"><span class="a-pop">MOST POPULAR</span><div class="a-tn">TIER 2 · ALL-ACCESS</div><div class="a-pr ps-pr">$89.99<small>/month</small></div><p class="a-tl">The indicators and the community behind them.</p><a class="a-b" href="/waitlist/?tier=2">Join waitlist</a><ul class=""><li>Everything in Tier 1</li><li>Prop firm tracker and the Trading Psychology course</li><li>Daily digest with tomorrow&#39;s ES levels, one-tap copy</li><li>Daily audio rundown</li><li>Livestreams, trade recaps and exclusive chat</li><li>Member ranks and challenges</li><li>Full Member Zone dashboard: Discord chat, live alerts and the stream</li></ul><p class="a-s">Cancel anytime from your account page. No contract.<span data-lockhide> Your price stays locked.</span><br>Discord role added as soon as you link Discord. Indicators switched on usually within 24 hours. <a href="/terms/">Terms</a> apply.</p></div>
 </div>
-  <div class="tier big t2">
-  <img src="../assets/emblem-green.png" alt="" width="84" height="84">
-  <span class="tname">TIER 2 · ALL-ACCESS</span>
-  <span class="price">$89.99<small>/month</small></span>
-  <p class="tl">The indicators and the community behind them.</p>
-  <p class="plus">Everything in Tier 1, plus:</p><ul class="checks"><li>Daily Market Digest with tomorrow&#39;s ES levels and one-tap copy</li><li>Daily audio rundown</li><li>Live newsfeed, econ calendar and mindset quote</li><li>Livestreams and the stream schedule</li><li>Trade channels and trade recap videos</li><li>Exclusive member chat and member ranks</li><li>Trading challenges when they run</li></ul>
-  <a class="btn" href="https://whop.com/1indicators/all-access-9c-1412/" target="_blank" rel="noopener">Buy on Whop</a>
-  <a class="btn ghost" href="https://discord.com/channels/1503855753465696336/shop/1570901719779647629" target="_blank" rel="noopener">Buy in the Discord Server Shop</a>
-</div>
-</section>
-<section class="wrap sec">
-  <div class="ways">
-    <div><h3>📱 Whop</h3><p>Works on any device, including your phone. After you pay, tap <b>Claim Access</b> and link your Discord.</p></div>
-    <div><h3>💻 Discord Server Shop</h3><p>Works in the Discord desktop app or in a browser at discord.com/app. The phone app doesn&#39;t show the shop.</p></div>
+<p class="a-wl">⏳ Spots open from a <a href="/waitlist/">waitlist</a> until launch. Your card is saved when you join and charged only when we let you in.</p>
+</div></section>
+<section class="wrap ps">
+  <div class="ps-next" id="next">
+    <div><span>1</span><b>Create your account</b><p>Tap Join waitlist. One tap with Discord, or an email and a password.</p></div>
+    <div><span>2</span><b>Pay by card</b><p>Secure checkout with Stripe. Enter your TradingView username there. Promo code? Add it at checkout.</p></div>
+    <div><span>3</span><b>You&#39;re in <em>right away</em></b><p>The Member Zone opens at once. Link your Discord and your tier role is added on the spot.</p></div>
+    <div><span>4</span><b>Indicators on your chart</b><p>We switch them on, usually within 24 hours. Manage or cancel anytime from your account.</p></div>
   </div>
-  <h2 class="mt">After you buy</h2>
-  <ol class="steps">
-    <li><b>Your role is added right away.</b> On Whop, once you tap Claim Access.</li>
-    <li><b>Within a few hours, our bot 1indi DMs you</b> your activation link.</li>
-    <li><b>Fill in your Discord and TradingView usernames.</b> Your indicators are switched on within 24 hours.</li>
-  </ol>
-  <p class="note">Stuck? Open a ticket in the Discord support channel and the team will sort it out.</p>
 </section>
+<section id="compare" class="wrap ps ps-cmp">
+  <h2>Compare <em>the tiers.</em></h2>
+  <p class="ps-cmph">All-Access includes everything in Tier 1 for $40 more per month.</p>
+  <div class="pf" role="group" aria-label="Filter features"><button aria-pressed="true">All features</button><button aria-pressed="false">All-Access extras</button></div>
+  <div class="ps-tw"><table class="ps-t">
+    <thead><tr><th></th><th class="t1"><span class="ps-hn">TIER 1</span><span class="ps-hp">$49.99</span></th><th class="ps-c2 t2"><span class="ps-hn">ALL-ACCESS</span><span class="ps-hp">$89.99</span></th></tr></thead>
+    <tbody><tr class="ps-g"><td>ON YOUR CHART</td><td></td><td class="ps-c2"></td></tr><tr><td><details><summary>#1STRAT &amp; Companion</summary>Plot key levels on TradingView and add session and volume context with Companion.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Indicator library</summary>Get the full library of premium and free indicators.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>RADAR alerts</summary>Receive setup alerts for ES, NQ, YM, GC and CL.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr class="ps-g"><td>LEARN</td><td></td><td class="ps-c2"></td></tr><tr><td><details><summary>Trading courses</summary>Learn with Futures 101, the #1STRAT Strategy Course and Trading Toolkit.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Trading Psychology</summary>Explore the mental side of trading in a monthly course.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Guides &amp; chart layouts</summary>Use the manuals, setup guides and custom chart layouts.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Trade recaps</summary>Follow trade channels and review trades in recap videos.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr class="ps-g"><td>EVERY DAY</td><td></td><td class="ps-c2"></td></tr><tr><td><details><summary>Daily Market Digest</summary>Copy tomorrow’s ES levels to your chart inputs in one tap.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Daily audio</summary>Listen to the daily market rundown.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>News &amp; calendar</summary>See the live newsfeed, economic calendar and mindset quote.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Livestreams</summary>Check the schedule and join live sessions.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr class="ps-g"><td>YOUR MEMBER ZONE</td><td></td><td class="ps-c2"></td></tr><tr><td><details><summary>Trade Journal</summary>Import from your broker or let AI read a chart screenshot. Review your calendar, equity curve and weekly report card.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Prop firm tracker</summary>Track each account, payout and fee. See journal progress, receipts and a tax estimate.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>#1DASHBOARD</summary>See your Discord channels, live alerts and news on one screen.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Live game plan</summary>Watch the stream alongside the game plan on your dashboard.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Member Zone tour</summary>Follow the website tutorial to find your tools.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr class="ps-g"><td>COMMUNITY</td><td></td><td class="ps-c2"></td></tr><tr><td><details><summary>Setup help</summary>Open a support ticket for help getting set up.</details></td><td><span class=ps-y>✓</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Member chat &amp; ranks</summary>Join the exclusive member chat and see member ranks.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr><tr><td><details><summary>Trading challenges</summary>Participate in trading challenges when they run.</details></td><td><span class=ps-n>—</span></td><td class="ps-c2"><span class="ps-y">✓</span></td></tr></tbody>
+  </table></div>
+</section>
+<script>
+(() => {
+  // Member share link: /pricing/?code=MIKE20 -> code is filled in at checkout.
+  const ok = c => /^[A-Z0-9]{3,15}$/.test(c || '');
+  let code = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+  if (ok(code)) document.cookie = 'oneind_ref=' + code + '; Path=/; Max-Age=' + 60 * 60 * 24 * 30 + '; Secure; SameSite=Lax';
+  else code = ((document.cookie.match(/(?:^|; )oneind_ref=([^;]+)/) || [])[1] || '').toUpperCase();
+  if (!ok(code)) return;
+  document.querySelectorAll('a[href^="/checkout/"]').forEach(a => a.href += '&code=' + code);
+  const p = document.getElementById('refon');
+  p.textContent = '🎟️ Code ' + code + ' will be added at checkout: 20% off your first month (first-time members).';
+  p.hidden = false;
+})();
+</script>
+<script>
+(() => {
+  // Compare table: groups fold; on phones only the first group starts open.
+  const t = document.querySelector('.ps-t'); if (!t) return;
+  const gs = [...t.querySelectorAll('tr.ps-g')];
+  const rows = g => { const r = []; let n = g.nextElementSibling; while (n && !n.classList.contains('ps-g')) { r.push(n); n = n.nextElementSibling; } return r; };
+  const set = (g, open) => { g.classList.toggle('ps-gc', !open); g.setAttribute('aria-expanded', open); rows(g).forEach(r => r.hidden = !open); };
+  const filters = [...document.querySelectorAll('.pf button')];
+  gs.forEach(g => rows(g).forEach(r => r.classList.toggle('shared', !!r.cells[1].querySelector('.ps-y'))));
+  filters.forEach((b,i) => b.onclick = () => {
+    filters.forEach(x => x.setAttribute('aria-pressed',x===b));
+    t.classList.toggle('extras', i===1);
+    gs.forEach(g => {g.hidden = i===1 && rows(g).every(r=>r.classList.contains('shared'));set(g,true)});
+  });
+  const small = matchMedia('(max-width:760px)').matches;
+  gs.forEach((g, i) => { g.tabIndex = 0; g.setAttribute('role', 'button'); set(g, !small || i === 0);
+    const tog = () => set(g, g.classList.contains('ps-gc'));
+    g.addEventListener('click', tog); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }); });
+})();
+</script>
 
 <footer class="foot">
   <div class="wrap">
-    <div class="fbrand"><img src="../assets/emblem-green.png" alt="" width="44" height="44"><div><b>#1 INDICATORS</b><span>The edge is real. The rest is up to you.</span></div></div>
     <div class="fcols">
-      <div><h4>Site</h4><a href="../">Home</a><a href="../what-you-get/">What you get</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="../links/">All links</a></div>
+      <div><h4>Site</h4><a href="../">Home</a><a href="../what-you-get/">Explore</a><a href="../pricing/">Pricing</a><a href="../free/">Free</a><a href="../faq/">FAQ</a><a href="../links/">All links</a></div>
       <div><h4>Follow</h4><a href="https://www.youtube.com/@1indicators" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@1indicators" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/1indicators/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/JPEEZY_TRADES" target="_blank" rel="noopener">X @JPEEZY_TRADES</a><a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Discord</a></div>
-      <div><h4>Legal</h4><a href="../disclaimer/">Disclaimer &amp; terms</a></div>
+      <div><h4>Legal</h4><a href="/terms/">Terms &amp; conditions</a><a href="/refund-policy/">Refunds &amp; cancelling</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Risk disclosure</a></div>
     </div>
     <p class="legal">Educational content only. Not financial advice. Futures trading involves substantial risk of loss and is not suitable for every investor. Past and hypothetical results do not guarantee future results. #1 Indicators is not affiliated with TradingView, CME Group or Discord.</p>
   </div>
 </footer>
+<script>(function(){var e=document.getElementById('pcd');if(!e)return;var end=Date.parse('2027-01-01T00:00:00-05:00');function t(){var s=Math.floor((end-Date.now())/1000);if(s<=0){e.hidden=true;return}e.hidden=false;var v={d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60};e.querySelectorAll('b').forEach(function(b){b.textContent=v[b.dataset.u]})}t();setInterval(t,1000)})();</script>
+<script src="/assets/nav.js?v=144" defer></script>
 </body>
 </html>
