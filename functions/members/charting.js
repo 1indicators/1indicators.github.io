@@ -2,8 +2,8 @@ import { privateChart } from '../_chartGuard.js';
 
 // Only the private, pinned build is served. No client URL, ref or headers
 // are forwarded. Never redirect the browser to a private upstream resource.
-async function loadChart(env) {
-  const ref = env.CHART_BUILD_REF ?? 'dd7fa0e067baf1b7a4fa467b14eae824e0707d72';
+async function loadChart(env, classic) {
+  const ref = env.CHART_BUILD_REF ?? '673dd37060dc6745e0224162de98d68ac5f8272c';
   const repo = env.DIGEST_REPO || 'jpeezy4197/voice-bot';
   const token = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN.trim() : '';
   if (typeof ref !== 'string' || !/^[0-9a-f]{40}$/.test(ref) ||
@@ -11,7 +11,8 @@ async function loadChart(env) {
       /\/\.{1,2}$/.test(repo) || !token) {
     return {failure: 'setup'};
   }
-  const url = `https://api.github.com/repos/${repo}/contents/charting/index.html?ref=${ref}`;
+  const documentName = classic ? 'classic.html' : 'index.html';
+  const url = `https://api.github.com/repos/${repo}/contents/charting/${documentName}?ref=${ref}`;
   try {
     const result = await fetch(url, {
       // Older Pages runtimes reject "error" before making the request.
@@ -35,6 +36,7 @@ async function loadChart(env) {
 }
 
 export function onRequestGet(context) {
-  return privateChart(context, loadChart, true);
+  const classic = new URL(context.request.url).searchParams.get('view') === 'classic';
+  return privateChart(context, env => loadChart(env, classic), true);
 }
 export const onRequest = onRequestGet;

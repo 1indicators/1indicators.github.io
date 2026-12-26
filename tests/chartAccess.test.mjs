@@ -208,3 +208,21 @@ test('API uses the digest only, does not grant membership, and immediately honor
     sql.exec("UPDATE staff SET active=1 WHERE email='staff@example.test'");
   }
 });
+
+test('replay and classic views require the same staff access and request fixed documents', async t => {
+  const network = t.mock.method(globalThis, 'fetch', async () => new Response(chart));
+  for (const [query,name] of [['replay=1','index.html'],['view=classic','classic.html'],['view=../other','index.html']]) {
+    const request = async auth => page.onRequestGet({
+      env, request:new Request('https://example.test/members/charting/?'+query,{headers:{Cookie:auth}})
+    });
+    await denied(await request(''),401);
+    await denied(await request(await cookie('paid')),403);
+    const result=await request(await cookie('staff'));
+    assert.equal(result.status,200);
+    safe(result);
+    const url=new URL(network.mock.calls.at(-1).arguments[0]);
+    assert.equal(url.pathname,'/repos/jpeezy4197/voice-bot/contents/charting/'+name);
+    assert.equal(url.search,'?ref='+env.CHART_BUILD_REF);
+  }
+  assert.equal(network.mock.callCount(),3);
+});
