@@ -3,7 +3,7 @@ import { privateChart } from '../_chartGuard.js';
 // Only the private, pinned build is served. No client URL, ref or headers
 // are forwarded. Never redirect the browser to a private upstream resource.
 async function loadChart(env, classic) {
-  const ref = env.CHART_BUILD_REF ?? '673dd37060dc6745e0224162de98d68ac5f8272c';
+  const ref = env.CHART_BUILD_REF ?? '2ef60d06fbe781660a73c89e85bede496c6e8113';
   const repo = env.DIGEST_REPO || 'jpeezy4197/voice-bot';
   const token = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN.trim() : '';
   if (typeof ref !== 'string' || !/^[0-9a-f]{40}$/.test(ref) ||
