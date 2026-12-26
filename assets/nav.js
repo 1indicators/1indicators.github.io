@@ -28,7 +28,7 @@ try { localStorage.removeItem('oneind_look'); } catch { /* fine */ }
 })();
 // Faster page changes: the browser fetches a page while the pointer rests on its link (never /api/ or /auth/ links).
 try { if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) { const sr = document.createElement('script'); sr.type = 'speculationrules';
-  sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/auth/*' } }] }, eagerness: 'moderate' }] }); document.head.append(sr); } } catch { /* older browsers */ }
+  sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/auth/*' } }, { not: { href_matches: '/members/charting*' } }] }, eagerness: 'moderate' }] }); document.head.append(sr); } } catch { /* older browsers */ }
 // The saved menu answer is dropped when someone logs in or out.
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="/auth/"]'); if (a) try { sessionStorage.removeItem('oneind_who'); sessionStorage.removeItem('oneind_me'); } catch { /* fine */ } }, true);
 
@@ -47,13 +47,76 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
   d.innerHTML = '<div><a href="/what-you-get/">Look inside</a><a href="/indicators/1strat/" class="mdi">#1STRAT indicator</a><a href="/indicators/companion/" class="mdi">#1STRAT Companion</a></div>';
   a.textContent = 'Explore'; w.append(a, d); chev(w, d, 'Explore pages');
 });
+// Charting is a separate, server-authorized document. Never infer staff access
+// from a subscription tier or the last account stored in this browser.
+const chartNav = (() => {
+  const path = '/members/charting/';
+  let allowed = false;
+  const css = document.createElement('style');
+  css.textContent = `
+    [data-chart-nav][disabled]{appearance:none;display:inline-flex;align-items:center;gap:6px;flex:none;border:0;background:transparent;color:#b0bdb7;cursor:not-allowed;opacity:1;font:inherit;white-space:nowrap}
+    [data-chart-nav][disabled] svg{flex:none}
+    .subnav [data-chart-nav][disabled]{padding:8px 11px;font-size:13px;font-weight:700}
+    .sn-ddm [data-chart-nav][disabled],.medrop [data-chart-nav][disabled]{width:100%;padding:10px 12px;font-size:14px;font-weight:600;text-align:left;box-sizing:border-box}
+    .sn-ddm [data-chart-nav][disabled],.medrop [data-chart-nav][disabled]{min-height:42px}
+    [data-chart-nav] .chart-staff{margin-left:auto;font-size:10px;letter-spacing:.03em}
+  `;
+  document.head.append(css);
+  function item(kind) {
+    const account = kind === 'account', drop = kind === 'menu' || account;
+    const el = document.createElement(allowed ? 'a' : account ? 'span' : 'button');
+    el.dataset.chartNav = kind;
+    if (kind === 'mobile') el.setAttribute('role', 'menuitem');
+    if (!allowed && account) { el.hidden = true; return el; }
+    const size = drop ? 16 : 18;
+    el.innerHTML = '<svg class="' + (drop ? 'mdi-i' : 'ti') + '" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v3m0 9v4M12 2v3m0 7v6m7-12v4m0 7v5M3 7h4v9H3zM10 5h4v7h-4zM17 10h4v7h-4z"/></svg>Charting';
+    if (allowed) {
+      el.href = path;
+      el.dataset.full = '1';
+    } else {
+      el.type = 'button';
+      el.disabled = true;
+      el.title = 'Staff only';
+      el.setAttribute('aria-disabled', 'true');
+      el.setAttribute('aria-label', 'Charting, Staff only');
+      el.insertAdjacentHTML('beforeend', '<svg class="lk" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>' + (kind === 'tab' ? '' : '<small class="chart-staff">Staff only</small>'));
+    }
+    return el;
+  }
+  function verify(r) {
+    const next = !!(r && r.signedIn && (r.role === 1 || r.role === 2));
+    if (allowed === next) return;
+    allowed = next;
+    document.querySelectorAll('[data-chart-nav]').forEach(el => el.replaceWith(item(el.dataset.chartNav)));
+  }
+  function place(container, kind, dashboard) {
+    const divider = container.querySelector(':scope > .tsep, :scope > .medsep');
+    const node = container.querySelector(':scope > [data-chart-nav]') || item(kind);
+    if (divider) {
+      if (divider.previousElementSibling !== node) divider.before(node);
+    } else if (dashboard) {
+      if (dashboard.nextElementSibling !== node) dashboard.after(node);
+    } else if (!node.isConnected && !node.parentElement) container.append(node);
+  }
+  const refresh = async () => {
+    const response = await fetch('/api/whoami', {credentials:'same-origin', cache:'no-store'});
+    if (!response.ok) throw new Error('Account unavailable');
+    const r = await response.json();
+    verify(r);
+    return r;
+  };
+  addEventListener('pageshow', e => {
+    if (e.persisted) { verify(null); refresh().catch(() => {}); }
+  });
+  return { item, place, refresh };
+})();
 // Top menu: when logged in, show the person's name instead of "Log in".
 (async () => {
   const login = document.querySelector('.menu a.login');
-  if (!login) return;
+  if (!login) { if (document.querySelector('nav.subnav')) chartNav.refresh().catch(() => {}); return; }
   try {
     // The menu is filled from the last answer (5 minutes, this tab) so it does not flicker on every page; a fresh answer is fetched behind it for the next page.
-    const fresh = () => fetch('/api/whoami', { credentials: 'same-origin' }).then(x => x.json()).then(j => { try { sessionStorage.setItem('oneind_who', JSON.stringify({ t: Date.now(), r: j })); } catch { /* full */ } return j; });
+    const fresh = () => chartNav.refresh().then(j => { try { sessionStorage.setItem('oneind_who', JSON.stringify({ t: Date.now(), r: j })); } catch { /* full */ } return j; });
     let r = null;
     // pages right after sign-in / checkout wait for a fresh answer, unless the last one already says "member" (no Log in flash on Member Zone, J 4:39pm ET 17 Dec)
     const strict = /^\/(account|checkout|waitlist|members\/welcome)/.test(location.pathname);
@@ -72,6 +135,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
         d.innerHTML = r.tier === 1
           ? `<div><a href="/members/journal/">Journal</a><a href="/members/resources/">Resources</a><a href="/members/tools/">Trading Plan</a><a href="/members/calendar/">Calendar</a><small class="medsep">ALL-ACCESS</small><a href="/members/" class="lkd2">#1DASHBOARD${LK}</a><a href="/members/digest/" class="lkd2">Market Digest${LK}</a><a href="/members/props/" class="lkd2">Prop tracker${LK}</a><a href="/members/live/" class="lkd2">Livestream${LK}</a></div>`
           : `<div><a href="/members/">#1DASHBOARD</a><a href="/members/digest/">Market Digest</a><a href="/members/journal/">Journal</a><a href="/members/props/">Prop tracker</a><a href="/members/tools/">Trading Plan</a><a href="/members/resources/">Resources</a><a href="/members/calendar/">Calendar</a></div>`;
+        chartNav.place(d.firstElementChild, 'menu', d.querySelector('a[href="/members/"]'));
         a.href = '/members/welcome/'; // J 12:52pm 14 Dec: Member Zone opens the Welcome page; pick a card to get the tabs
         w.append(a, d); chev(w, d, 'Member Zone pages'); return;
       }
@@ -180,6 +244,7 @@ document.querySelectorAll('.menu > a[href$="what-you-get/"]').forEach(a => {
         + (u.admin || u.staff ? '<a href="/studio/">Livestream Studio</a>' : '')
         + '<a href="https://discord.gg/Gunycfzjbr" target="_blank" rel="noopener">Help</a><a class="md-out" href="/auth/logout">Sign out</a></nav>';
       drop.firstChild.innerHTML = h; drop.firstChild.classList.add('full');
+      if (u.admin || u.staff) drop.querySelector('a[href="/studio/"]')?.after(chartNav.item('account'));
     };
     chev(wrap, drop, 'Your account options', fill);
     wrap.addEventListener('mouseenter', fill); wrap.addEventListener('focusin', fill); wrap.addEventListener('touchstart', fill, { passive: true });
@@ -250,17 +315,26 @@ PGI.forEach(f => f());
     const wrap = sn.parentElement, dd = document.createElement('div'); dd.className = 'sn-dd';
     const tabs = [...sn.querySelectorAll(':scope>a')];
     dd.innerHTML = '<button type="button" class="sn-ddb" aria-haspopup="true" aria-expanded="false"><span class="sn-ddl"></span><span class="sn-ddc" aria-hidden="true">▾</span></button><div class="sn-ddm" role="menu">' + tabs.map((a, i) => '<a href="' + a.getAttribute('href') + '" data-i="' + i + '" role="menuitem"' + (a.classList.contains('on') ? ' class="on"' : '') + '>' + a.innerHTML + '</a>').join('') + '</div>';
+    // Keep Charting outside the soft-tab index. Its mobile copy is also a
+    // native link (or disabled button), so it never dispatches a tab click.
+    const dashboard = tabs.find(a => a.pathname === '/members/');
+    const positionChart = () => chartNav.place(sn, 'tab', dashboard);
+    positionChart();
+    chartNav.place(dd.querySelector('.sn-ddm'), 'mobile', dd.querySelector('a[href="/members/"]'));
     wrap.append(dd); const ddb = dd.querySelector('.sn-ddb');
-    const lab = () => { const a = sn.querySelector('a.on') || tabs.find(x => new URL(x.href).pathname === location.pathname); dd.querySelectorAll('.sn-ddm a').forEach((m, i) => m.classList.toggle('on', tabs[i] === a)); dd.querySelector('.sn-ddl').innerHTML = a ? a.innerHTML : 'Member Zone'; };
+    const lab = () => { const a = sn.querySelector('a.on') || tabs.find(x => new URL(x.href).pathname === location.pathname); dd.querySelectorAll('.sn-ddm a[data-i]').forEach((m, i) => m.classList.toggle('on', tabs[i] === a)); dd.querySelector('.sn-ddl').innerHTML = a ? a.innerHTML : 'Member Zone'; };
     const shut = () => { dd.classList.remove('open'); ddb.setAttribute('aria-expanded', 'false'); };
     ddb.addEventListener('click', e => { e.stopPropagation(); const o = !dd.classList.contains('open'); dd.classList.toggle('open', o); ddb.setAttribute('aria-expanded', String(o)); });
     dd.querySelector('.sn-ddm').addEventListener('click', e => { const m = e.target.closest('a[data-i]'); if (!m || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); shut(); const a = tabs[+m.dataset.i]; if (a && !a.classList.contains('on')) { dd.querySelectorAll('.sn-ddm a').forEach(x => x.classList.toggle('on', x === m)); a.click(); lab(); } });
     document.addEventListener('click', e => { if (!dd.contains(e.target)) shut(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
     const fit = () => { if (!sn.isConnected) return; wrap.classList.remove('sn-coll'); const need = sn.scrollWidth > sn.clientWidth + 1; wrap.classList.toggle('sn-coll', need); if (!need) shut(); };
+    // Tier 1 pages move Dashboard under ALL-ACCESS after /api/me arrives.
+    // Leave staff tools outside that paid group even after a tab switch.
+    new MutationObserver(() => { positionChart(); fit(); }).observe(sn, { childList: true });
     lab(); new MutationObserver(lab).observe(sn, { subtree: true, attributes: true, attributeFilter: ['class'] }); fit(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 400);
     const on = () => sn.querySelector('a.on'); put(on(), false); const see = () => { const a = on(); if (!a || sn.scrollWidth <= sn.clientWidth) return; if (a.offsetLeft < sn.scrollLeft + 4 || a.offsetLeft + a.offsetWidth > sn.scrollLeft + sn.clientWidth - 4) sn.scrollLeft = Math.max(0, a.offsetLeft - 8); }; see(); setTimeout(see, 300); /* the tab you're on is always fully in view */
     addEventListener('resize', () => put(on(), false)); if (window.ResizeObserver) { const ro = new ResizeObserver(() => put(on(), false)); ro.observe(sn); sn.querySelectorAll('a').forEach(x => ro.observe(x)); } /* the dashboard badge and icons arrive later */ if (document.fonts) document.fonts.ready.then(() => put(on(), false));
-    sn.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault();
+    sn.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || a.dataset.full || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault();
       sn.querySelectorAll('a.on').forEach(x => x.classList.remove('on')); a.classList.add('on'); put(a, true);
       soft(a.href).catch(() => { location.href = a.href; }); }); /* no wait: the tab bar stays on screen and keeps sliding while the page swaps */
     pre();
@@ -270,9 +344,9 @@ PGI.forEach(f => f());
   // INSTANT TABS (J 3:21pm ET 16 Dec "it's already loaded so you can just click different tabs"): every tab page is fetched once in the background,
   // and the page data (/api/... reads) is kept for 2 minutes, so a switch needs no network at all. Any save (POST etc.) clears the data copy.
   const PG = window.__mzPg || (window.__mzPg = new Map());
-  const page = u => { const k = new URL(u, location.href).pathname; if (!PG.has(k)) PG.set(k, fetch(k, { credentials: 'same-origin' }).then(r => { if (!r.ok || r.redirected) throw 0; return r.text(); }).catch(e => { PG.delete(k); throw e; })); return PG.get(k); };
+  const page = u => { const k = new URL(u, location.href).pathname; if (/^\/members\/charting(?:\/|$)/.test(k)) return Promise.reject(new Error('Full navigation required')); if (!PG.has(k)) PG.set(k, fetch(k, { credentials: 'same-origin' }).then(r => { if (!r.ok || r.redirected) throw 0; return r.text(); }).catch(e => { PG.delete(k); throw e; })); return PG.get(k); };
   const WARM = ['/api/me', '/api/prefs', '/api/journal', '/api/props', '/api/daily', '/api/calendar', '/api/recaps', '/api/alerts', '/api/live', '/api/ratings?iv=1D'];
-  function pre() { if (window.__mzPre) return; window.__mzPre = 1; const go2 = () => { document.querySelectorAll('nav.subnav>a[href]').forEach((a, i) => setTimeout(() => page(a.href).catch(() => {}), i * 120)); WARM.forEach((u, i) => setTimeout(() => fetch(u, { credentials: 'same-origin' }).catch(() => {}), 200 + i * 80)); }; ('requestIdleCallback' in window) ? requestIdleCallback(go2, { timeout: 1500 }) : setTimeout(go2, 800); }
+  function pre() { if (window.__mzPre) return; window.__mzPre = 1; const go2 = () => { document.querySelectorAll('nav.subnav>a[href]:not([data-full])').forEach((a, i) => setTimeout(() => page(a.href).catch(() => {}), i * 120)); WARM.forEach((u, i) => setTimeout(() => fetch(u, { credentials: 'same-origin' }).catch(() => {}), 200 + i * 80)); }; ('requestIdleCallback' in window) ? requestIdleCallback(go2, { timeout: 1500 }) : setTimeout(go2, 800); }
   if (!window.__mzFetch) { const F0 = window.fetch.bind(window), C = new Map(); window.__mzFetch = 1;
     const ttl = url => /^\/api\/(alerts|live)(\?|$)/.test(url) ? 15000 : /^\/api\/ratings/.test(url) ? 30000 : /^\/api\/(me|prefs|journal|props|daily|tv|leaderboard|playbook|tools|calendar|recaps)(\?|$)/.test(url) ? 1 / 0 : 0;
     const get = (u, o, url) => { const p = F0(u, o).then(r => { if (!r.ok) C.delete(url); return r; }, e => { C.delete(url); throw e; }); C.set(url, { t: Date.now(), p }); return p; };
@@ -371,7 +445,7 @@ PGI.forEach(f => f());
   const pin = () => { document.querySelectorAll('head link[href]').forEach(l => l.setAttribute('href', l.href)); document.querySelectorAll('header.top a[href], header.top img[src]').forEach(x => { if (x.tagName === 'A') { const h = x.getAttribute('href'); if (h != null && !/^(#|[a-z]+:)/i.test(h)) x.setAttribute('href', x.href); } else x.setAttribute('src', x.src); }); };
   const mark = () => { pin(); [...document.body.children].forEach(x => { if (!KEEP(x)) x.dataset.pgn = '1'; }); };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', mark) : mark();
-  const SKIP = /^\/(api|auth|admin|studio|checkout|control|email-designs|pricing-designs|zone-layouts)(\/|$)/;
+  const SKIP = /^\/(api|auth|admin|studio|members\/charting|checkout|control|email-designs|pricing-designs|zone-layouts)(\/|$)/;
   const ok = a => !SKIP.test(location.pathname) && a && a.href && a.origin === location.origin && !a.target && !a.hasAttribute('download') && !a.dataset.full && !SKIP.test(a.pathname)
     && !/\.[a-z0-9]{2,5}$/i.test(a.pathname) && !(a.pathname === location.pathname && a.search === location.search);
   let busy = 0, count = 0;
